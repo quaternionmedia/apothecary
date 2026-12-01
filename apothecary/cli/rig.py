@@ -1,5 +1,8 @@
 """``apothecary rig``: a rig of synths photographed, its controls read, held in carlos.
 
+``hold`` holds a rig in carlos as drawn, before any picture of it is read: a bench's
+oneline, with the devices of it carlos's catalogue does not have.
+
 The rig is one of carlos's examples, asked of carlos on this machine
 (``--carlos``, or ``APOTHECARY_CARLOS``) or read from a carlos checkout's
 ``catalogue`` folder (``--catalogue``); or a ``carlos.patch`` file (``--rig``),
@@ -282,6 +285,39 @@ def follow_cmd(folder, setup_path, url, pace, watch, every):
     except KeyboardInterrupt:
         count = len(following.seen)
     click.echo(f"{count} frames read; the record is {folder / concert_.RECORD}")
+
+
+# What a rig held as drawn says of each of its modules: nothing has been read off a picture.
+AS_DRAWN = "as drawn: nothing read off a picture yet"
+
+
+@rig.command("hold")
+@rig_options
+def hold_cmd(url, catalogue, example, rig_file):
+    """Hold the rig in carlos as drawn, with its devices, before any picture of it is read.
+
+    A rig of devices carlos's catalogue does not have -- a bench's boards, read from a
+    catalogue folder with --catalogue -- is held with the entries sent beside it, in
+    their own words. Every module and lead is at no level, saying it is as drawn."""
+    rig_doc, devices = _rig(url if catalogue is None else None, catalogue, example, rig_file)
+    target = _carlos_or_env(url)
+    if target is None:
+        raise click.UsageError("name carlos to hold it (--carlos URL, or APOTHECARY_CARLOS)")
+    patch = {**rig_doc, "display": {**rig_doc.get("display", {}), "mode": "irl"}}
+    states = {
+        "modules": {m["id"]: {"level": "none", "says": [AS_DRAWN]} for m in patch["modules"]},
+        "connections": [],
+    }
+    name = rig_doc.get("name") or (rig_file.stem if rig_file else example)
+    body = carlos.hold_cue("rig", f"apothecary: {name}", patch, devices, states)
+    try:
+        carlos.send(body, target)
+    except carlos.CarlosError as exc:
+        raise click.ClickException(str(exc)) from None
+    click.echo(
+        f"carlos at {target} holds {name!r}: {len(patch['modules'])} modules, "
+        f"{len(patch.get('connections', []))} leads, {len(devices)} devices sent with it"
+    )
 
 
 @rig.command("check")

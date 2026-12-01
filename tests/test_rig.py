@@ -12,6 +12,7 @@ import pytest
 from click.testing import CliRunner
 from pydantic import ValidationError
 
+from apothecary.cli import rig as rig_cli
 from apothecary.cli.main import cli
 from apothecary.rig import concert, look, panels, reading, simulated
 from apothecary.vision.projection import CORNERS
@@ -498,3 +499,54 @@ def test_rig_setup_pins_a_photograph_s_faces_by_their_corners_in_pixels(tmp_path
             ],
         )
         assert refused.exit_code != 0 and said in refused.output, refused.output
+
+
+def test_a_rig_is_held_in_carlos_as_drawn_with_the_devices_it_brings(a_carlos, tmp_path):
+    """A bench's oneline, its devices from a catalogue folder, held before any picture."""
+    url, heard, _ = a_carlos
+    folder = tmp_path / "catalogue" / "devices"
+    folder.mkdir(parents=True)
+    board = {"id": "made-up.board", "maker": "Made Up", "model": "Board", "category": "board",
+             "summary": "A board.", "fidelity": "sketch", "parameters": [],
+             "jacks": [{"name": "out", "type": "output", "signal": "data",
+                        "connector": "2.54mm header"},
+                       {"name": "usb", "type": "output", "signal": "data", "carrier": "usb",
+                        "connector": "micro-USB"}]}
+    part = {**board, "id": "made-up.part", "model": "Part",
+            "jacks": [{"name": "in", "type": "input", "signal": "data",
+                       "connector": "2.54mm header"}]}
+    for entry in (board, part):
+        (folder / f"{entry['id']}.json").write_text(json.dumps(entry))
+    rig = tmp_path / "bench.json"
+    rig.write_text(json.dumps({
+        "format": "carlos.patch", "version": 3, "name": "A bench",
+        "modules": [{"id": "b", "type": "made-up.board", "view": "front", "parameters": {}},
+                    {"id": "p", "type": "made-up.part", "view": "front", "parameters": {}},
+                    {"id": "host", "type": "apothecary.host", "view": "back", "parameters": {}}],
+        "connections": [{"source": {"module": "b", "jack": "out"}, "target": {"module": "p", "jack": "in"}},
+                        {"source": {"module": "b", "jack": "usb"},
+                         "target": {"module": "host", "jack": "usb"}}],
+        "groups": [], "display": {}, "midi": []}))
+    said = CliRunner().invoke(cli, ["rig", "hold", "--rig", str(rig), "--catalogue",
+                                    str(tmp_path / "catalogue"), "--carlos", url])
+    assert said.exit_code == 0, said.output
+    assert "holds 'A bench': 3 modules, 2 leads, 3 devices sent with it" in said.output
+    (path, cue), = heard
+    held = cue["action"]["hold"]
+    assert path == "/family/cue" and cue["cue"]["name"] == "apothecary: A bench"
+    assert held["patch"]["display"]["mode"] == "irl"
+    assert sorted(d["id"] for d in held["devices"]) == ["apothecary.host", "made-up.board", "made-up.part"]
+    assert held["states"]["modules"]["b"] == {"level": "none", "says": [rig_cli.AS_DRAWN]}
+
+    # Carlos refusing it is the command failing, in carlos's words.
+    _, _, answer = a_carlos
+    answer.update(status=422, body={"ok": False, "error": "no jack 'in' on made-up.part"})
+    refused = CliRunner().invoke(cli, ["rig", "hold", "--rig", str(rig), "--catalogue",
+                                       str(tmp_path / "catalogue"), "--carlos", url])
+    assert refused.exit_code != 0 and "no jack 'in' on made-up.part" in refused.output
+
+
+def test_holding_a_rig_needs_carlos_named(tmp_path, monkeypatch):
+    monkeypatch.delenv("APOTHECARY_CARLOS", raising=False)
+    said = CliRunner().invoke(cli, ["rig", "hold", "--rig", str(UNO_RIG)])
+    assert said.exit_code != 0 and "name carlos to hold it" in said.output
