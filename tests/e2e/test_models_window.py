@@ -98,12 +98,12 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
         slug="the-models-window",
         title="The Models window",
         intro=(
-            "Image models through qmcp, asked only when a person asks: a shape chosen on a "
-            "picture's mat, its colour read off its pixels by the plain reader beside each "
-            "model's guess at its colour, material and label, every guess shown and used "
-            "for nothing, and a person's word ahead of any guess. "
-            "[docs/models-checklist.md](../docs/models-checklist.md) walks the same paths "
-            "by hand."
+            "The Models window asks image models through qmcp, and only when asked to. A "
+            "shape is chosen on a picture's mat. The plain reader reads its colour off "
+            "its pixels, beside each model's guess at its colour, material and label. "
+            "Every guess is shown and used for nothing, and a typed answer comes ahead "
+            "of any guess. [docs/models-checklist.md](../docs/models-checklist.md) walks "
+            "the same paths by hand."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, with the simulated "
@@ -111,7 +111,7 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
             "shapes found. No model runs; nothing reaches a network."
         ),
         does_not_show=[
-            "**A real model.** The simulated qmcp answers the same each time; a model "
+            "**A real model.** The simulated qmcp answers the same each time. A model "
             "through a real qmcp is the checklist's.",
             "**Checking a model.** It is not built "
             "([the plan](../docs/plans/image-models-through-qmcp-2026-10-30.md)), so no "
@@ -140,10 +140,10 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
     )
     story.shows(
         "⊞ Windows › Models: qmcp answering, and no guess trusted",
-        "The header's ⊞ Windows, Models under Pictures: beside the world, qmcp answering "
-        "with its one model, the plain reader and the model each with its switch, on. "
-        "Checking a model is not built, so the window says none of its guesses is trusted. "
-        "Nothing is chosen yet.",
+        "Choose Models under Pictures in the header's ⊞ Windows. The window opens beside "
+        "the world. qmcp answers with its one model, and the plain reader and the model "
+        "each have a switch, both on. Checking a model is not built, so the window says "
+        "none of its guesses is trusted. Nothing is chosen yet.",
         blank=CHANGING,
     )
 
@@ -158,8 +158,8 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
     )
     story.shows(
         "A shape clicked on the bench's mat is the one Models asks about",
-        "Looking straight down on the workbench's mat, the coin clicked: Models names it, "
-        "its shape and the picture it is in, and offers Ask.",
+        "The view looks straight down on the workbench's mat. Click the coin. Models "
+        "names it, its shape and the picture it is in, and offers Ask.",
         shown=models.locator(".models-chosen").inner_text(),
         blank=CHANGING,
     )
@@ -177,9 +177,9 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
     expect(colour.locator("td").nth(1)).to_contain_text("not checked")
     story.shows(
         "Ask: the colour read off its pixels, and each guess not checked",
-        "Ask: a row for each property asked -- colour, material, label -- the colour the "
-        "plain reader read off the coin's pixels with its swatch, and the model's guess at "
-        "each, marked not checked.",
+        "Press Ask. The window lists a row for each property asked: colour, material, "
+        "label. The colour's row holds what the plain reader read off the coin's pixels, "
+        "with its swatch. Each row holds the model's guess, marked not checked.",
         blank=CHANGING,
     )
 
@@ -196,8 +196,8 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
     expect(struck).to_have_css("text-decoration-line", "line-through")
     story.shows(
         "A person's word comes first, the model's guess struck through",
-        "lens cap typed in the label's row and Enter: a person's word is the label now, "
-        "and the model's guess is struck through, overruled by a person.",
+        "Type lens cap in the label's row and press Enter. What was typed is the label "
+        "now, and the model's guess is struck through, overruled by a person.",
         blank=CHANGING,
     )
 
@@ -209,8 +209,8 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
     expect(label.locator("td").nth(2)).to_contain_text("lens cap")
     story.shows(
         "The model switched off: its guesses leave every row",
-        "The model's switch, off: its guesses leave every row, each saying a guess is "
-        "not shown, while what the plain reader read and what a person said stay.",
+        "Switch the model off. Its guesses leave every row, and each row says a guess is "
+        "not shown. What the plain reader read and what was typed stay.",
         blank=CHANGING,
     )
 
@@ -223,8 +223,9 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
     expect(_switch(models, "plain/colour")).to_be_checked()
     story.says(
         "Reloaded, the model is still switched off",
-        "The page opened again and Models with it: qmcp answering, the plain reader on, "
-        "and the model still off, as it was left; switched on again after.",
+        "The page is opened again, and Models with it. qmcp answers, the plain reader is "
+        "on, and the model is still off, as it was left. It is switched on again "
+        "afterwards.",
         shown=models.locator(".models-state").inner_text(),
     )
     _switch(models, MODEL).check()
@@ -259,10 +260,10 @@ def test_a_narrow_models_window_reads_down_and_a_wide_one_is_a_table(page, narro
         slug="the-models-window-narrow-and-wide",
         title="The Models window, narrow and wide",
         intro=(
-            "The Models window's table as wide as the window it is in: beside the world on "
-            "a narrow page, each property reads down, Read, Guessed and A person each on a "
-            "line of its own and named; on a wide one, it is a table. "
-            "[Page 35](35-the-models-window.md) is the window from the start."
+            "The Models window's table is as wide as the window it is in. Beside the "
+            "world on a narrow page, each property reads down, with Read, Guessed and A "
+            "person each named on a line of its own. On a wide page it is a table. [Page "
+            "35](35-the-models-window.md) is the window from the start."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, as page 35's is: "
@@ -306,10 +307,10 @@ def test_a_narrow_models_window_reads_down_and_a_wide_one_is_a_table(page, narro
     models.locator("tr[data-property='label']").scroll_into_view_if_needed()
     story.shows(
         "Narrow, each property reads down",
-        "On a page 1024 px wide, Models beside the world, a shape asked about: each "
-        "property's row reads down, Read, Guessed and A person each on a line of its own "
-        "and named, and the box for a person's word inside the window, nothing reached by "
-        "a scroll across.",
+        "The page is 1024 px wide, Models is beside the world, and a shape has been "
+        "asked about. Each property's row reads down, with Read, Guessed and A person "
+        "each named on a line of its own. The box for a typed answer is inside the "
+        "window, and nothing needs a scroll across.",
         blank=CHANGING,
     )
 
@@ -321,7 +322,7 @@ def test_a_narrow_models_window_reads_down_and_a_wide_one_is_a_table(page, narro
     assert [c["named"] for c in cells] == [None, None, None]
     story.shows(
         "Wide, it is a table",
-        "The page widened to 1920 px: the table's head shown, and each property's cells "
-        "side by side under it, unnamed.",
+        "The page is widened to 1920 px. The table's head is shown, and each property's "
+        "cells are side by side under it, unnamed.",
         blank=CHANGING,
     )

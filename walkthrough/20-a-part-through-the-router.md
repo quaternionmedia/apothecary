@@ -1,29 +1,26 @@
 # 20 — A part through the router
 
-**Hermetic.** The controller here is the simulated one; nothing opens a port.
-This page is run by `uv run pytest` (the quick loop) and by `apothecary test
-run`, as a doctest: every value shown is the value the run computed, and a
-run that computes another fails here. The examples drive the seam in this
-process against the simulated controller (`grbl.SimulatedRouter`), its moves
-taking no time; the real router is section I of
-[docs/bench-checklist.md](../docs/bench-checklist.md).
+**Hermetic.** The controller here is the simulated one, and nothing opens a port. `uv
+run pytest` and `apothecary test run` run this page as a doctest, so every value shown
+is the value the run computed. The examples drive the seam in this process against the
+simulated controller (`grbl.SimulatedRouter`), whose moves take no time. The real router
+is section I of [docs/bench-checklist.md](../docs/bench-checklist.md).
 
-The subtractive loop, station by station, on one part: a design that says how
-it is cut, the toolpath written from it, the cut streamed from here, the job
-watched, the cut measured against the design, and the design changed and cut
-again. [docs/cam.md](../docs/cam.md) is the reference for the toolpath,
-[docs/cnc.md](../docs/cnc.md) for the router, and
-[the plan](../docs/plans/subtractive-loop-2026-11-04.md) for what comes next.
-[Page 24](24-a-cut-from-the-card.md) is the same cut from the page's Cut card, pictured
-step by step, and [page 56](56-a-router-calibrated-by-a-face.md) the 😮 of its last
-section cut and measured in the page.
+This page takes one part round the subtractive loop: a design that says how it is cut,
+the toolpath written from it, the cut streamed from here, the job watched, the cut
+measured against the design, and the design changed and cut again.
+[docs/cam.md](../docs/cam.md) is the reference for the toolpath,
+[docs/cnc.md](../docs/cnc.md) for the router, and [the
+plan](../docs/plans/subtractive-loop-2026-11-04.md) for what comes next. [Page
+24](24-a-cut-from-the-card.md) is the same cut from the page's Cut card, pictured step
+by step. [Page 56](56-a-router-calibrated-by-a-face.md) is the 😮 of the last section,
+cut and measured in the page.
 
 ## The design: a coupon on the router's table
 
-The garage holds a router coupon -- a plate with a pocket and a column of
-holes (`parts/router_coupon`) -- on a spoilboard on the router's table, its
-stock's front-left corner at the working area's and the plate `stock_margin`
-in from it:
+The garage holds a router coupon, a plate with a pocket and a column of holes
+(`parts/router_coupon`). It lies on a spoilboard on the router's table. Its stock's
+front-left corner is at the working area's, and the plate is `stock_margin` in from it:
 
     >>> from apothecary.example_hierarchy import CNC_ROUTER_POSITION, create_example_site
     >>> from apothecary.projects.parts import anolex_4060_evo_ultra_2 as anolex
@@ -35,9 +32,9 @@ in from it:
     >>> (coupon.position.x - zero.x, coupon.position.y - zero.y, coupon.position.z - zero.z)
     (10.0, 10.0, 5.0)
 
-Beside its geometry the part says how it is cut: the stock it comes from, and
-the operations that make it, in order -- the pocket, the holes, the outline --
-each a parameter's worth of size:
+Beside its geometry the part says how it is cut: the stock it comes from, and the
+operations that make it, in order. They are the pocket, the holes and the outline, each
+sized by a parameter:
 
     >>> from apothecary.projects.parts.router_coupon import DEFAULT as part, Params
     >>> cuts = part.cuts()
@@ -50,10 +47,10 @@ each a parameter's worth of size:
 
 ## The toolpath
 
-`apothecary.cam.toolpath.write` turns the cuts into GRBL's dialect: a header
-that names what it is for, the tool lifted first whatever it stood at, the
-spindle up to speed, then each operation in passes of two millimetres, each
-pass announced on the line before it so the cut can say where it is.
+`apothecary.cam.toolpath.write` turns the cuts into GRBL's dialect. A header names what
+the file is for. The tool is lifted first, whatever it stood at, and the spindle is
+brought up to speed. Each operation follows in passes of two millimetres. Each pass is
+announced on the line before it, so the cut can say where it is.
 
     >>> from apothecary.cam import toolpath
     >>> written = toolpath.write(cuts, "router_coupon")
@@ -77,17 +74,16 @@ pass announced on the line before it so the cut can say where it is.
     >>> (len(written.lines), written.length_mm, written.time_s)
     (129, 3533.1, 278.6)
 
-The holes are 3 mm and the tool is 6: they cannot be cut as designed. The
-toolpath bores them to the tool, and says so. That is the fact the cut hands
-back to the design.
+The holes are 3 mm and the tool is 6, so they cannot be cut as designed. The toolpath
+bores them to the tool, and says so. The cut hands that fact back to the design.
 
     >>> for message in written.messages:
     ...     print(message)
     hole 3 mm at 110,36.667 is smaller than the 6 mm tool: bored to the tool
     hole 3 mm at 110,63.333 is smaller than the 6 mm tool: bored to the tool
 
-The file is checked in the router's dialect, as any file kept for a router is:
-the lines it would send, and every reason it may not be sent.
+The file is checked in the router's dialect, as any file kept for a router is. The check
+returns the lines it would send, and every reason it may not be sent.
 
     >>> from apothecary.firmware import grbl
     >>> grbl.check_gcode(toolpath.text(written))
@@ -108,10 +104,10 @@ the page this is the Cut card's **Toolpath**, or Toolpath on the part's ring.
     >>> service.get_record(record.file_id) == record
     True
 
-The controller, simulated, is identified, the latch armed, and the work zero
-set at the stock's corner where the tool stands -- the pad's Zero. The
-toolpath's coordinates count from that corner; without it the first move
-would be outside the travel, and the controller would say so.
+The simulated controller is identified and the latch armed. The work zero is set at the
+stock's corner where the tool stands, which is the pad's Zero. The toolpath's
+coordinates count from that corner. Without it the first move would be outside the
+travel, and the controller would say so.
 
     >>> from apothecary.firmware import devices, gcode, grbl
     >>> from apothecary.firmware.models import DeviceInfo
@@ -124,8 +120,8 @@ would be outside the travel, and the controller would say so.
     >>> devices.printer_control(PORT, "G10 L20 P1 X0 Y0 Z0", links=links).lines
     ['ok']
 
-Then the cut: a job of the router, streamed a line at a time with the
-planner's room counted, naming the operation it is in as it goes.
+The cut is a job of the router. It is streamed a line at a time with the planner's room
+counted, and names the operation it is in as it goes.
 
     >>> job = devices.start_print(PORT, record.file_id, links=links)
     >>> job.thread.join(10)
@@ -136,9 +132,9 @@ planner's room counted, naming the operation it is in as it goes.
 
 ## Watched
 
-The job is a record of the router's, as a print's is of the printer's; the
-next poll finds the controller idle again, its spindle off, the tool back over
-the zero at the safe height.
+The job is a record of the router's, as a print's is of the printer's. The next poll
+finds the controller idle, its spindle off, and the tool back over the zero at the safe
+height.
 
     >>> (job.record.kind, job.record.machine.kind, job.record.outcome, job.record.detail["sent"])
     ('cut', 'router', 'done', 105)
@@ -146,18 +142,16 @@ the zero at the safe height.
     >>> (status.state, status.spindle.on, status.work_position)
     ('idle', False, {'x': 0.0, 'y': 0.0, 'z': 5.0})
 
-A cut that takes time is watched the same way, poll by poll: the Machine's
-progress line names the operation beside the percentage, the badge wears
-*running · cut*, and the Status card shows the tool moving in the work zero
-and in machine coordinates (page 19's cards; `tests/e2e/test_router_ui.py`
-drives one in a browser).
+A cut that takes time is watched the same way, poll by poll. The Machine's progress line
+names the operation beside the percentage, the badge reads *running · cut*, and the
+Status card shows the tool moving in the work zero and in machine coordinates. The cards
+are page 19's, and `tests/e2e/test_router_ui.py` drives one in a browser.
 
 ## As cut, measured against the design
 
-The simulated controller kept every block it ran. The cutting moves at a
-depth, widened by the tool's radius, are the material gone: the pocket as cut
-is the pocket as designed, and each hole is the tool's width, not the
-design's.
+The simulated controller keeps every block it runs. The cutting moves at a depth,
+widened by the tool's radius, are the material gone. The pocket as cut is the pocket as
+designed, and each hole is the tool's width, not the design's.
 
     >>> from apothecary.cam import measure
     >>> trace = link._t.trace
@@ -174,9 +168,9 @@ design's.
 
 ## The iteration
 
-The design changes where the cut said it must: the holes become 8 mm, wider
-than the tool, so they are bored in circles. The toolpath has nothing to say
-this time, and the cut, run again, leaves holes of the size designed.
+The design changes where the cut said it must. The holes become 8 mm, wider than the
+tool, so they are bored in circles. The toolpath has no message, and the second cut
+leaves holes of the size designed.
 
     >>> cuts = part.cuts(Params(hole_diameter=8).model_dump())
     >>> written = toolpath.write(cuts, "router_coupon")
@@ -195,16 +189,16 @@ this time, and the cut, run again, leaves holes of the size designed.
     >>> links.close(PORT)
     True
 
-In the page the same change is the part's editor -- Part › Edit, the hole's
-size, Apply -- then Toolpath on the variant drawn, then ▶ Cut;
+In the page the same change is made in the part's editor: Part › Edit, the hole's size,
+then Apply. Toolpath on the variant drawn and ▶ Cut follow.
 `tests/e2e/test_router_ui.py` goes round it in a browser.
 
 ## Measured by hand, fed back
 
-The simulated tool cuts exactly its diameter; a real one runs out, or bends, and
-cuts wider. The piece made to find out by how much is a 😮 (`parts/router_emoji`):
-its face cut around from outside, its eyes and its mouth bored inside, each named
-in its cuts, so its toolpath says what a person measures.
+The simulated tool cuts exactly its diameter. A real one runs out or bends, and cuts
+wider. The piece made to find out by how much is a 😮 (`parts/router_emoji`). Its face is
+cut around from outside, and its eyes and mouth are bored inside. Each is named in its
+cuts, so its toolpath says what to measure.
 
     >>> router = CutFor(name="cnc_router", site="garage", path="cnc_router", port=PORT)
     >>> emoji = service.cut_into("router_emoji", router)
@@ -216,12 +210,12 @@ in its cuts, so its toolpath says what a person measures.
     >>> emoji.allowance is None
     True
 
-A person cuts it, measures each across with calipers, and types what it
-measures -- in the page, under *measured* in the part's Feedback window, where the
-measurement is filed in the piece's drawer. The holes come out
-big and the face small by about the same: that is the tool's. What is left, the
-same way on both in proportion to their size, is the scale -- the controller's
-steps per millimetre -- which is said, and not applied.
+Cut the piece, measure each feature across with calipers, and type what it measures. In
+the page that is under *measured* in the part's Feedback window, where the measurement
+is filed in the piece's drawer. The holes come out big and the face small by about the
+same amount, which is the tool's. What is left, the same way on both in proportion to
+their size, is the scale: the controller's steps per millimetre. The scale is said, and
+not applied.
 
     >>> from apothecary.cam import measured
     >>> kept = measured.measure(emoji, {"eye": 10.12, "mouth": 20.14, "face": 59.84})
@@ -230,9 +224,9 @@ steps per millimetre -- which is said, and not applied.
     >>> (kept.router, kept.tool, kept.value)
     ('cnc_router', 6.0, 0.136)
 
-It is kept for this router and its 6 mm tool, and the router's next toolpath
-takes it: every offset is made with the tool as wide as it cuts, so the face's
-path stands a little further out.
+The allowance is kept for this router and its 6 mm tool, and the router's next toolpath
+takes it. Every offset is made with the tool as wide as it cuts, so the face's path
+stands a little further out.
 
     >>> again = service.cut_into("router_emoji", router)
     >>> (again.allowance.value, again.allowance.origin)
@@ -246,5 +240,5 @@ A size that is not of the piece is refused, and nothing is kept:
     Traceback (most recent call last):
     apothecary.cam.measured.Refused: face 64 mm against 60 mm designed is more than 5% off: not this toolpath's piece, or measured across something else -- measure it again, or choose the file it was cut from
 
-What this page does not show is the bench: the real controller has been
-identified and polled once, and no real piece has been measured by hand.
+This page does not show the bench. The real controller has been identified and polled
+once, and no real piece has been measured by hand.

@@ -1,9 +1,9 @@
 # Fitting a part to something it does not own
 
-The seam between a project that owns facts about a physical thing and this
-repository, which owns geometry: what is built of it, and how it is checked.
-`datum` is its consumer; [walkthrough 08](../walkthrough/08-fitting.md) drives it,
-[14](../walkthrough/14-problems-and-solutions.md) checks who owns each open
+This page is the seam between a project that owns facts about a physical thing and
+this repository, which owns geometry. It says what is built of the seam, and how it is
+checked. `datum` is its consumer. [Walkthrough 08](../walkthrough/08-fitting.md) drives
+it, [14](../walkthrough/14-problems-and-solutions.md) checks who owns each open
 problem, and [16](../walkthrough/16-being-depended-on.md) is the release side.
 
 ## Three objects, at every level of complexity
@@ -14,7 +14,7 @@ problem, and [16](../walkthrough/16-being-depended-on.md) is the release side.
 | **`Params` model** | part | What the part accepts, with house defaults for everything manufacturing |
 | **Validator** | apothecary | Whether the realized geometry is coherent (`LayoutReport`, `parts verify`) |
 
-Nothing new appears as an assembly grows; only the tree gets deeper.
+Nothing new appears as an assembly grows. Only the tree gets deeper.
 
 | Rung | Example | Black boxes | Notes |
 |---|---|---|---|
@@ -26,23 +26,22 @@ Nothing new appears as an assembly grows; only the tree gets deeper.
 
 ## The seam as built
 
-`apothecary/models/blackbox.py`: a `BlackBox` describes an artifact apothecary
-places but does not author, and `BlackBoxProvider` is a Protocol, so where the
-description comes from is a separate, replaceable question. `StubProvider`
-returns hand-entered datasheet numbers (the datum board's is
-`datum_core.t1_core_stub`); a reader of a real board outline is a provider of
-its own behind the same interface, and swapping one for the other changes no
-geometry code. `source` on each box tells a measured envelope from a guessed one.
+`apothecary/models/blackbox.py` holds the seam. A `BlackBox` describes an artifact
+apothecary places but does not author. `BlackBoxProvider` is a Protocol, so where the
+description comes from is a separate, replaceable question. `StubProvider` returns
+hand-entered datasheet numbers (the datum board's is `datum_core.t1_core_stub`). A
+reader of a real board outline is another provider behind the same interface, and
+swapping one for the other changes no geometry code. `source` on each box tells a
+measured envelope from a guessed one.
 
-`datum_core.params_for(board)` is the whole adapter from a box to tray
-parameters. `apothecary/projects/assemblies/datum_bench.py` places the tray
-and reports which envelopes are still guesses, so a review starts from what
-nobody has measured.
+`datum_core.params_for(board)` is the whole adapter from a box to tray parameters.
+`apothecary/projects/assemblies/datum_bench.py` places the tray and reports which
+envelopes are still guesses.
 
 ## A gate per pair of descriptions
 
-Two descriptions of one object drift the moment nothing compares them, so
-each pair has a gate:
+Two descriptions of one object drift unless something compares them, so each pair has
+a gate:
 
 | Pair | Gate |
 |---|---|
@@ -56,22 +55,23 @@ each pair has a gate:
 
 ## A pin, not a path
 
-`datum.apothecary` names what `datum` depends on here, and `datum`'s CI checks
-that reference and renders every part through this repository's CLI.
-Geometry changes land here and arrive there by a reviewed bump.
+`datum.apothecary` names what `datum` depends on here. `datum`'s CI checks that
+reference and renders every part through this repository's CLI. Geometry changes land
+here and arrive there by a reviewed bump.
 
-Clause 5 of `datum`'s enclosure record asks for a *released* apothecary
-version, consumed through the CLI or API rather than by path. No release is
-tagged, so a consumer pins a commit until the first one is, and the gap is
-owned here. Both sides check it: `datum apothecary --check` reports the
-deviation while nothing is published and fails once something is, and
-`apothecary release` says what stands between this commit and something a
-consumer may pin.
+Clause 5 of `datum`'s enclosure record asks for a *released* apothecary version,
+consumed through the CLI or API and not by path. No release is tagged, so a consumer
+pins a commit until the first one is, and the gap is owned here. Both sides check it:
+
+- `datum apothecary --check` reports the deviation while nothing is published, and
+  fails once something is.
+- `apothecary release` says what stands between this commit and something a consumer
+  may pin.
 
 ## Where a problem is owned
 
-`apothecary/spaces.py` gives every open problem an owner, derived from its
-kind rather than typed:
+`apothecary/spaces.py` gives every open problem an owner, derived from its kind and not
+typed:
 
 | Owner | Means | Example |
 |---|---|---|
@@ -87,11 +87,11 @@ Every kind of problem `spaces.py` knows has one of these owners.
 
 ## Where the seam is blurred
 
-- `apothecary/datum_core_site.py` lives here and models `datum`'s enclosure.
-  It is geometry, but it exists for one consumer; if a second never appears,
-  it is a candidate for moving.
-- `PrintSettings` defaults to `wall_thickness=1.2, tolerance=0.2`;
-  `parts/footpedal/button.scad` declares `walls = 3, tolerence = .4`, called
-  print-validated, and `datum_core` carries those as its `Params` defaults.
-  Two house constants disagree, and no part reads `PrintSettings` for its
-  wall. That belongs with whoever owns the print profile.
+- `apothecary/datum_core_site.py` lives here and models `datum`'s enclosure. It is
+  geometry, but it exists for one consumer. If a second never appears, it is a
+  candidate for moving.
+- Two house constants disagree. `PrintSettings` defaults to
+  `wall_thickness=1.2, tolerance=0.2`. `parts/footpedal/button.scad` declares
+  `walls = 3, tolerence = .4`, called print-validated, and `datum_core` carries those
+  as its `Params` defaults. No part reads `PrintSettings` for its wall. That belongs
+  with whoever owns the print profile.

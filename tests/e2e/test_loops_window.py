@@ -289,12 +289,13 @@ def test_a_kept_step_its_design_an_experiment_planned_and_the_gains_set(
         slug="a-heater-s-loop-in-the-page",
         title="A heater's loop in the page",
         intro=(
-            "The Loops window shows a heater loop of the printer whose Machine is open: what "
-            "the board holds beside the controller a named rule designs for the plant the "
-            "server identified, the newest kept experiment's plots and figures, and an "
-            "experiment to run, its ceiling and its longest time typed every time. Every "
-            "number in it is the server's. "
-            "[docs/control-loops.md](../docs/control-loops.md#the-loops-window) is the reference."
+            "The Loops window shows a heater loop of the printer whose Machine is open. "
+            "It shows what the board holds beside the controller a named rule designs "
+            "for the plant the server identified. It shows the newest kept experiment's "
+            "plots and figures. It holds an experiment to run, whose ceiling and longest "
+            "time are typed every time. Every number in the window is the server's. "
+            "[docs/control-loops.md](../docs/control-loops.md#the-loops-window) is the "
+            "reference."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, its printer simulated "
@@ -304,10 +305,11 @@ def test_a_kept_step_its_design_an_experiment_planned_and_the_gains_set(
             "run; the numbers are the simulator's and no heater's."
         ),
         does_not_show=[
-            "**A real heater.** Nothing here reaches a board; the bench checklist's steps do.",
-            "**The step it runs, in a picture.** Its samples are read on the clock and differ "
-            "from run to run; the step is asserted, not pictured.",
-            "**Saving the gains.** The window never asks the board to keep them; the reference says how a person does.",
+            "**A real heater.** Nothing here reaches a board. The bench checklist's steps do.",
+            "**The step it runs, in a picture.** Its samples are read on the clock and "
+            "differ from run to run. The step is asserted, not pictured.",
+            "**Saving the gains.** The window never asks the board to keep them. The "
+            "reference says how that is done.",
         ],
         browser_suite_only=True,
     )
@@ -345,11 +347,12 @@ def test_a_kept_step_its_design_an_experiment_planned_and_the_gains_set(
     )
     story.shows(
         "A kept step, its design and the board's gains",
-        "The Loops window, its stack over the layout: the newest kept step of hotend 0, "
-        "the gains the board answered with beside the PI controller SIMC designs for the "
-        "plant the server identified, the step measured beside the model's, the open loop "
-        "over frequency with its crossovers marked, and the margins and the step's measures, "
-        "each with its basis. Start is greyed: the latch is down.",
+        "The Loops window stands with its stack over the layout. It shows the newest "
+        "kept step of hotend 0. The gains the board answered with are beside the PI "
+        "controller SIMC designs for the plant the server identified. The measured step "
+        "is beside the model's. The open loop is drawn over frequency with its "
+        "crossovers marked. The margins and the step's measures each have their basis. "
+        "Start is greyed, because the latch is down.",
         blank=STILL,
     )
 
@@ -381,9 +384,10 @@ def test_a_kept_step_its_design_an_experiment_planned_and_the_gains_set(
     _over_the_layout(page)
     story.shows(
         "A ceiling and a longest time typed, and the plan",
-        "Armed, Start waited for the two figures nothing states for a person -- the ceiling "
-        "no reading may pass and the longest the experiment may run -- in the server's words; "
-        "typed, the server says the plan: the targets it sets and when, and its end.",
+        "Armed, Start waits for the two figures nothing else states: the ceiling no "
+        "reading may pass and the longest the experiment may run. The server says so in "
+        "its own words. With both typed, the server says the plan: the targets it sets "
+        "and when, and its end.",
         blank=STILL,
     )
 
@@ -408,9 +412,10 @@ def test_a_kept_step_its_design_an_experiment_planned_and_the_gains_set(
     _over_the_layout(page)
     story.shows(
         "The designed gains set on the board, and read back",
-        "Set on machine sent the designed gains (M301) and read them back (M503): the board "
-        "holds what was sent, to the hundredth it prints. Set, not saved: the board's memory "
-        "is written only when a request asks for it by name, and this window never asks.",
+        "Set on machine sends the designed gains (M301) and reads them back (M503). The "
+        "board holds what was sent, to the hundredth it prints. The gains are set, not "
+        "saved. The board's memory is written only when a request asks for it by name, "
+        "and this window never asks.",
         blank=STILL,
     )
 
@@ -445,12 +450,13 @@ def test_a_kept_step_its_design_an_experiment_planned_and_the_gains_set(
     assert live["experiments"][0]["id"] == _state(page)["experiment"] != KEPT
     story.says(
         "A step run from the window",
-        "Start ran the planned step; the surfaces' stream told its progress as it ran, never "
-        "falling, and its end: done, the heater turned off and its target read back as 0. "
-        "The window then drew the new step's document and curves, every figure and mark the "
-        "server's. The simulated heater runs five times faster than the clock the step "
-        "keeps, so the plant it finds is five times quicker than the simulator's own, and "
-        "the board's gains, which are per simulated second, are not the gains round it.",
+        "Start runs the planned step. The surfaces' stream tells its progress as it "
+        "runs, never falling, and its end: done, the heater turned off and its target "
+        "read back as 0. The window then draws the new step's document and curves, with "
+        "every figure and mark the server's. The simulated heater runs five times faster "
+        "than the clock the step keeps. The plant the step finds is therefore five times "
+        "quicker than the simulator's own, and the board's gains, which are per "
+        "simulated second, are not the gains round it.",
     )
     _nothing_saves(page)
 

@@ -2,27 +2,26 @@
 
 **Hermetic.**
 
-A printable part is one solid. That is the right shape for a printer and the
-wrong shape for a reader: "how tall is the standoff" has no answer in a mesh.
+A printable part is one solid. A printer needs that shape, but a mesh cannot say how
+tall the standoff is.
 
-`datum_core` is therefore also an `Assembly` tree — the same enclosure, with
-every feature addressable.
+So `datum_core` is also an `Assembly` tree, the same enclosure with every feature
+addressable.
 
     >>> from apothecary.datum_core_site import create_datum_core_site
     >>> site = create_datum_core_site()
     >>> [s.name for s in site.children]
     ['tray', 'lid']
 
-Cuts are nodes, not anonymous geometry. `_assembly_tree` folds `children`,
-`additions` and `subtractions` into one navigable list, so a subtraction is
-reachable in the viewer exactly like a child.
+Cuts are nodes. `_assembly_tree` folds `children`, `additions` and `subtractions` into
+one list, so a subtraction is reached in the viewer like a child.
 
     >>> tray = site.children[0]
     >>> shell = tray.children[0]
     >>> shell.name, [s.name for s in shell.subtractions]
     ('shell', ['cavity', 'connector-opening'])
 
-Four levels deep, and every node compiles on its own:
+The tree is four levels deep, and every node compiles on its own:
 
     >>> def walk(node, path=""):
     ...     here = f"{path}.{node.name}" if path else node.name
@@ -37,10 +36,9 @@ Four levels deep, and every node compiles on its own:
 
 ## It is a model, so it is gated
 
-Built from primitives rather than importing the STL, because an imported mesh
-has no interior to navigate. That makes it a second description of one object,
-and `tests/test_datum_core_site.py` reads the SCAD file's own defaults and
-holds all shared dimensions to them.
+The tree is built from primitives, because an imported STL has no interior to navigate.
+That makes it a second description of one object. `tests/test_datum_core_site.py` reads
+the SCAD file's own defaults and holds all shared dimensions to them.
 
     >>> from apothecary import datum_core_site as dc
     >>> dc.WALLS, dc.TOLERENCE
@@ -48,8 +46,7 @@ holds all shared dimensions to them.
     >>> round(dc.OUTER_X, 1), round(dc.TRAY_H, 1)
     (46.8, 15.6)
 
-The lid sits above the tray by the documented gap, and a validator says so
-rather than leaving it to the eye:
+The lid sits above the tray by the documented gap, and a validator checks it:
 
     >>> from apothecary.datum_core_site import validate_datum_core
     >>> validate_datum_core(site).is_valid

@@ -129,13 +129,15 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
         slug="members-driven-from-their-windows",
         title="Members driven from their windows",
         intro=(
-            "joe and alfred, the family's members that watch a job, each driven from a window "
-            "of its own beside Members: what it says, the choices it keeps, its token handed "
-            "to it by the hub and never shown, its following started and stopped, the member "
-            "itself shut down and started up by the hub, what the hub keeps running for it, "
-            "and a preview of what it made. The page asks this server, "
-            "which asks the member. [docs/family.md](../docs/family.md#a-members-window) is "
-            "the reference, and [page 22](22-the-irl-hub.md) runs the hub itself."
+            "joe and alfred are the family's members that watch a job. Each is driven "
+            "from a window of its own beside Members. The window shows what the member "
+            "says and the choices it keeps. It hands the member a token from the hub, "
+            "which is never shown. It starts and stops the member's following, and has "
+            "the hub shut the member down and start it up. It shows what the hub keeps "
+            "running for the member, and a preview of what the member made. The page "
+            "asks this server, which asks the member. "
+            "[docs/family.md](../docs/family.md#a-members-window) is the reference, and "
+            "[page 22](22-the-irl-hub.md) runs the hub itself."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, whose table starts "
@@ -144,15 +146,15 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
             "they run. Nothing opens a microphone, a camera or a serial port."
         ),
         does_not_show=[
-            "**The real joe and alfred.** What they do with what they are told -- joe "
-            "listening at a microphone while a job runs, alfred lining a job up against the "
-            "camera's recordings -- is their own repositories' to show; these answer as "
-            "each does and do nothing else.",
+            "**The real joe and alfred.** What they do with what they are told is for "
+            "their own repositories to show: joe listening at a microphone while a job "
+            "runs, alfred lining a job up against the camera's recordings. These "
+            "stand-ins answer as each does and do nothing else.",
             "**A member's own page.** Its name in Members opens it in a new tab, as page 25 shows.",
             "**A real database, or a real job heard.** alfred's service here is a plain "
-            "server standing in for its database; joe's level and alfred's job are the "
-            "stand-ins' own, as no microphone is opened and no job runs.",
-            "**A token.** None is ever on the page: the hub makes it and hands it to the "
+            "server standing in for its database. joe's level and alfred's job are the "
+            "stand-ins' own, since no microphone is opened and no job runs.",
+            "**A token.** None is ever on the page. The hub makes it and hands it to the "
             "member, and the answer says only that the member holds one.",
             "**What changes on every run.** The members' addresses, on free ports, are "
             "blanked in the pictures and written `<port>` in what the page says.",
@@ -180,11 +182,11 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     expect(devices).to_have_text(["the default microphone", MIC, "default (default)"])
     story.shows(
         "joe's window, beside Members",
-        "⊞ Windows › joe opens joe's window, a tab beside Members, here maximised by its □. "
-        "joe answers where the hub "
-        "started it, and says it neither follows the hub nor listens yet, and holds no token. "
-        "Its choices are what joe offers: the machines the hub has run jobs on, every "
-        "microphone joe can open, and whether it listens when it starts.",
+        "⊞ Windows › joe opens joe's window, a tab beside Members, here maximised by its "
+        "□. joe answers where the hub started it. It says it neither follows the hub nor "
+        "listens yet, and holds no token. Its choices are what joe offers: the machines "
+        "the hub has run jobs on, every microphone joe can open, and whether it listens "
+        "when it starts.",
         blank=CHANGING,
     )
 
@@ -206,9 +208,10 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     )
     story.shows(
         "The microphone at the printer, and its machine, kept by joe",
-        "A choice is kept by joe the moment it is made: the microphone at the printer, by "
-        "its name, and the machine it is at. Asked again, joe says each came from a page. "
-        "Under its acts, what joe heard last: nothing yet, as no job has run on its machine.",
+        "joe keeps a choice the moment it is made. Here those are the microphone at the "
+        "printer, by its name, and the machine it is at. Asked again, joe says each came "
+        "from a page. Under its acts is what joe heard last, which is nothing yet, since "
+        "no job has run on its machine.",
         blank=CHANGING,
     )
 
@@ -221,7 +224,8 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     story.says(
         "The microphone tested from joe's window",
         "Test the microphone has joe record a second from the microphone it keeps, found "
-        "by its name as the inputs are now, and say how loud it was; nothing is kept.",
+        "by its name among the inputs as they are now, and say how loud it was. Nothing "
+        "is kept.",
         shown=tested,
     )
 
@@ -241,8 +245,9 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     )
     story.says(
         "A token handed to joe, shown nowhere",
-        "Hand joe a token makes joe a new token and gives it straight to joe, which keeps "
-        "it; the answer the page reads says only that joe holds one. Members says so too.",
+        "Hand joe a token makes joe a new token and gives it straight to joe, which "
+        "keeps it. The answer the page reads says only that joe holds one. Members says "
+        "so too.",
         shown=row.inner_text(),
     )
 
@@ -255,8 +260,8 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     expect(joe.locator("button.member-act[data-act='stop']")).to_have_text("Stop listening")
     story.says(
         "Start listening, from the ring",
-        "Each act of the window is a cell of Panels › Family › joe: Start there opens joe's "
-        "window and does what its Start listening does. joe follows the hub now.",
+        "Each act of the window is a cell of Panels › Family › joe. Start there opens "
+        "joe's window and does what its Start listening does. joe follows the hub now.",
         shown=_without_ports(joe.locator(".member-lines li").first.inner_text()),
     )
 
@@ -295,9 +300,9 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     expect(joe.locator(".member-told-title")).to_have_text("What joe told the hub")
     story.says(
         "What joe tells the hub, as it is told",
-        "joe's word on a job, kept by the hub, is in joe's window the moment the hub's "
-        "stream says it was kept, newest first, with the job it is about and its stage: "
-        "the window is not asked again on a timer for it.",
+        "What joe says of a job is kept by the hub. It is in joe's window the moment the "
+        "hub's stream says it was kept, newest first, with the job it is about and its "
+        "stage. The window does not ask for it again on a timer.",
         shown=told.inner_text().split(" ", 1)[1],
     )
 
@@ -323,12 +328,13 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     _whole(page, "family-alfred")
     story.shows(
         "alfred's window: its latest job as a timeline",
-        "alfred's window has the same shape as joe's, with alfred's own words: it follows "
-        "the hub, and the stand-in for its database, a service the hub keeps for it, is up. "
-        "Its preview is its latest job: what alfred's report counts of it, and the job as a "
-        "timeline -- a slider along it, a mark at each of the hub's pictures, the job's "
-        "stages under it -- showing the picture at or before where it is scrubbed, here the "
-        "last, taken after the job ended.",
+        "alfred's window has the same shape as joe's, with alfred's own words. alfred "
+        "follows the hub, and the stand-in for its database, a service the hub keeps for "
+        "it, is up. Its preview is its latest job, with what alfred's report counts of "
+        "it and the job as a timeline. The timeline is a slider along the job, with a "
+        "mark at each of the hub's pictures and the job's stages under it. It shows the "
+        "picture at or before where it is scrubbed. Here that is the last picture, taken "
+        "after the job ended.",
         blank=CHANGING + ((".member-timeline-said", r"^[^·]+"),),
     )
     _restored(page)
@@ -344,9 +350,9 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     )
     story.says(
         "Scrubbed along the job",
-        "Earlier, a cell of Panels › Family › alfred, steps to the picture before; the "
-        "slider moved to the job's start shows its first picture. Each is a picture the "
-        "hub keeps apart, opened whole by a click on it for a closer look.",
+        "Earlier, a cell of Panels › Family › alfred, steps to the picture before. "
+        "Moving the slider to the job's start shows its first picture. Each is a picture "
+        "the hub keeps apart. A click on it opens it whole for a closer look.",
         shown=said.inner_text().split(" · ", 1)[1],
     )
 
@@ -361,8 +367,9 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     _whole(page, "family-alfred")
     story.shows(
         "alfred, stopped following, then shut down",
-        "Stop following, then Stop alfred: the hub stops alfred and keeps it stopped, so "
-        "the window says nothing answers at its address, and that a person stopped it.",
+        "Press Stop following, then Stop alfred. The hub stops alfred and keeps it "
+        "stopped. The window says nothing answers at alfred's address, and that a person "
+        "stopped it.",
         blank=CHANGING,
     )
     _restored(page)
@@ -373,8 +380,8 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     expect(alfred.locator(".member-lines")).to_contain_text(f"following the hub at {url}")
     story.says(
         "alfred started up again",
-        "Start alfred has the hub start it as the server did: it answers again, and, "
-        "started afresh, follows the hub as it does when it starts.",
+        "Start alfred has the hub start it as the server did. alfred answers again. "
+        "Started afresh, it follows the hub as it does when it starts.",
         shown=_without_ports(alfred.locator(".member-said").inner_text()),
     )
 
@@ -386,9 +393,9 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     expect(joe.locator("button.member-act[data-act='stop']")).to_have_count(1)
     story.says(
         "A page of another origin cannot drive a member",
-        "joe takes no request from a page other than its own, so this server forwards one "
-        "only from a page of its own: a page elsewhere on this machine is refused before "
-        "joe is asked, and joe goes on listening.",
+        "joe takes no request from a page other than its own, so this server forwards "
+        "one only from a page of its own. A page elsewhere on this machine is refused "
+        "before joe is asked, and joe goes on listening.",
         shown=refused.json()["detail"],
     )
     assert errors == []

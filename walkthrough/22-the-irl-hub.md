@@ -1,10 +1,10 @@
 # 22 — The irl family's hub
 
-**Hermetic.** Everything here runs in this process; nothing opens a port.
+**Hermetic.** Everything here runs in this process. Nothing opens a port.
 
-A family's members are separate apps, and a hub hands each its part of whatever
-fires and keeps what each answered. apothecary is the `irl` family's hub, on the
-contract hearth holds. [docs/family.md](../docs/family.md) is the reference, and
+A family's members are separate apps. A hub hands each its part of whatever fires and
+keeps what each answered. apothecary is the `irl` family's hub, on the contract hearth
+holds. [docs/family.md](../docs/family.md) is the reference, and
 `tests/test_family_hub.py` has hearth's own check judge it on a real port.
 
     >>> import json, os, tempfile
@@ -21,8 +21,8 @@ contract hearth holds. [docs/family.md](../docs/family.md) is the reference, and
     >>> said["hub"], said["family"], said["contract"]
     ('apothecary', 'irl', 'family/1')
 
-With no table it has the family's own members: a machine and a board hosted in its
-process, and a camera, whose device is a browser's, read from the page. Its audit is
+With no table the hub has the family's own members. A machine and a board are hosted in
+its process. A camera's device is a browser's, so it is read from the page. The audit is
 empty.
 
     >>> said = client.get("/family/").json()
@@ -43,7 +43,7 @@ elsewhere is left out.
 
 ## A fire, and what is kept
 
-A pull member is a page with no server, so it needs no port here: it reads its action
+A pull member is a page with no server, so it needs no port here. It reads its action
 from the hub, and that read is the delivery.
 
     >>> cue = {"number": "1", "name": "Plug the lead", "fired_at": None}
@@ -57,8 +57,8 @@ from the hub, and that read is the delivery.
     >>> last["member"], last["via"], last["done"]
     ('a-page', 'pull', True)
 
-A name the table does not hold is kept too, saying where the hub looked, and nothing
-is raised for it.
+A name the table does not hold is kept too, saying where the hub looked. Nothing is
+raised for it.
 
     >>> hub.deliver("nobody", cue, {"show": "anything"})["error"]
     'nobody is not a member in family.json'
@@ -66,8 +66,8 @@ is raised for it.
 ## A member of its own
 
 A hosted member keeps the same contract under its own name, and apothecary's bounds
-under that. Nothing is pinned here, so the hub's fire is refused, and the refusal is
-what the audit keeps.
+under that. No machine is pinned here, so the hub's fire is refused, and the audit keeps
+the refusal.
 
     >>> client.get("/machine/family/identity").json()["family"]
     'irl'

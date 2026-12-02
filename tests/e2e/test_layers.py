@@ -189,11 +189,11 @@ def test_with_the_outer_shell_not_selectable_a_click_on_it_selects_the_piece_beh
         slug="layers-and-depth",
         title="Layers and depth",
         intro=(
-            "A click in the world picks the nearest thing under it; in the universe, a "
-            "sphere of shells, where the view lines a piece of an outer shell up in front "
-            "of one of an inner shell, that is the outer one. The Layers window, beside "
-            "the world, says which layers a click may pick and which "
-            "the world draws, and how many levels down a click reaches. "
+            "A click in the world selects the nearest thing under it. The universe is a "
+            "sphere of shells. Where the view lines a piece of an outer shell up in "
+            "front of a piece of an inner shell, the click selects the outer one. The "
+            "Layers window, beside the world, says which layers a click may select, "
+            "which layers the world draws, and how many levels down a click reaches. "
             "[docs/viewer.md](../docs/viewer.md#layers) is the reference."
         ),
         runtime=(
@@ -216,9 +216,9 @@ def test_with_the_outer_shell_not_selectable_a_click_on_it_selects_the_piece_beh
     assert page.evaluate("() => window.fractalViewer.selectedName") == spot["first"]
     story.shows(
         "A click on the outer shell picks the outer shell's piece",
-        "The Layers window beside the world, every layer shown and selectable; the view "
-        "turned until an outer shell's piece stands in front of an inner one, a click "
-        "there selects the outer one.",
+        "The Layers window is beside the world, with every layer shown and selectable. "
+        "The view is turned until an outer shell's piece stands in front of an inner "
+        "one. A click there selects the outer piece.",
         blank=CHANGING,
     )
 
@@ -236,8 +236,8 @@ def test_with_the_outer_shell_not_selectable_a_click_on_it_selects_the_piece_beh
     expect(_tick(page, outer, "shown")).to_be_checked()
     story.shows(
         "With the outer shell not selectable, the click selects what is behind",
-        "The outer shell's Selectable ticked off, its Shown still on: the shell is drawn "
-        "as it was, and the same click selects the piece behind it.",
+        "The outer shell's Selectable is ticked off and its Shown is still on. The shell "
+        "is drawn as it was, and the same click selects the piece behind it.",
         blank=CHANGING,
     )
 

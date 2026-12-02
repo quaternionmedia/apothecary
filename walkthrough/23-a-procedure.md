@@ -1,13 +1,13 @@
 # 23 — A procedure
 
-**Hermetic.** Everything here runs in this process; nothing opens a port.
+**Hermetic.** Everything here runs in this process. Nothing opens a port.
 
-What the irl family fires is a step of a procedure: the steps that bring a site's
-blueprint into working order, each sitting on a node and carrying what each member is
-handed when it fires. A step waits for a person's GO. [docs/family.md](../docs/family.md)
-is the reference, and `tests/test_family_procedures.py` runs the same with a machine
-and a board on the simulated bench. [Page 25](25-a-procedure-through-the-window.md) is
-the same procedure through the page's Procedure window, pictured step by step.
+The irl family fires a step of a procedure. A procedure is the steps that bring a site's
+blueprint into working order. Each step sits on a node and carries what each member is
+handed when it fires. A step waits for its GO. [docs/family.md](../docs/family.md) is
+the reference, and `tests/test_family_procedures.py` runs the same with a machine and a
+board on the simulated bench. [Page 25](25-a-procedure-through-the-window.md) is the
+same procedure through the page's Procedure window, pictured step by step.
 
     >>> import os, tempfile
     >>> before = os.environ.get("APOTHECARY_STATE_DIR")
@@ -23,8 +23,8 @@ the same procedure through the page's Procedure window, pictured step by step.
 
 ## Its steps
 
-Each step has a number, a name and a discipline, and may sit on a node. Here a person
-fits a lead, the machine is homed, a camera keeps a frame, and joe says something.
+Each step has a number, a name and a discipline, and may sit on a node. Here a lead is
+fitted by hand, the machine is homed, a camera keeps a frame, and joe says something.
 
     >>> printer = "garage:printer_1"
     >>> steps = [
@@ -45,7 +45,7 @@ fits a lead, the machine is homed, a camera keeps a frame, and joe says somethin
     >>> stands(board)
     [('1', 'standing by'), ('2', 'waiting'), ('3', 'waiting'), ('4', 'waiting')]
 
-Nothing fires itself, and only the step standing by fires at all.
+Nothing fires itself, and only the step standing by fires.
 
     >>> answer = client.post(f"{route}/steps/2/go")
     >>> answer.status_code, answer.json()["detail"]
@@ -53,7 +53,7 @@ Nothing fires itself, and only the step standing by fires at all.
 
 ## A person's own step
 
-A step with nothing for any member is a person's: its GO says the person did it.
+A step with nothing for any member is done by hand. Its GO says it was done.
 
     >>> board = client.post(f"{route}/steps/1/go").json()
     >>> stands(board)[:2]
@@ -61,7 +61,7 @@ A step with nothing for any member is a person's: its GO says the person did it.
 
 ## The evidence a step waits for
 
-The next waits on what the log says of the printer, not only on the step before it.
+The next step waits on what the log says of the printer, not only on the step before it.
 
     >>> board["steps"][1]["why"]
     "waiting for garage:printer_1's state to be idle: it is nothing yet"
@@ -73,8 +73,8 @@ The next waits on what the log says of the printer, not only on the step before 
 
 ## A member's refusal
 
-The step fires through the hub, so what a member answers is what the step says. No
-machine is pinned here, and a refused step changes nothing and holds the next.
+The step fires through the hub, so the step says what a member answers. No machine is
+pinned here. A refused step changes nothing and holds the next.
 
     >>> board = client.post(f"{route}/steps/2/go").json()
     >>> second = board["steps"][1]
@@ -83,8 +83,8 @@ machine is pinned here, and a refused step changes nothing and holds the next.
     >>> stands(board)[2]
     ('3', 'waiting')
 
-Rewritten as a person's own step, it goes on. The refusal stays in the log, and a
-step's last fire is the one that counts.
+Rewritten as a step done by hand, it goes on. The refusal stays in the log, and a step's
+last fire is the one that counts.
 
     >>> steps[1]["family"] = {}
     >>> board = client.put(route, json={"steps": steps}).json()
@@ -94,8 +94,8 @@ step's last fire is the one that counts.
 
 ## A page's member
 
-A camera's device is a browser's, so a page reads what it is to do. Fired, it stands
-as fired until one has, which is the delivery.
+A camera's device is a browser's, so a page reads what it is to do. A fired step stands
+as fired until a page has read it, and that read is the delivery.
 
     >>> board = client.post(f"{route}/steps/3/go").json()
     >>> stands(board)[2:]
@@ -121,7 +121,7 @@ Each delivery's outcome is in the evidence log, beside what it changed.
     >>> [(r["step"], r["member"], r["status"]) for r in log.read("garage", log.ACTIONS).records]
     [('1', None, None), ('2', 'machine', 422), ('2', None, None), ('3', 'camera', None), ('4', 'joe', None)]
 
-Starting over leaves that where it is, and counts none of it.
+Starting over leaves the log where it is, and counts none of it.
 
     >>> stands(client.post(f"{route}/again").json())[0]
     ('1', 'standing by')

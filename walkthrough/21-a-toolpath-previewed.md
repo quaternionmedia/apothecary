@@ -1,25 +1,25 @@
 # 21 — A toolpath, previewed
 
-**Hermetic.** Everything here reads text; nothing opens a port or a browser.
+**Hermetic.** Everything here reads text. Nothing opens a port or a browser.
 
-A print and a cut are the same thing to look at before it runs: where the tool goes,
-in what order, and what each move does. So there is one core, `apothecary/preview`, and
-two instantiations of it. [docs/toolpath-preview.md](../docs/toolpath-preview.md) is the
-reference; `tests/e2e/test_toolpath_preview.py` runs the page's side on both machines, and
-[page 24](24-a-cut-from-the-card.md) pictures it on the router's Cut card.
+A print and a cut look the same before they run: where the tool goes, in what order, and
+what each move does. So one core, `apothecary/preview`, serves both.
+[docs/toolpath-preview.md](../docs/toolpath-preview.md) is the reference.
+`tests/e2e/test_toolpath_preview.py` runs the page's side on both machines, and [page
+24](24-a-cut-from-the-card.md) pictures it on the router's Cut card.
 
 ## One interpreter
 
-`moves.read` turns a G-code file's lines into moves, whichever machine it is for. It
-knows absolute and relative moves, inches, words written with no space, a motion word
-carried over from the line before, and arcs, written as chords.
+`moves.read` turns a G-code file's lines into moves, for either machine. It knows
+absolute and relative moves, inches, words written with no space, a motion word carried
+over from the line before, and arcs, written as chords.
 
     >>> from apothecary.preview.moves import Move, read
     >>> lines = ["G20", "G1X1F10", "Y1", "G21", "G0 Z5"]
     >>> [m.end for m in read(lines) if isinstance(m, Move)]
     [(25.4, 0.0, 0.0), (25.4, 25.4, 0.0), (25.4, 25.4, 5.0)]
 
-It says nothing of what a move means. That is the process's, and it is all that differs.
+What a move means is the process's, and it is all that differs.
 
     >>> from apothecary.preview import ADDITIVE, SUBTRACTIVE, of
     >>> file = ["G0 X10", "G1 Z-1 F300", "G1 X20 F800"]
@@ -34,7 +34,7 @@ It says nothing of what a move means. That is the process's, and it is all that 
 ## A print
 
 A printer's file lays material on some moves and travels on the rest. Its moves group
-into layers, by its slicer's marks where it writes them.
+into layers, by its slicer's marks where the slicer writes them.
 
     >>> gcode = '''M83
     ... ;LAYER_CHANGE
@@ -56,8 +56,8 @@ into layers, by its slicer's marks where it writes them.
 
 ## A cut
 
-A router's file rapids, plunges and cuts. The toolpath the app writes
-(`apothecary.cam`) names each pass on the line before it, so the preview says them in its
+A router's file rapids, plunges and cuts. The toolpath the app writes (`apothecary.cam`)
+names each pass on the line before it, so the preview says each pass in the toolpath's
 words.
 
     >>> from apothecary.cam import toolpath
@@ -69,8 +69,8 @@ words.
     >>> c.bounds["plunge"].min[2]
     -10.5
 
-The writer counted its moves as it wrote them, and the interpreter reads them back from
-the text, neither knowing the other. They agree.
+The writer counts its moves as it writes them, and the interpreter reads them back from
+the text. Neither knows the other, and they agree.
 
     >>> round(c.length_mm["cut"] + c.length_mm["plunge"], 1) == written.length_mm
     True
@@ -86,7 +86,7 @@ A CAM post's file names no operations, and is grouped by the depths it plunges t
 ## What a design change does to it
 
 The coupon's holes are smaller than the tool and can only be plunged. Wider than the
-tool they are bored in circles, and the preview has the moves to show it.
+tool, they are bored in circles, and the preview has the moves to show it.
 
     >>> from apothecary.projects.parts.router_coupon import Params
     >>> wider = of(toolpath.write(coupon.cuts(Params(hole_diameter=8).model_dump())).lines, SUBTRACTIVE)
@@ -95,8 +95,9 @@ tool they are bored in circles, and the preview has the moves to show it.
 
 ## In the page
 
-The Print and Cut card has one slider. At the left it is off, and nothing has been asked
-of the server. Moved off the left, the chosen file's path is drawn in the world on its
-machine: what makes the part in colour, moves through the air dim, through each layer or
-pass, all of it at the right. A printer's file stands at its bed. A router's stands at its
-work zero, and moves with it, so a zero set in the wrong place shows before the cut does.
+The Print and Cut card has one slider. At the left it is off, and nothing is asked of
+the server. Moved off the left, it draws the chosen file's path in the world on its
+machine, through each layer or pass, with all of it at the right. What makes the part is
+in colour, and moves through the air are dim. A printer's file stands at its bed. A
+router's stands at its work zero and moves with it, so a zero set in the wrong place
+shows before the cut.

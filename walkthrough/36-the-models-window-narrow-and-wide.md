@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-The Models window's table as wide as the window it is in: beside the world on a narrow page, each property reads down, Read, Guessed and A person each on a line of its own and named; on a wide one, it is a table. [Page 35](35-the-models-window.md) is the window from the start.
+The Models window's table is as wide as the window it is in. Beside the world on a narrow page, each property reads down, with Read, Guessed and A person each named on a line of its own. On a wide page it is a table. [Page 35](35-the-models-window.md) is the window from the start.
 
 **Runtime-bound.** It drives a real browser against a real server of its own, as page 35's is: the simulated qmcp, and the stated picture pinned at the workbench. The page is 1024 px wide, then 1920.
 
@@ -19,13 +19,13 @@ Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its ser
 
 ## 1. Narrow, each property reads down
 
-On a page 1024 px wide, Models beside the world, a shape asked about: each property's row reads down, Read, Guessed and A person each on a line of its own and named, and the box for a person's word inside the window, nothing reached by a scroll across.
+The page is 1024 px wide, Models is beside the world, and a shape has been asked about. Each property's row reads down, with Read, Guessed and A person each named on a line of its own. The box for a typed answer is inside the window, and nothing needs a scroll across.
 
 ![Narrow, each property reads down](screenshots/36-01-narrow-each-property-reads-down.png)
 
 ## 2. Wide, it is a table
 
-The page widened to 1920 px: the table's head shown, and each property's cells side by side under it, unnamed.
+The page is widened to 1920 px. The table's head is shown, and each property's cells are side by side under it, unnamed.
 
 ![Wide, it is a table](screenshots/36-02-wide-it-is-a-table.png)
 

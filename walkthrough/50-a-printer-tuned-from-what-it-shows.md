@@ -1,17 +1,17 @@
 # A printer tuned from what its prints show
 
-**Hermetic.** Nothing is printed, sliced or sent here; `apothecary.print_faults`
-decides and `apothecary.slicer.tuning` keeps what it decided.
+**Hermetic.** Nothing is printed, sliced or sent here. `apothecary.print_faults`
+decides, and `apothecary.slicer.tuning` keeps what it decided.
 
-Calipers say how big a piece came out; they do not say it strung, that its corners
-lifted or its layers split. Those a person sees. This page reads made-up pieces by
-eye, keeps each look in the printer's tuning, and follows the one setting each look
-changes. [docs/print-tuning.md](../docs/print-tuning.md) is the reference.
+Calipers say how big a piece came out. Whether it strung, its corners lifted or its
+layers split is seen by eye. This page reads made-up pieces by eye, keeps each look in
+the printer's tuning, and follows the one setting each look changes.
+[docs/print-tuning.md](../docs/print-tuning.md) is the reference.
 
 ## The faults, and their levers
 
-Each fault says what it looks like and the settings that govern it, in the order
-they are tried, each with the step that takes the fault out:
+Each fault says what it looks like and the settings that govern it, in the order they
+are tried. Each setting carries the step that takes the fault out:
 
     >>> from apothecary import print_faults as pf
     >>> [f.id for f in pf.FAULTS]
@@ -23,7 +23,7 @@ they are tried, each with the step that takes the fault out:
 
 ## A first look
 
-A cube printed with Creality Generic PLA, as its slice recorded it:
+A cube printed with Creality Generic PLA has this slice record:
 
     >>> import os, tempfile
     >>> from datetime import datetime, timezone
@@ -42,14 +42,14 @@ A cube printed with Creality Generic PLA, as its slice recorded it:
     ...         settings=[Setting(name=k, value=v, origin="printer", source="this page") for k, v in values.items()],
     ...         size=[10.0, 10.0, 10.0])
 
-It strings between its letters, clearly; nothing else:
+It strings clearly between its letters, and shows nothing else:
 
     >>> doc, look = tuning.add_look(sliced("c1"), {"stringing": 2, "warping": 0}, {"stringing": "between the X and Y"})
     >>> print(tuning.said_look(look))
     calibration_cube looked at: stringing clear (between the X and Y); proposed: filament_retraction_length 4 mm -> 4.5 mm
 
-The filament's retraction says nil, so the machine's 4 mm stands; the look draws
-back half a millimetre more. Apply takes it into the printer's next slices:
+The filament's retraction says nil, so the machine's 4 mm stands. The look draws back
+half a millimetre more, and Apply takes that into the printer's next slices:
 
     >>> doc, changes = tuning.apply("garage", "printer_1", doc.applies_to)
     >>> [(c.setting, c.before, c.after) for c in changes]
@@ -66,9 +66,9 @@ The same G-code printed again is not a piece of the change:
 
 ## The next piece
 
-Sliced since, it strings no less: the retraction does not govern it on this printer.
-It is put back, and the next lever stepped in the same look -- going back to a value
-already printed with adds no second unknown:
+Sliced since, it strings no less, so the retraction does not govern stringing on this
+printer. The retraction is put back, and the next lever is stepped in the same look.
+Going back to a value already printed with adds no second unknown:
 
     >>> doc, look = tuning.add_look(sliced("c2", filament_retraction_length="4.5"), {"stringing": 2})
     >>> for step in look.proposed:
@@ -76,8 +76,8 @@ already printed with adds no second unknown:
     filament_retraction_length 4.5 -> 4.0 (put back)
     nozzle_temperature 220.0 -> 215.0
 
-Applied, and the third piece strings only slightly: the temperature governs it, and
-the same lever goes on:
+Once that is applied, the third piece strings only slightly. The temperature governs it,
+so the same lever goes on:
 
     >>> doc, _ = tuning.apply("garage", "printer_1", doc.applies_to)
     >>> doc, look = tuning.add_look(sliced("c3", filament_retraction_length="4", nozzle_temperature="215"), {"stringing": 1})
@@ -86,10 +86,10 @@ the same lever goes on:
     >>> tuning.fault_trends(doc)["stringing"]
     'clear at look-1 (then filament_retraction_length 4.5); clear at look-2 (then filament_retraction_length 4, nozzle_temperature 215); slight at look-3'
 
-A temperature never leaves the filament's own range: at 190 °C, the bottom of PLA's,
-the next look steps the travel instead. Every look sits in the same document as the
-caliper turns, `print/tuning/1`, one per printer, filament and process; loading
-another filament (the Print window's filament row, `POST /slicer/filaments/loaded`)
+A temperature never leaves the filament's own range. At 190 °C, the bottom of PLA's, the
+next look steps the travel instead. Every look sits in the same document as the caliper
+turns, `print/tuning/1`, one per printer, filament and process. Loading another
+filament, in the Print window's filament row or by `POST /slicer/filaments/loaded`,
 starts that filament's own.
 
     >>> _ = os.environ.pop("APOTHECARY_STATE_DIR") if before is None else os.environ.update(APOTHECARY_STATE_DIR=before)

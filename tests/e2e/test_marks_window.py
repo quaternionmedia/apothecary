@@ -77,13 +77,13 @@ def test_a_persons_word_on_a_mark_is_read_back_in_the_world_and_a_note_is_typed(
         slug="marks-worn-in-the-world",
         title="Marks worn in the world",
         intro=(
-            "A whiteboard's marks as the Marks window sorts them, worn over its picture in "
-            "the world: each mark's box in its kind's colour and each note a ✎ where it is "
-            "written. A person's word on a mark is read back by the picture's shapes, and "
-            "a note typed offers the size it states for its line. "
-            "[docs/pictures.md](../docs/pictures.md#the-marks-window) is the reference; "
-            "[page 30](30-a-whiteboard-round-twice-through-the-page.md) is a whiteboard "
-            "round twice."
+            "The Marks window sorts a whiteboard's marks, and the world shows them over "
+            "the whiteboard's picture. Each mark's box is in its kind's colour, and each "
+            "note is a ✎ where it is written. A kind chosen for a mark in the window is "
+            "read back by the picture's shapes. A note typed offers the size it states "
+            "for its line. [docs/pictures.md](../docs/pictures.md#the-marks-window) is "
+            "the reference. [Page 30](30-a-whiteboard-round-twice-through-the-page.md) "
+            "is a whiteboard round twice."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, a whiteboard drawn "
@@ -91,8 +91,9 @@ def test_a_persons_word_on_a_mark_is_read_back_in_the_world_and_a_note_is_typed(
             "and read by the outline finder."
         ),
         does_not_show=[
-            "**A photograph.** The whiteboard is drawn by the test, square to the camera; "
-            "a photograph from one side is [page 38](38-a-whiteboard-s-corners.md).",
+            "**A photograph.** The whiteboard is drawn by the test, square to the "
+            "camera. A photograph from one side is [page "
+            "38](38-a-whiteboard-s-corners.md).",
             "**What changes on every run.** Moments are blanked in the pictures.",
         ],
         browser_suite_only=True,
@@ -134,11 +135,12 @@ def test_a_persons_word_on_a_mark_is_read_back_in_the_world_and_a_note_is_typed(
     look_down(page, "workbench")
     story.shows(
         "⊞ Windows › Marks: four marks sorted, worn over the picture",
-        "The header's ⊞ Windows, Marks under Pictures: the whiteboard pinned at the "
-        "workbench, its four marks each with the kind the sorter gave it -- two "
-        "diagrams, writing, and the ring alone unsure -- and its one note. The camera "
-        "turned to look straight down on the workbench: each mark's box is worn over the "
-        "picture in its kind's colour, and the note is a ✎ where it is written.",
+        "Choose Marks under Pictures in the header's ⊞ Windows. The window shows the "
+        "whiteboard pinned at the workbench. Its four marks each have the kind the "
+        "sorter gave: two diagrams, writing, and the ring alone unsure. It has one note. "
+        "The camera is turned to look straight down on the workbench. Each mark's box is "
+        "drawn over the picture in its kind's colour, and the note is a ✎ where it is "
+        "written.",
         shown=marks.locator(".marks-said").inner_text(),
         blank=CHANGING,
     )
@@ -152,8 +154,9 @@ def test_a_persons_word_on_a_mark_is_read_back_in_the_world_and_a_note_is_typed(
     )
     story.shows(
         "A person's word: the ring is a diagram's, and a second shape there",
-        "The ring's drop-down, diagram: the row says a person said so and the sorter said "
-        "unsure, and the picture's shapes read it back, a second shape there now.",
+        "Choose diagram in the ring's drop-down. The row says the kind was chosen by "
+        "hand and that the sorter said unsure. The picture's shapes read it back, and "
+        "there is a second shape now.",
         shown=status(page).inner_text(),
         blank=CHANGING,
     )
@@ -172,10 +175,10 @@ def test_a_persons_word_on_a_mark_is_read_back_in_the_world_and_a_note_is_typed(
     expect(status(page)).to_contain_text("choose a mark in Marks first")
     story.says(
         "Chosen, the ring's Nothing takes the shape away",
-        "The ring's row chosen, and Nothing -- the cell of Panels › Pictures › Marks, its "
-        "verb handed to the window as the ring hands it: the ring is nothing, as a person "
-        "said, and its shape is gone. With no mark chosen the cell says to choose one, and "
-        "changes nothing.",
+        "The ring's row is chosen, then Nothing. Nothing is the cell of Panels › "
+        "Pictures › Marks, and its verb is handed to the window as the ring hands it. "
+        "The ring is now nothing, and its shape is gone. With no mark chosen, the cell "
+        "says to choose one and changes nothing.",
         shown=status(page).inner_text(),
     )
 
@@ -196,9 +199,9 @@ def test_a_persons_word_on_a_mark_is_read_back_in_the_world_and_a_note_is_typed(
     )
     story.shows(
         "The note's ✎ opens its box; typed, it offers the size it states",
-        "The ✎ in the world pressed: the note's box in front in Marks. 120 mm typed and "
-        "Enter: the note says it, its ✎ says it, and Marks offers the size it states for "
-        "its line, this picture's width from it.",
+        "Press the ✎ in the world. The note's box comes in front in Marks. Type 120 mm "
+        "and press Enter. The note says it, and so does its ✎. Marks offers the size the "
+        "note states for its line, and this picture's width from it.",
         shown=marks.locator(".marks-offer").inner_text(),
         blank=CHANGING,
     )
@@ -251,9 +254,10 @@ def test_a_whiteboards_corner_nudged_squares_its_photograph_again(page, leaning,
         title="A whiteboard's corners",
         intro=(
             "A photograph pinned at a whiteboard is squared to it from the whiteboard's "
-            "four corners, found on the photograph; the Marks window shows them as handles, "
-            "and a corner dragged or nudged squares it again. "
-            "[docs/pictures.md](../docs/pictures.md#pinned-at-a-whiteboard) is the reference."
+            "four corners, found on the photograph. The Marks window shows the corners "
+            "as handles. Dragging or nudging a corner squares the photograph again. "
+            "[docs/pictures.md](../docs/pictures.md#pinned-at-a-whiteboard) is the "
+            "reference."
         ),
         runtime=(
             "It drives a real browser against a real server of its own: a whiteboard "
@@ -261,7 +265,7 @@ def test_a_whiteboards_corner_nudged_squares_its_photograph_again(page, leaning,
             "whiteboard and searched by the outline finder."
         ),
         does_not_show=[
-            "**A corner dragged.** The corner here is nudged with the arrow keys; a drag "
+            "**A corner dragged.** The corner here is nudged with the arrow keys. A drag "
             "sets it the same way, on release.",
             "**What changes on every run.** Moments are blanked in the pictures.",
         ],
@@ -280,8 +284,9 @@ def test_a_whiteboards_corner_nudged_squares_its_photograph_again(page, leaning,
     before = page.evaluate("() => window.apothecaryPictures.drawnAt('whiteboard').picture")
     story.shows(
         "⊞ Windows › Marks: the photograph it was squared from, its corners found",
-        "The header's ⊞ Windows, Marks: the photograph pinned at the whiteboard, as taken "
-        "from one side, with the whiteboard's four corners found on it as handles.",
+        "Choose Marks in the header's ⊞ Windows. The window shows the photograph pinned "
+        "at the whiteboard, as taken from one side. The whiteboard's four corners, found "
+        "on it, are handles.",
         shown=marks.locator(".marks-corners-said").inner_text(),
         blank=CHANGING,
     )
@@ -303,9 +308,9 @@ def test_a_whiteboards_corner_nudged_squares_its_photograph_again(page, leaning,
     expect(marks.locator(".marks-corners-said")).to_contain_text("placed by you")
     story.shows(
         "A corner nudged and set: squared again with it",
-        "The top-right corner focused, the left arrow pressed five times and Enter: the "
-        "whiteboard is squared again with the corners as placed, its shapes found again, "
-        "and Marks says the corners were placed by you.",
+        "Focus the top-right corner, press the left arrow five times, then press Enter. "
+        "The whiteboard is squared again with the corners as placed, and its shapes are "
+        "found again. Marks says the corners were placed by you.",
         shown=status(page).inner_text(),
         blank=CHANGING,
     )

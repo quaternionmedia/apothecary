@@ -182,23 +182,24 @@ def test_the_selection_reads_its_size_and_where_it_comes_from(page: Page, url: s
         slug="measuring-in-the-world",
         title="Measuring in the world",
         intro=(
-            "The Measure layer, ticked in the Layers window, makes the selection read its "
-            "size along its own axes, each number with where it comes from, and a click in "
-            "the world drops a point to measure between rather than selecting, and reads the "
-            "shape under it from the mesh drawn: a curved face a diameter, a flat face a wall. "
-            "A reading is of the model and of the mesh drawn, not of a made part. "
-            "[docs/viewer.md](../docs/viewer.md#layers) is the reference."
+            "Tick the Measure layer in the Layers window. The selection then reads its "
+            "size along its own axes, each number with where it comes from. A click in "
+            "the world drops a point to measure between and does not select. The click "
+            "also reads the shape under it from the mesh drawn: a curved face reads a "
+            "diameter and a flat face reads a wall. A reading is of the model and of the "
+            "mesh drawn, not of a made part. [docs/viewer.md](../docs/viewer.md#layers) "
+            "is the reference."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, on the universe as "
             "the code has it. A measurement is kept nowhere: Measure is off after a reload."
         ),
         does_not_show=[
-            "**A made part.** A reading is of the model's declared bounds and of the mesh "
-            "drawn; a printed part differs by what the printer does, and a printed hole is "
-            "smaller than its mesh's.",
-            "**What it cannot tell.** A steep cone, a sphere drawn as triangles, a face too "
-            "small for the pointer: the reading says why and gives no number "
+            "**A made part.** A reading is of the model's declared bounds and of the "
+            "mesh drawn. A printed part differs by what the printer does, and a printed "
+            "hole is smaller than its mesh's.",
+            "**What it cannot tell.** A steep cone, a sphere drawn as triangles and a "
+            "face too small for the pointer get no number, and the reading says why "
             "(`test_a_face_that_cannot_decide_says_why_and_gives_no_number`).",
             "**What changes on every run.** Moments are blanked in the pictures.",
         ],
@@ -223,9 +224,10 @@ def test_the_selection_reads_its_size_and_where_it_comes_from(page: Page, url: s
     settled(page)
     story.shows(
         "The selection reads its size, with its source",
-        "Measure ticked, the calibration cube selected from Site's rows and framed with `f`: "
-        "a dimension line along each of its own axes, each length labelled with where it "
-        "comes from, and the same words as text under the Layers window's rows.",
+        "Measure is ticked, and the calibration cube is selected from Site's rows and "
+        "framed with `f`. A dimension line runs along each of the cube's own axes. Each "
+        "length is labelled with where it comes from. The same words are text under the "
+        "Layers window's rows.",
         blank=CHANGING,
     )
 
@@ -248,9 +250,10 @@ def test_the_selection_reads_its_size_and_where_it_comes_from(page: Page, url: s
         assert f"{axis} {b['site'][i] - a['site'][i]:.2f} mm" in text, (axis, text)
     story.shows(
         "Two clicks read the distance between the points",
-        "Two corners of the cube clicked, each snapped to a vertex where one is near: the line "
-        "between them, its straight length, and dx, dy and dz in the site's millimetres, "
-        "each point saying whether it is a vertex or the surface.",
+        "Click two corners of the cube. Each click snaps to a vertex where one is near. "
+        "The world draws the line between the points. The reading gives its straight "
+        "length, and dx, dy and dz in the site's millimetres. Each point says whether it "
+        "is a vertex or the surface.",
         blank=CHANGING,
     )
 
@@ -285,12 +288,12 @@ def test_the_selection_reads_its_size_and_where_it_comes_from(page: Page, url: s
     settled(page)
     story.shows(
         "A click inside a bore reads its diameter, beside the declared socket",
-        "The dust port stepped into and framed, a click on the far side of its bore: the "
-        "circle fitted to the bore's facets, drawn round its axis at the click with the line "
-        "across it, labelled. The reading under the Layers window's rows says it is a hole, "
-        "what it was fitted to and how well, and the socket the part declares on the same "
-        "axis, with how far apart the two are; the status line says it in a line, and how to "
-        "read the others.",
+        "The dust port is stepped into and framed. Click the far side of its bore. A "
+        "circle is fitted to the bore's facets and drawn round its axis at the click, "
+        "with a labelled line across it. The reading under the Layers window's rows says "
+        "it is a hole, what it was fitted to and how well. It also gives the socket the "
+        "part declares on the same axis, and how far apart the two are. The status line "
+        "says it in a line, and how to read the others.",
         blank=CHANGING,
     )
 
@@ -309,9 +312,10 @@ def test_the_selection_reads_its_size_and_where_it_comes_from(page: Page, url: s
     settled(page)
     story.shows(
         "A click on a flat face reads the wall behind it",
-        "The router coupon, a plate, stepped into and framed, a click on its top: the line "
-        "from the click through the plate to the face beneath, labelled with the wall's "
-        "thickness; the reading under the Layers window's rows says the two faces are parallel.",
+        "The router coupon, a plate, is stepped into and framed. Click its top. A line "
+        "runs from the click through the plate to the face beneath, labelled with the "
+        "wall's thickness. The reading under the Layers window's rows says the two faces "
+        "are parallel.",
         blank=CHANGING,
     )
 

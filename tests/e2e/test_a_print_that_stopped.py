@@ -109,12 +109,13 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
         slug="a-print-that-stopped",
         title="A print that stopped",
         intro=(
-            "A print of bed_shims on printer_1 cancelled on its first layer, as a person "
-            "cancels a first layer that will not hold: its piece's drawer opened by itself in "
-            "Part › Feedback, saying the layer it stopped on, a fault filed there, the piece "
-            "tried again on a raft, Site's Jobs opening the Machine and the drawer "
-            "together, and the printer's first layer kept 0.05 mm lower and the piece "
-            "sliced with it. [docs/cabinet.md](../docs/cabinet.md) and "
+            "A print of bed_shims on printer_1 is cancelled on its first layer, as a "
+            "first layer that will not hold is cancelled. The piece's drawer opens by "
+            "itself in Part › Feedback and says the layer the print stopped on. A fault "
+            "is filed there, and the piece is tried again on a raft. Site's Jobs opens "
+            "the Machine and the drawer together. The printer's first layer is kept 0.05 "
+            "mm lower, and the piece is sliced with it. "
+            "[docs/cabinet.md](../docs/cabinet.md) and "
             "[docs/slicer.md](../docs/slicer.md#a-printers-first-layer-offset) are the "
             "reference."
         ),
@@ -126,10 +127,10 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
             "is sent."
         ),
         does_not_show=[
-            "**Why a first layer does not hold.** A level bed, a clean one, and which way "
-            "the nozzle's height is off are the bench's, read on a one-layer square "
-            "(`first_layer_square`); the page says where the print stopped, offers what "
-            "to slice again with, and keeps the height chosen.",
+            "**Why a first layer does not hold.** A level bed, a clean bed and which way "
+            "the nozzle's height is off are found at the bench, read on a one-layer "
+            "square (`first_layer_square`). The page says where the print stopped, "
+            "offers what to slice again with, and keeps the height chosen.",
             "**What changes on every run.** Moments are blanked in the pictures.",
         ],
         browser_suite_only=True,
@@ -195,15 +196,16 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     settled(page)
     story.shows(
         "Cancelled on its first layer, its drawer open where it stopped",
-        "The print is cancelled once a line of its first layer is sent. Its end opens the "
-        "piece's drawer in Part › Feedback, which says it was cancelled on layer 1 of the "
-        "file's layers and how the piece was made, in the Print window's words: the part's "
-        "own values, probe first, no skirt and no brim, as bed_shims declares, and what the "
-        "board said of its levelling as the print began -- on, its probe's offset, the "
-        "mesh's range and where the probe found the grid. It offers what to try: Raft, "
-        "slicing the piece again; Probe first is greyed, the piece made with it already as "
-        "bed_shims declares, and Brim greyed, bed_shims declaring none. Feedback is "
-        "maximised here from its stack, so the drawer is seen whole.",
+        "The print is cancelled once a line of its first layer is sent. Its end opens "
+        "the piece's drawer in Part › Feedback. The drawer says the print was cancelled "
+        "on layer 1 of the file's layers. It says how the piece was made, in the Print "
+        "window's words: the part's own values, probe first, no skirt and no brim, as "
+        "bed_shims declares. It says what the board said of its levelling as the print "
+        "began: on, its probe's offset, the mesh's range and where the probe found the "
+        "grid. It offers what to try. Raft slices the piece again. Probe first is "
+        "greyed, because the piece was already made with it, as bed_shims declares. Brim "
+        "is greyed, because bed_shims declares none. Feedback is maximised here from its "
+        "stack, so the drawer is seen whole.",
         blank=CHANGING,
     )
     _restored(page, stack)
@@ -238,16 +240,17 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     assert settings["start"]["value"] == [
         "home",
         "first-layer-offset",
+        "parking",
         "probe-each-print",
     ], settings["start"]
     stack = _maximised(page, "machine-print", "#print-adhesion-row")
     settled(page)
     story.shows(
         "Tried again on a raft",
-        "First layer, bad, is kept as a look and filed on the layer the print stopped on. "
-        "Raft slices the piece again for printer_1 in its Print window, its adhesion row "
-        "on a raft and its levelling the part's own, which bed_shims declares probe first; "
-        "▶ Print is a person's. Print is maximised here from its stack.",
+        "First layer, bad, is kept as a look and filed on the layer the print stopped "
+        "on. Raft slices the piece again for printer_1 in its Print window. Its adhesion "
+        "row is on a raft, and its levelling is the part's own, which bed_shims declares "
+        "as probe first. ▶ Print is not pressed. Print is maximised here from its stack.",
         blank=CHANGING,
     )
     _restored(page, stack)
@@ -298,10 +301,10 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     settled(page)
     story.shows(
         "A job's row opens its Machine and its drawer",
-        "Site's Jobs lists the cancelled print. Its row selects printer_1 and opens its "
-        "Machine, and opens the piece's drawer in Part › Feedback beside it: the job's own "
-        "drawer, chosen among bed_shims's pieces. Its row in the Print window's own jobs "
-        "opens the drawer too.",
+        "Site's Jobs lists the cancelled print. Its row selects printer_1, opens its "
+        "Machine, and opens the piece's drawer in Part › Feedback beside it. That is the "
+        "job's own drawer, chosen among bed_shims's pieces. The job's row in the Print "
+        "window's own jobs opens the drawer too.",
         blank=CHANGING,
     )
 
@@ -342,12 +345,13 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     settled(page)
     story.shows(
         "The first layer kept lower",
-        "A first layer that did not hold, its lines round and apart, is a nozzle too high "
-        "over the bed. The Print window's first layer row keeps printer_1's first-layer "
-        "offset 0.05 mm lower, as it is chosen, and Slice makes the piece again with it: "
-        "every slice made for printer_1 after takes it as its z_offset, on top of the "
-        "probe's own offset. A one-layer square, first_layer_square, says which way to go. "
-        "Print is maximised here from its stack.",
+        "A first layer that did not hold, with its lines round and apart, means a nozzle "
+        "too high over the bed. Choose 0.05 mm lower in the Print window's first layer "
+        "row. The row keeps it as printer_1's first-layer offset as it is chosen, and "
+        "Slice makes the piece again with it. Every slice made for printer_1 afterwards "
+        "takes it as its z_offset, on top of the probe's own offset. A one-layer square, "
+        "first_layer_square, says which way to go. Print is maximised here from its "
+        "stack.",
         blank=CHANGING + (("#print-offset-said", MOMENT),),
     )
     _restored(page, stack)

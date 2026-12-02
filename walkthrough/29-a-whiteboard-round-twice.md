@@ -1,18 +1,19 @@
 # 29 — A whiteboard, round twice
 
 **Hermetic.** Everything here runs in this process, on whiteboards it draws itself in a
-scratch folder; nothing opens a port, a browser or the network.
+scratch folder. Nothing opens a port, a browser or the network.
 
-The whiteboard loop from a photograph to pieces and round again, each step the one a
-command does: `photo square`, `photo marks`, `photo notes`, `photo build`, and, with the
-drawing changed and photographed again, `photo again`. [Page 28](28-a-whiteboard-to-a-model.md)
-is what one reading holds; [docs/pictures.md](../docs/pictures.md#a-whiteboards-marks) is
-the reference. At every step the tool says what it takes a thing to be, a person's word
-wins, and nothing is made or changed that a person did not take.
+The whiteboard loop runs from a photograph to pieces and round again. Each step is a
+command's: `photo square`, `photo marks`, `photo notes`, `photo build`, then `photo
+again` once the drawing is changed and photographed again. [Page
+28](28-a-whiteboard-to-a-model.md) is what one reading holds, and
+[docs/pictures.md](../docs/pictures.md#a-whiteboards-marks) is the reference. At every
+step the tool says what it takes a thing to be. A word said wins, and nothing is made or
+changed that was not taken.
 
 ## The first photograph
 
-A whiteboard on a wall. On it a plate with a ring drawn in it, a dimension line under the
+A whiteboard on a wall holds a plate with a ring drawn in it, a dimension line under the
 plate with its size written beside it, and a ring alone.
 
     >>> import tempfile
@@ -38,9 +39,9 @@ plate with its size written beside it, and a ring alone.
 
 ## Squared
 
-`photo square` finds the whiteboard's corners and redraws the photograph as the
-whiteboard seen square on. This whiteboard is 1600 mm by 1200 mm, and the squared
-picture is as wide as it is.
+`photo square` finds the whiteboard's corners and redraws the photograph with the
+whiteboard square on. This whiteboard is 1600 mm by 1200 mm, and the squared picture is
+as wide.
 
     >>> from apothecary.vision import whiteboard
     >>> used, size = whiteboard.square(first, folder / "monday-squared.png", wide_over_tall=1600 / 1200)
@@ -54,7 +55,7 @@ picture is as wide as it is.
 ## Sorted, and refined
 
 `photo marks` sorts every mark. The ring in the plate is taken for a cut, the line for a
-line, the size for writing; the ring alone is unsure.
+line and the size for writing. The ring alone is unsure.
 
     >>> from apothecary.vision import marks
     >>> found = marks.marks_in(monday)
@@ -63,9 +64,9 @@ line, the size for writing; the ring alone is unsure.
     >>> found[1].why, found[1].inside
     ('a closed stroke alone inside a shape is a cut', 'm1')
 
-A person says the ring alone is nothing: a mark left from another day. Their word is
-kept beside the picture, as `photo marks --say m5=nothing` keeps it, and every reading
-of the picture after takes it.
+The ring alone is said to be nothing, a mark left from another day. The word is kept
+beside the picture, as `photo marks --say m5=nothing` keeps it. Every later reading of
+the picture takes it.
 
     >>> from apothecary.vision.cache import picture_hash
     >>> said = marks.Answers(examples=[marks.say(found, "m5", marks.Kind.NOTHING, picture_hash(monday))])
@@ -75,11 +76,11 @@ of the picture after takes it.
 
 ## Its note, and its size
 
-`photo notes` lists the writing with what it is about. A person types what the note
-says; it begins with a size and lies beside a line, so it states the line's length, and
-the picture's width follows. The line was drawn 450 mm long on a whiteboard 1600 mm
-wide, so the note is wrong about the scale, and it is the person who decides which to
-believe: here the whiteboard's own width.
+`photo notes` lists the writing with what it is about. What the note says is typed in.
+It begins with a size and lies beside a line, so it states the line's length, and the
+picture's width follows. The line is drawn 450 mm long on a whiteboard 1600 mm wide, so
+the note is wrong about the scale. Which to believe is chosen, here the whiteboard's own
+width.
 
     >>> from apothecary.vision import notes
     >>> said.words.append(notes.say(found, "m4", "120 mm"))
@@ -92,8 +93,8 @@ believe: here the whiteboard's own width.
     >>> print(notes.transcript([note]))
     m4 (beside m3): 120 mm
 
-`photo notes --send` would post that transcript to looksatwords on this machine, and
-`--ask --among` a note's region to qmcp; neither is asked here.
+`photo notes --send` posts that transcript to looksatwords on this machine, and `--ask
+--among` posts a note's region to qmcp. This page does neither.
 
 ## Made
 
@@ -120,8 +121,8 @@ rubbed out. It is photographed and squared as the first was.
     >>> _ = whiteboard.square(second, folder / "tuesday-squared.png", wide_over_tall=1600 / 1200)
     >>> after = get("outline").look(folder / "tuesday-squared.png")
 
-`photo again` lists what the later picture proposes of the earlier's shapes, each row
-saying by how much.
+`photo again` lists what the later picture proposes of the earlier's shapes. Each row
+says by how much.
 
     >>> from apothecary.vision import again
     >>> rows = again.compare(before, after)
@@ -130,8 +131,8 @@ saying by how much.
     >>> rows[0].says
     'its long side is 1.23 times what it was'
 
-Nothing has changed. A row left leaves the earlier picture's shape as it was, and a row
-taken takes the later's: here the disc is taken and the wider plate is left.
+The list changes nothing. A row left keeps the earlier picture's shape, and a row taken
+takes the later's. Here the disc is taken and the wider plate is left.
 
     >>> again.taken_from(before, after, rows, []).shapes == before.shapes
     True
@@ -145,13 +146,13 @@ taken takes the later's: here the disc is taken and the wider plate is left.
 
 ## What this page does not show
 
-- **The page.** Each step here is a command or the function under it. In the viewer a
-  picture's marks, notes, corners and rows are not yet shown or refined, and the
-  whiteboard is not yet a part of the site.
+- **The page.** Each step here is a command or the function under it.
+  [Page 30](30-a-whiteboard-round-twice-through-the-page.md) goes round the same loop in
+  the viewer.
 - **A real photograph.** Both whiteboards are drawn to order.
-- **A whiteboard seen from one side.** These are square on, with a wall round them;
+- **A whiteboard seen from one side.** These are square on, with a wall round them.
   `tests/test_whiteboard.py` squares one that leans.
-- **Anything sent.** looksatwords and qmcp are not reached; `tests/test_notes.py` stands
+- **Anything sent.** looksatwords and qmcp are not reached. `tests/test_notes.py` stands
   in for both.
-- **A fit.** `photo fit` reads the words kept here as examples; `tests/test_marks.py`
+- **A fit.** `photo fit` reads the words kept here as examples. `tests/test_marks.py`
   fits a table to some.

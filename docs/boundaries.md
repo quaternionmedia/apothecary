@@ -1,11 +1,14 @@
 # Borders and handoffs
 
-Where apothecary ends and another repository begins, how its own package is layered,
-and what crosses at each handoff of its loops. `tests/test_boundaries.py` reads the
-tables under [The layers](#the-layers), [Where an import reaches up](#where-an-import-reaches-up)
-and [Doors](#doors) and checks the package against them, holds
+This page says where apothecary ends and another repository begins, how its package is
+layered, and what crosses at each handoff of its loops. A change that moves a border
+changes this page with it.
+
+`tests/test_boundaries.py` reads the tables under [The layers](#the-layers),
+[Where an import reaches up](#where-an-import-reaches-up) and [Doors](#doors), and
+checks the package against them. It also holds
 [what a module keeps to itself](#what-a-module-keeps-to-itself), and checks that every
-path this page names exists; a change that moves a border changes this page with it.
+path this page names exists.
 
 ## The repositories
 
@@ -21,14 +24,14 @@ path this page names exists; a change that moves a border changes this page with
 | The tools: OpenSCAD, OrcaSlicer, arduino-cli, cargo and espflash, esptool | programs run as subprocesses, in the tools dir or on `PATH` | found by `Tool` in `apothecary/firmware/toolchains.py`; fetched only through `tool_fetch` in `apothecary/stays_local.py` | a SCAD in and an STL out; an STL and profiles in and G-code out; a sketch in and an image on a board | [OpenSCAD](openscad.md), [Slicing](slicer.md), [Firmware](firmware.md) | `tests/test_stays_local.py` (what a fetch reaches); `apothecary check` |
 | The page's libraries: three.js, GoldenLayout, CodeMirror | copies vendored in `apothecary/static/vendor/`, each with its README | the page, `templates/fractal_viewer.html.j2` | nothing leaves: served from this origin | each one's README | `tests/test_stays_local.py::test_no_page_loads_from_or_sends_to_another_origin` |
 
-The Rust workspace in `crates/` is two stubs that build; nothing in the package calls
+The Rust workspace in `crates/` is two stubs that build. Nothing in the package calls
 them, and the wheel carries neither. A Rust sketch, `parts/esp32_blink/rust/`, is its
 own Cargo project, built by its toolchain module.
 
 ### Doors
 
-A package from another repository, or from an install that is optional, is imported by
-one module or one folder, so what it brings stops there.
+A package from another repository, or from an optional install, is imported by one
+module or one folder, so what it brings stops there.
 
 | Package | Enters through | What it is |
 |---|---|---|
@@ -41,7 +44,7 @@ one module or one folder, so what it brings stops there.
 ## The layers
 
 A unit is a folder of `apothecary/` or a module at its top. A unit imports from its own
-layer and the layers below it, at the top of a module and inside a function alike.
+layer and the layers below it. That holds at the top of a module and inside a function.
 
 | Layer | Units | What it is |
 |---|---|---|
@@ -52,11 +55,14 @@ layer and the layers below it, at the top of a module and inside a function alik
 | 4 | `api`, `routes`, `viewer`, `docs_site`, `simulated`, `menu`, `spaces`, `tour` | The server and the page, and what reads across the whole package: the HTTP API, the viewer, the ring's menus, the simulated machines, the problems and solutions indexes, the tour |
 | 5 | `cli`, `__main__` | The command line |
 
-`apothecary.firmware` is three things that sit in one layer: the firmware toolchains,
-the machine seam (`devices`, the Marlin and GRBL dialects in `gcode` and `grbl`, a port's
-task in `tasks`), and the tool finder (`Tool`, `tools_dir`) every installer and the
-slicer use. `slicer`, `cam`, `evidence`, `jobs` and `machine_plans` import it for the
-machine seam, `openscad_installer` and the slicer's installer for the tool finder.
+`apothecary.firmware` is three things in one layer:
+
+- the firmware toolchains
+- the machine seam: `devices`, the Marlin and GRBL dialects in `gcode` and `grbl`, and
+  a port's task in `tasks`. `slicer`, `cam`, `evidence`, `jobs` and `machine_plans`
+  import it for this.
+- the tool finder (`Tool`, `tools_dir`), which every installer and the slicer use.
+  `openscad_installer` and the slicer's installer import it for this.
 
 ### Where an import reaches up
 
@@ -71,38 +77,47 @@ machine seam, `openscad_installer` and the slicer's installer for the tool finde
 | `openscad_installer` | `firmware` | `apothecary/openscad_installer.py` | at import | `tools_dir` |
 
 *When* says whether the import runs as the module loads (at import) or only once a
-function is called (in a call); the check holds both. No unit of a layer below it
-imports `api`.
+function is called (in a call). The check holds both. No unit of a layer below `api`
+imports it.
 
-The sites kept are `apothecary/sites.py`'s: `store` is the one store of them, which
-the server, the routes, cam, the family's members and the command line ask for a site
-by its name. A name it does not hold is `UnknownSiteError`, and the server answers
-that with a 404 in one place, its handler in `apothecary/api.py`.
+**The sites kept.** `store` in `apothecary/sites.py` is the one store of them. The
+server, the routes, cam, the family's members and the command line ask it for a site by
+name. A name it does not hold is `UnknownSiteError`. The server answers that with a 404
+in one place, its handler in `apothecary/api.py`.
 
-The picture root is `apothecary/picture_root.py`'s: `picture_root` is the one folder
-pictures are read from, and `picture_within_root` a path settled inside it. Each
-refusal is an exception of that module's, a `PictureRefused`, and the server gives
-each kind its status in one place, `PICTURE_REFUSALS` in `apothecary/api.py`: 500 for
-a root that is no folder of pictures, 403 for a path outside it, 400 for one that
-cannot be asked about, 404 for one that is no ordinary file. The module is an install
-point of the network guard, as `apothecary/state_folder.py` is: whatever resolves the
-picture root has the guard on.
+**The picture root.** In `apothecary/picture_root.py`, `picture_root` is the one folder
+pictures are read from, and `picture_within_root` is a path settled inside it. Each
+refusal is a `PictureRefused`, an exception of that module. The server gives each kind
+its status in one place, `PICTURE_REFUSALS` in `apothecary/api.py`:
+
+- 500 for a root that is no folder of pictures
+- 403 for a path outside the root
+- 400 for a path that cannot be asked about
+- 404 for a path that is no ordinary file
+
+The module is an install point of the network guard, as `apothecary/state_folder.py`
+is, so whatever resolves the picture root has the guard on.
 
 ### What a module keeps to itself
 
-A name that begins with an underscore is its module's own. No module of the package
-imports one from another module of the package, reads one as an attribute of a module
-it imported, or imports a module so named; what two modules share has a public name
-where it is defined. `tests/test_boundaries.py::test_no_module_takes_an_underscore_name_from_another`
-reads every module for it. It follows a module through an import, through a function
-of the same module that returns it, and through a name such a call is assigned to. It
-does not follow one handed on as an argument or kept in a container, and it says
-nothing of an object's own attributes: a class's `_field` read from another module is
-not a module's name.
+A name that begins with an underscore is its module's own. What two modules share has a
+public name where it is defined. No module of the package does any of these:
+
+- imports an underscore name from another module of the package
+- reads one as an attribute of a module it imported
+- imports a module so named
+
+`tests/test_boundaries.py::test_no_module_takes_an_underscore_name_from_another` reads
+every module for it. It follows a module through an import, through a function of the
+same module that returns it, and through a name such a call is assigned to. It does not
+follow a module handed on as an argument or kept in a container. It says nothing of an
+object's own attributes, so a class's `_field` read from another module is not a
+module's name.
 
 ## The handoffs
 
-What crosses between the stages of each loop, where its form is stated, and what holds it.
+Each table says what crosses between the stages of a loop, where its form is stated,
+and what holds it.
 
 ### A part, printed
 
@@ -154,18 +169,25 @@ What crosses between the stages of each loop, where its form is stated, and what
 
 ### Two poses for a part
 
-A part's STL is its SCAD's own render, never turned: the way up it prints, which
-the slicer prints as it lies and a download is. A part that stands otherwise in use
-declares its rest pose, `rest`, the `-D` definitions that make its SCAD draw it so
-([How it rests](parts-authoring.md#how-it-rests)), and a part that says
-`display_rotation` is refused when it loads. The page draws a part as it rests,
-asking for `?pose=rest`, and a site draws it in that frame, z up. A node's
-`Assembly.turn` (`apothecary/hierarchy.py`) is its place in a layout, as OpenSCAD's
-`rotate` takes it, about the node's own origin: the universe stands each leaf up along
-its shell's ray with it. It is not a part's pose: the part's STL, its `rest` and the
-bounds below are the same whatever turn the node that holds it carries. The bounds a part declares, `measured`, the readiness
-check and the slicer stay in the print pose, the SCAD's own frame. The z-up turn
-into three.js's frame is written in two places: `sceneAt` in
-`apothecary/static/frames.js`, which the page, `apothecary/static/machine_marks.js`,
-`apothecary/static/lighting.js` and `apothecary/static/picture_marks.js` import, and
-the page's `applyScadAxisTurn`, which turns a mesh's own vertices.
+**The print pose.** A part's STL is its SCAD's own render, never turned. That is the
+way up it prints. The slicer prints it as it lies, and a download is the same file. The
+bounds a part declares, `measured`, the readiness check and the slicer stay in the
+print pose, the SCAD's own frame.
+
+**The rest pose.** A part that stands otherwise in use declares `rest`, the `-D`
+definitions that make its SCAD draw it so
+([How it rests](parts-authoring.md#how-it-rests)). A part that says `display_rotation`
+is refused when it loads. The page draws a part as it rests, asking for `?pose=rest`,
+and a site draws it in that frame, z up.
+
+**A node's turn is not a pose.** `Assembly.turn` (`apothecary/hierarchy.py`) is a
+node's place in a layout, as OpenSCAD's `rotate` takes it, about the node's own origin.
+The universe stands each leaf up along its shell's ray with it. The part's STL, its
+`rest` and its bounds are the same whatever turn the node that holds it carries.
+
+**The z-up turn** into three.js's frame is written in two places:
+
+- `sceneAt` in `apothecary/static/frames.js`, which the page,
+  `apothecary/static/machine_marks.js`, `apothecary/static/lighting.js` and
+  `apothecary/static/picture_marks.js` import
+- the page's `applyScadAxisTurn`, which turns a mesh's own vertices

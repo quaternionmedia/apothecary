@@ -136,13 +136,12 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
         title="The deck jogging the machines",
         browser_suite_only=True,
         intro=(
-            "The Stream Deck +'s knobs jog the garage's machines, through the control path "
-            "the page's own pad uses: control armed in the Machine window or by two long "
-            "presses of a machine's key and let go by DISARM, the dialect's bounds, the "
-            "machine's own stop, and UNLOCK after an alarm. The deck in this page is "
-            "simulated and "
-            "so are the router and the printer, so every step can be shown; a turn is "
-            "the report a real deck sends."
+            "The Stream Deck +'s knobs jog the garage's machines through the control "
+            "path the page's own pad uses. Control is armed in the Machine window or by "
+            "two long presses of a machine's key, and DISARM lets it go. The same path "
+            "holds the dialect's bounds, the machine's own stop, and UNLOCK after an "
+            "alarm. The deck, the router and the printer in this page are simulated, so "
+            "every step can be shown. A turn is the report a real deck sends."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, with one "
@@ -151,17 +150,17 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
             "opened and nothing reaches the network."
         ),
         does_not_show=[
-            "**A real deck or machine.** What only they show -- the knobs' feel, a gantry "
-            "that stops, which stop is faster -- is section J of the bench checklist "
-            "(docs/bench-checklist.md). The machine's own red button is faster than the "
+            "**A real deck or machine.** What only they show is section J of the bench "
+            "checklist (docs/bench-checklist.md): the knobs' feel, a gantry that stops, "
+            "which stop is faster. The machine's own red button is faster than the "
             "deck's stop key, and the docs say so.",
-            "**The printer.** The same turns jog it as `G91`, `G1 .. F3000`, `G90`, and its "
-            "fourth knob extrudes within the bound the firmware guide names; "
+            "**The printer.** The same turns jog it as `G91`, `G1 .. F3000`, `G90`. Its "
+            "fourth knob extrudes within the bound the firmware guide names. "
             "tests/test_firmware_deck_control.py holds both.",
-            "**The strip's picture, armed.** The server draws the time an armed control has "
-            "left into it, which differs on every run, so after the first step it is greyed "
-            "in the pictures; the window writes its words under it, the time blanked there "
-            "as everywhere.",
+            "**The strip's picture, armed.** The server draws the time an armed control "
+            "has left into the strip, and that time differs on every run. After the "
+            "first step the strip is greyed in the pictures. The window writes the "
+            "strip's words under it, with the time blanked there as everywhere.",
         ],
         page=page,
     )
@@ -183,12 +182,13 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     page.evaluate("() => document.activeElement && document.activeElement.blur()")
     story.shows(
         "The deck's layout, drawn by the server, with the router chosen",
-        "The top row's first two keys choose the machine, each a tile of what it is doing, "
-        "the chosen one framed; the third is the screen's own, STEP on Jog, cycling the "
-        "step. The bottom row holds the stops, one per machine and a bright red STOP ALL "
-        "last, nearest the knobs. The strip names the deck's six screens along its top, "
-        "Jog lit, and over each knob what it moves and where the tool is; under them, that "
-        "its control is disarmed.",
+        "The top row's first two keys choose the machine. Each is a tile of what its "
+        "machine is doing, and the chosen one is framed. The third key is the screen's "
+        "own. On Jog it is STEP, which cycles the step. The bottom row holds the stops, "
+        "one per machine, then a bright red STOP ALL last, nearest the knobs. The strip "
+        "names the deck's six screens along its top, with Jog lit. Over each knob it "
+        "says what the knob moves and where the tool is. Under them it says that the "
+        "machine's control is disarmed.",
         blank=NO_CLOCK,
     )
 
@@ -207,8 +207,8 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     story.shows(
         "Disarmed, three turns of knob one move nothing",
         "Control is armed in the Machine window, or by two long presses of the machine's "
-        "key, and until then the strip says *disarmed* and nothing is sent. The router "
-        "has not moved.",
+        "key. Until then the strip says *disarmed* and nothing is sent. The router has "
+        "not moved.",
         blank=TIME_LEFT_SHOWN,
     )
 
@@ -242,8 +242,8 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     story.shows(
         "Armed, three turns jog X by 3 mm and the X key shows where the tool is",
         "Each click is one `$J=G91 G21 X1 F1000`, GRBL's own jog line, sent through the "
-        "same function as the page's pad; the X key reads the tool's new position from the "
-        "next poll.",
+        "same function as the page's pad. The X key reads the tool's new position from "
+        "the next poll.",
         blank=TIME_LEFT_SHOWN,
     )
 
@@ -275,10 +275,11 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     page.evaluate("() => document.activeElement && document.activeElement.blur()")
     story.shows(
         "The router's stop key stops it and disarms it",
-        "The step key made the last click 10 mm. The router's own stop key, the bottom "
-        "row's second, sends its soft reset whatever the latch says, and disarms the router: "
-        "the spindle that was turning is off, and the next turn moves nothing until its control "
-        "is armed again. The machine's own red button is faster, and stays the stop to reach for.",
+        "The step key made the last click 10 mm. The router's own stop key is the bottom "
+        "row's second. It sends the router's soft reset whatever the latch says, and "
+        "disarms the router. The spindle that was turning is off, and the next turn "
+        "moves nothing until the router's control is armed again. The machine's own red "
+        "button is faster, and stays the stop to reach for.",
         blank=TIME_LEFT_SHOWN,
     )
 
@@ -304,10 +305,10 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     )
     story.shows(
         "Two long presses of the router's key arm it, and DISARM is lit",
-        "The router's key, the top row's second, held a second, let go, and held a second "
-        "again: the first says to press again within 5 s, the second arms the router's "
-        "control for the latch's five minutes, as ⚙ Control in its Machine does. DISARM, "
-        "the top row's last, is lit while any machine is armed.",
+        "The router's key is the top row's second. Hold it a second, let go, and hold it "
+        "a second again. The first press says to press again within 5 s. The second arms "
+        "the router's control for the latch's five minutes, as ⚙ Control in its Machine "
+        "does. DISARM, the top row's last, is lit while any machine is armed.",
         blank=TIME_LEFT_SHOWN,
     )
 
@@ -327,7 +328,7 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     page.evaluate("() => document.activeElement && document.activeElement.blur()")
     story.shows(
         "DISARM lets go of every machine's control",
-        "The printer armed in its own Machine meanwhile, and DISARM pressed once: both "
+        "The printer is armed in its own Machine meanwhile. Press DISARM once. Both "
         "machines' control is let go, the strip names them, and DISARM is grey with "
         "nothing armed. A turn moves nothing again.",
         blank=TIME_LEFT_SHOWN,
@@ -365,10 +366,10 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     page.evaluate("() => document.activeElement && document.activeElement.blur()")
     story.shows(
         "After a stop mid-move the router is in alarm, and UNLOCK is lit",
-        "The router sent 100 mm along X slowly and the router's stop key pressed while it "
-        "moved: the controller is in alarm, as a real one is after a reset mid-move, and "
-        "UNLOCK lights in the middle of the bottom row. Armed again, a turn moves nothing, "
-        "and the strip says to press UNLOCK.",
+        "The router is sent 100 mm along X slowly, and its stop key is pressed while it "
+        "moves. The controller is in alarm, as a real one is after a reset mid-move, and "
+        "UNLOCK lights in the middle of the bottom row. Armed again, a turn moves "
+        "nothing, and the strip says to press UNLOCK.",
         blank=TIME_LEFT_SHOWN,
     )
 
@@ -388,8 +389,8 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
     page.evaluate("() => document.activeElement && document.activeElement.blur()")
     story.shows(
         "UNLOCK sends $X, and the next turn moves the router",
-        "UNLOCK pressed: it sends the router's `$X` through the latch, the alarm is "
-        "cleared and the key is STOP JOG again, and the next turn of knob one jogs X.",
+        "Press UNLOCK. It sends the router's `$X` through the latch. The alarm is "
+        "cleared and the key is STOP JOG again. The next turn of knob one jogs X.",
         blank=TIME_LEFT_SHOWN,
     )
     _arm(url, False)
