@@ -123,6 +123,103 @@ def test_every_member_stops_with_the_hub(table):
     assert beside.status() == {}
 
 
+def test_a_person_stops_a_member_and_starts_it_again_while_the_hub_runs(table):
+    """Each member has its own supervisor: one stopped stays stopped, not restarted."""
+    hub.start()
+    first = _up(table)
+    client = TestClient(app, client=("127.0.0.1", 50000), base_url="http://127.0.0.1")
+    own = {"Origin": "http://127.0.0.1"}
+    stopped = client.post("/family/beside/clock/stop", headers=own)
+    assert stopped.status_code == 200, stopped.text
+    assert stopped.json()["state"] == "stopped" and stopped.json()["held"] is True
+    time.sleep(1.5)  # past the supervisor's first backoff: nothing started it again
+    with pytest.raises(httpx.HTTPError):
+        httpx.get(f"{table}/family/identity", timeout=1.0)
+    assert client.get("/family/beside").json()["clock"]["held"] is True
+    started = client.post("/family/beside/clock/start", headers=own)
+    assert started.status_code == 200 and started.json()["held"] is False
+    assert _up(table, unless=first) != first
+    assert client.post("/family/beside/nobody/stop", headers=own).status_code == 404
+
+
+# A service of its own: answers / once it has slept, and writes a mark when asked to end,
+# saying whether its member still answered then.
+SERVICE = """
+import http.server, pathlib, signal, sys, time, urllib.request
+port, mark, delay, member = int(sys.argv[1]), pathlib.Path(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
+
+def asked(*_):
+    try:
+        urllib.request.urlopen(member + "/family/identity", timeout=0.5)
+        said = "asked to end while its member ran"
+    except OSError:
+        said = "asked to end"
+    mark.write_text(said, encoding="utf-8")
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, asked)
+time.sleep(delay)
+
+class Answer(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"up")
+    def log_message(self, *_):
+        pass
+
+http.server.HTTPServer(("127.0.0.1", port), Answer).serve_forever()
+"""
+
+
+def test_a_service_comes_up_before_its_member_and_ends_when_asked(table, a_state_folder):
+    """What a member needs and is no member -- its database, its page -- is started
+    first; the member waits for it; it is in no table of members; and it is asked to end
+    (SIGTERM) after its member has stopped, as a database must be."""
+    (a_state_folder / "a_service.py").write_text(SERVICE, encoding="utf-8")
+    written = json.loads((a_state_folder / hub.TABLE).read_text("utf-8"))
+    port, mark = _free_port(), a_state_folder / "asked"
+    written["services"] = {
+        "clock-db": {
+            "command": [sys.executable, "a_service.py", str(port), str(mark), "1.5", table],
+            "url": f"http://127.0.0.1:{port}",
+            "cwd": str(a_state_folder),
+            "for": "clock",
+        }
+    }
+    (a_state_folder / hub.TABLE).write_text(json.dumps(written), "utf-8")
+    hub.start()
+    said = beside.status()
+    assert said["clock"]["state"] == "waiting", said
+    assert said["clock-db"]["service"] is True and said["clock-db"]["for"] == "clock"
+    assert "clock-db" not in hub.running().members
+    _up(table)
+    assert httpx.get(f"http://127.0.0.1:{port}/", timeout=1.0).text == "up"
+    assert beside.status()["clock"]["state"] in ("starting", "up")
+    hub.close()
+    assert mark.read_text(encoding="utf-8") == "asked to end"
+    assert beside.status() == {}
+
+
+@pytest.mark.parametrize(
+    "name, entry, words",
+    [
+        ("other", {"command": ["x"], "url": "http://127.0.0.1:9", "for": 3}, "its `for` names no member"),
+        ("clock", {"command": ["x"], "url": "http://127.0.0.1:9"}, "a member is named so"),
+        ("other", {"command": ["x"], "url": "http://192.168.1.4:9"}, "services other is left out"),
+    ],
+)
+def test_a_service_that_will_not_read_is_left_out_and_said(
+    table, a_state_folder, caplog, name, entry, words
+):
+    written = json.loads((a_state_folder / hub.TABLE).read_text("utf-8"))
+    written["services"] = {name: entry}
+    (a_state_folder / hub.TABLE).write_text(json.dumps(written), "utf-8")
+    hub.start()
+    assert set(beside.status()) == {"clock"}
+    assert f"family.json.services {name} is left out" in caplog.text and words in caplog.text
+
+
 def test_nothing_starts_with_nothing_named():
     hub.start()
     assert beside.status() == {}

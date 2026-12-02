@@ -4,7 +4,8 @@ The family's own members are hosted here (``members``), and a camera is read fro
 the page, whatever the table says. The table names the rest: it is ``family.json`` in
 the state folder, in the shape hearth's ``from_table`` reads: ``{"members": {name:
 url}, "pull": [name], "timeout": seconds}``, each optional, and ``start``, the members
-the hub starts itself (``beside``). ``serve --carlos`` adds carlos to it as a push
+the hub starts itself (``beside``), each pushed to unless ``pull`` names it too.
+``serve --carlos`` adds carlos to it as a push
 member. A member is on this machine or it is left out and said, as the process's guard
 would refuse it anyway. The table is read afresh at each use, and a changed table starts
 a new coordinator, whose audit starts empty.
@@ -91,12 +92,21 @@ def settings() -> Dict[str, Any]:
     members a page reads."""
     table = _table()
     members = _on_this_machine(table.get("members") or {})
+    pull = table.get("pull") or []
+    # A member started here is pushed to at its address, unless the table also reads it
+    # as a pull member: one with no /family/cue, as alfred is, stays one.
     if isinstance(members, dict):
-        members.update({spec.name: spec.url for spec in beside.specs(table.get("start"), TABLE)})
+        pulled = set(pull) if isinstance(pull, list) else set()
+        members.update(
+            {
+                spec.name: spec.url
+                for spec in beside.specs(table.get("start"), TABLE)
+                if spec.name not in pulled
+            }
+        )
     named = carlos_url()
     if named and isinstance(members, dict):
         members[CARLOS] = named
-    pull = table.get("pull") or []
     if isinstance(pull, list):
         pull = [*pull, *(name for name in PAGE_MEMBERS if name not in pull)]
     return {**table, "members": members, "pull": pull}
@@ -198,7 +208,8 @@ def start() -> None:
     missing = not_told(coordinator.Coordinator)
     if missing:
         log.error(_gap(missing))
-    beside.start(_table().get("start"), TABLE)
+    table = _table()
+    beside.start(table.get("start"), TABLE, services=table.get("services"))
 
 
 def close() -> None:

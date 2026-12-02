@@ -317,8 +317,12 @@ STANDS = {
         _selected("printer_1")(page),
         _says(page, "working", "printer_1"),
     ),
-    ("watching", "members"): lambda page: _says(page, "family-members", "New token"),
-    ("watching", "mic"): lambda page: _shown(page, "family-members"),
+    # The members' windows, in front: this server's table names no address for either --
+    # alfred is read by a page, joe is not named -- which each window says.
+    ("watching", "tokens"): lambda page: _says(
+        page, "family-alfred", "the family's table names no"
+    ),
+    ("watching", "mic"): lambda page: _says(page, "family-joe", "the family's table names no"),
     ("watching", "camera"): lambda page: (
         _selected("printer_1")(page),
         _says(page, "working", "Add a camera above printer_1"),

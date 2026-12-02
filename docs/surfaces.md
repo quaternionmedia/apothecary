@@ -219,14 +219,16 @@ that makes it: the list of members (`apothecary family members`) says only wheth
 member holds one.
 
 **Who can make a member a token.** `apothecary family token NAME`, run as this account,
-which writes the state folder; and the Family view's **Members** › **New token**, which is
-`POST /family/roster/{name}/token`. The hub answers that route as it answers a print or a
-move: to anything on this machine's loopback that no other origin's page sent -- the
-browser on this machine, `curl`, or a process of another account on it. So a token proves
-a member against its name alone, not against this machine: whatever reaches the hub here
-can make a member a new token, and with it post as that member. Making one revokes the
-one the member held, so the member is locked out -- each post refused with 401, which it
-says (joe's Workshop window does) -- until a person gives it the new token.
+which writes the state folder; `POST /family/roster/{name}/token`, which answers the new
+token once; and a member's window, joe's or alfred's (**Hand joe a token**, `POST
+/family/plugins/{name}/token`), which hands it straight to the member and answers none.
+The hub answers those routes as it answers a print or a move: to anything on this
+machine's loopback that no other origin's page sent -- the browser on this machine,
+`curl`, or a process of another account on it. So a token proves a member against its
+name alone, not against this machine: whatever reaches the hub here can make a member a
+new token, and with the first route post as that member. Making one revokes the one the
+member held, so the member is locked out -- each post refused with 401, which it says --
+until it is handed the new token.
 
 **A member in the table with no token is refused.** Before tokens the table's names were
 enough, so a table written earlier names members that hold none. They are refused until

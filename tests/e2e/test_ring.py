@@ -593,9 +593,12 @@ def test_the_world_and_the_panels_are_windows_of_one_layout(page: Page, ring_url
         "airgap",
         # The Airgap's sections, each a window of its own, closed until asked for.
         *(f"airgap-{sid}" for sid in windows.AIRGAP_SECTIONS),
-        # The family's Members and Deliveries, closed until asked for.
+        # The family's Members and Deliveries, then joe's and alfred's windows, closed
+        # until asked for.
         "family-members",
         "family-deliveries",
+        "family-joe",
+        "family-alfred",
         # The Layers window, beside the world and a cell of Site's ring, closed until
         # asked for.
         "layers",

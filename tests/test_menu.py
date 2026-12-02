@@ -1499,7 +1499,23 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
         ("Procedure", None, 8),
         ("Members", "panel:toggle:family-members", 6),
         ("Deliveries", "panel:toggle:family-deliveries", 2),
+        ("joe", None, 4),
+        ("alfred", None, 9),
     ]
+    # A member's window, then its verbs, handed to the window (widgets/member.js).
+    joe = family.children[3]
+    assert [(c.label, c.action) for c in joe.children] == [
+        ("joe", "panel:toggle:family-joe"),
+        ("Token", "member:token:joe"),
+        ("Start", "member:start:joe"),
+        ("Stop", "member:stop:joe"),
+        ("Shut down", "member:process-stop:joe"),
+        ("Start up", "member:process-start:joe"),
+        ("Test", "member:test:joe"),
+    ]
+    alfred = family.children[4]
+    assert "member:test:alfred" not in [c.action for c in alfred.children]
+    assert carried_by("member:token:joe").name == "VIEWER"
     procedure = family.children[0]
     assert [(c.label, c.action) for c in procedure.children] == [
         ("Procedure", "panel:toggle:procedure"),

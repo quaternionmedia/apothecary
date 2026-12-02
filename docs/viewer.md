@@ -685,8 +685,9 @@ site, a target no longer in it or nothing at its level, Site with no site regist
   Deck window, then the Stream Deck +'s knobs: On / off, Machine, Step, Here and Screen
   -- Jog, Progress, Status, Back and Next, then Bench, Home and Bed, the screen the deck shows --
   [stream-deck.md](stream-deck.md)) and Docs (the documentation in a new tab, as the
-  header's Docs); Family › Procedure (the window, GO and Start over), Members and
-  Deliveries ([family.md](family.md)); and Airgap › Airgap (show it), Play, Sweep, To
+  header's Docs); Family › Procedure (the window, GO and Start over), Members,
+  Deliveries, and joe and alfred (each the member's window, then Token, Start, Stop, Shut
+  down and Start up, and joe's Test: [a member's window](family.md#a-members-window)); and Airgap › Airgap (show it), Play, Sweep, To
   editor, From editor, Copy SCAD, Copy metrics, Reset ([the Airgap](airgap.md)).
 - **Pictures** › Add (a picture pinned at the floor), Floor (the floor's
   Fit, Camera and Picture), Purge and Gather.
@@ -822,7 +823,7 @@ which the page, the ring and the tests all read.
 | Part | Selected: the piece, its part, what it is drawn from, its envelope, and the staged changes' bar (Apply, Revert -- Defaults once nothing is staged -- Undo, Redo, Ghost) | Parameters (under Selected, sharing a stack with Variants, History, Readiness and Feedback), the SCAD editor (beside the world, maximised by Part › View › Fullscreen) |
 | Machine | The board's head -- its link verbs, the control latch, ⏹ E-STOP -- what it is and its state | Status, Temperature, Print, Bed level (a printer's); Status, Cut, Table map (a router's); Sketch, Flashing (a devkit's); Log -- those of the board's kind, in one stack under the Machine while the column has room, else tabs beside it |
 | Airgap | The machine drawn at its angle, its scrub and its verbs | Metrics, the field, gap map, inductance, torque, harmonics, run-up, orbit, vibration, Rig, Sweep ([airgap.md](airgap.md#the-panel)) |
-| Family | The Procedure: the site's steps and GO | Members (each member, how it is reached, its door), Deliveries (the hub's audit, newest first) -- tabs beside the Procedure ([family.md](family.md#a-procedure)) |
+| Family | The Procedure: the site's steps and GO | Members (each member, how it is reached, its door), Deliveries (the hub's audit, newest first) -- tabs beside the Procedure ([family.md](family.md#a-procedure)); joe and alfred, each the member driven from here, tabs beside Members ([family.md](family.md#a-members-window)) |
 
 | View | |
 |---|---|
@@ -830,7 +831,7 @@ which the page, the ring and the tests all read.
 | Part view | The world; Selected over Parameters, Variants, History, Readiness and Feedback; the SCAD editor over Site, Problems and SCAD |
 | Machine view | The world; the board's Machine over a printer's Status and Temperature, its Print, Bed level and Log beside them -- a devkit's Sketch and Flashing, its Log beside them; Selected under the board's sections, Site with Jobs and Pinned at the other foot; the path of the file a printer or a router has chosen drawn in the world, and framed |
 | Airgap view | The Airgap and each of its sections in a window, the world among them |
-| Family view | The world; the Procedure tall beside it, alone, so a Machine a step's door opens does not stand over it; Members, Deliveries, Jobs with the Workspace and Site behind it, and Selected in the column: *Run a site*'s windows ([below](#journeys)) |
+| Family view | The world; the Procedure tall beside it, alone, so a Machine a step's door opens does not stand over it; Members with joe and alfred behind it, Deliveries, Jobs with the Workspace and Site behind it, and Selected in the column: *Run a site*'s windows ([below](#journeys)) |
 
 A view needs its main window. The Machine view opens the Machine
 of the machine selected, or else stepped into, when none is open; with none to open
@@ -891,7 +892,7 @@ what it made:
 | **Flash a board** (`board`) | 1 Pin, 2 Bench, 3 Flash, 4 Hear | a board that says what it runs |
 | **Drive a machine** (`hands`) | 1 Deck, 2 Knobs, 3 Screens | a machine moved by hand |
 | **Run a site** (`run`) | 1 Steps, 2 Members, 3 Audit, 4 Space, 5 Hour | a site in working order, and what each machine's hour held |
-| **Watch a print** (`watching`) | 1 Members, 2 Mic, 3 Camera, 4 Home, 5 Square, 6 Print, 7 Heard | a print on printer_1 heard by joe through a microphone at the printer and recorded by a camera over it, which alfred reads, and what each said of it in the piece's drawer: the microphone, the camera and every press are the person's ([working-space.md](working-space.md#a-jobs-recording)) |
+| **Watch a print** (`watching`) | 1 Tokens, 2 Mic, 3 Camera, 4 Home, 5 Square, 6 Print, 7 Heard | a print on printer_1 heard by joe through a microphone at the printer and recorded by a camera over it, which alfred reads, and what each said of it in the piece's drawer: the microphone, the camera and every press are the person's ([working-space.md](working-space.md#a-jobs-recording)) |
 | **Read a drawing** (`drawing`) | 1 Board, 2 Picture, 3 Shapes, 4 Marks, 5 Models, 6 Pieces | shapes that stand up as pieces: parts, to design |
 | **Level a bed** (`level`) | 1 Heat, 2 Probe, 3 Compare, 4 Measure, 5 Shims, 6 Print, 7 Fit, 8 After | the shims that level printer_1's bed on its mounts, for Print a part: heating, probing, measuring and fitting are the person's ([bed-shims.md](bed-shims.md#in-the-page)) |
 | **Compose a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face or a word, for Print a part or Cut a part: it stands in the universe ([above](#the-windows)) |

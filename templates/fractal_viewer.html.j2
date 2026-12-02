@@ -934,6 +934,7 @@
         import { mountWorkingSpace } from '/static/widgets/working_space.js';
         import { mountProcedure } from '/static/widgets/procedure.js';
         import { mountFamily } from '/static/widgets/family.js';
+        import { mountMember } from '/static/widgets/member.js';
         import { mountDeck } from '/static/widgets/deck.js';
         import { mountTourPopover } from '/static/widgets/tour_popover.js';
         import { mountPictureList } from '/static/widgets/picture_list.js';
@@ -1961,18 +1962,25 @@
                         mount: () => ({}),
                     },
                     // The family: the Procedure is its main window, registered below;
-                    // Members and Deliveries are filled by one widget, mounted the first
-                    // time either is shown. A member's door is its own page where the
-                    // table names one, else the Procedure's to say.
+                    // Members and Deliveries are filled by one widget, and joe's and
+                    // alfred's windows by one each, all mounted the first time any is
+                    // shown. A member's door is its own page where the table names one,
+                    // else the Procedure's to say; its window drives it through this server.
                     family: {
                         mount: (slot, sections) => {
+                            // A member's window is each section but Members and Deliveries.
+                            const named = Object.keys(sections).filter((id) => id !== 'members' && id !== 'deliveries');
                             this.family = mountFamily({ members: sections.members, deliveries: sections.deliveries }, {
                                 base: BASE_URL,
                                 doorOf: (who, how) => this.procedure?.doorOf(who, how) ?? null,
                                 open: (node) => this.openProcedureNode(node),
+                                windows: named,
                             });
                             window.apothecaryFamily = this.family;
-                            return this.family;
+                            this.memberWindows = Object.fromEntries(named.map((name) => [name, mountMember(sections[name], name, { base: BASE_URL })]));
+                            window.apothecaryMembers = this.memberWindows;
+                            const all = () => { this.family.load(); for (const w of Object.values(this.memberWindows)) w.load(); };
+                            return { load: all, redraw: all };
                         },
                         shown: (widget) => widget.load(),
                     },
@@ -12144,6 +12152,17 @@
                     if (viewer.procedure) viewer.procedure.act(action.slice('procedure:'.length));
                     return;
                 }
+                // A member's verb (member:<act>:<name>): its window shown, and the act done
+                // as its button there does it; what came of it is the window's own word.
+                if (action.startsWith('member:')) {
+                    const [, act, who] = action.split(':');
+                    viewer.systems.family.widget();
+                    viewer.panels.open(`family-${who}`);
+                    try {
+                        viewer.setStatus(`${intent.label}${tail}: ${await viewer.memberWindows[who].press(act)}`, 'success');
+                    } catch (e) { refuse(e.message); }
+                    return;
+                }
                 // An Airgap verb: the panel shown, and the verb done; what it did, or
                 // refused, is the panel's own last word.
                 if (action.startsWith('airgap:')) {
@@ -12500,6 +12519,7 @@
         // and the Bench's buttons, its verbs under Panels › Tools › Bench.
         const UNIVERSE_SITE = {{ universe | tojson }};
         let procedureWatched = null;
+        const membersWatched = new WeakSet();
         function annotateList(ring) {
             if (!ring) return;
             // The Layers window's ticks, stepper and Reset: the cells of View › Layers and Depth.
@@ -12546,6 +12566,15 @@
                 if (procedureWatched !== procedure) {
                     procedureWatched = procedure;
                     new MutationObserver(refreshAddresses).observe(procedure, { childList: true, subtree: true });
+                }
+            }
+            // A member's acts in its window: Panels › Family › joe or alfred. Drawn again
+            // as the member changes, so the addresses are written again then.
+            for (const el of document.querySelectorAll('.member-ui button.member-act[data-ring]')) pairs.push([el, el.dataset.ring]);
+            for (const ui of document.querySelectorAll('.member-ui')) {
+                if (!membersWatched.has(ui)) {
+                    membersWatched.add(ui);
+                    new MutationObserver(refreshAddresses).observe(ui, { childList: true, subtree: true });
                 }
             }
             // An armed printer's pad, popped out or put back: Panels › Machine › Control pad.

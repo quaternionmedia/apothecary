@@ -654,9 +654,10 @@ RUN = Journey(
         Step(
             "members",
             "Members",
-            "each member of the family: how it is reached, and its door to where its step works",
+            "each member of the family: how it is reached, and its door to where its step "
+            "works; joe and alfred each a window of its own beside it, driven from here",
             forward=("family-members", "procedure"),
-            owns=("family-members",),
+            owns=("family-members", "family-joe", "family-alfred"),
             shown_by=(
                 "25-a-procedure-through-the-window.md#9",
                 "25-a-procedure-through-the-window.md#10",
@@ -702,11 +703,12 @@ RUN = Journey(
 
 
 # Watch a print: the site's members watching printer_1 while it prints, as the bench
-# runs it. joe hears it through a microphone at the printer, told the hub's token in
-# its own Workshop window; the Workspace records a camera over it while a job streamed
-# from here runs, which alfred reads; printer_1 homed, a square traced with nothing
-# heated, then a part printed to the end; and what each member said of the job in its
-# piece's drawer. The microphone, the camera and every press are the person's.
+# runs it. joe and alfred driven from their windows here, each handed its token by the
+# hub; joe hears printer_1 through a microphone at it; the Workspace records a camera
+# over it while a job streamed from here runs, which alfred reads; printer_1 homed, a
+# square traced with nothing heated, then a part printed to the end; and what each
+# member said of the job in its piece's drawer. The microphone, the camera and every
+# press are the person's.
 WATCH = Journey(
     id="watching",
     title="Watch",
@@ -718,11 +720,17 @@ WATCH = Journey(
             {"world": True, "size": 62},
             {
                 "column": [
-                    {"stack": ["family-members"], "size": 22},
-                    {"stack": ["working", "jobs"], "size": 38, "active": "working"},
+                    # A member's window holds its state, its choices and its acts:
+                    # room for them whole, taken from the Workspace and the Machine.
+                    {
+                        "stack": ["family-joe", "family-alfred", "family-members"],
+                        "size": 34,
+                        "active": "family-joe",
+                    },
+                    {"stack": ["working", "jobs"], "size": 30, "active": "working"},
                     {
                         "stack": ["machine", "machine-print", "part-feedback"],
-                        "size": 40,
+                        "size": 36,
                         "active": "machine",
                     },
                 ],
@@ -734,23 +742,23 @@ WATCH = Journey(
     staged_on=(("machine", "printer_1"),),
     steps=(
         Step(
-            "members",
-            "Members",
-            "the members watching, in Members: New token on joe's row, pressed twice, shows "
-            "joe's token once, to copy into joe; alfred holds its own already, kept where it "
-            "starts, so its New token is not pressed: a new one stops it",
-            forward=("family-members",),
-            owns=("family-members",),
-            shown_by=("25-a-procedure-through-the-window.md#9", "22-the-irl-hub.md"),
+            "tokens",
+            "Tokens",
+            "the members watching, each in a window of its own beside Members: Hand alfred a "
+            "token in Family › alfred, then Start following, and Hand joe a token in Family › "
+            "joe -- the hub gives each its own, shown nowhere -- and Members says both hold one",
+            forward=("family-alfred", "family-members"),
+            owns=("family-alfred", "family-members"),
         ),
         Step(
             "mic",
             "Mic",
-            "joe's page, opened by its name in Members, and its Workshop window there: the "
-            "token pasted and kept; the microphone at the printer chosen by its name, not the "
-            "camera's own, and Test reading a level; Machine "
-            "printer_1.frame_system.mainboard; and Listen whenever joe starts",
-            forward=("family-members",),
+            "joe's window: At the machine printer_1.frame_system.mainboard, the microphone at "
+            "the printer chosen by its name, not the camera's own, and Test the microphone "
+            "saying how loud it hears the printer; Listens when joe starts yes, then Start "
+            "listening, and the preview under it says what joe heard last",
+            forward=("family-joe",),
+            owns=("family-joe",),
         ),
         Step(
             "camera",
@@ -777,7 +785,7 @@ WATCH = Journey(
             "Square",
             "nothing heated: Print from here › Choose File › docs/validation/"
             "dry-run-square.gcode, then ▶ Print, and the head traces a square 10 mm over the "
-            "bed; joe's Workshop names the job and its stage, the Workspace says it records",
+            "bed; joe's window counts the job heard of, the Workspace says it records",
             forward=("machine-print", "jobs"),
             owns=("machine-print",),
         ),

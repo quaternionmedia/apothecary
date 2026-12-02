@@ -137,7 +137,7 @@ The machines one at a time become a site brought up in order, then watched. No m
 1 Steps: printer_1's, cnc_router's and esp32_blink's Machines closed: Run a site has no machine in it; Run a site entered, its windows laid out
     Run a site › 1 Steps (the tour): the site's procedure: each step a member's, fired through the family's hub on GO
 2 Members: nothing more to do
-    Run a site › 2 Members (the tour): each member of the family: how it is reached, and its door to where its step works
+    Run a site › 2 Members (the tour): each member of the family: how it is reached, and its door to where its step works; joe and alfred each a window of its own beside it, driven from here
 3 Audit: nothing more to do
     Run a site › 3 Audit (the tour): the hub's deliveries, newest first: each step, its member, and how it answered
 4 Space: the Workspace opened: the Workspace of garage: Choose a machine to see its hour: its state, its readings, the frames its cameras keep, and what each value rests on.
@@ -153,16 +153,16 @@ A site that is up is watched while it prints. printer_1's Machine is opened agai
 ![Watch a print: the members, a camera and a microphone at printer_1, and its drawer](screenshots/39-08-watch-a-print-the-members-a-camera-and-a-microphon.png)
 
 ```
-1 Members: printer_1's Machine opened; Watch a print entered, its windows laid out
-    Watch a print › 1 Members (the tour): the members watching, in Members: New token on joe's row, pressed twice, shows joe's token once, to copy into joe; alfred holds its own already, kept where it starts, so its New token is not pressed: a new one stops it
+1 Tokens: printer_1's Machine opened; Watch a print entered, its windows laid out
+    Watch a print › 1 Tokens (the tour): the members watching, each in a window of its own beside Members: Hand alfred a token in Family › alfred, then Start following, and Hand joe a token in Family › joe -- the hub gives each its own, shown nowhere -- and Members says both hold one
 2 Mic: nothing more to do
-    Watch a print › 2 Mic (the tour): joe's page, opened by its name in Members, and its Workshop window there: the token pasted and kept; the microphone at the printer chosen by its name, not the camera's own, and Test reading a level; Machine printer_1.frame_system.mainboard; and Listen whenever joe starts
+    Watch a print › 2 Mic (the tour): joe's window: At the machine printer_1.frame_system.mainboard, the microphone at the printer chosen by its name, not the camera's own, and Test the microphone saying how loud it hears the printer; Listens when joe starts yes, then Start listening, and the preview under it says what joe heard last
 3 Camera: printer_1 framed in the world, as f does; the Workspace opened: printer_1's hour in the Workspace: No camera looks at printer_1 yet: add one above it, and choose which of this browser's cameras it is.
     Watch a print › 3 Camera (the tour): printer_1's hour in the Workspace: Add a camera above printer_1, and camera_1's device chosen in its row; kept open, the window records it while a job streamed from here runs
 4 Home: nothing more to do
     Watch a print › 4 Home (the tour): control armed in printer_1's Machine, then Home all: the server started again forgets that it was homed
 5 Square: nothing more to do
-    Watch a print › 5 Square (the tour): nothing heated: Print from here › Choose File › docs/validation/dry-run-square.gcode, then ▶ Print, and the head traces a square 10 mm over the bed; joe's Workshop names the job and its stage, the Workspace says it records
+    Watch a print › 5 Square (the tour): nothing heated: Print from here › Choose File › docs/validation/dry-run-square.gcode, then ▶ Print, and the head traces a square 10 mm over the bed; joe's window counts the job heard of, the Workspace says it records
 6 Print: footpedal named under makes in printer_1's Print window
     Watch a print › 6 Print (the tour): a part under makes, Slice, then ▶ Print, to the end: the Machine says each stage as it comes -- homing, heating, probing, heating, first layer, printing, done -- and the job is in Jobs
 7 Heard: footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does

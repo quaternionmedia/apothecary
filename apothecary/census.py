@@ -819,16 +819,19 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a member's name, a button that opens the window of the node its next step names, "
         "or its own page beside the hub",
     ),
-    "family-token-new": (
+    # ---- A member's window, apothecary/static/widgets/member.js ------------------
+    "member-choice": (
         WIDGET,
         WHAT_IS_THERE,
-        "a member's New token, pressed twice: a new token made for it, shown once, and the "
-        "one it held revoked",
+        "a drop-down of what a member offers for one of its choices -- the machine its "
+        "microphone is at, the microphone, whether it listens or follows when it starts -- "
+        "kept by the member as soon as one is chosen",
     ),
-    "family-token-copy": (
+    "member-act": (
         WIDGET,
-        WHAT_YOU_SEE,
-        "the token just shown copied and hidden, never to be shown again",
+        WHAT_IS_THERE,
+        "a button in a member's window: a token handed to it by the hub, its following of "
+        "the hub started or stopped, or the member itself stopped or started again",
     ),
     # ---- Settings, apothecary/static/widgets/settings.js -------------------
     # Every shortcut and navigation setting: one row each, its default shown and a
@@ -1044,6 +1047,10 @@ RING_BACKED: Dict[str, str] = {
     "procedure-again": "procedure:again",
     "procedure-node": "device:open",
     "procedure:click:closest": "procedure:go",
+    # A member's acts are the cells of Panels › Family › joe and alfred (Token, Start,
+    # Stop, Shut down, Start up); its one listener of clicks serves them all
+    "member-act": "member:token:joe",
+    "memberWindow:click:closest": "member:token:joe",
     # the Airgap's verbs are the cells of Panels › Airgap
     "airgap-play": "airgap:play",
     "playEl:click:setPlaying": "airgap:play",
@@ -1736,6 +1743,16 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_YOU_SEE,
         "a member's name in Members, opening the window of its next step's node or its page",
+    ),
+    "memberWindow:click:closest": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "an act pressed in a member's window, sent to the member through this server",
+    ),
+    "memberWindow:change:closest": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a member's choice made in its window, kept by the member",
     ),
     "models:click:closest": (WIDGET, WHAT_IS_THERE, "Ask, about the shape chosen on a mat"),
     "models:change:closest": (WIDGET, WHAT_IS_THERE, "an origin's tick-box, switching it"),

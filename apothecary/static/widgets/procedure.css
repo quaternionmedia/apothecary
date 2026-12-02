@@ -60,6 +60,21 @@
 .family-ui .family-delivery .who { color: var(--ink); }
 .family-ui .family-tokens { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
 .family-ui .family-token-row .who { font-weight: 600; }
-.family-ui .family-token-shown { margin-top: 0.4rem; }
-.family-ui .family-token-shown[hidden] { display: none; }
-.family-ui .family-token-shown input { width: min(32ch, 100%); font-family: var(--mono, monospace); }
+
+/* A member's window (widgets/member.js): joe's and alfred's, inside .family-ui. */
+.member-ui p { margin: 0 0 0.3rem; }
+.member-ui .member-lines { list-style: none; margin: 0 0 0.4rem; padding: 0; color: var(--ink-2); display: grid; gap: 0.15rem; }
+.member-ui .member-choices { display: grid; gap: 0.3rem; margin-bottom: 0.4rem; }
+.member-ui .member-choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.member-ui .member-choice { max-width: 100%; }
+.member-ui .member-choice-row .from { color: var(--ink-3); font-size: 0.7rem; }
+.member-ui .member-acts { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.member-ui .member-status { margin-top: 0.4rem; color: var(--ink-2); min-height: 1em; }
+.member-ui .member-preview { border-top: 1px solid var(--line); margin-top: 0.5rem; padding-top: 0.4rem; }
+.member-ui .member-preview[hidden] { display: none; }
+.member-ui .member-preview-title { margin: 0 0 0.25rem; font-size: 0.78rem; font-weight: 600; color: var(--ink); }
+.member-ui .member-preview-lines { list-style: none; margin: 0 0 0.4rem; padding: 0; color: var(--ink-2); display: grid; gap: 0.15rem; }
+.member-ui .member-preview-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.4rem; }
+.member-ui .member-preview-picture { margin: 0; }
+.member-ui .member-preview-picture img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 3px; background: var(--line); }
+.member-ui .member-preview-picture figcaption { font-size: 0.66rem; color: var(--ink-3); overflow-wrap: anywhere; }
