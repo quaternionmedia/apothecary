@@ -483,3 +483,61 @@ def test_the_filament_loaded_and_a_fault_seen_tune_the_printers_next_slices(page
     feedback.locator("#feedback-tune-undo").click()
     expect(page.locator("#status")).to_contain_text("look-1 undone", timeout=10000)
     assert errors == []
+
+
+@pytest.mark.e2e
+def test_a_drawer_chosen_while_another_is_read_shows_its_own_and_never_the_other_s(
+    page: Page, url: str
+):
+    """Part › Feedback, its cabinet scripted: footpedal's drawer 2 is chosen and its answer
+    held back, drawer 3 is chosen and shown with what joe said of its job, and when drawer
+    2's answer comes at last it is dropped, as it is no longer the piece chosen: drawer 3
+    and its heard row stay."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+
+    def drawer(n: str) -> dict:
+        return {"id": f"d{n}", "at": "2026-11-27T20:00:00+00:00", "line": f"piece {n}",
+                "made": "print", "file": {"file_id": f"f{n}"}, "params": {}, "filed": [],
+                "job": {"id": f"job-{n}", "outcome": "done"}}
+
+    held: list = []
+
+    def drawers(route):
+        n = route.request.url.rsplit("/d", 1)[-1]
+        if n == "2" and not held:
+            held.append(route)  # answered below, once drawer 3 is chosen and shown
+            return
+        route.fulfill(json=drawer(n))
+
+    def heard(route):
+        key = re.search(r"key=([^&]+)", route.request.url).group(1)
+        route.fulfill(json={"snapshot": {"observations": [
+            {"by": "joe", "at": "2026-11-27T20:00:00+00:00", "body": {"said": f"heard {key}"}}]}})
+
+    page.route(re.compile(r"/cabinet$"), lambda r: r.fulfill(json={"parts": ["footpedal"]}))
+    page.route(re.compile(r"/cabinet/footpedal$"),
+               lambda r: r.fulfill(json={"drawers": [drawer("1"), drawer("2"), drawer("3")]}))
+    page.route(re.compile(r"/cabinet/footpedal/drawers/d\d$"), drawers)
+    page.route(re.compile(r"/surfaces/contributed\?surface=jobs&key="), heard)
+    page.route(re.compile(r"/slicer/slices$"), lambda r: r.fulfill(json=[]))
+    page.route(re.compile(r"/cam/cuts$"), lambda r: r.fulfill(json=[]))
+    open_garage(page, url, settle=False)
+    select(page, "footpedal")
+    rings.on_row(page, "footpedal", "Part", "View", "Feedback", "Feedback")
+    feedback = windows.panel(page, "part-feedback")
+    piece, said = feedback.locator("#feedback-piece"), feedback.locator("#feedback-heard")
+    expect(said).to_have_text("20:00:00 joe: heard job-1", timeout=10000)
+
+    piece.select_option("drawer:d2")
+    page.wait_for_function("() => true")  # let drawer 2's request go out, and be held
+    assert held, "drawer 2 was asked for"
+    piece.select_option("drawer:d3")
+    expect(said).to_have_text("20:00:00 joe: heard job-3", timeout=10000)
+
+    held[0].fulfill(json=drawer("2"))
+    page.wait_for_timeout(500)  # drawer 2's answer, and the heard it would ask for, arrive
+    expect(piece).to_have_value("drawer:d3")
+    expect(said).to_have_text("20:00:00 joe: heard job-3")
+    expect(feedback.locator("#feedback-piece-said")).to_contain_text("job done")
+    assert errors == []

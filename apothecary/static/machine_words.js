@@ -18,7 +18,7 @@
  */
 export const KINDS = {
     printer: {
-        icon: "🖨", job: "print", verb: "Print", volume: "Build volume", dialect: "marlin", running: "printing", stop: "M112", can: "heat and move", pauseWord: "Pause",
+        icon: "🖨", job: "print", verb: "Print", volume: "Build volume", dialect: "marlin", running: "printing", phases: ["starting", "heating", "homing", "probing", "first layer"], stop: "M112", can: "heat and move", pauseWord: "Pause",
         fileTitle: "A sliced G-code file to keep on the host. It is checked (no EEPROM writes, no temperatures over the caps) and listed here; nothing is sent until Print",
         partTitle: "The part or piece this print makes, from the site the printer is pinned in: the print's job records it, and Site lists the job. The ring's Send file prints what is chosen here",
         notIdentified: "not identified as a printer",

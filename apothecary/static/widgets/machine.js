@@ -1238,7 +1238,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
                 if (out[verb] && !out[verb].ok && out[verb].kind === "idle") out[verb] = { ok: true, why: null, kind: null };
             }
         }
-        if (running && job.stage !== words().running && job.stage !== "finishing") {
+        // A print's stage is the line in flight's (apothecary/firmware/devices.py's
+        // PRINT_PHASES): a pause holds it in any of them.
+        if (running && ![words().running, "finishing", ...(words().phases || [])].includes(job.stage)) {
             out["print.pause"] = { ok: false, kind: "idle", why: `the print is ${job.stage}, not running` };
         }
         // The deck's knobs pointed here: the deck's answer, not the port's.

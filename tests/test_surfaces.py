@@ -35,6 +35,7 @@ OWNED = {
     "machine_status": ("bed_mm", "apothecary.firmware.devices"),
     "pictures": ("none", "apothecary.routes.pictures"),
     "projector": ("bed_mm", "apothecary.routes.projector"),
+    "recordings": ("none", "apothecary.routes.recordings"),
     "tune": ("none", "apothecary.firmware.loops"),
     "whiteboard_marks": ("picture_fractions", "apothecary.routes.marks"),
 }
@@ -427,6 +428,27 @@ def test_only_a_member_writes_and_only_of_a_surface_in_a_frame(members, monkeypa
     assert [o["body"]["n"] for o in kept] == [2, 1]
 
 
+def test_what_the_members_said_of_one_job_is_read_by_its_key(members):
+    for key, n in (("job-a", 1), ("job-b", 2), ("job-a", 3)):
+        _post(_found(by="joe", surface="jobs", frame="none", key=key, body={"n": n}))
+
+    kept = client.get("/surfaces/contributed?surface=jobs&key=job-a").json()
+    assert [o["body"]["n"] for o in kept["snapshot"]["observations"]] == [3, 1]
+    assert kept["words"]["key"] == "job-a"
+
+
+def test_the_newest_of_each_member_are_kept_so_one_cannot_push_out_another(members, monkeypatch):
+    monkeypatch.setattr(surfaces, "KEPT", 2)
+    _post(_found(by="alfred", body={"report": "once, at the job's end"}))
+    for n in range(5):
+        _post(_found(by="joe", body={"n": n}))
+
+    kept = client.get("/surfaces/contributed?surface=projector").json()["snapshot"]["observations"]
+
+    assert [(o["by"], o["body"]) for o in kept] == [
+        ("joe", {"n": 4}), ("joe", {"n": 3}), ("alfred", {"report": "once, at the job's end"})]
+
+
 def test_a_calibration_kept_is_told_as_the_projector_s_change(fake_arduino_cli, kept, held_link):
     client.put(f"/sites/garage/nodes/{BOARD}/device", json={"identity": PORT})
     _poll(position={"x": 0.0, "y": 0.0, "z": 0.0}, tool_position={"x": 0.0, "y": 0.0, "z": 0.0})
@@ -810,3 +832,26 @@ def test_the_hub_s_start_says_when_hearth_lacks_a_method(missing, monkeypatch, c
         hub.start()
     assert f"no {missing}" in caplog.text and "_TOLD_BY" in caplog.text
     assert hub.not_told(hub.coordinator.Coordinator) == [missing]
+
+
+def test_each_job_keeps_its_newest_few_however_many_jobs_came_after(members, monkeypatch):
+    # A member's newest KEPT of a surface are kept. Past them the newest WHOLE_KEYS jobs
+    # keep all theirs -- the print running, the one just ended -- and an older job gives up
+    # its oldest down to its newest KEY_FLOOR (a summary and a last stage), the oldest job
+    # first; only then does an older job's last go, the oldest first.
+    monkeypatch.setattr(surfaces, "KEPT", 40)
+    monkeypatch.setattr(surfaces, "KEY_FLOOR", 2)
+    monkeypatch.setattr(surfaces, "WHOLE_KEYS", 2)
+    for job in range(30):
+        for n in range(1, 9):
+            _post(_found(by="joe", surface="jobs", frame="none", key=f"job-{job:02}", body={"n": n}))
+
+    kept = client.get("/surfaces/contributed?surface=jobs").json()["snapshot"]["observations"]
+    held = {}
+    for o in kept:
+        held.setdefault(o["key"], []).append(o["body"]["n"])
+    assert len(kept) == 40
+    # The two newest whole; the twelve before them their newest two; the older gone.
+    assert sorted(held["job-29"]) == sorted(held["job-28"]) == list(range(1, 9))
+    assert sorted(held) == [f"job-{job:02}" for job in range(16, 30)]
+    assert all(sorted(held[f"job-{job:02}"]) == [7, 8] for job in range(16, 28))

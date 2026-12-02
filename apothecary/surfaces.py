@@ -23,8 +23,11 @@ event's body only while someone follows the surface.
 **Contributed.** A member of the family's hub may say what it found about a surface --
 alfred watching a camera's frames, joe a performance -- as an observation: who says it,
 when it held, the surface and the frame it is about, and a body (``contribute``). The
-newest ``KEPT`` of each surface are kept in the state folder, written whole under one
-lock, and are a surface of their own, ``contributed``.
+newest ``KEPT`` of each member's about each surface are kept in the state folder, written
+whole under one lock, and are a surface of their own, ``contributed``: a member that says
+much (joe hearing a long print) cannot push out what another said once (alfred's report
+of it); past ``KEPT`` the newest jobs keep all theirs and an older one its newest
+``KEY_FLOOR``, so a job's drawer still shows its summary dozens of prints on.
 
 A prototype: no ratified record governs it.
 """
@@ -36,7 +39,7 @@ import itertools
 import json
 import logging
 import threading
-from collections import deque
+from collections import Counter, deque
 from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -58,8 +61,14 @@ FRAMES = {
 EVENT = "apothecary.surface-change/1"
 CONTRIBUTED = "contributed"
 CONTRIBUTED_FORMAT = "apothecary.contributed/1"
-# The newest observations kept of each surface, and how large one's body may be.
+# The newest observations kept of each member about each surface, and how large one's
+# body may be. Past KEPT, the newest WHOLE_KEYS keys (jobs, of `jobs`: the print running
+# and the one just ended) keep all theirs; an older key gives up its oldest down to its
+# newest KEY_FLOOR -- a job's summary and its last stage -- the oldest first; and only then
+# does an older key's last go, the oldest first (`_evicted`).
 KEPT = 200
+KEY_FLOOR = 2
+WHOLE_KEYS = 2
 BODY_MOST = 16 * 1024
 # How many changes a reader that does not keep up may fall behind before the oldest go.
 WAITING_MOST = 256
@@ -328,9 +337,26 @@ def _kept(set_aside: bool = False) -> Dict[str, List[Observation]]:
     return kept
 
 
+def _evicted(held: List[Observation], theirs: List[int]) -> int:
+    """Which of one member's observations (``theirs``, indexes into ``held``, oldest first)
+    goes when it holds more than ``KEPT``: the oldest of a key older than the newest
+    ``WHOLE_KEYS`` that holds more than ``KEY_FLOOR``; else the oldest of such an older
+    key; else, the newest keys alone holding more than ``KEPT``, the oldest of all."""
+    newest: Dict[Any, int] = {}
+    for n in theirs:
+        newest[held[n].key] = n
+    whole = set(sorted(newest, key=newest.__getitem__)[-WHOLE_KEYS:])
+    older = [n for n in theirs if held[n].key not in whole]
+    many = Counter(held[n].key for n in older)
+    above = next((n for n in older if many[held[n].key] > KEY_FLOOR), None)
+    if above is not None:
+        return above
+    return older[0] if older else theirs[0]
+
+
 def contribute(said: Observation) -> Observation:
-    """Keep what a member found about a surface, the newest ``KEPT`` of that surface;
-    ``UnknownSurface`` for a surface no owner has declared. Relayed as a change of
+    """Keep what a member found about a surface, the newest ``KEPT`` that member said of
+    it; ``UnknownSurface`` for a surface no owner has declared. Relayed as a change of
     ``contributed``, keyed by the surface it is about."""
     get(said.surface)
     said = said.model_copy(update={"recorded_at": datetime.now(timezone.utc)})
@@ -338,7 +364,11 @@ def contribute(said: Observation) -> Observation:
         kept = _kept(set_aside=True)
         held = kept.setdefault(said.surface, [])
         held.append(said)
-        del held[:-KEPT]
+        while True:
+            theirs = [n for n, o in enumerate(held) if o.by == said.by]
+            if len(theirs) <= KEPT:
+                break
+            del held[_evicted(held, theirs)]
         rows = [o.model_dump(mode="json") for name in sorted(kept) for o in kept[name]]
         write_whole(
             _kept_file(),
@@ -349,12 +379,15 @@ def contribute(said: Observation) -> Observation:
 
 
 def contributed(words: Dict[str, str]) -> Dict[str, Any]:
-    """The observations kept, newest first: of one surface, or by one member, when named."""
+    """The observations kept, newest first: of one surface, by one member, or of one key
+    of it (a job's id, of ``jobs``), when named."""
     found = [o for held in _kept().values() for o in held]
     if words.get("surface"):
         found = [o for o in found if o.surface == words["surface"]]
     if words.get("by"):
         found = [o for o in found if o.by == words["by"]]
+    if words.get("key"):
+        found = [o for o in found if o.key == words["key"]]
     found.sort(key=lambda o: o.recorded_at or o.at, reverse=True)
     return {"observations": [o.model_dump(mode="json") for o in found]}
 
@@ -365,7 +398,7 @@ register(
         frame="none",
         about="what the family's members found about the other surfaces, each in its own frame",
         snapshot=contributed,
-        takes=("surface", "by"),
+        takes=("surface", "by", "key"),
         tells=True,
         owner=__name__,
     )
