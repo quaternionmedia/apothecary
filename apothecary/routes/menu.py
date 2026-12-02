@@ -37,6 +37,7 @@ from ..menu import (
     Device,
     Found,
     Intent,
+    LayerThings,
     PartSeen,
     PictureContext,
     Pointing,
@@ -162,6 +163,32 @@ def _pictures_known(
     return known
 
 
+def _layer_things(site: Optional[str]) -> Optional[LayerThings]:
+    """What the site has now that the world's layers have a finer row for: its cameras,
+    the places with a picture pinned, the floor or a host still in the site, its machines
+    and its printers (``machines.machines_of``). None for no site. The universe's printers
+    and routers are parts with no board, so it has no machines here."""
+    from ..site_names import UNIVERSE
+    from ..vision import cameras
+    from ..vision import views as viewing
+    from .machines import machines_of
+
+    if not site:
+        return None
+    try:
+        built = sites.store.get(site)
+    except KeyError:
+        return None
+    hosts = {vw.host for vw in viewing.store().views_at(site) if vw.host is not None}
+    machines = [] if site == UNIVERSE else machines_of(built)
+    return LayerThings(
+        cameras=sorted(cameras.names(site)),
+        places=sorted(h for h in hosts if h == "" or find_node_by_path(built, h) is not None),
+        machines=[m["path"] for m in machines],
+        printers=[m["path"] for m in machines if m["kind"] == "printer"],
+    )
+
+
 def _planned(site: str, kind: str) -> List[str]:
     """The site's machines of ``kind``, by the part each is drawn from."""
     from .machines import machines_of
@@ -249,6 +276,10 @@ def resolve_ring(request: ResolveRequest) -> Ring:
             rig=request.site in lighting.RIG_LOADERS,
             # Each layer's ring wears the colour set for it on this site, as the world does.
             colours=layer_settings.colours(request.site),
+            # And View › Layers › Sets lists the sets of layers kept for it.
+            sets=list(layer_settings.kept(request.site).sets),
+            # Each world layer's ring lists its finer rows for what the site has now.
+            things=_layer_things(request.site),
         )
     except RingTooFull as too_many:
         # A ring that cannot be built is a design problem, and the answer says so

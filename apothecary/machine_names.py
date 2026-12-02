@@ -6,7 +6,8 @@ site each time it is built. What moves (``MOVES``), each in its place: the board
 to the node or to anything inside it (``firmware-state.json``), its plan, the filament
 loaded on it, its first-layer offset, its tuning documents and a router's cut
 correction, its bed's mount and the places kept on it, and the records that name it: the
-slices made for it, the jobs it ran and the drawers of the pieces it made. A record that
+slices made for it, the jobs it ran and the drawers of the pieces it made, and the look
+kept for each of its finer rows in Layers with each set's tick of one. A record that
 cannot be moved is said, and the rest are moved all the same.
 
 Refused while anything is at work on the bench (``devices.at_work``: a print or a cut, a
@@ -210,6 +211,12 @@ def _jobs(site: str, old: str, new: str) -> List[str]:
     return _records(jobs.jobs_dir(), change, "jobs")
 
 
+def _layer_looks(site: str, old: str, new: str) -> List[str]:
+    from . import layer_settings
+
+    return layer_settings.renamed(site, old, new)
+
+
 def _drawers(site: str, old: str, new: str) -> List[str]:
     from . import cabinet
 
@@ -233,6 +240,7 @@ MOVES: Tuple[Tuple[str, Callable[[str, str, str], List[str]]], ...] = (
     ("slices", _slices),
     ("jobs", _jobs),
     ("drawers", _drawers),
+    ("layer looks", _layer_looks),
 )
 
 

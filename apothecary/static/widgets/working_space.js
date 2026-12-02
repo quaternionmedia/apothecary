@@ -436,7 +436,8 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         const shown = at < 0 || state.read !== state.turn ? [] : all[at].frames;
         // Put again only when the set changed: a refresh draws nothing twice.
         const key = shown.map((f) => f.id).join("|");
-        if (world && key !== state.inWorld) { state.inWorld = key; world.showFrames(shown); }
+        // The printer's path: its job frames' row in Layers shows or hides them.
+        if (world && key !== state.inWorld) { state.inWorld = key; world.showFrames(shown, { machine: state.path }); }
         const ids = new Set(shown.map((f) => f.id));
         for (const img of root.querySelectorAll(".ws-frame")) img.classList.toggle("ws-in-world", ids.has(img.dataset.frame));
         const out = q(".ws-scrub-at");

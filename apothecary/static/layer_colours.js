@@ -11,10 +11,13 @@
  *   layerSettings()             what was set for the site, as the server keeps it
  *                               (site/layers/1), or null
  *   keptLook(id)                what was set for one layer, { colour?, opacity? }, or null
- *   layerHex(id)                a layer's colour as "#rrggbb", or null
+ *   layerHex(id)                a layer's colour as "#rrggbb", or null. A finer row (one
+ *                               thing of a world layer, pick_scope.js baseOf) wears its
+ *                               layer's until one is set for it
  *   layerColour(id, fallback)   the same as a number, for three.js, or `fallback`
  *   OPACITY_FLOOR               the least opacity a layer is drawn at
- *   layerOpacity(id)            a layer's opacity, 1 where none is set
+ *   layerOpacity(id)            a layer's opacity, 1 where none is set: a finer row's is
+ *                               its own, which multiplies with its layer's (opacityOf)
  *   opacityOf(ids)              the opacity of a thing on every layer of `ids`: theirs
  *                               multiplied
  *   fadeTo(object, opacity)     every material of a drawn thing at `opacity` of what it
@@ -53,12 +56,21 @@ export function keptLook(id) {
     return look ? { ...look } : null;
 }
 
+// The world's layer a finer row is one thing of (pick_scope.js baseOf, without the import,
+// so node holds this module alone).
+const FINER_OF = ["pictures", "picture-shapes", "picture-cones", "video", "bed-mesh", "machine-buttons"];
+function baseOf(id) {
+    const at = typeof id === "string" ? id.indexOf(":") : -1;
+    return at > 0 && FINER_OF.includes(id.slice(0, at)) ? id.slice(0, at) : null;
+}
+
 export function layerHex(id) {
-    return colours.get(id) ?? null;
+    const base = baseOf(id);
+    return colours.get(id) ?? (base ? colours.get(base) ?? null : null);
 }
 
 export function layerColour(id, fallback) {
-    const hex = colours.get(id);
+    const hex = layerHex(id);
     return hex ? parseInt(hex.slice(1), 16) : fallback;
 }
 

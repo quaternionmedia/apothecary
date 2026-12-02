@@ -306,6 +306,10 @@ layer.
 | Picture cones | A picture's cone, from the spot it was taken at, the picture across it. Live video's too | Shown, colour, opacity |
 | Live video | A camera's live video, laid where the camera looks | Shown, colour, opacity |
 
+Six of the world's layers list a finer row beneath them for each thing of theirs the
+site has: each camera, each machine and each place with a picture
+([below](#finer-rows)).
+
 **Each layer has one colour.** The colours are one table
 (`apothecary/layer_colours.py`), which the server sends with the site (`layer_colours`,
 beside `tree`). A colour chosen for a layer of the site stands in that layer's place in
@@ -349,10 +353,13 @@ layer's colour. That ring holds:
 - **Window 8**, the Layers window;
 - **World 6**, the grid's, the machine buttons', the measurement's and the bed mesh's
   rings, and **Pictures 9**, a ring of the four picture layers' rings (Laid, Shapes,
-  Cones, Video);
+  Cones, Video). Each of those but the grid's and the measurement's holds Each last, its
+  finer rows ([above](#finer-rows));
 - **Reset 2**, the window's Reset;
 - the layers of what lies beneath the level in view, listed as the window lists them:
-  Shells 4 in the universe, then its Systems, its Kinds and its words.
+  Shells 4 in the universe, then its Systems, its Kinds and its words;
+- **Sets**, last, the sets kept for the site ([below](#sets-of-layers)). It comes after
+  the cells the ring has, so none of theirs moves: Sets 3 in the garage and the universe.
 
 A Kind's ring holds Shown and Selectable over all its categories, then each category's
 ring. A layer's ring holds what its row does, and two acts over its set. The sets are
@@ -368,6 +375,7 @@ theirs moves.
 | Opacity | A ring of 100 %, 75 %, 50 % and 25 %, each the row's slider set there |
 | Colour | The Layers window in front, the row's colour box in focus. Enter or Space opens the colour chooser |
 | Own | The row's ↺ Own |
+| Each | A world layer's finer rows, each a ring of its own ([Finer rows](#finer-rows)) |
 
 The measurement's ring has no Only this or All, because Measure is a mode.
 
@@ -383,6 +391,91 @@ piece inside a part is of that part.
 Everything starts shown and selectable, walls aside, at depth 1, and **Reset** returns
 to that. This browser keeps what differs, except Select walls and Measure, which last
 for the page's session.
+
+#### Finer rows
+
+A **finer row** is one thing of a world layer: one camera's, one machine's or one
+place's. Its id is its layer's, a colon, then the thing.
+
+| Row | Id | Listed under | Shows or hides |
+|---|---|---|---|
+| A camera's | `pictures:camera_1`, `picture-shapes:camera_1`, `picture-cones:camera_1`, `video:camera_1` | Pictures, Picture shapes, Picture cones, Live video | What its layer draws of that camera: its pictures laid, their shapes, their cones, its live video |
+| A place's | `pictures:place:workbench`, `pictures:place:@floor` | Pictures | The pictures laid on that host, or on the floor |
+| A printer's job frames | `pictures:frames:printer_1` | Pictures | The frames the Workspace stands in the world while it shows that printer, their cones with them |
+| A machine's | `bed-mesh:printer_1`, `machine-buttons:printer_1` | Bed mesh, Machine buttons | Its bed reading, or its board's badge |
+
+A camera is named by its name, a machine by its path and a place by its host's name.
+The floor is `@floor`, a name no node can have. A place's row and a printer's frames' row
+carry `place:` and `frames:` before their thing, so neither is taken for a camera's row
+under Pictures. The grid and the measurement have no finer rows.
+
+**A thing is drawn while its layer is shown and every finer row it is under is shown.**
+A picture camera_1 laid on the bench is under `pictures:camera_1` and
+`pictures:place:workbench`. Its cone is under `picture-cones:camera_1`. A job frame is
+under its camera's rows and its printer's frames row, which hides the frame whole.
+
+- A finer row has a Shown tick and no Selectable, since a click never picks what a world
+  layer draws. Hiding a layer hides what its finer rows draw and leaves their ticks as
+  they were.
+- Only this and All act among one layer's finer rows.
+- A finer row has a colour box, an opacity slider and ↺ Own, as a layer's row has. It
+  wears its layer's colour until one is set for it, and its opacity multiplies with its
+  layer's. A machine's bed mesh posts and its badge wear the colour set for its row.
+- The rows are for what the site has now: its cameras, the places with a picture pinned,
+  its machines and its printers. Each is listed under its layer, set in and smaller. The
+  universe's printers and routers are parts with no board, so it lists no machine's rows.
+- The ticks are this browser's, as a layer's are, and a set holds them. The colours and
+  opacities are the server's for the site.
+
+**A thing that is gone** has no row listed, and what was kept for it stays: its tick in
+this browser and in any set, and its colour and opacity on the server. Nothing is drawn
+by them. A thing that comes back under the same name wears them again, as a camera added
+again as camera_1 or a picture pinned again on the bench does. Reset clears the ticks,
+and `DELETE /sites/{site}/layers` the looks.
+
+**A machine renamed** takes its rows with it, since its path is in their ids
+([A machine renamed](firmware.md#a-machine-renamed)). The server keeps their looks and
+each set's ticks of them under the new path. The page that renames it moves this
+browser's ticks of them too. Another browser's ticks stay under the old path, kept and
+drawing nothing.
+
+On the ring, each of those layers' rings holds **Each** last, after Own: a ring of its
+finer rows, each a ring of Shown, Only this, All, Opacity, Colour and Own. A printer's job
+frames are 🎞 and its name there.
+
+#### Sets of layers
+
+A **set** is the ticks and the depth saved under a name: the depth, the layers hidden
+and the layers a click passes through. It holds no colour and no opacity, which are the
+site's. The server keeps the sets for the site with its layers' looks, in
+`layers/<site>.json` (`apothecary/layer_settings.py`), so every browser on the site lists
+the same sets.
+
+The Layers window's first line holds the sets:
+
+- **The choice** lists the sets kept for the site, by name. Choosing one applies it, and
+  the status line says so. The set the ticks and depth already are is shown as chosen.
+  A tick changed afterwards shows None chosen.
+- **The name box and Save** keep the ticks and depth under the name typed. Enter in the
+  box saves too. Saving under a name kept already saves over that set.
+- **Forget** forgets the set chosen. It is greyed while none is chosen.
+
+A set's name is 1 to 60 letters, digits, spaces, `_`, `.` and `-`. It starts with a
+letter, a digit or `_` and ends with no space. A site keeps 32 sets at most, and saving
+over one of them is still allowed. The server refuses a name or a scope outside that,
+and the status line says why.
+
+View › Layers › Sets is the same on the ring. **Save 8** saves under the name typed in
+the window's box, and brings the box in front while it is empty. **Forget 6** forgets the
+set chosen, and is greyed while the site keeps none. Each set kept is a cell after them
+that applies it, and more than fit are cut into runs by name.
+
+Applying a set, saving one and forgetting one are done in the world. Ctrl+Z takes each
+back, so none of them asks twice ([Undo in the world](#undo-in-the-world)). `PUT
+/sites/{site}/layers/sets/{name}` keeps a set, its body the pick scope's JSON (`{depth,
+hidden, unselectable}`). `DELETE /sites/{site}/layers/sets/{name}` forgets one. `GET
+/sites/{site}/layers` lists them as `layer_settings.sets`, and `DELETE
+/sites/{site}/layers` leaves them.
 
 #### Measure
 
@@ -989,8 +1082,11 @@ What is kept, as one list for the page (`apothecary/static/world_history.js`):
 |---|---|
 | A piece moved, by its arrows or a number typed in Selected | Puts it back where it was and keeps the layout |
 | A camera turned or tilted, by its ring or its arc | Sends the aim it had before |
-| A layer shown or hidden, a depth changed, Only this, All, Reset | Puts every tick and the depth back as they were |
+| A layer or a finer row shown or hidden, a depth changed, Only this, All, Reset | Puts every tick and the depth back as they were |
 | A layer's colour or opacity set, or ↺ Own | Sends what the layer had before, which the server keeps for the site |
+| A set of layers applied | Puts every tick and the depth back as they were |
+| A set of layers saved | Forgets a new set, and keeps again the set it saved over |
+| A set of layers forgotten | Keeps the set again |
 | The Workspace's slider moved | Puts it at the frame set it showed before |
 
 A new thing done empties what could be put again. Loading another site empties the

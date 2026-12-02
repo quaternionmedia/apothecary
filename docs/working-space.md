@@ -87,7 +87,8 @@ site's name go back.
   hour's sets, oldest at the left. At its right end it follows the newest. Dragged
   back, it shows an older set, and the frames it shows are outlined in their rows.
   **Camera › Frame before** and **Frame after** on the printer's ring step it. The
-  Pictures and Picture cones layers show or hide them, and a click passes through
+  Pictures and Picture cones layers show or hide them, and so does the printer's job
+  frames row under Pictures ([Finer rows](viewer.md#finer-rows)). A click passes through
   them. Going back to the site, or closing the window, takes them out of the world.
   [Walkthrough 60](../walkthrough/60-a-picture-in-its-cone.md) drags the slider.
 - **The budget.** Under the rows is how much the kept frames take of their budget, with

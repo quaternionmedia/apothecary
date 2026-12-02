@@ -3,7 +3,11 @@
 
 A layer is named as the pick scope names it (``static/pick_scope.js``): ``shell:N``,
 ``system:NAME``, ``category:NAME``, ``kind:NAME`` (a heading over its categories' layers,
-``facets.py``), ``grid``, ``machine-buttons``, ``measure``, ``bed-mesh``. Its colour is used
+``facets.py``), ``grid``, ``machine-buttons``, ``measure``, ``bed-mesh``. A **finer row**
+of a world layer is one thing of it, named after a colon (``FINER``): a camera's
+(``picture-cones:camera_1``), a machine's (``bed-mesh:printer_1``), a place's
+(``pictures:place:workbench``, ``pictures:place:@floor``) or a printer's job frames
+(``pictures:frames:printer_1``). It wears its layer's colour until one is set for it. Its colour is used
 for what it draws in the world -- a shell's rings, a System's or a category's pieces, the
 outline round a cluster on a shell, the build volumes, the badges, the measurement, a bed
 reading's corner posts -- and for its cells of
@@ -48,6 +52,44 @@ PICTURE_SHAPES = "picture-shapes"
 PICTURE_CONES = "picture-cones"
 VIDEO = "video"
 SHELL = "shell:"
+
+# The finer rows of the world's layers (docs/viewer.md, "Finer rows"): one thing of a
+# layer, named after a colon. A camera's under the four picture layers, a machine's under
+# the bed mesh and the machine buttons, and under the pictures a place's and a printer's
+# job frames, each kind of thing named apart so none is taken for another.
+BY_CAMERA: Tuple[str, ...] = (PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO)
+BY_MACHINE: Tuple[str, ...] = (BED_MESH, MACHINE_BUTTONS)
+PLACE = "place:"
+# The floor as a place, as the ring names it (menu.FLOOR_MARK): no node is named with '@'.
+FLOOR_PLACE = "@floor"
+FRAMES = "frames:"
+
+
+def base_of(layer: str) -> Optional[str]:
+    """The world's layer a finer row is one thing of, or None for a layer of its own."""
+    base, colon, _ = layer.partition(":")
+    return base if colon and base in (*BY_CAMERA, *BY_MACHINE) else None
+
+
+def camera_row(layer: str, camera: str) -> str:
+    """One camera's row of a picture layer."""
+    return f"{layer}:{camera}"
+
+
+def machine_row(layer: str, path: str) -> str:
+    """One machine's row of the bed mesh or the machine buttons."""
+    return f"{layer}:{path}"
+
+
+def place_row(host: str) -> str:
+    """One place's row of the pictures: a host by its name, the floor (``""``) as @floor."""
+    return f"{PICTURES}:{PLACE}{host or FLOOR_PLACE}"
+
+
+def frames_row(path: str) -> str:
+    """One printer's job frames' row of the pictures."""
+    return f"{PICTURES}:{FRAMES}{path}"
+
 
 TOKENS = Path(__file__).resolve().parent / "static" / "tokens.css"
 
@@ -115,9 +157,12 @@ def shell_colour(n: int) -> str:
 
 
 def colour_of(layer: str) -> str:
-    """The colour of the layer named ``layer``."""
+    """The colour of the layer named ``layer``. A finer row's is its layer's."""
     if layer in WORLD:
         return WORLD[layer]
+    base = base_of(layer)
+    if base is not None:
+        return WORLD[base]
     if layer.startswith(SHELL):
         return shell_colour(int(layer[len(SHELL) :]))
     if layer.startswith(CATEGORY):

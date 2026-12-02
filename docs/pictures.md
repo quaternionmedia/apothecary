@@ -60,7 +60,9 @@ the library's webcam (`parts/cameras/webcam`), standing where it is put
   [Layers](viewer.md#layers) window and a ring under View › Layers › World › Pictures:
   Pictures (the laid picture), Picture shapes (the shapes found in it), Picture cones, and
   Live video. Each hides its own and leaves the others, so a cone can stand with its
-  picture hidden.
+  picture hidden. Each camera and each place with a picture has a finer row under them,
+  so one camera's cone or one place's picture is hidden alone
+  ([Finer rows](viewer.md#finer-rows)).
 
 [Walkthrough 60](../walkthrough/60-a-picture-in-its-cone.md) goes through a picture's
 cone, its layers and a printer's frames in the world, written by the browser test that

@@ -12,7 +12,10 @@ Walkthrough page 40 is what it writes.
 A layer's colour and opacity are the server's, kept for the site: set from its row or its
 ring, drawn by the world, the same after a reload, put back by Own, and stepped by Ctrl+Z
 and Ctrl+Shift+Z. A piece layer's are read from the meshes, a picture layer's from the
-picture laid on the bench.
+picture laid on the bench. A set of layers is the ticks and depth saved under a name,
+kept for the site too: saved, applied from the window and the ring, listed after a reload,
+forgotten, and each step taken back by Ctrl+Z. A world layer's finer rows, one thing of it
+each, hide one camera's cone while another's stands, and one place's picture alone.
 
 Runs against a server of its own, so the site it draws is the code's whatever ran before.
 """
@@ -650,3 +653,194 @@ def test_a_picture_layer_s_opacity_is_kept_and_drawn_over_the_bench(
     _look(page, "pictures", "own").click()
     said(page, "Pictures: its own colour, drawn whole, kept for garage")
     assert mat()["opacity"] == 0.5
+
+
+# Whether each top-level piece of a layer is drawn.
+DRAWN_OF = """(layer) => {
+    const v = window.fractalViewer;
+    return Object.keys(v.meshByName).filter((k) => !k.includes('.') && v.renderNodeByKey[k]?.layer === layer)
+        .map((k) => v.meshByName[k].visible);
+}"""
+
+
+def _sets(page: Page, what: str):
+    """The Layers window's sets line: its choice, name box, Save or Forget."""
+    return page.locator(f".panel[data-panel='layers'] .layers-set-{what}")
+
+
+@pytest.fixture
+def sets_put_back(page: Page):
+    """After the test, every set the garage keeps forgotten on every server it saved one on
+    (`put_back(url)`), so no later test meets them."""
+    servers = []
+    yield servers.append
+    for server in servers:
+        kept = page.request.get(f"{server}/sites/garage/layers").json()["layer_settings"]
+        for name in kept.get("sets", {}):
+            page.request.delete(f"{server}/sites/garage/layers/sets/{name}")
+
+
+@pytest.mark.e2e
+def test_a_set_of_layers_is_saved_applied_kept_and_forgotten(page: Page, url: str, sets_put_back):
+    """Furniture hidden at depth 2, saved as Bench only: the choice shows it chosen. A tick
+    changed afterwards shows none chosen, and choosing the set puts the ticks and depth back,
+    which Ctrl+Z takes back and Ctrl+Shift+Z puts again. After a reload the set is listed
+    and chosen, and the ring's View › Layers › Sets applies it too. Forget forgets it, and
+    Ctrl+Z keeps it again. The ring's Save, with no name typed, brings the name box in
+    front."""
+    sets_put_back(url)
+    open_garage(page, url)
+    windows.from_the_windows_menu(page, "layers")
+    settled(page)
+    expect(_sets(page, "choice")).to_be_disabled()
+    expect(_sets(page, "choice")).to_have_value("")
+    expect(_sets(page, "forget")).to_be_disabled()
+    assert all(page.evaluate(DRAWN_OF, FURNITURE))
+
+    _tick(page, FURNITURE, "shown").uncheck()
+    page.locator(".panel[data-panel='layers'] button[data-act='depth-more']").click()
+    said(page, "Depth: 2 levels")
+    _sets(page, "name").fill("Bench only")
+    _sets(page, "save").click()
+    said(page, "Set saved: Bench only, kept for garage")
+    expect(_sets(page, "choice")).to_have_value("Bench only")
+    expect(_sets(page, "name")).to_have_value("")
+    expect(_sets(page, "forget")).to_be_enabled()
+    kept = page.request.get(f"{url}/sites/garage/layers").json()["layer_settings"]["sets"]
+    assert kept == {"Bench only": {"depth": 2, "hidden": [FURNITURE], "unselectable": []}}
+
+    # A tick changed afterwards: none chosen, Forget greyed.
+    _tick(page, FURNITURE, "shown").check()
+    expect(_sets(page, "choice")).to_have_value("")
+    expect(_sets(page, "forget")).to_be_disabled()
+    assert all(page.evaluate(DRAWN_OF, FURNITURE))
+
+    # Chosen, the set is applied and its ticks and depth worn. It is done in the world.
+    _sets(page, "choice").select_option("Bench only")
+    said(page, "Set applied: Bench only")
+    expect(_tick(page, FURNITURE, "shown")).not_to_be_checked()
+    expect(page.locator(".panel[data-panel='layers'] .layers-depth-value")).to_have_text("2")
+    assert not any(page.evaluate(DRAWN_OF, FURNITURE))
+    _step(page, "Control+z", "Undid: Set applied: Bench only")
+    expect(_tick(page, FURNITURE, "shown")).to_be_checked()
+    expect(_sets(page, "choice")).to_have_value("")
+    _step(page, "Control+Shift+z", "Redid: Set applied: Bench only")
+    expect(_sets(page, "choice")).to_have_value("Bench only")
+
+    # Kept for the site: listed after a reload, and chosen, the ticks being this browser's.
+    page.reload()
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    settled(page)
+    windows.from_the_windows_menu(page, "layers")
+    expect(_sets(page, "choice")).to_have_value("Bench only")
+    assert _sets(page, "choice").locator("option").all_inner_texts() == [
+        "None chosen",
+        "Bench only",
+    ]
+
+    # The ring applies it as the choice does.
+    _tick(page, FURNITURE, "shown").check()
+    expect(_sets(page, "choice")).to_have_value("")
+    on_world(page, "View", "Layers", "Sets", "Bench only")
+    said(page, "Set applied: Bench only")
+    expect(_tick(page, FURNITURE, "shown")).not_to_be_checked()
+
+    # Forgotten, and kept again by Ctrl+Z.
+    _sets(page, "forget").click()
+    said(page, "Set forgotten: Bench only")
+    expect(_sets(page, "choice")).to_have_value("")
+    expect(_sets(page, "choice")).to_be_disabled()
+    assert page.request.get(f"{url}/sites/garage/layers").json()["layer_settings"]["sets"] == {}
+    _step(page, "Control+z", "Undid: Set forgotten: Bench only")
+    expect(_sets(page, "choice")).to_have_value("Bench only")
+    kept = page.request.get(f"{url}/sites/garage/layers").json()["layer_settings"]["sets"]
+    assert list(kept) == ["Bench only"]
+
+    # The ring's Save with no name typed: the name box in front.
+    on_world(page, "View", "Layers", "Sets", "Save")
+    said(page, "Type a name for the set in Layers")
+    focused = "() => document.activeElement.className"
+    assert page.evaluate(focused) == "layers-set-name"
+
+
+def _laid(page: Page, url: str, camera: str, picture: str) -> str:
+    """A picture taken by ``camera`` through the server, as Take picture keeps one: laid
+    where the camera looks. The host it lies on."""
+    taken = page.request.post(
+        f"{url}/sites/garage/views", data={"camera": camera, "picture": picture}
+    )
+    assert taken.status == 201, taken.text()
+    return taken.json()["host"]
+
+
+@pytest.mark.e2e
+def test_one_camera_s_cone_and_one_place_s_picture_each_have_a_row_of_their_own(
+    page: Page, base_url: str, fixture_picture, leaves_garage_as_found
+):
+    """Two cameras, one above the bench and one above the floor, each with a picture. The
+    Picture cones row of the first hides its cone while the second's stands, and the
+    Pictures row of the bench hides the picture laid there while the floor's stays. Hiding
+    the Pictures layer and showing it again leaves the bench's tick as it was. The ring's
+    Pictures › Cones › Each shows the first camera's cone again, and Only this hides it
+    once more."""
+    added = [
+        page.request.post(f"{base_url}/sites/garage/cameras", data={"host": host}).json()
+        for host in ("workbench", "")
+    ]
+    bench, floor = (answer["camera"]["name"] for answer in added)
+    assert _laid(page, base_url, bench, fixture_picture) == "workbench"
+    other = _laid(page, base_url, floor, fixture_picture)
+    assert other != "workbench"
+    open_garage(page, base_url)
+    page.wait_for_function(
+        """(hosts) => hosts.every((h) => window.apothecaryPictures.state()
+            .some((e) => e.host === h && e.mat && e.mat.cone))""",
+        arg=["workbench", other],
+        timeout=10000,
+    )
+
+    def cone(host: str) -> bool:
+        return drawn(page, host)["mat"]["drawn"]["cone"]
+
+    def laid(host: str) -> bool:
+        return drawn(page, host)["mat"]["drawn"]["picture"]
+
+    windows.from_the_windows_menu(page, "layers")
+    listed = page.locator(".panel[data-panel='layers'] tr.layers-finer[data-row]").evaluate_all(
+        "(rows) => rows.map((r) => r.dataset.row)"
+    )
+    place = f"pictures:place:{other or '@floor'}"
+    for listed_row in (
+        f"pictures:{bench}",
+        f"pictures:{floor}",
+        "pictures:place:workbench",
+        place,
+        f"picture-cones:{bench}",
+        f"picture-cones:{floor}",
+        f"picture-shapes:{bench}",
+        f"video:{floor}",
+    ):
+        assert listed_row in listed, (listed_row, listed)
+
+    _tick(page, f"picture-cones:{bench}", "shown").uncheck()
+    said(page, f"Picture cones › {bench}: hidden")
+    assert (cone("workbench"), cone(other)) == (False, True)
+    assert (laid("workbench"), laid(other)) == (True, True)
+
+    _tick(page, "pictures:place:workbench", "shown").uncheck()
+    said(page, "Pictures › workbench: hidden")
+    assert (laid("workbench"), laid(other)) == (False, True)
+    # The layer hidden and shown again: the bench's row keeps its tick.
+    _tick(page, "pictures", "shown").uncheck()
+    assert (laid("workbench"), laid(other)) == (False, False)
+    _tick(page, "pictures", "shown").check()
+    expect(_tick(page, "pictures:place:workbench", "shown")).not_to_be_checked()
+    assert (laid("workbench"), laid(other)) == (False, True)
+
+    # The ring: the first camera's cone shown again, then alone of the cones' rows hidden.
+    on_world(page, "View", "Layers", "World", "Pictures", "Cones", "Each", bench, "Shown")
+    said(page, f"Picture cones › {bench}: shown")
+    assert (cone("workbench"), cone(other)) == (True, True)
+    on_world(page, "View", "Layers", "World", "Pictures", "Cones", "Each", floor, "Only this")
+    said(page, f"Picture cones › {floor} alone of its set shown")
+    assert (cone("workbench"), cone(other)) == (False, True)

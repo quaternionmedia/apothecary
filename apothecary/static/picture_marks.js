@@ -33,11 +33,14 @@
  * landed, in its cone from where the camera stood (`taken`, kept with the frame; a
  * frame kept without one is drawn from its camera as it stands). It is not picked.
  *
- * Four layers say what of this is drawn (`shown(layer)`, pick_scope.js): Pictures
+ * Four layers say what of this is drawn (`shown(layer, rows)`, pick_scope.js): Pictures
  * (a mat, its border and hatch, and a picture drawn on its camera), Picture shapes
  * (the outlines, their pick meshes and the marks), Picture cones, and Live video. Each
- * layer's opacity (`opacity(layer)`, layer_colours.js) is how much of what it draws is
- * seen.
+ * layer's opacity (`opacity(layer, rows)`, layer_colours.js) is how much of what it draws
+ * is seen. `rows` are the finer rows the thing is under (rowsOf): its camera's of the
+ * layer, the place's it lies on (Pictures), and the printer's whose job frames it is
+ * (Pictures and Picture cones). A thing is drawn while its layer and each of those rows
+ * are shown, at their opacities multiplied.
  * For each camera: a 📷 badge above its body, its words on hover or while it
  * is selected (its device, its lens, where its next picture lands); its
  * pyramid, from its lens to where its view's corners land, only while it is
@@ -70,15 +73,15 @@
  *   isSelected(path) -> whether that is the selection;
  *   onChange(attached) -> after every fetch that answered;
  *   onNote(view, mark) -> a note's badge pressed: the page opens it;
- *   shown(layer) -> whether a picture layer is drawn;
- *   opacity(layer) -> how much of what a picture layer draws is seen, 1 all of it.
+ *   shown(layer, rows) -> whether a thing of a picture layer under those finer rows is drawn;
+ *   opacity(layer, rows) -> how much of it is seen, 1 all of it.
  */
 
 import * as THREE from "three";
 // apothecary (x, y, z) z-up -> three.js (x, z, -y) y-up: a quarter turn about x, the
 // viewer's sceneAt (frames.js), so a picture reads as it was taken, not mirrored.
 import { sceneAt as toScene } from "/static/frames.js";
-import { PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO } from "/static/pick_scope.js";
+import { PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO, cameraRow, placeRow, framesRow } from "/static/pick_scope.js";
 import { fadeTo } from "/static/layer_colours.js";
 // A badge's words are markup: a device's label and a picture's name are text in it.
 const escapeText = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -116,6 +119,18 @@ const GRAZING = 1e-9;
 export const FLOOR = "";
 const placeKey = (host) => `place:${host === FLOOR ? "@floor" : host}`;
 const cameraKey = (name) => `camera:${name}`;
+
+/* The finer rows a drawn thing is under, by its layer: its camera's row of each picture
+ * layer, the row of the place it lies on (`host`, "" the floor) under Pictures, and the
+ * row of the printer whose job frames it is (`frames`, its path) under Pictures and
+ * Picture cones, since that row hides its frames whole. */
+export function rowsOf({ camera = null, host = null, frames = null } = {}) {
+    const rows = { [PICTURES]: [], [PICTURE_SHAPES]: [], [PICTURE_CONES]: [], [VIDEO]: [] };
+    if (camera) for (const layer of Object.keys(rows)) rows[layer].push(cameraRow(layer, camera));
+    if (host !== null && host !== undefined) rows[PICTURES].push(placeRow(host));
+    if (frames) for (const layer of [PICTURES, PICTURE_CONES]) rows[layer].push(framesRow(frames));
+    return rows;
+}
 
 // --- the one mapping, as the server has it (apothecary/vision/projection.py) --------------
 
@@ -161,6 +176,7 @@ export function onto(H, u, v) {
 }
 
 export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostInView, atTopLevel, floorPoint, onSelect, isSelected = () => false, onChange, onNote = () => {}, shown = () => true, opacity = () => 1 }) {
+    let framesOf = null;           // the printer whose job frames the Workspace shows, by its path
     let site = null;
     let attached = null;           // the last answer of GET /sites/{s}/attached
     let generation = 0;            // a site change makes answers still in flight stale
@@ -341,6 +357,8 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         if (!laid) return null;
         const group = new THREE.Group();
         group.name = view ? `view:${view.id}` : `live:${host}`;
+        // A view is under its camera's rows and its place's. Live video is under its camera's.
+        group.userData.rows = view ? rowsOf({ camera: view.camera, host }) : rowsOf({ camera: from ? from.name : null });
         // Seen through and hatched: a picture is an overlay on what it was taken of, so
         // the top and anything under it show, and it reads apart from a made part.
         const picture = new THREE.Mesh(
@@ -596,6 +614,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         const group = new THREE.Group();
         group.name = `frame:${frame.id}`;
         group.userData.frame = { id: frame.id, camera: frame.camera, lens: t.at, lands: t.lands || null };
+        group.userData.rows = rowsOf({ camera: frame.camera, frames: framesOf });
         if (!t.lands) {
             const picture = drawOnCamera(stood, map, t.tallness, `frame-picture:${frame.id}`);
             picture.userData.framePicture = true;
@@ -775,13 +794,16 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         // Within a mat: its own parts are the Pictures layer's (or live video's), and the
         // shapes found in it and its cone each have a layer of their own. A group with
         // nothing of it shown is not drawn, so a click passes through it. Each part is drawn
-        // at its layer's opacity.
+        // at its layer's opacity. It is under the finer rows its group keeps for its layer
+        // (rowsOf), drawn while they are shown, at their opacities too.
         const within = (group, own) => {
             let any = false;
+            const rows = group.userData.rows || {};
             for (const o of group.children) {
                 const layer = o.userData.layer || own;
-                o.visible = shown(layer);
-                fadeTo(o, opacity(layer));
+                const under = rows[layer] || [];
+                o.visible = shown(layer, under);
+                fadeTo(o, opacity(layer, under));
                 any = any || o.visible;
             }
             return any;
@@ -791,10 +813,11 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         for (const [name, m] of cameraMarks) {
             const here = hostInView(name);
             if (m.pyramid) m.pyramid.visible = here && (isSelected(name) || !!(live && live.camera === name));
-            if (m.onCamera) { m.onCamera.visible = here && shown(PICTURES); fadeTo(m.onCamera, opacity(PICTURES)); }
+            const own = rowsOf({ camera: name });
+            if (m.onCamera) { m.onCamera.visible = here && shown(PICTURES, own[PICTURES]); fadeTo(m.onCamera, opacity(PICTURES, own[PICTURES])); }
             if (m.live) {
-                m.live.visible = (m.live.isGroup ? within(m.live, VIDEO) : shown(VIDEO)) && here;
-                if (!m.live.isGroup) fadeTo(m.live, opacity(VIDEO));
+                m.live.visible = (m.live.isGroup ? within(m.live, VIDEO) : shown(VIDEO, own[VIDEO])) && here;
+                if (!m.live.isGroup) fadeTo(m.live, opacity(VIDEO, own[VIDEO]));
             }
         }
         if (traceGroup) traceGroup.visible = top;
@@ -998,9 +1021,11 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
             }));
         },
         /* The frames kept with a machine's polls to draw in the world, each
-         * { id, camera, taken } as the Workspace's document has it; none clears them. */
-        showFrames(list) {
+         * { id, camera, taken } as the Workspace's document has it; none clears them.
+         * `machine` is the printer's path, whose job frames' row they are under. */
+        showFrames(list, { machine = null } = {}) {
             framesShown = (list || []).map((f) => ({ id: f.id, camera: f.camera, taken: f.taken || null }));
+            framesOf = machine;
             drawFrames();
             sync();
         },
@@ -1009,6 +1034,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         frames() {
             return [...frameGroups.values()].map((g) => ({
                 ...g.userData.frame,
+                machine: framesOf,
                 visible: g.visible,
                 drawn: {
                     picture: g.children.find((o) => o.userData.framePicture)?.visible ?? false,

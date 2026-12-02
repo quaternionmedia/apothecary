@@ -1,6 +1,12 @@
-/* Layers (widgets/layers.js): the depth stepper, and a row a layer with its two ticks and
- * its look, and what the Measure layer reads. Scoped to .layers-window and its own classes. */
+/* Layers (widgets/layers.js): the sets, the depth stepper, and a row a layer with its two
+ * ticks and its look, and what the Measure layer reads. Scoped to .layers-window and its own classes. */
 .layers-window { padding: 0.5rem 0.75rem; font-size: 0.8rem; color: #bbb; }
+/* The sets kept for the site: the choice, a name, Save and Forget, wrapping in a narrow
+ * window. */
+.layers-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-bottom: 0.5rem; }
+.layers-sets-label { color: #8ab4f8; }
+.layers-set-choice { flex: 1 1 7rem; min-width: 6.5rem; max-width: 12rem; }
+.layers-set-name { flex: 1 1 4rem; min-width: 4rem; max-width: 10rem; }
 .layers-depth { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .layers-depth button, .layers-reset button { min-width: 1.8rem; }
 .layers-depth-value { min-width: 1.2rem; text-align: center; color: #eee; }
@@ -16,6 +22,10 @@
 /* A Kind's heading over its categories, and its categories' rows set in beneath it. */
 .layers-table .layers-heading th { color: #ddd; }
 .layers-table .layers-under th { padding-left: 1.4rem; }
+/* A world layer's finer rows, one thing of it each: set in beneath it, smaller, so a site
+ * with many cameras or machines still reads as its layers. */
+.layers-table .layers-finer th { font-size: 0.74rem; color: #a8adb5; padding-top: 0.05rem; padding-bottom: 0.05rem; }
+.layers-table .layers-look-row.layers-finer > td { padding-bottom: 0.15rem; }
 /* A layer's look: its colour box where a heading's swatch stands, and a line beneath its
  * row with its opacity slider, the percent beside it, and Own. */
 .layers-table .layers-colour { width: 0.95rem; height: 0.95rem; padding: 0; margin: 0 0.35rem 0 0; border: none; border-radius: 50%; background: none; cursor: pointer; vertical-align: -0.12rem; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }

@@ -932,7 +932,7 @@
         // that kind's marks alone.
         const readingOfKind = (record, kind) => !!record && GCODE_KINDS.includes(kind) && record.machine === kind;
         import { mountPinned } from '/static/widgets/pinned.js';
-        import { mountLayers, layerLabel } from '/static/widgets/layers.js';
+        import { mountLayers, layerLabel, finerRows } from '/static/widgets/layers.js';
         import { mountLoops } from '/static/widgets/loops.js';
         import { mountBedShims } from '/static/widgets/bed_shims.js';
         import { mountWorkingSpace } from '/static/widgets/working_space.js';
@@ -1700,7 +1700,8 @@
                 });
                 // The machines' buttons -- the badges a machine wears in the world -- are a
                 // layer the pick scope shows or hides.
-                this.anchors.hideWhen((el) => el.dataset.group === 'Machine' && !this.pickScope.isShown(BUTTONS_LAYER));
+                // A machine's own are its finer row's too (machine-buttons:<path>).
+                this.anchors.hideWhen((el) => el.dataset.group === 'Machine' && !this.pickScope.shownUnder(BUTTONS_LAYER, el.dataset.path ? [`${BUTTONS_LAYER}:${el.dataset.path}`] : []));
                 this.pickScope.onChange((what) => this.layersChanged(what));
                 // What was done in the world, for Ctrl+Z and Ctrl+Shift+Z to take back
                 // and put again (world_history.js): a move, an aim, the layers, the
@@ -1799,15 +1800,18 @@
                     onSelect: (path) => this.selectPlace(path),
                     isSelected: (path) => this.selectedName === (path === '' ? FLOOR_KEY : path),
                     // The pictures' own layers: laid, shapes, cones and live video, each shown
-                    // or not, at the opacity the server keeps for it.
-                    shown: (layer) => this.pickScope.isShown(layer),
-                    opacity: (layer) => layerOpacity(layer),
+                    // or not, at the opacity the server keeps for it, and the finer rows a
+                    // thing is under with them: its camera's, its place's, its printer's.
+                    shown: (layer, rows = []) => this.pickScope.shownUnder(layer, rows),
+                    opacity: (layer, rows = []) => opacityOf([layer, ...rows]),
                     // A note's ✎ in the world: Marks opened on it, its box in front.
                     onNote: (view, mark) => { this.panels.open('marks'); if (this.marksWidget) this.marksWidget.focusNote(view, mark); },
                     onChange: () => {
                         this.listsChanged();
                         // A camera's body is drawn aimed as its record says.
                         this.refreshCameraMeshes();
+                        // Layers lists a row for each camera and each place with a picture.
+                        if (this.layersWidget) this.layersWidget.refresh();
                         // Selected is redrawn only when what it says of the pictures changed,
                         // so a position being typed is not swept away by an answer.
                         if (this.selectedName && this.pictureFactsHtml(this.selectedName) !== this.shownFacts) this.renderSelectedPanel();
@@ -2066,6 +2070,14 @@
                                 this.setStatus(done.said, done.ok ? 'success' : 'error');
                                 if (!done.ok && this.layersWidget) this.layersWidget.refresh();
                             }),
+                            // The sets kept for the site (layerSets): each act says what it did,
+                            // and one refused leaves the window as the server has it.
+                            rowsOf: (layer) => this.layerRows()[layer] || [],
+                            sets: () => this.layerSets(),
+                            wornSet: () => this.wornLayerSet(),
+                            applySet: (name) => this.saidOfSet(this.applyLayerSet(name)),
+                            saveSet: (name) => this.saidOfSet(this.saveLayerSet(name)),
+                            forgetSet: (name) => this.saidOfSet(this.forgetLayerSet(name)),
                             addressOf: (action) => (this.layersTaught ? this.layersTaught[action] || null : null),
                             shellLabel: (n) => shellLabel(n, this.sphereNodes()),
                         });
@@ -2154,7 +2166,7 @@
                         this.workingSpace = mountWorkingSpace(slot, {
                             base: BASE_URL, boards: this.boards, pictures: this.pictures,
                             // The frame set the Workspace shows, drawn in the world.
-                            world: { showFrames: (frames) => this.pictureMarks.showFrames(frames) },
+                            world: { showFrames: (frames, opts) => this.pictureMarks.showFrames(frames, opts) },
                             // The slider moved: kept in the world's history.
                             onScrub: (before, after, said) => this.worldHistory.record({
                                 said,
@@ -3934,6 +3946,22 @@
             // Systems, Kinds with their categories and words. The rows of the Layers
             // window and Site's chips.
             layerGroups() { return layersInView(this.facets, Object.values(this.renderNodeByKey || {})); }
+            // What the site has now that the world's layers have a finer row for: its
+            // cameras, the places with a picture, its machines, and its printers, whose job
+            // frames the Workspace stands in the world. The universe's printers and routers
+            // are parts with no board, so it has no machine's rows.
+            layerThings() {
+                const pictures = this.pictureMarks;
+                const machines = this.siteName === UNIVERSE ? [] : this.machinesHere || [];
+                return {
+                    cameras: pictures ? pictures.cameras().map((camera) => camera.name) : [],
+                    places: pictures ? pictures.state().map((place) => place.host) : [],
+                    machines: machines.map((machine) => machine.path),
+                    printers: machines.filter((machine) => machine.kind === 'printer').map((machine) => machine.path),
+                };
+            }
+            // The finer rows of the world's layers, by layer (widgets/layers.js finerRows).
+            layerRows() { return finerRows(this.layerThings()); }
 
             // ---- Measure: the layer's readings and what it draws --------------------------
             //
@@ -4417,7 +4445,8 @@
                 const at = rest.indexOf(':');
                 const verb = rest.slice(0, at), id = rest.slice(at + 1);
                 const groups = this.layerGroups();
-                const set = setOf(id, { shells: groups.shells, layers: pieceLayers(groups) });
+                const rows = Object.values(this.layerRows()).flat().map((row) => row.id);
+                const set = setOf(id, { shells: groups.shells, layers: pieceLayers(groups), rows });
                 const name = layerLabel(id);
                 // A Kind's heading: Shown and Selectable over every one of its categories in
                 // view, all turned on unless all are on already, as its heading's ticks.
@@ -4547,6 +4576,141 @@
                 return true;
             }
 
+            // ---- Sets of layers: the ticks and depth saved under a name, kept for the site ----
+            //
+            // A set is the pick scope's JSON (toJSON): its depth, the layers hidden and the layers
+            // a click passes through. The server keeps the sets with the site's layers
+            // (apothecary/layer_settings.py), and its answer is taken as a look's is (takeLooks).
+            // Applying a set, saving one and forgetting one are done in the world, so Ctrl+Z takes
+            // each back and none asks twice.
+
+            // The sets kept for the site in view, by name: { name, scope }.
+            layerSets() {
+                const kept = layerSettings();
+                if (!kept || kept.site !== this.siteName || !kept.sets) return [];
+                return Object.entries(kept.sets).map(([name, scope]) => ({ name, scope }))
+                    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || (a.name < b.name ? -1 : 1));
+            }
+
+            // Whether the pick scope wears a set's ticks and depth now.
+            wearsSet(scope) {
+                const now = this.pickScope.toJSON();
+                const same = (a, b) => JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(b || [])].sort());
+                return (scope.depth ?? 1) === now.depth && same(scope.hidden, now.hidden) && same(scope.unselectable, now.unselectable);
+            }
+
+            // The name of the first set, by name, whose ticks and depth the pick scope wears
+            // now, or null.
+            wornLayerSet() {
+                const worn = this.layerSets().find(({ scope }) => this.wearsSet(scope));
+                return worn ? worn.name : null;
+            }
+
+            // What a set's act said, on the status line.
+            async saidOfSet(acting) {
+                const done = await acting;
+                this.setStatus(done.said, done.ok ? 'success' : 'error');
+                if (!done.ok && this.layersWidget) this.layersWidget.refresh();
+                return done;
+            }
+
+            // A cell of View › Layers › Sets: layer:set:save, layer:set:forget and
+            // layer:set:apply:<name>. Answers { ok, said }.
+            async layerSetVerb(rest) {
+                if (rest.startsWith('apply:')) return this.applyLayerSet(rest.slice('apply:'.length));
+                if (rest === 'forget') {
+                    const worn = this.wornLayerSet();
+                    if (!worn) return { ok: false, said: 'No set is chosen: the ticks and depth are none of the sets kept. Apply one, then Forget' };
+                    return this.forgetLayerSet(worn);
+                }
+                if (rest === 'save') {
+                    // The name typed in the Layers window's box, else the box brought in front.
+                    const box = () => document.querySelector(".panel[data-panel='layers'] .layers-set-name");
+                    const typed = box() ? box().value.trim() : '';
+                    if (typed) {
+                        const done = await this.saveLayerSet(typed);
+                        if (done.ok && box()) box().value = '';
+                        return done;
+                    }
+                    this.openLayers();
+                    if (!box()) await new Promise((ready) => requestAnimationFrame(ready));
+                    if (!box()) return { ok: false, said: 'Layers has no box for a set\'s name' };
+                    box().scrollIntoView({ block: 'nearest' });
+                    box().focus();
+                    return { ok: true, said: 'Type a name for the set in Layers, then press Enter or Save' };
+                }
+                return { ok: false, said: 'no such act of a set' };
+            }
+
+            // The set called `name` applied: its ticks and depth worn, done in the world.
+            applyLayerSet(name) {
+                const set = this.layerSets().find((s) => s.name === name);
+                if (!set) return { ok: false, said: `${this.siteName} keeps no set called ${name}` };
+                if (this.wearsSet(set.scope)) return { ok: true, said: `Set ${name}: worn already` };
+                const before = this.pickScope.toJSON(), after = set.scope;
+                this.pickScope.fromJSON(after);
+                const said = `Set applied: ${name}`;
+                this.worldHistory.record({ said, undo: () => this.pickScope.fromJSON(before), redo: () => this.pickScope.fromJSON(after) });
+                return { ok: true, said };
+            }
+
+            // The ticks and depth kept as the set called `name`, over the set of that name
+            // where one is kept. Undo forgets a new set, and puts back the one saved over.
+            async saveLayerSet(name) {
+                const site = this.siteName;
+                if (!site) return { ok: false, said: 'No site is open' };
+                if (!name) return { ok: false, said: 'Type a name for the set, then press Save' };
+                const scope = this.pickScope.toJSON();
+                const had = this.layerSets().find((s) => s.name === name);
+                try {
+                    await this.sendLayerSet(site, name, scope);
+                } catch (err) {
+                    return { ok: false, said: `Set ${name}: ${err.message}` };
+                }
+                const said = `${had ? 'Set saved over' : 'Set saved'}: ${name}, kept for ${site}`;
+                this.worldHistory.record({
+                    said,
+                    undo: () => this.sendLayerSet(site, name, had ? had.scope : null),
+                    redo: () => this.sendLayerSet(site, name, scope),
+                });
+                return { ok: true, said };
+            }
+
+            // The set called `name` forgotten. Undo keeps it again.
+            async forgetLayerSet(name) {
+                const site = this.siteName;
+                const set = this.layerSets().find((s) => s.name === name);
+                if (!site || !set) return { ok: false, said: `${site || 'This page'} keeps no set called ${name}` };
+                try {
+                    await this.sendLayerSet(site, name, null);
+                } catch (err) {
+                    return { ok: false, said: `Set ${name}: ${err.message}` };
+                }
+                const said = `Set forgotten: ${name}`;
+                this.worldHistory.record({
+                    said,
+                    undo: () => this.sendLayerSet(site, name, set.scope),
+                    redo: () => this.sendLayerSet(site, name, null),
+                });
+                return { ok: true, said };
+            }
+
+            // A set kept (`scope`) or forgotten (null), and the server's answer taken. A
+            // refusal throws its reason.
+            async sendLayerSet(site, name, scope) {
+                if (site !== this.siteName) throw new Error(`${site} is not the site in view`);
+                const response = await fetch(`${BASE_URL}/sites/${encodeURIComponent(site)}/layers/sets/${encodeURIComponent(name)}`, scope
+                    ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(scope) }
+                    : { method: 'DELETE' });
+                const body = await response.json().catch(() => null);
+                if (!response.ok) {
+                    const detail = body && body.detail;
+                    throw new Error(typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map((d) => d.msg).join(', ') : `refused (${response.status})`);
+                }
+                this.takeLooks(body);
+                return body;
+            }
+
             // A layer's colour or opacity changed: what wears one drawn again. The universe's
             // rings are drawn in their layers' colours, so they are drawn again too, and so are
             // Site's chips and rows.
@@ -4562,12 +4726,23 @@
 
             // The machine buttons layer's colour and opacity, on the world's window, where the
             // badges a machine wears read them (the page's .world-badge[data-group="Machine"]).
+            // A machine's badge wears its own row's colour once one is set, and its row's
+            // opacity multiplied with the layer's.
             wearButtons() {
                 const host = this.canvas.parentElement;
                 const hex = layerHex(BUTTONS_LAYER);
                 if (hex) host.style.setProperty('--machine-buttons-colour', hex);
                 else host.style.removeProperty('--machine-buttons-colour');
                 host.style.setProperty('--machine-buttons-opacity', String(layerOpacity(BUTTONS_LAYER)));
+                for (const key of this.anchors.keys()) {
+                    const badge = this.anchors.get(key);
+                    if (!badge || badge.dataset.group !== 'Machine' || !badge.dataset.path) continue;
+                    const row = `${BUTTONS_LAYER}:${badge.dataset.path}`, look = keptLook(row);
+                    if (look && look.colour) badge.style.setProperty('--machine-buttons-colour', look.colour);
+                    else badge.style.removeProperty('--machine-buttons-colour');
+                    if (look && look.opacity) badge.style.setProperty('--machine-buttons-opacity', String(opacityOf([BUTTONS_LAYER, row])));
+                    else badge.style.removeProperty('--machine-buttons-opacity');
+                }
             }
 
             // Another browser's change to the site's layers, told on the surfaces' stream
@@ -8790,6 +8965,8 @@
                     );
                     const body = await response.json().catch(() => ({}));
                     if (!response.ok) throw new Error(body.detail || `rename refused (${response.status})`);
+                    // This browser's ticks of its finer rows follow it, as the server's looks did.
+                    this.pickScope.renamed(path, body.path);
                     await this.loadSite(this.siteName);
                     this.selectPath(body.path);
                     const moved = body.moved.length ? `; moved: ${body.moved.join(', ')}` : '';
@@ -9460,6 +9637,8 @@
                         if (this.marks[anchorPath]) followed.set(row.device.port, row.device.printer.machine === 'router' ? 'router' : 'printer');
                     }
                 }
+                // A badge made just now wears its machine's row's look.
+                this.wearButtons();
                 this.followMachines(followed);
                 // The machines' badges are this method's; a place's badge and a
                 // camera's are picture_marks.js', and stay whichever of the two runs
@@ -9826,7 +10005,11 @@
                     const r = await fetch(`${BASE_URL}/sites/${encodeURIComponent(name)}/machines`);
                     found = r.ok ? await r.json() : [];
                 } catch (e) { found = []; }
-                if (load === this.siteLoad && name === this.siteName) this.machinesHere = found;
+                if (load === this.siteLoad && name === this.siteName) {
+                    this.machinesHere = found;
+                    // Layers lists a row for each machine.
+                    if (this.layersWidget) this.layersWidget.refresh();
+                }
             }
             // The machine a path is, or stands in: itself or the nearest above it.
             plannedMachineOf(path) {
@@ -10631,7 +10814,7 @@
                 } catch (e) { answer = null; }
                 const view = answer && answer.where;
                 if (!view || !view.frame || !this.machine || !this.machine.plan || this.machine.path !== planned.path || this.marks[planned.path]) return;
-                const marks = makeMachineMarks(view, { drawVolume: false, meshShown: this.pickScope.isShown(BED_MESH_LAYER) });
+                const marks = makeMachineMarks(view, { drawVolume: false, machine: planned.path, meshShown: this.pickScope.shownUnder(BED_MESH_LAYER, [`${BED_MESH_LAYER}:${planned.path}`]) });
                 marks.group.position.copy(marksToScene(this.machineOrigin(planned.path, view.frame)));
                 marks.group.userData.key = planned.path;
                 this.scene.add(marks.group);
@@ -10839,7 +11022,7 @@
                     if (!this.marks[path] || !this.marks[path].pending) return;
                     if (!where || !where.printer || !where.printer.frame) { delete this.marks[path]; return; }
                     // The world already draws each printer's build volume (updateBuildVolumeIndicator).
-                    const marks = makeMachineMarks(where.printer, { drawVolume: false, meshShown: this.pickScope.isShown(BED_MESH_LAYER) });
+                    const marks = makeMachineMarks(where.printer, { drawVolume: false, machine: path, meshShown: this.pickScope.shownUnder(BED_MESH_LAYER, [`${BED_MESH_LAYER}:${path}`]) });
                     marks.group.position.copy(marksToScene(this.machineOrigin(path, where.printer.frame)));
                     marks.group.userData.key = path;  // the printer's: they never dim its board's badge
                     this.scene.add(marks.group);
@@ -12641,6 +12824,9 @@
                 } else if (action === 'move') {
                     if (viewer.renderNodeByKey[path]) viewer.selectChild(path);
                     viewer.setStatus(viewer.transformControls.object ? `Drag the handle to move ${path}${tail}` : `${path} cannot be moved from here: only a direct child of the site can${tail}`, 'success');
+                } else if (action.startsWith('layer:set:')) {
+                    // View › Layers › Sets: a set applied, saved or forgotten, kept for the site.
+                    answered(await viewer.layerSetVerb(action.slice('layer:set:'.length)));
                 } else if (/^layer:(opacity|colour|own):/.test(action)) {
                     // A layer's Opacity, Colour and Own: its look, kept for the site.
                     answered(await viewer.layerLookVerb(action.slice('layer:'.length)));
