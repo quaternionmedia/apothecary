@@ -88,6 +88,17 @@ def _pyramid(page, name: str):
     return None
 
 
+def _cone(page, host: str):
+    """The cone of the picture drawn at ``host`` (picture_marks.js): the view it is of,
+    where its lens stood, and the corners of the picture across it, in the site's frame.
+    None while the place's picture has none."""
+    return page.evaluate(
+        "(h) => { const e = window.apothecaryPictures.state().find((s) => s.host === h);"
+        " return e && e.mat && e.mat.cone ? { view: e.view, ...e.mat.cone } : null; }",
+        host,
+    )
+
+
 def _choose_device(page, name: str) -> dict:
     """Device › this browser's camera, from the camera's own ring: the one it names."""
     (mine,) = page.evaluate("() => window.apothecaryPictureVerbs.state.cameras")
@@ -192,6 +203,19 @@ def test_a_camera_added_at_the_bench_takes_pictures_where_it_looks(
     expect(page.locator(".world-badge.place-mark[data-host='workbench']")).to_contain_text(
         f"by {name}"
     )
+    # And stands in its cone, from the spot it was taken at: across it and facing the
+    # lens, part-way down to the bench. The camera looks straight down, so it lies level.
+    cone = _cone(page, "workbench")
+    assert cone and cone["view"] == views[-1]["id"]
+    cam = _camera(page, base_url, name)
+    assert cone["lens"] == pytest.approx(cam["position"])
+    lens, top = cam["position"][2], cam["lands"]["point"][2]
+    assert top < lens
+    for corner in cone["corners"]:
+        assert corner[2] == pytest.approx(lens - 0.4 * (lens - top), abs=0.5)
+    across = [c[:2] for c in cone["corners"]]
+    assert min(x for x, _ in across) < cam["position"][0] < max(x for x, _ in across)
+    assert min(y for _, y in across) < cam["position"][1] < max(y for _, y in across)
 
     # Selected's thumbnails: newest first, the drawn one marked; the oldest clicked
     # is drawn on the bench, and the camera stays selected.
@@ -210,6 +234,24 @@ def test_a_camera_added_at_the_bench_takes_pictures_where_it_looks(
         re.compile(r"\bdrawn\b")
     )
     assert page.evaluate("() => window.fractalViewer.selectedName") == name
+    # The cone is the picture's: of the one drawn on the bench, there when the camera
+    # is not selected, as the pyramid is not, and where it was taken from when the
+    # camera has moved away.
+    assert _cone(page, "workbench")["view"] == views[0]["id"]
+    _select(page, "workbench")
+    assert _pyramid(page, name) is False
+    stood = cam["position"]
+    away = [stood[0] + 200.0, stood[1], stood[2] + 150.0]
+    moved = page.request.put(
+        f"{base_url}/sites/garage/cameras/{name}/pose", data={"position": away}
+    )
+    assert moved.ok and moved.json()["camera"]["position"] == away
+    page.evaluate("() => window.apothecaryPictures.refresh()")
+    page.wait_for_function(
+        "([n, x]) => (window.apothecaryPictures.camera(n) || {}).position?.[0] === x",
+        arg=[name, away[0]],
+    )
+    assert _cone(page, "workbench")["lens"] == pytest.approx(stood)
 
     # Remove: the camera goes, its pictures stay, and so does the page.
     _ring_on(page, name)
@@ -221,6 +263,100 @@ def test_a_camera_added_at_the_bench_takes_pictures_where_it_looks(
     assert len(page.request.get(f"{base_url}/sites/garage/attached").json()["views"]) >= 3
     assert page.url == url
     assert errors == []
+
+
+def _tick(page, layer: str):
+    """A layer's Shown tick in the Layers window."""
+    return page.locator(
+        f".panel[data-panel='layers'] input[data-layer='{layer}'][data-kind='shown']"
+    )
+
+
+def _mat(page, host: str) -> dict:
+    """The mat drawn at ``host``: whether it is drawn at all, and what of it its layers
+    leave drawn."""
+    mat = next(e for e in page.evaluate(PLACES) if e["host"] == host)["mat"]
+    return {"mat": mat["visible"], **mat["drawn"]}
+
+
+def _live(page, name: str) -> dict:
+    live = next(c for c in page.evaluate(CAMERAS) if c["camera"] == name)["live"]
+    return {"live": live["visible"], **live["drawn"]}
+
+
+@pytest.mark.e2e
+def test_a_picture_its_shapes_its_cone_and_live_video_are_each_a_layer(
+    page,
+    base_url: str,
+    picture_folder,
+    leaves_garage_as_found,
+):
+    """A picture laid on the bench, the shapes found in it and its cone are three of the
+    Layers window's rows, and live video a fourth. Each Shown tick hides its own and
+    leaves the others: the cone stands with its picture hidden, and a hidden shape is
+    not picked. Live video's cone starts where the camera stands."""
+    name = _add(page, base_url, "workbench")
+    _open_garage(page, base_url)
+    page.wait_for_function("(n) => window.apothecaryPictures.camera(n) !== null", arg=name)
+    _choose_device(page, name)
+    _ring_on(page, name)
+    _press(page, "Take picture")
+    _said(page, f"{name}'s picture lies on workbench")
+    _ring_on(page, "workbench")
+    _press(page, "Picture", "Find shapes")
+    _said(page, "found at workbench")
+    page.wait_for_function(
+        "() => window.apothecaryPictures.state().some((e) => e.host === 'workbench' && e.outlines.length)",
+        timeout=10000,
+    )
+    windows.from_the_windows_menu(page, "layers")
+    whole = _mat(page, "workbench")
+    found = whole["shapes"]
+    assert whole == {"mat": True, "picture": True, "shapes": found, "cone": True} and found
+    picks = "() => window.apothecaryPictures.pickables().length"
+    assert page.evaluate(picks) > 1  # the mat, and a shape at least
+
+    _tick(page, "picture-cones").uncheck()
+    _said(page, "Picture cones: hidden")
+    assert _mat(page, "workbench") == {**whole, "cone": False}
+    _tick(page, "picture-shapes").uncheck()
+    _said(page, "Picture shapes: hidden")
+    assert _mat(page, "workbench") == {**whole, "cone": False, "shapes": 0}
+    assert page.evaluate(picks) == 1  # the mat alone: a click passes through a hidden shape
+    _tick(page, "pictures").uncheck()
+    _said(page, "Pictures: hidden")
+    assert _mat(page, "workbench") == {"mat": False, "picture": False, "shapes": 0, "cone": False}
+    assert page.evaluate(picks) == 0
+    # The cone alone: it stands where the picture was taken with the picture not drawn.
+    _tick(page, "picture-cones").check()
+    assert _mat(page, "workbench") == {"mat": True, "picture": False, "shapes": 0, "cone": True}
+    _tick(page, "pictures").check()
+    _tick(page, "picture-shapes").check()
+    assert _mat(page, "workbench") == whole
+
+    # Live: the video where the camera looks, in its cone from where the camera stands.
+    _ring_on(page, name)
+    _press(page, "Live")
+    _said(page, f"{name} is live where it looks")
+    page.wait_for_function(
+        "(n) => window.apothecaryPictures.cameraState().some((c) => c.camera === n && c.live && c.live.visible)",
+        arg=name,
+        timeout=8000,
+    )
+    assert _live(page, name) == {"live": True, "video": True, "cone": True}
+    live = next(c for c in page.evaluate(CAMERAS) if c["camera"] == name)["live"]
+    assert live["cone"]["lens"] == pytest.approx(_camera(page, base_url, name)["position"])
+    _tick(page, "video").uncheck()
+    _said(page, "Live video: hidden")
+    assert _live(page, name) == {"live": True, "video": False, "cone": True}
+    _tick(page, "picture-cones").uncheck()
+    assert _live(page, name) == {"live": False, "video": False, "cone": False}
+    _tick(page, "video").check()
+    assert _live(page, name) == {"live": True, "video": True, "cone": False}
+    _tick(page, "picture-cones").check()
+    _ring_on(page, name)
+    _press(page, "Still")
+    _said(page, f"{name}: still again")
 
 
 MESH = (

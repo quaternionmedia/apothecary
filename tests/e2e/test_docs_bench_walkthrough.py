@@ -102,10 +102,10 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
         ),
         runtime=(
             "The model half runs in this process. The browser half drives a real "
-            "browser against a real server of its own, whose picture folder holds "
-            "only the pictures this page puts there; the browser is launched with a "
-            "fake camera so there is one to place. It needs no network, and it "
-            "refuses one."
+            "browser against a real server of its own. The server's picture folder "
+            "holds only the pictures this page puts there. The browser is launched "
+            "with a fake camera, so there is a camera to place. It needs no "
+            "network, and it refuses one."
         ),
         does_not_show=[
             "**A real camera.** The camera placed here is Chromium's test pattern. "

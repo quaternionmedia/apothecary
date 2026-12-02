@@ -6,7 +6,7 @@ and `apothecary.motion` compute.
 The rolling rotor of [page 44](44-a-gap-that-travels.md) turns back by `eccentricity /
 rotor radius` of a turn each orbit, but only while its track does not slip, which
 nothing in that part enforces. `cycloidal_disc` gives the disc lobes and the stator
-pins, one lobe fewer than pins. So each turn of the crank turns the disc back one pin's
+pins, one lobe fewer than pins. So each turn of the crank turns the disc back one lobe's
 pitch, and a disc turned any other way would stand in a pin.
 [docs/airgap.md](../docs/airgap.md#the-cycloidal-disc) is the reference.
 

@@ -179,7 +179,7 @@ another piece comes next.
 
 ## The document
 
-`print/tuning/1` is one document per printer and material. It holds:
+`print/tuning/1` is one document per printer, filament and process. It holds:
 
 - the printer: its site, node and part
 - what it applies to: the slicer, the filament profile and the process profile. A

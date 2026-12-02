@@ -46,7 +46,15 @@ export const MACHINE_BUTTONS = "machine-buttons";
 export const BED_MESH = "bed-mesh";
 // Layers a click never picks: only their being shown is the person's to say.
 export const MEASURE = "measure";
-export const SHOWN_ONLY = new Set([GRID, MACHINE_BUTTONS, BED_MESH, MEASURE]);
+// What a camera's pictures draw (picture_marks.js): a picture laid on its place, the
+// shapes and marks found in it, the cone from where it was taken, and live video.
+export const PICTURES = "pictures";
+export const PICTURE_SHAPES = "picture-shapes";
+export const PICTURE_CONES = "picture-cones";
+export const VIDEO = "video";
+// The pictures' layers, one set of their own.
+export const PICTURE_SET = [PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO];
+export const SHOWN_ONLY = new Set([GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, ...PICTURE_SET]);
 // The world's own layers, one set: what Only this and All act among (setOf).
 const WORLD_SET = [GRID, MACHINE_BUTTONS, BED_MESH];
 
@@ -77,6 +85,7 @@ export function setOf(id, { shells = [], layers = [] } = {}) {
     if (id.startsWith("shell:")) return [...new Set([...shells.map(shellLayer), id])];
     if (isPieceLayer(id)) return [...new Set([...layers.filter(isPieceLayer), id])];
     if (WORLD_SET.includes(id)) return [...WORLD_SET];
+    if (PICTURE_SET.includes(id)) return [...PICTURE_SET];
     return [id];
 }
 

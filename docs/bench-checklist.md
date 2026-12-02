@@ -150,7 +150,7 @@ Nothing here moves a machine.
       of 90 s, then press **▤ Probe hot**. The state card reads `heating`, `soaking`,
       then a probe twice. Runs gains two readings noted *heated 60 C, soaked 90 s,
       1 of 2* and *2 of 2*, and the bed's target reads 0 after.
-      No such words, and the board's `G29` said no `Bed X:` lines: the
+      If the notes are missing, the board's `G29` said no `Bed X:` lines, and the
       reading's ⤓ log shows what it said.
 - [ ] Press **Mesh on**, then **Read mesh** (⌗746). The record says *leveling on*.
       Apothecary never writes the printer's EEPROM.
@@ -427,7 +427,7 @@ moves a machine until the knobs.
       kind and strip coordinates (the strip is 800 wide, 100 tall).
 - [ ] Send `POST .../release`, then draw a key again. The deck is opened afresh.
 
-Then the knobs. Pin the printer and the router as in sections C and I, with the bed
+Then the knobs. Pin the printer as in *Plugged in and pinned* and the router as in section I, with the bed
 clear and the tool clear of stock. Start the layout with
 `POST /firmware/decks/{id}/control` `{"on": true}` (or `APOTHECARY_DECK_CONTROL=1`).
 Keep a hand on each machine's own power switch, which is faster than the deck's stop

@@ -108,7 +108,7 @@ dimensions. Their READMEs say what each is.
 |---|---|
 | [`parts/ender3`](../parts/ender3/README.md) | The garage's printer, an Ender 3. It is a wrapper whose axes are parameters, so the model stands where the last poll said. Its `mainboard` node is the Creality board in its electronics box |
 | [`parts/boards`](../parts/boards/README.md) | The boards on the bench, each described by a sidecar. `esp32_blink` is the DevKitC standing on its pins. An Uno, a Pi and a Teensy lie at the right end of the bench |
-| [`parts/anolex_4060_evo_ultra_2`](../parts/anolex_4060_evo_ultra_2/README.md) | The garage's router, an AnoleX 4060-Evo Ultra 2, on its own stand beside storage. Its working area is its build volume. Its `controller` node, in the control box at the back, is the one a port is pinned to. The maker publishes no drawing of that board, so no part draws it |
+| [`parts/anolex_4060_evo_ultra_2`](../parts/anolex_4060_evo_ultra_2/README.md) | The garage's router, an AnoleX 4060-Evo Ultra 2, on its own stand beside storage. Its working area is its build volume. Its `controller` node, in the control box at the back, is the one a port is pinned to. It is drawn as the board it is assumed to be ([`parts/boards/anolex_grbl_esp32`](../parts/boards/anolex_grbl_esp32/README.md)), because the maker publishes no drawing of it |
 
 **Where a build volume starts.** A machine drawn as it is needs one thing more than a
 block does. `build_origin`, on a node with a `build_volume`, says where that volume's

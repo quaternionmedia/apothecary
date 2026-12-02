@@ -110,7 +110,7 @@ the loop stops and says the setting does not govern that error.
 
 ## Kept as a document
 
-On a printer the turns are kept in one document per printer and material,
+On a printer the turns are kept in one document per printer, filament and process,
 `print/tuning/1`. It holds each turn's slice, readings, terms, proposals and the changes
 applied, and every figure says what it rests on. Here a slice's record is made by hand,
 as OrcaSlicer's would say it:

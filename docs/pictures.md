@@ -44,8 +44,20 @@ the library's webcam (`parts/cameras/webcam`), standing where it is put
 - **Its aim** is the turn ring and the tilt arc in the world, or Part › Edit for its
   numbers. Reset stands an added camera back where it was added. Only Remove, chosen
   twice, takes it away.
-- **Live** shows its video in the world, and **Still** stops it. Its pyramid is drawn
-  while it is selected or live.
+- **Live** shows its video in the world, and **Still** stops it. Its pyramid's lines are
+  drawn while it is selected or live.
+- **A picture's cone** is drawn with the picture on its place. The cone runs from the
+  spot the picture was taken at to the picture's corners, with see-through sides. The
+  picture stands across it, facing that spot, part-way down, so it reads from any side
+  as well as lying on its place. The cone is the picture's: it stays where the picture
+  was taken when the camera is moved, turned or removed. `GET /sites/{s}/attached`
+  gives the spot as the view's `taken.at`, in the site's frame. Live video has a cone
+  too, from the camera as it stands.
+- **Four layers** say what of this the world draws, each with a Shown tick in the
+  [Layers](viewer.md#layers) window and a ring under View › Layers › World › Pictures:
+  Pictures (the laid picture), Picture shapes (the shapes found in it), Picture cones, and
+  Live video. Each hides its own and leaves the others, so a cone can stand with its
+  picture hidden.
 
 A camera's record is its pose, its lens, and its device by the id and label the browser
 gave it. It is kept in the state folder. Nothing about the device goes into the site.

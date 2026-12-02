@@ -91,9 +91,9 @@ def test_the_machine_says_what_it_needs_and_what_did_not_go(page: Page, url: str
         ),
         runtime=(
             "It drives a real browser against a real server of its own. The router is the "
-            "simulated GRBL controller on a fake port, pinned to cnc_router's controller, "
-            "started in alarm and held to the homing proof as the real one is. Nothing "
-            "opens a real port."
+            "simulated GRBL controller on a fake port, pinned to cnc_router's controller. "
+            "It starts in alarm and is held to the homing proof, as the real one is. "
+            "Nothing opens a real port."
         ),
         does_not_show=[
             "**A limit switch pressed.** The simulated router has no switch to press, so no "

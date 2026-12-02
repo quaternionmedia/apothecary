@@ -107,9 +107,10 @@ def test_a_dimension_clicked_in_the_world_is_read_into_the_piece_s_feedback(
             "[docs/cabinet.md](../docs/cabinet.md#dimensions) is the reference."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, the slicer a scripted "
-            "OrcaSlicer: the footpedal is sliced for printer_1, and nothing is printed, armed "
-            "or sent. The readings are typed as a person types them."
+            "It drives a real browser against a real server of its own. The slicer is a "
+            "scripted OrcaSlicer. The footpedal is sliced for printer_1, and nothing is "
+            "printed, armed or sent. The test types the readings into the page as the reader "
+            "types them."
         ),
         does_not_show=[
             "**A part that names a plan.** The print coupon's dimensions are its plan's "

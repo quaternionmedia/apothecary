@@ -78,8 +78,8 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
         ),
         runtime=(
             "It drives a real browser against a real server of its own. The two "
-            "photographs are drawn to order, a whiteboard on a wall square on, and lie in "
-            "the server's picture folder. It needs no network."
+            "photographs are drawn to order and lie in the server's picture folder. They "
+            "show a whiteboard on a wall, square on. It needs no network."
         ),
         does_not_show=[
             "**A real photograph.** Both are drawn to order. A whiteboard seen from one "

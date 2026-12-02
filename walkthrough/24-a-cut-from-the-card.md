@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 This page goes once round the router's Cut card. The coupon is chosen under makes, and its toolpath is written, drawn on the table and kept as the router's plan. Control is armed and the work zeroed. The cut is streamed, held, resumed and cancelled. The card shows each control once what it needs holds, and not before. [docs/cnc.md](../docs/cnc.md) is the router's reference and [docs/cam.md](../docs/cam.md) the toolpath's. [Page 20](20-a-part-through-the-router.md) runs the same loop in this process, and [page 21](21-a-toolpath-previewed.md) the preview's core.
 
-**Runtime-bound.** It drives a real browser against a real server of its own. The router is the simulated GRBL controller on a fake port, pinned to cnc_router's controller as the garage's real one is; its moves take a twentieth of real time. Nothing opens a real port, and the real router is section I of [docs/bench-checklist.md](../docs/bench-checklist.md).
+**Runtime-bound.** It drives a real browser against a real server of its own. The router is the simulated GRBL controller on a fake port, pinned to cnc_router's controller as the garage's real one is. Its moves take a twentieth of real time. Nothing opens a real port. The real router is section I of [docs/bench-checklist.md](../docs/bench-checklist.md).
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

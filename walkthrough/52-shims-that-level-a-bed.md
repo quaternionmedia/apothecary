@@ -66,9 +66,9 @@ mesh still has the bow to follow.
 ## A heated pair
 
 The bench levels the bed at the temperature it prints at, probed twice one after the
-other. No heated probe is kept, so this pair is made up from the recorded grid, each
-point moved by a probe's noise of about a hundredth. It shows the arithmetic. Only the
-bench finds a heated bed's own shape.
+other. This page makes its pair up from the recorded grid, each point moved by a probe's
+noise of about a hundredth. It shows the arithmetic. Only the bench finds a heated
+bed's own shape.
 
     >>> import random
     >>> rng = random.Random(52)

@@ -153,8 +153,8 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
         runtime=(
             "It drives a real browser against a real server of its own. The router is the "
             "simulated GRBL controller on a fake port, pinned to cnc_router's controller as "
-            "the garage's real one is; its moves take a twentieth of real time. Nothing "
-            "opens a real port, and the real router is section I of "
+            "the garage's real one is. Its moves take a twentieth of real time. Nothing "
+            "opens a real port. The real router is section I of "
             "[docs/bench-checklist.md](../docs/bench-checklist.md)."
         ),
         does_not_show=[
@@ -394,10 +394,9 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
         runtime=(
             "It drives a real browser against a real server of its own. The router is the "
             "simulated GRBL controller on a fake port, pinned to cnc_router's controller as "
-            "the garage's real one is; its moves take a twentieth of real time, and it cuts "
+            "the garage's real one is. Its moves take a twentieth of real time. It cuts "
             "exactly its tool's diameter, so the sizes typed are made up, as a real tool's "
-            "might read. "
-            "Nothing opens a real port, and the real router is section I of "
+            "might read. Nothing opens a real port. The real router is section I of "
             "[docs/bench-checklist.md](../docs/bench-checklist.md)."
         ),
         does_not_show=[

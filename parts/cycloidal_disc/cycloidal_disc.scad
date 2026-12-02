@@ -2,7 +2,7 @@
 //
 // Pins stand in a ring in the stator's floor; the disc inside them has one lobe fewer. A
 // crank carries the disc's centre round a small circle, and the lobes, running on the
-// pins, turn the disc back one pin's pitch of a lobe each turn of the crank: the rolling
+// pins, turn the disc back one lobe's pitch each turn of the crank: the rolling
 // rotor's roll, with the slip taken away by teeth. The disc's flank is the curve each
 // pin's centre runs on, seen from the turning disc, moved in by the pin's radius and the
 // clearance, so every pin stands `clearance` from it at every turn of the crank.
@@ -63,7 +63,7 @@ inner_r = pin_circle + pin / 2 + room;              // the housing's wall's insi
 outer_r = inner_r + wall;
 height = base + thickness;
 output_d = output_pin + 2 * eccentricity;           // a pin of output_pin orbits in it, touching its wall
-// The disc's own turn when the crank stands at `crank`: one pin's pitch back each turn.
+// The disc's own turn when the crank stands at `crank`: one lobe's pitch back each turn.
 turn = -crank / lobes;
 disc_at = print ? [outer_r + spacing + tip_r, 0, 0]
         : piece == "disc" ? [0, 0, base]

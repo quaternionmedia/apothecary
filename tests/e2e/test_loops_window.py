@@ -298,11 +298,12 @@ def test_a_kept_step_its_design_an_experiment_planned_and_the_gains_set(
             "reference."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, its printer simulated "
-            "with its heaters modelled and run five times faster than the clock. The kept "
-            "step its pictures draw was recorded in the test's own process from the simulated "
-            "hotend's model under the board's own gains, so its figures are the same on every "
-            "run; the numbers are the simulator's and no heater's."
+            "It drives a real browser against a real server of its own. The server's printer "
+            "is simulated, with its heaters modelled and run five times faster than the "
+            "clock. The kept step the page's pictures draw was recorded in the test's own "
+            "process, from the simulated hotend's model under the board's own gains. So the "
+            "step's figures are the same on every run. The numbers are the simulator's and no "
+            "heater's."
         ),
         does_not_show=[
             "**A real heater.** Nothing here reaches a board. The bench checklist's steps do.",

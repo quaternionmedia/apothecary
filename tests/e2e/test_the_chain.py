@@ -475,10 +475,11 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
             "[docs/tour.md](../docs/tour.md) is the reference."
         ),
         runtime=(
-            "It drives a real browser against `apothecary serve --simulated`, started as a "
-            "person starts it: a simulated printer, router, devkit and Stream Deck, the "
-            "scripted firmware tools, and a script that answers as OrcaSlicer's command "
-            "line does. Every Python process of that server refuses a real serial port."
+            "It drives a real browser against `apothecary serve --simulated`, started as "
+            "the reader starts it. The server has a simulated printer, router, devkit and "
+            "Stream Deck, the scripted firmware tools, and a script that answers as "
+            "OrcaSlicer's command line does. Every Python process of that server refuses a "
+            "real serial port."
         ),
         does_not_show=[
             "**Anything armed, started, sent or made.** Those are done at a stage and "

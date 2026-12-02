@@ -299,6 +299,10 @@ categories, then words.
 | Machine buttons | The badges a machine wears in the world | Shown |
 | Measure | Dimension lines on the selection, and a click that measures ([below](#measure)) | Shown (off at first) |
 | Bed mesh | A machine's bed reading, the relief laid over its bed: a printer's bed mesh, a router's table map ([A machine's frame](#a-machines-frame)). While it is hidden, a reading taken or shown afterwards is hidden too | Shown |
+| Pictures | A camera's picture laid on the place it was taken of, with its border and hatch ([pictures.md](pictures.md)) | Shown |
+| Picture shapes | The shapes found in a picture and the marks read in it. Hidden, a click passes through them | Shown |
+| Picture cones | A picture's cone, from the spot it was taken at, the picture across it. Live video's too | Shown |
+| Live video | A camera's live video, laid where the camera looks | Shown |
 
 **Each layer has one colour.** The colours are one table
 (`apothecary/layer_colours.py`), which the server sends with the site (`layer_colours`,
@@ -311,14 +315,16 @@ holds:
 
 - **Window 8**, the Layers window;
 - **World 6**, the grid's, the machine buttons', the measurement's and the bed mesh's
-  rings;
+  rings, and **Pictures 9**, a ring of the four picture layers' rings (Laid, Shapes,
+  Cones, Video);
 - **Reset 2**, the window's Reset;
 - the layers of what lies beneath the level in view, listed as the window lists them:
   Shells 4 in the universe, then its Systems, its Kinds and its words.
 
 A Kind's ring holds Shown and Selectable over all its categories, then each category's
 ring. A layer's ring holds what its row does, and two acts over its set. The sets are
-the shells, the pieces' layers, and the grid with the machine buttons and the bed mesh.
+the shells, the pieces' layers, the grid with the machine buttons and the bed mesh, and
+the four picture layers.
 
 | Cell | Does |
 |---|---|

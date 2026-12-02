@@ -138,10 +138,10 @@ def test_the_firmware_loop_goes_round_with_arduino_then_rust(page: Page, url: st
         ),
         runtime=(
             "It drives a real browser against a real server of its own. arduino-cli, "
-            "cargo and espflash are scripted stand-ins in one folder, and the devkit is "
-            "a simulated one on /dev/ttyFAKE2 that runs whatever was last flashed to it "
-            "and says that sketch's hello. It needs no network, opens no serial port, "
-            "builds nothing for real, and refuses all three."
+            "cargo and espflash are scripted stand-ins in one folder. The devkit is a "
+            "simulated one on /dev/ttyFAKE2. It runs whatever was last flashed to it "
+            "and says that sketch's hello. The test needs no network, opens no serial "
+            "port, builds nothing for real, and refuses all three."
         ),
         does_not_show=[
             "**A real board.** The devkit is a simulation that says what esp32_blink "

@@ -217,10 +217,10 @@ def test_a_picture_to_a_print_twice(page, url, walkthrough, shots):
         ),
         runtime=(
             "It drives a real browser against a real server of its own. The browser's "
-            "camera is Chromium's fake one, playing a drawing of three shapes, the "
-            "slicer a scripted stand-in for OrcaSlicer's command line, and the printer "
-            "the simulated one, pinned to printer_1's board as the bench's real board "
-            "is. It needs no network, opens no serial port, and refuses both."
+            "camera is Chromium's fake one, playing a drawing of three shapes. The "
+            "slicer is a scripted stand-in for OrcaSlicer's command line. The printer "
+            "is the simulated one, pinned to printer_1's board as the bench's real "
+            "board is. It needs no network, opens no serial port, and refuses both."
         ),
         does_not_show=[
             "**A real camera, a real slicer or a real printer.** The camera plays a "

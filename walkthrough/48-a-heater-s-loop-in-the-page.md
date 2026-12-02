@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The Loops window shows a heater loop of the printer whose Machine is open. It shows what the board holds beside the controller a named rule designs for the plant the server identified. It shows the newest kept experiment's plots and figures. It holds an experiment to run, whose ceiling and longest time are typed every time. Every number in the window is the server's. [docs/control-loops.md](../docs/control-loops.md#the-loops-window) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, its printer simulated with its heaters modelled and run five times faster than the clock. The kept step its pictures draw was recorded in the test's own process from the simulated hotend's model under the board's own gains, so its figures are the same on every run; the numbers are the simulator's and no heater's.
+**Runtime-bound.** It drives a real browser against a real server of its own. The server's printer is simulated, with its heaters modelled and run five times faster than the clock. The kept step the page's pictures draw was recorded in the test's own process, from the simulated hotend's model under the board's own gains. So the step's figures are the same on every run. The numbers are the simulator's and no heater's.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

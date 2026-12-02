@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A photograph pinned at a whiteboard is squared to it from the whiteboard's four corners, found on the photograph. The Marks window shows the corners as handles. Dragging or nudging a corner squares the photograph again. [docs/pictures.md](../docs/pictures.md#pinned-at-a-whiteboard) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own: a whiteboard photographed from one side, drawn by the test, pinned at the garage's whiteboard and searched by the outline finder.
+**Runtime-bound.** It drives a real browser against a real server of its own. The test draws a photograph of a whiteboard taken from one side. The picture is pinned at the garage's whiteboard and searched by the outline finder.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

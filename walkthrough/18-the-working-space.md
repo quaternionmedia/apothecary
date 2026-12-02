@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The Workspace shows a site as its evidence has it, and a printer's hour in it: its state, its heaters, a frame from each camera that looks at it, kept with its polls, and what each value rests on. Three doors open the window: ⊞ Windows, a printer's ring and the canvas ring. Whichever opens it, its first line names the next step and carries the button that takes it. Every step uses the page's own controls.
 
-**Runtime-bound.** It drives a real browser against a real server of its own. The printer is the simulated one, printing, its progress held at 42 %, pinned to printer_1's board as the bench's real board is; the browser's three cameras are Chromium's fake ones, each playing its moving test picture. It needs no network, opens no serial port, and refuses both.
+**Runtime-bound.** It drives a real browser against a real server of its own. The printer is the simulated one, printing with its progress held at 42 %. It is pinned to printer_1's board as the bench's real board is. The browser's three cameras are Chromium's fake ones, each playing its moving test picture. It needs no network, opens no serial port, and refuses both.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

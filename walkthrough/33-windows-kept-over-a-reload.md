@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 Windows opened on the page become its layout. A reload lays them out again where they were, and the world keeps the room it had. Four windows the page's own layout leaves closed are opened from ⊞ Windows: Models, Marks, the Workspace and the Deck. Then the page is reloaded. [docs/viewer.md](../docs/viewer.md#the-windows) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, on the garage as the code has it. The layout is remembered in the browser, as a person's is; nothing is kept on the server.
+**Runtime-bound.** It drives a real browser against a real server of its own, on the garage as the code has it. The browser remembers the layout, as it remembers the reader's. Nothing is kept on the server.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The Stream Deck +'s knobs jog the garage's machines through the control path the page's own pad uses. Control is armed in the Machine window or by two long presses of a machine's key, and DISARM lets it go. The same path holds the dialect's bounds, the machine's own stop, and UNLOCK after an alarm. The deck, the router and the printer in this page are simulated, so every step can be shown. A turn is the report a real deck sends.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, with one simulated deck whose layout is started, the simulated printer idle and the simulated router, each pinned to its node. No HID device or serial port is opened and nothing reaches the network.
+**Runtime-bound.** It drives a real browser against a real server of its own, with one simulated deck whose layout is started. The simulated printer is idle. The printer and the simulated router are each pinned to its node. No HID device or serial port is opened and nothing reaches the network.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

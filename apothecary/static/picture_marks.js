@@ -21,6 +21,16 @@
  *
  * Drawn for each place: its drawn view's mat (the newest, or one a person
  * picked), its outlines, and one place badge, ▣, at the mat's top-left corner.
+ * A camera's picture also stands in its cone, from the spot it was taken at
+ * (`taken.at`: the lens then, carried with the place as the mat is) to the mat's
+ * corners: the sides seen through, and the picture across it part-way from the
+ * lens, facing it. The cone is the picture's, so it stays where the picture was
+ * taken when its camera is moved, turned or removed. Live video has a cone too,
+ * from its camera as it stands.
+ *
+ * Four layers say what of this is drawn (`shown(layer)`, pick_scope.js): Pictures
+ * (a mat, its border and hatch, and a picture drawn on its camera), Picture shapes
+ * (the outlines, their pick meshes and the marks), Picture cones, and Live video.
  * For each camera: a 📷 badge above its body, its words on hover or while it
  * is selected (its device, its lens, where its next picture lands); its
  * pyramid, from its lens to where its view's corners land, only while it is
@@ -59,6 +69,7 @@ import * as THREE from "three";
 // apothecary (x, y, z) z-up -> three.js (x, z, -y) y-up: a quarter turn about x, the
 // viewer's sceneAt (frames.js), so a picture reads as it was taken, not mirrored.
 import { sceneAt as toScene } from "/static/frames.js";
+import { PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO } from "/static/pick_scope.js";
 // A badge's words are markup: a device's label and a picture's name are text in it.
 const escapeText = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -86,6 +97,9 @@ const TEXTURE_PX = 1024;   // the long side a mat's texture is asked at
 const GRID = 16;           // a mat's subdivisions along each side of its picture
 const REACH_MM = 20000;    // a mat's vertex further than this from its middle is not drawn
 const ON_CAMERA_MM = 120;  // a picture drawn on its camera stands this far in front of the lens
+const CONE_SECTION = 0.4;   // a cone's picture stands this far of the way from the lens to where it looks
+const CONE_OPACITY = 0.1;   // a cone's sides, seen through
+const CONE_PICTURE_OPACITY = 0.85;
 const PYRAMID_MM = 600;    // a corner ray that lands nowhere is drawn this long
 const GRAZING = 1e-9;
 
@@ -136,7 +150,7 @@ export function onto(H, u, v) {
     return [(H[0][0] * u + H[0][1] * v + H[0][2]) / w, (H[1][0] * u + H[1][1] * v + H[1][2]) / w];
 }
 
-export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostInView, atTopLevel, floorPoint, onSelect, isSelected = () => false, onChange, onNote = () => {} }) {
+export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostInView, atTopLevel, floorPoint, onSelect, isSelected = () => false, onChange, onNote = () => {}, shown = () => true }) {
     let site = null;
     let attached = null;           // the last answer of GET /sites/{s}/attached
     let generation = 0;            // a site change makes answers still in flight stale
@@ -309,7 +323,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         return hatch;
     }
 
-    function drawMat(host, view, lay, map) {
+    function drawMat(host, view, lay, map, from = null) {
         const laid = surface(lay, MAT_LIFT);
         if (!laid) return null;
         const group = new THREE.Group();
@@ -338,6 +352,12 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         const hatch = hatchOf(lay);
         if (hatch) group.add(hatch);
         group.userData.corners = laid.corners;
+        // Its cone: a view's from where it was taken, live video's from where its camera
+        // stands now.
+        const taken = view ? view.taken : null;
+        const stood = view ? (taken && taken.at ? { position: taken.at, turn: taken.turn, tilt: taken.tilt, fov: taken.fov } : null) : from;
+        const cone = lay.sized ? drawCone(stood, map, view ? view.id : `live:${host}`, lay, laid.corners) : null;
+        if (cone) group.add(cone);
         if (!view) return group;
         // The outlines, laid as the picture is, and a pick mesh under each one not
         // made into a piece; a shape past the horizon is not drawn.
@@ -352,6 +372,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
             const outline = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(world.map((c) => toScene(...c))), material);
             if (shape.status === "already_made") outline.computeLineDistances();
             outline.userData.shape = { view: view.id, index: shape.index, status: shape.status };
+            outline.userData.layer = PICTURE_SHAPES;
             group.add(outline);
             if (shape.status === "made") continue;
             const flatShape = new THREE.ShapeGeometry(new THREE.Shape(world.map((c) => new THREE.Vector2(c[0], c[1]))));
@@ -364,6 +385,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
             flatShape.computeBoundingSphere();
             const pick = new THREE.Mesh(flatShape, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
             pick.userData.pick = { host, view: view.id, index: shape.index };
+            pick.userData.layer = PICTURE_SHAPES;
             group.add(pick);
             pickables.push(pick);
             // Over something resting on the host: its area filled, not only its outline.
@@ -372,6 +394,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
                     color: OVER_COLOR, transparent: true, opacity: OVER_FILL_OPACITY, depthWrite: false, side: THREE.DoubleSide,
                 }));
                 fill.userData.over = { index: shape.index, overlaps: [...shape.overlaps] };
+                fill.userData.layer = PICTURE_SHAPES;
                 group.add(fill);
             }
         }
@@ -396,6 +419,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
             const box = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(corners.map((c) => toScene(...c))), material);
             if (mark.kind === "unsure") box.computeLineDistances();
             box.userData.mark = { id: mark.id, kind: mark.kind, by: mark.by };
+            box.userData.layer = PICTURE_SHAPES;
             group.add(box);
         }
     }
@@ -435,10 +459,10 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
     // A picture on its camera: the camera's view cut at ON_CAMERA_MM in front of
     // its lens, facing it, for a picture that landed nowhere (or live video aimed
     // at nothing).
-    function drawOnCamera(cam, map, tall, name) {
+    function drawOnCamera(cam, map, tall, name, away = ON_CAMERA_MM) {
         const { right, down, forward } = axes(cam.turn, cam.tilt);
-        const half = Math.tan((cam.fov * Math.PI) / 360) * ON_CAMERA_MM, deep = half * tall;
-        const at = (u, v) => cam.position.map((p, i) => p + ON_CAMERA_MM * forward[i] + (2 * u - 1) * half * right[i] + (2 * v - 1) * deep * down[i]);
+        const half = Math.tan((cam.fov * Math.PI) / 360) * away, deep = half * tall;
+        const at = (u, v) => cam.position.map((p, i) => p + away * forward[i] + (2 * u - 1) * half * right[i] + (2 * v - 1) * deep * down[i]);
         const corners = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
         const g = new THREE.BufferGeometry();
         g.setAttribute("position", new THREE.Float32BufferAttribute(corners.flatMap((c) => { const v = toScene(...c); return [v.x, v.y, v.z]; }), 3));
@@ -511,6 +535,35 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         return b ? toScene((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, b.max[2] + BADGE_LIFT) : null;
     }
 
+    // A picture's cone, from the spot it was taken at: four sides, seen through, from
+    // the lens as it stood then to the mat's corners, and the picture across it, facing
+    // the lens, CONE_SECTION of the way to the mat's middle. Null for a picture no
+    // camera took, or one with a corner that lands nowhere.
+    // `stood` is that spot and aim ({ position, turn, tilt, fov }), `map` the picture, and
+    // `name` what the cone is of: a view, or a camera's live video, from where the
+    // camera stands now.
+    function drawCone(stood, map, name, lay, corners) {
+        if (!stood || !stood.position || !corners || corners.some((c) => !c)) return null;
+        const group = new THREE.Group();
+        group.name = `cone:${name}`;
+        group.userData.layer = PICTURE_CONES;
+        const g = new THREE.BufferGeometry();
+        const pts = [stood.position, ...corners].flatMap((c) => { const v = toScene(...c); return [v.x, v.y, v.z]; });
+        g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+        g.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1]);
+        group.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: PYRAMID_COLOR, side: THREE.DoubleSide, transparent: true, opacity: CONE_OPACITY, depthWrite: false })));
+        const middle = on(lay, 0.5, 0.5, 0);
+        const to = middle ? Math.hypot(...middle.map((p, i) => p - stood.position[i])) : null;
+        const away = to && to < REACH_MM ? CONE_SECTION * to : ON_CAMERA_MM;
+        const picture = drawOnCamera(stood, map, lay.tall, `cone-picture:${name}`, away);
+        picture.material.transparent = true;
+        picture.material.opacity = CONE_PICTURE_OPACITY;
+        picture.material.depthWrite = false;
+        group.add(picture);
+        group.userData.cone = { lens: stood.position, corners: picture.userData.corners };
+        return group;
+    }
+
     // --- one redraw ---------------------------------------------------------------------
     function dispose(o) {
         if (!o) return;
@@ -541,7 +594,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         const liveHere = live && live.camera === name;
         if (liveHere) {
             const aim = aimOf(cam, tall);
-            entry.live = aim ? drawMat(cam.lands.host, null, aim, live.texture) : drawOnCamera(cam, live.texture, tall, `live:${name}`);
+            entry.live = aim ? drawMat(cam.lands.host, null, aim, live.texture, cam) : drawOnCamera(cam, live.texture, tall, `live:${name}`);
             if (entry.live) scene.add(entry.live);
         } else {
             // Its newest picture, when that one landed nowhere: drawn on the camera.
@@ -651,12 +704,23 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         const top = atTopLevel();
         const liveCam = live ? cameraNamed(live.camera) : null;
         const liveOn = liveCam && liveCam.lands ? liveCam.lands.host : null;
-        for (const [host, g] of groups) if (g.mats) g.mats.visible = top && host !== liveOn;
+        // Within a mat: its own parts are the Pictures layer's (or live video's), and the
+        // shapes found in it and its cone each have a layer of their own. A group with
+        // nothing of it shown is not drawn, so a click passes through it.
+        const within = (group, own) => {
+            let any = false;
+            for (const o of group.children) {
+                o.visible = shown(o.userData.layer || own);
+                any = any || o.visible;
+            }
+            return any;
+        };
+        for (const [host, g] of groups) if (g.mats) g.mats.visible = within(g.mats, PICTURES) && top && host !== liveOn;
         for (const [name, m] of cameraMarks) {
             const here = hostInView(name);
             if (m.pyramid) m.pyramid.visible = here && (isSelected(name) || !!(live && live.camera === name));
-            if (m.onCamera) m.onCamera.visible = here;
-            if (m.live) m.live.visible = here;
+            if (m.onCamera) m.onCamera.visible = here && shown(PICTURES);
+            if (m.live) m.live.visible = (m.live.isGroup ? within(m.live, VIDEO) : shown(VIDEO)) && here;
         }
         if (traceGroup) traceGroup.visible = top;
     }
@@ -842,6 +906,13 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
                     depth: apart(g.lay, [0.5, 0], [0.5, 1]),
                     sized: g.lay.sized,
                     corners: siteCorners(g.mats.userData.corners),
+                    cone: g.mats.children.find((o) => o.userData.cone)?.userData.cone ?? null,
+                    // What of it its layers leave drawn: the picture, its shapes' outlines, its cone.
+                    drawn: {
+                        picture: g.mats.children.find((o) => o.userData.pick && o.userData.pick.index === null)?.visible ?? false,
+                        shapes: g.mats.children.filter((o) => o.userData.shape && o.visible).length,
+                        cone: g.mats.children.find((o) => o.userData.cone)?.visible ?? false,
+                    },
                     opacity: g.mats.children.find((o) => o.userData.pick && o.userData.pick.index === null)?.material.opacity ?? null,
                     hatched: g.mats.children.some((o) => o.name === "hatch"),
                 } : null,
@@ -858,7 +929,14 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
                 camera: name,
                 pyramid: m.pyramid ? { visible: m.pyramid.visible, ends: m.pyramid.userData.ends } : null,
                 onCamera: m.onCamera ? { view: m.onCamera.userData.view, visible: m.onCamera.visible } : null,
-                live: m.live ? { visible: m.live.visible, corners: siteCorners(m.live.userData.corners) } : null,
+                live: m.live ? {
+                    visible: m.live.visible, corners: siteCorners(m.live.userData.corners),
+                    cone: m.live.children.find((o) => o.userData.cone)?.userData.cone ?? null,
+                    drawn: {
+                        video: m.live.children.find((o) => o.userData.live)?.visible ?? m.live.visible,
+                        cone: m.live.children.find((o) => o.userData.cone)?.visible ?? false,
+                    },
+                } : null,
             }));
         },
         destroy() {

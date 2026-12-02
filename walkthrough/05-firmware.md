@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A sketch is chosen, built, flashed to the ESP32 devkit on the bench, and heard saying its hello in the board's Machine. It is then changed and taken round again. The first round is the Arduino esp32_blink, from the Bench. The second is the Rust one, from the board's own Machine. Both say the same hello, so the board runs the sketch the garage's esp32_blink expects either way, and the Machine says which build it is. Every step uses the page's own controls.
 
-**Runtime-bound.** It drives a real browser against a real server of its own. arduino-cli, cargo and espflash are scripted stand-ins in one folder, and the devkit is a simulated one on /dev/ttyFAKE2 that runs whatever was last flashed to it and says that sketch's hello. It needs no network, opens no serial port, builds nothing for real, and refuses all three.
+**Runtime-bound.** It drives a real browser against a real server of its own. arduino-cli, cargo and espflash are scripted stand-ins in one folder. The devkit is a simulated one on /dev/ttyFAKE2. It runs whatever was last flashed to it and says that sketch's hello. The test needs no network, opens no serial port, builds nothing for real, and refuses all three.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

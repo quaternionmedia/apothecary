@@ -712,11 +712,11 @@ def test_designing_a_part_twice_round(
             "Every step uses the page's own controls."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, whose OpenSCAD is "
-            "the one every test server runs, wrapped by the test so that it refuses a cube "
-            f"of {TOO_BIG:.0f} mm or more, as an assertion at the SCAD's size line would, so "
-            "that the error met is OpenSCAD's own shape. Its cache of variants is a "
-            "temporary folder. It needs no network, and refuses one."
+            "It drives a real browser against a real server of its own. The server's "
+            "OpenSCAD is the one every test server runs, wrapped by the test. The wrapper "
+            f"refuses a cube of {TOO_BIG:.0f} mm or more, as an assertion at the SCAD's size "
+            "line would. So the error met is OpenSCAD's own shape. The server's cache of "
+            "variants is a temporary folder. It needs no network, and refuses one."
         ),
         does_not_show=[
             "**Editing the SCAD.** The part's source is in the editor below its parameters, "

@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A print of bed_shims on printer_1 is cancelled on its first layer, as a first layer that will not hold is cancelled. The piece's drawer opens by itself in Part › Feedback and says the layer the print stopped on. A fault is filed there, and the piece is tried again on a raft. Site's Jobs opens the Machine and the drawer together. The printer's first layer is kept 0.05 mm lower, and the piece is sliced with it. [docs/cabinet.md](../docs/cabinet.md) and [docs/slicer.md](../docs/slicer.md#a-printers-first-layer-offset) are the reference.
 
-**Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as a person starts it, with a script that answers as OrcaSlicer's command line does, each move of its file followed by a dwell so the print is seen running. The simulated printer prints; the test cancels it once a line of its first layer is sent.
+**Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as the reader starts it. A script answers as OrcaSlicer's command line does. Each move of the file the script writes is followed by a dwell, so the print is seen running. The simulated printer prints, and the test cancels the print once a line of its first layer is sent.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

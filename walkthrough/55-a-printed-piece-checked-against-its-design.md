@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A part's dimensions are what calipers read of a piece of it. With the Measure layer shown, a selected piece shows its part's dimensions in the world. Click a dimension's label to bring up Part › Feedback on the piece, with the dimension's row ready for what calipers read. The reading is kept in the piece's drawer and checked against the design, in Feedback and on the dimension in the world. [docs/cabinet.md](../docs/cabinet.md#dimensions) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, the slicer a scripted OrcaSlicer: the footpedal is sliced for printer_1, and nothing is printed, armed or sent. The readings are typed as a person types them.
+**Runtime-bound.** It drives a real browser against a real server of its own. The slicer is a scripted OrcaSlicer. The footpedal is sliced for printer_1, and nothing is printed, armed or sent. The test types the readings into the page as the reader types them.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

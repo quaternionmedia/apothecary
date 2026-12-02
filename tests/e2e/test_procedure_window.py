@@ -2,7 +2,7 @@
 page 25, written by the test here.
 
 The Procedure says how each step stands, and the Family view's Members and Deliveries who
-the family is and what it was sent. GO on a person's own step does it. A step's node is a door to the window its work is in, and the status
+the family is and what it was sent. GO on a step of your own does it. A step's node is a door to the window its work is in, and the status
 line says why not where it has none; a step fired opens the section its member works
 in, where that Machine is open. GO on a machine's step with its control down is refused
 in the member's own words, the node's door right after them, and may be fired again;
@@ -140,7 +140,7 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
         runtime=(
             "It drives a real browser against a real server of its own, the family's own "
             "members hosted in it. The simulated Ender stands idle on a fake port, pinned to "
-            "printer_1's mainboard; the simulated devkit is on another, flashed by the "
+            "printer_1's mainboard. The simulated devkit is on another, flashed by the "
             "scripted arduino-cli. Nothing opens a real port."
         ),
         does_not_show=[
@@ -181,7 +181,7 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     _stands(first, "done")
     _stands(second, "standing by")
     story.says(
-        "GO on a person's own step: done, and the next stands by",
+        "GO on a step of your own: done, and the next stands by",
         "The first step hands nothing to a member, so it is done by hand. Its GO says it "
         "was done, and the flash stands by.",
         shown=(

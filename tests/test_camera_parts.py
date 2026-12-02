@@ -180,8 +180,9 @@ def test_a_camera_is_named_afresh_while_a_view_remembers_a_removed_one():
 
 def test_a_camera_is_moved_turned_and_tilted_and_its_pictures_stay_where_they_landed():
     c = TestClient(app)
-    _add(c)
+    stood = _add(c)["position"]
     first = _pin(c, host=None, camera="camera_1")
+    assert first["taken"]["at"] == pytest.approx(stood)  # the spot it was taken from
     moved = _pose(c, "camera_1", position=[900.0, 50.0, 1380.0], turn=-90, tilt=20)
     assert moved["position"] == [900.0, 50.0, 1380.0]
     assert (moved["turn"], moved["tilt"]) == (270.0, 20.0)  # a turn is one of 0..360
@@ -200,6 +201,8 @@ def test_a_camera_is_moved_turned_and_tilted_and_its_pictures_stay_where_they_la
     assert still["host"] == "workbench" and still["mat"]["centre"] == pytest.approx(
         first["mat"]["centre"]
     )
+    # And was taken from where the camera stood then, not where it stands now.
+    assert still["taken"]["at"] == pytest.approx(stood) and stood != moved["position"]
     # Only what is given changes; nonsense is refused.
     assert _pose(c, "camera_1", tilt=0)["position"] == [900.0, 50.0, 1380.0]
     for bad in ({}, {"tilt": 190}, {"tilt": -5}, {"position": [1, 2]}, {"turn": "x"}):
@@ -444,16 +447,19 @@ def test_a_picture_lands_on_a_top_on_the_floor_or_nowhere_and_nowhere_makes_noth
     on_top = _pin(c, host=None, camera="camera_1")
     assert on_top["host"] == "printer_1"
     assert on_top["mat"]["centre"] == pytest.approx([333.0, 336.0, 1350.0])
+    assert on_top["taken"]["at"] == pytest.approx([333.0, 336.0, 1950.0])
     # Past the garage: the floor, the picture's anchor where its centre ray lands.
     _pose(c, "camera_1", position=[7000.0, 300.0, 600.0])
     floor = _pin(c, host=None, camera="camera_1")
     assert floor["host"] == "" and floor["anchor"] == [7000.0, 300.0, 0.0]
     assert floor["mat"]["centre"] == pytest.approx([7000.0, 300.0, 0.0])
+    assert floor["taken"]["at"] == pytest.approx([7000.0, 300.0, 600.0])
     # Level, at printer_1's side: a wall. Kept, lying nowhere, and nothing is made from it.
     _pose(c, "camera_1", position=[0.0, 336.0, 1000.0], turn=-90, tilt=90)
     assert _attached(c)["cameras"][0]["lands"] is None
     wall = _pin(c, host=None, camera="camera_1")
     assert wall["host"] is None and wall["mat"] is None and wall["mm_across"] is None
+    assert wall["taken"]["at"] == pytest.approx([0.0, 336.0, 1000.0])
     r = c.post(f"/sites/garage/views/{wall['id']}/make", json={"all": True})
     assert r.status_code == 409 and "Aim the camera down" in r.json()["detail"]
     r = c.put(f"/sites/garage/views/{wall['id']}/scale", json={"mm_across": 500})

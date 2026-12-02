@@ -132,10 +132,11 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
             "[docs/tour.md](../docs/tour.md) is the reference."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, its printer a "
-            "simulation pinned to printer_1's mainboard, its router's controller not "
-            "pinned, and its slicer a script that answers as OrcaSlicer's command line "
-            "does. Its state folder is this test's, so the feedback it keeps is its own."
+            "It drives a real browser against a real server of its own. The server's "
+            "printer is a simulation pinned to printer_1's mainboard. The router's "
+            "controller is not pinned. The slicer is a script that answers as "
+            "OrcaSlicer's command line does. The server's state folder is this test's, "
+            "so the feedback it keeps is the test's own."
         ),
         does_not_show=[
             "**A stage armed or started.** Print's stage brings the Print window and "

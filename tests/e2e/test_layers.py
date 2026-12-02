@@ -198,8 +198,8 @@ def test_with_the_outer_shell_not_selectable_a_click_on_it_selects_the_piece_beh
         ),
         runtime=(
             "It drives a real browser against a real server of its own, on the universe as "
-            "the code has it. What is chosen is kept by the browser, as a person's settings "
-            "are; nothing is kept on the server."
+            "the code has it. The browser keeps what is chosen, as it keeps the reader's "
+            "settings. Nothing is kept on the server."
         ),
         does_not_show=[
             "**Another browser.** The choice is this browser's own.",

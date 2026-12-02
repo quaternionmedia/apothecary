@@ -192,7 +192,8 @@ def test_the_selection_reads_its_size_and_where_it_comes_from(page: Page, url: s
         ),
         runtime=(
             "It drives a real browser against a real server of its own, on the universe as "
-            "the code has it. A measurement is kept nowhere: Measure is off after a reload."
+            "the code has it. A measurement is kept nowhere. Measure is off after a "
+            "reload."
         ),
         does_not_show=[
             "**A made part.** A reading is of the model's declared bounds and of the "

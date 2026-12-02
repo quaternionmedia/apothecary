@@ -41,6 +41,11 @@ GRID = "grid"
 MACHINE_BUTTONS = "machine-buttons"
 MEASURE = "measure"
 BED_MESH = "bed-mesh"
+# What a camera's pictures draw (static/picture_marks.js).
+PICTURES = "pictures"
+PICTURE_SHAPES = "picture-shapes"
+PICTURE_CONES = "picture-cones"
+VIDEO = "video"
 SHELL = "shell:"
 
 TOKENS = Path(__file__).resolve().parent / "static" / "tokens.css"
@@ -62,6 +67,12 @@ WORLD: Dict[str, str] = {
     MEASURE: "#ff2fd0",
     # A bed reading's corner posts; its relief keeps its heights' colours.
     BED_MESH: "#fff200",
+    # A picture's border, a found shape's outline, a cone's sides and live video's border
+    # are drawn in the colours picture_marks.js gives them; these name their rows and cells.
+    PICTURES: "#dddddd",
+    PICTURE_SHAPES: "#ffcc66",
+    PICTURE_CONES: "#e6b85c",
+    VIDEO: "#ff5c8a",
 }
 
 # Innermost first. Bright and saturated, apart from the facets' quieter colours, so

@@ -120,11 +120,11 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
             "reference."
         ),
         runtime=(
-            "It drives a real browser against `apothecary serve --simulated`, started as a "
-            "person starts it, with a script that answers as OrcaSlicer's command line does, "
-            "each move of its file followed by a dwell so the print is seen running. The "
-            "simulated printer prints; the test cancels it once a line of its first layer "
-            "is sent."
+            "It drives a real browser against `apothecary serve --simulated`, started as the "
+            "reader starts it. A script answers as OrcaSlicer's command line does. Each move "
+            "of the file the script writes is followed by a dwell, so the print is seen "
+            "running. The simulated printer prints, and the test cancels the print once a "
+            "line of its first layer is sent."
         ),
         does_not_show=[
             "**Why a first layer does not hold.** A level bed, a clean bed and which way "

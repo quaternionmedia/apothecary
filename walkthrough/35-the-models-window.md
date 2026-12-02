@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The Models window asks image models through qmcp, and only when asked to. A shape is chosen on a picture's mat. The plain reader reads its colour off its pixels, beside each model's guess at its colour, material and label. Every guess is shown and used for nothing, and a typed answer comes ahead of any guess. [docs/models-checklist.md](../docs/models-checklist.md) walks the same paths by hand.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, with the simulated qmcp and its one model, and the stated picture pinned at the workbench, its shapes found. No model runs; nothing reaches a network.
+**Runtime-bound.** It drives a real browser against a real server of its own, with the simulated qmcp and its one model. The stated picture is pinned at the workbench, and its shapes are found. No model runs, and nothing reaches a network.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

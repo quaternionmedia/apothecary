@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A drawing on the garage's whiteboard becomes pieces on its floor, and goes round again when the drawing changes. This page goes through both rounds in the page. A photograph is pinned at the whiteboard from its ring, squared to it and laid in front of it. Its shapes are found, its writing typed in Marks and its shapes made. Then a second photograph of the changed drawing is pinned, the whiteboard's history is shown, a change is taken, and a moment of the history is placed on the bench. [docs/pictures.md](../docs/pictures.md#a-whiteboards-history) is the reference, and [page 29](29-a-whiteboard-round-twice.md) goes round by the commands.
 
-**Runtime-bound.** It drives a real browser against a real server of its own. The two photographs are drawn to order, a whiteboard on a wall square on, and lie in the server's picture folder. It needs no network.
+**Runtime-bound.** It drives a real browser against a real server of its own. The two photographs are drawn to order and lie in the server's picture folder. They show a whiteboard on a wall, square on. It needs no network.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

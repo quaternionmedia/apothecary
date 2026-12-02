@@ -122,6 +122,7 @@ def view_answer(view: View, site: Optional[Assembly], made: Dict[str, Made]) -> 
     centre = viewing.mat_centre(view, site) if site is not None else None
     width = view.mm_across
     in_site = viewing.in_site(view, site) if site is not None else None
+    lens = viewing.lens_of(view, site) if site is not None else None
     overlaps = viewing.overlaps_of(view, site) if site is not None else {}
     shapes = []
     for index, shape in enumerate(view.shapes):
@@ -152,6 +153,7 @@ def view_answer(view: View, site: Optional[Assembly], made: Dict[str, Made]) -> 
         "taken": (
             {
                 "eye": _xyz(view.taken.eye),
+                "at": _xyz(lens) if lens is not None else None,
                 "turn": view.taken.turn,
                 "tilt": view.taken.tilt,
                 "fov": view.taken.fov,

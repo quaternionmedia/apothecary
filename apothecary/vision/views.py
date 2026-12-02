@@ -463,6 +463,25 @@ def frame_origin(view: View, site: Assembly) -> Optional[Vector3D]:
     return top_centre(node)
 
 
+def lens_of(view: View, site: Assembly) -> Optional[Vector3D]:
+    """Where the camera's lens was when it took the view's picture, in the site's frame
+    as the site stands now: the spot the picture was taken from, carried with its place
+    as its mapping is. A picture that landed nowhere keeps it in the site's frame. None
+    for a picture no camera took, or one whose host is gone."""
+    if view.taken is None:
+        return None
+    eye = view.taken.eye
+    if not view.placed:
+        return eye.model_copy()
+    origin = frame_origin(view, site)
+    if origin is None:
+        return None
+    anchor = (view.anchor or Vector3D()) if view.at_floor else Vector3D()
+    return Vector3D(
+        x=origin.x + anchor.x + eye.x, y=origin.y + anchor.y + eye.y, z=origin.z + eye.z
+    )
+
+
 def in_front_of(node: Assembly, depth: float) -> Vector3D:
     """Where the middle of a picture ``depth`` deep lies on the floor in front of a
     whiteboard: across its middle, its near edge ``IN_FRONT_GAP_MM`` out from the

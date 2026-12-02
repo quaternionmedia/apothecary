@@ -30,7 +30,7 @@
  */
 
 import { setReason } from "/static/can.js";
-import { GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, WALL, DEPTH_MAX, shellLayer } from "/static/pick_scope.js";
+import { GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO, WALL, DEPTH_MAX, shellLayer } from "/static/pick_scope.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -40,6 +40,10 @@ export function layerLabel(id) {
     if (id === MACHINE_BUTTONS) return "Machine buttons";
     if (id === BED_MESH) return "Bed mesh";
     if (id === MEASURE) return "Measure";
+    if (id === PICTURES) return "Pictures";
+    if (id === PICTURE_SHAPES) return "Picture shapes";
+    if (id === PICTURE_CONES) return "Picture cones";
+    if (id === VIDEO) return "Live video";
     if (id.startsWith("shell:")) return `Shell ${id.slice("shell:".length)}`;
     if (id.startsWith("category:")) return id.slice("category:".length);
     // A System's or a Kind's, its name: system:building, kind:test-pieces.
@@ -144,6 +148,10 @@ ${section("Parts, by shell", shellRows)}${section("Systems", systemRows)}${secti
             row(MACHINE_BUTTONS, layerLabel(MACHINE_BUTTONS), "The badges a machine wears in the world", false),
             row(MEASURE, layerLabel(MEASURE), "While shown, a click in the world drops a point to measure between and selects nothing, and reads the diameter or the wall under it; the selection reads its size", false),
             row(BED_MESH, layerLabel(BED_MESH), "A machine's bed reading, drawn as a relief over its bed: a printer's bed mesh, a router's table map, its corner posts in this colour", false),
+            row(PICTURES, layerLabel(PICTURES), "A camera's picture laid on the place it was taken of, with its border and its hatch", false),
+            row(PICTURE_SHAPES, layerLabel(PICTURE_SHAPES), "The shapes found in a picture, their outlines laid as the picture is, and the marks read in it. Hidden, a click passes through them", false),
+            row(PICTURE_CONES, layerLabel(PICTURE_CONES), "A picture's cone, from the spot it was taken at to its corners, the picture across it. Live video's too", false),
+            row(VIDEO, layerLabel(VIDEO), "A camera's live video, laid where the camera looks", false),
         ])}</table>
 <div class="layers-reset"><button type="button" class="layers-reset-all" data-act="reset" title="Depth 1, every layer shown, every layer selectable but walls${taught("layer:reset")}">Reset</button></div>
 ${reading()}`;

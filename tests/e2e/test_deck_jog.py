@@ -145,9 +145,9 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
         ),
         runtime=(
             "It drives a real browser against a real server of its own, with one "
-            "simulated deck whose layout is started, the simulated printer idle and the "
-            "simulated router, each pinned to its node. No HID device or serial port is "
-            "opened and nothing reaches the network."
+            "simulated deck whose layout is started. The simulated printer is idle. The "
+            "printer and the simulated router are each pinned to its node. No HID "
+            "device or serial port is opened and nothing reaches the network."
         ),
         does_not_show=[
             "**A real deck or machine.** What only they show is section J of the bench "
