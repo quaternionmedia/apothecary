@@ -476,6 +476,23 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "a button that puts depth and every layer back as they began",
     ),
+    # A layer's look, kept for the site (apothecary/layer_settings.py): each the act of a
+    # cell of its ring, Colour, Opacity's steps and Own (RING_BACKED).
+    "layers-colour": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a colour box of a layer, its colour kept for the site, one in each row of Layers",
+    ),
+    "layers-opacity": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a slider of a layer's opacity, kept for the site, one in each row of Layers",
+    ),
+    "layers-own": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that puts a layer's colour and opacity back to the table's own",
+    ),
     # ---- Bed, apothecary/static/widgets/bed_shims.js -----------------------------------
     # A printer's bed readings and the shims that level it, in four windows: Fixes' two
     # acts, each a cell of Panels › Machine › Bed (RING_BACKED). A run chosen in Runs is a
@@ -1337,6 +1354,12 @@ RING_BACKED: Dict[str, str] = {
     "layers-depth-more": "view:depth:more",
     "layers-reset-all": "layer:reset",
     "root:click:onClick": "view:depth:more",
+    # A layer's colour box, opacity slider and Own: its ring's Colour, Opacity's steps and
+    # Own (each layer has its own; the grid's is in every site's).
+    "layers-colour": "layer:colour:grid",
+    "layers-opacity": "layer:opacity:50:grid",
+    "layers-own": "layer:own:grid",
+    "root:change:onLook": "layer:opacity:50:grid",
     # The Loops window's choices and acts are the cells of Panels › Machine › Loops: a loop
     # its Loop's cell, a rule and a kind of controller its Rule's (each rule a ring of the
     # kinds it gives), an experiment its Experiment's, and Read, Start, Cancel and Set on
@@ -1535,7 +1558,7 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "a press outside the View menu, folding it away",
     ),
-    "posAxis:change:recomputeWorldBounds": (WIDGET, WHAT_IS_THERE, "typing a position"),
+    "posAxis:change:noteMove": (WIDGET, WHAT_IS_THERE, "typing a position"),
     "statusSelect:change:submitStatus": (WIDGET, WHAT_IS_THERE, "choosing a state"),
     "nameInput:change:renameMachine": (WIDGET, WHAT_IS_THERE, "typing a machine's new name"),
     "zoomInLink:click:stepIn": (WIDGET, WHAT_YOU_SEE, "the step-in button on the chosen piece"),
@@ -2058,7 +2081,29 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
     "root:click:onClick": (
         WIDGET,
         WHAT_YOU_SEE,
-        "the depth stepper's - and +, or Reset, in the Layers window",
+        "the depth stepper's - and +, Reset, or a layer's Own, in the Layers window",
+    ),
+    "root:change:onLook": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a layer's colour chosen, or its opacity slider let go, kept for the site",
+    ),
+    "root:input:onSlide": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a layer's opacity slider dragged, the percent beside it following",
+    ),
+    # Another browser's change to the site's layers, told on the surfaces' stream, and the
+    # layers read once each time the stream opens, since it does not replay.
+    "looksTold:change:heardLooks": (
+        AUTOMATIC,
+        WHAT_YOU_SEE,
+        "a change to the site's layers' colours and opacities, drawn here as it is told",
+    ),
+    "looksTold:surfaces:readLooks": (
+        AUTOMATIC,
+        WHAT_YOU_SEE,
+        "the surfaces' stream opened again, the site's layers read once",
     ),
     # ---- Bed (widgets/bed_shims.js): a run chosen in Runs, by a click or Enter on its ----
     # row, and Fixes' buttons, by one listener on its window.

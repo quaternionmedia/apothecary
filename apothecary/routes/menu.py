@@ -28,7 +28,7 @@ from typing import Dict, List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .. import sites
+from .. import layer_settings, sites
 from ..hierarchy import find_node_by_path
 from ..menu import (
     FLOOR_MARK,
@@ -247,6 +247,8 @@ def resolve_ring(request: ResolveRequest) -> Ring:
             sketch=request.sketch,
             can=request.can,
             rig=request.site in lighting.RIG_LOADERS,
+            # Each layer's ring wears the colour set for it on this site, as the world does.
+            colours=layer_settings.colours(request.site),
         )
     except RingTooFull as too_many:
         # A ring that cannot be built is a design problem, and the answer says so

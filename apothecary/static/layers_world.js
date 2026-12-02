@@ -26,9 +26,14 @@
  *   layersSaid(what, { wallsSaid }) what the status line says of a change to the scope
  *   mountLayersWorld(world)         { apply, changed, gridWanted }: every drawn thing put as
  *                                   the layers say, and a change to the scope answered
+ *
+ * Putting a thing as the layers say is its being drawn or not, and its colour and opacity
+ * as the server's table has them (layer_colours.js): the pieces through the page's own
+ * colouring (pieces), the rest here.
  */
 
-import { BED_MESH, GRID, MEASURE, WALL } from "/static/pick_scope.js";
+import { BED_MESH, GRID, MEASURE, WALL, layersOf } from "/static/pick_scope.js";
+import { fadeTo, layerColour, layerOpacity, opacityOf } from "/static/layer_colours.js";
 import { layerLabel } from "/static/widgets/layers.js";
 
 // The reason a layer not shown hides a drawn thing (hideFor).
@@ -101,7 +106,9 @@ export function layersSaid(what, { wallsSaid }) {
  *   meshes(), overlays(), volumes()   the pieces' meshes and the outlines round them, by
  *                         key, and the machines' build-volume boxes
  *   readings()            the machines' marks, each wearing its bed reading
- *                         (machine_marks.js showMesh)
+ *                         (machine_marks.js showMesh, wearLayer)
+ *   pieces()              the pieces' meshes coloured and faded as their layers are now
+ *                         (the page's colorMesh)
  *   pictures()            the pictures' own layers put again (picture_marks.js sync)
  *   nodeOf(key)           the node a key draws
  *   grid()                the level's grid as drawn now
@@ -113,19 +120,33 @@ export function layersSaid(what, { wallsSaid }) {
  *   redraw()              the level drawn again
  *   say(words)            the status line
  *   wallsSaid()           what Select walls says of itself */
-export function mountLayersWorld({ scope, meshes, overlays, volumes, readings = () => [], pictures = () => {}, nodeOf, grid, place, universe, orbits, anchors, measure, invalidate, walls, redraw, say, wallsSaid }) {
+export function mountLayersWorld({ scope, meshes, overlays, volumes, readings = () => [], pieces = () => {}, pictures = () => {}, nodeOf, grid, place, universe, orbits, anchors, measure, invalidate, walls, redraw, say, wallsSaid }) {
     const wanted = () => gridWanted(scope, { ...place(), universe });
 
     // Every drawn thing put as the layers say: pieces and the outlines round them, the
-    // alignment grid and the build volumes, and the machines' bed readings.
+    // alignment grid and the build volumes, and the machines' bed readings. An outline is
+    // at its piece's opacity, and the build volumes and the floor grid at the grid's.
     function apply() {
         for (const [key, mesh] of Object.entries(meshes())) hideFor(mesh, BY_LAYER, !scope.drawn(nodeOf(key)));
-        for (const [key, overlay] of Object.entries(overlays())) hideFor(overlay, BY_LAYER, !scope.drawn(nodeOf(key)));
-        for (const box of Object.values(volumes())) hideFor(box, BY_LAYER, !scope.isShown(GRID));
-        for (const marks of readings()) marks.showMesh(scope.isShown(BED_MESH));
+        for (const [key, overlay] of Object.entries(overlays())) {
+            hideFor(overlay, BY_LAYER, !scope.drawn(nodeOf(key)));
+            fadeTo(overlay, opacityOf(layersOf(nodeOf(key))));
+        }
+        for (const box of Object.values(volumes())) {
+            hideFor(box, BY_LAYER, !scope.isShown(GRID));
+            if (box.material && box.material.color) box.material.color.set(layerColour(GRID, box.material.color.getHex()));
+            fadeTo(box, layerOpacity(GRID));
+        }
+        for (const marks of readings()) {
+            marks.showMesh(scope.isShown(BED_MESH));
+            if (marks.wearLayer) marks.wearLayer();
+        }
+        pieces();
         pictures();
         orbits();
-        grid().visible = wanted();
+        const level = grid();
+        level.visible = wanted();
+        fadeTo(level, layerOpacity(GRID));
         anchors();
         measure();
         invalidate();

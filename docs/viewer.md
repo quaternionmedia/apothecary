@@ -286,32 +286,65 @@ A **layer** is a set of things the world draws. It has a **Shown** tick and a
 Selectable, and showing it restores what was chosen. Ticking Selectable shows the
 layer. The window's rows are the layers of what lies beneath the level in view, in the
 order of their facets (`apothecary/facets.py`): Systems, then Kinds, each over its
-categories, then words.
+categories, then words. Every layer's row also holds its colour and its opacity
+([below](#a-layers-colour-and-opacity)). A Kind's heading holds neither, since it is no
+layer.
 
-| Layer | Is | Ticks |
+| Layer | Is | A row holds |
 |---|---|---|
-| Shell N | The parts laid on shell N of the universe's sphere, 0 the innermost and the sites outermost | Shown, Selectable |
-| A System | A site's pieces in that System. The walls are the Building System's | Shown, Selectable (walls start unselectable) |
+| Shell N | The parts laid on shell N of the universe's sphere, 0 the innermost and the sites outermost | Shown, Selectable, colour, opacity |
+| A System | A site's pieces in that System. The walls are the Building System's | Shown, Selectable (walls start unselectable), colour, opacity |
 | A Kind | A heading over its categories' rows, and no layer itself. Its ticks set or clear all its categories' | Shown, Selectable |
-| A category | The parts of that category, beneath its Kind: the universe's, and a site's parts standing loose. Also a site's piece whose word is a kind's category (datum_core's enclosure) | Shown, Selectable |
-| A word | The pieces of a word neither facet holds, a picture's | Shown, Selectable |
-| Alignment grid | The machines' build-volume boxes, and the floor grid | Shown |
-| Machine buttons | The badges a machine wears in the world | Shown |
-| Measure | Dimension lines on the selection, and a click that measures ([below](#measure)) | Shown (off at first) |
-| Bed mesh | A machine's bed reading, the relief laid over its bed: a printer's bed mesh, a router's table map ([A machine's frame](#a-machines-frame)). While it is hidden, a reading taken or shown afterwards is hidden too | Shown |
-| Pictures | A camera's picture laid on the place it was taken of, with its border and hatch ([pictures.md](pictures.md)) | Shown |
-| Picture shapes | The shapes found in a picture and the marks read in it. Hidden, a click passes through them | Shown |
-| Picture cones | A picture's cone, from the spot it was taken at, the picture across it. Live video's too | Shown |
-| Live video | A camera's live video, laid where the camera looks | Shown |
+| A category | The parts of that category, beneath its Kind: the universe's, and a site's parts standing loose. Also a site's piece whose word is a kind's category (datum_core's enclosure) | Shown, Selectable, colour, opacity |
+| A word | The pieces of a word neither facet holds, a picture's | Shown, Selectable, colour, opacity |
+| Alignment grid | The machines' build-volume boxes, and the floor grid | Shown, colour, opacity |
+| Machine buttons | The badges a machine wears in the world | Shown, colour, opacity |
+| Measure | Dimension lines on the selection, and a click that measures ([below](#measure)) | Shown (off at first), colour, opacity |
+| Bed mesh | A machine's bed reading, the relief laid over its bed: a printer's bed mesh, a router's table map ([A machine's frame](#a-machines-frame)). While it is hidden, a reading taken or shown afterwards is hidden too | Shown, colour, opacity |
+| Pictures | A camera's picture laid on the place it was taken of, with its border and hatch ([pictures.md](pictures.md)) | Shown, colour, opacity |
+| Picture shapes | The shapes found in a picture and the marks read in it. Hidden, a click passes through them | Shown, colour, opacity |
+| Picture cones | A picture's cone, from the spot it was taken at, the picture across it. Live video's too | Shown, colour, opacity |
+| Live video | A camera's live video, laid where the camera looks | Shown, colour, opacity |
 
 **Each layer has one colour.** The colours are one table
 (`apothecary/layer_colours.py`), which the server sends with the site (`layer_colours`,
-beside `tree`). The page writes none of its own. A System's, a Kind's and a category's
-colours are the facets' tokens. A word nobody wrote down takes a colour from its name,
-the same every time.
+beside `tree`). A colour chosen for a layer of the site stands in that layer's place in
+the table, so the world, the Layers window and the ring all read it from there. The page
+writes none of its own. A System's, a Kind's and a category's colours are the facets'
+tokens. A word nobody wrote down takes a colour from its name, the same every time.
 
-**Each layer has a ring of its own**, under the canvas ring's View › Layers. That ring
-holds:
+#### A layer's colour and opacity
+
+A layer's colour and opacity are kept for the site by the server, in the state folder's
+`layers/<site>.json` (`apothecary/layer_settings.py`). Every browser on the site draws
+the layer alike, and a change made in one is drawn in the others as the surfaces' stream
+tells it ([surfaces.md](surfaces.md)). The site's answer carries the opacities set
+(`layer_opacities`) beside the colours, and the document as kept (`layer_settings`).
+
+- **Colour.** A layer's colour box is the round swatch before its name. A colour chosen
+  there is the layer's until another is. What the layer draws in its own colour is drawn in
+  it: a piece with no colour of its own, a shell's rings, the build volumes, the machine
+  buttons' badges, the measurement and the bed mesh's corner posts. A part's piece is
+  still drawn in the parts' green, and a machine in its state's colour. The picture
+  layers' colours are their rows' and their rings', and the pictures keep the colours
+  `static/picture_marks.js` draws them in.
+- **Opacity.** The slider on the line beneath the row runs from 10 % to 100 % in fives,
+  with the percent beside it. It says how much of what the layer draws is seen. A piece on two
+  layers is drawn at the two multiplied, and a wall is faded first, then drawn at its
+  layers' opacity. 10 % is the floor. A layer at 0 would be drawn as nothing and still be
+  picked by a click, and Shown ticked off already hides it.
+- **↺ Own** puts the layer's colour and opacity back to the table's own. It is greyed
+  while the layer wears the table's colour and is drawn whole.
+
+A change is done in the world. Ctrl+Z puts back what the layer had before, and
+Ctrl+Shift+Z puts the change again ([Undo in the world](#undo-in-the-world)). The
+window's Reset leaves the colours and opacities, which are the site's, not this
+browser's. `GET /sites/{site}/layers` reads what is set, `PUT
+/sites/{site}/layers/{layer}` sets one layer, and `DELETE /sites/{site}/layers` puts every
+layer of the site back to the table's own.
+
+**Each layer has a ring of its own**, under the canvas ring's View › Layers, in the
+layer's colour. That ring holds:
 
 - **Window 8**, the Layers window;
 - **World 6**, the grid's, the machine buttons', the measurement's and the bed mesh's
@@ -324,15 +357,19 @@ holds:
 A Kind's ring holds Shown and Selectable over all its categories, then each category's
 ring. A layer's ring holds what its row does, and two acts over its set. The sets are
 the shells, the pieces' layers, the grid with the machine buttons and the bed mesh, and
-the four picture layers.
+the four picture layers. Opacity, Colour and Own come after those cells, so none of
+theirs moves.
 
 | Cell | Does |
 |---|---|
 | Shown, Selectable | The row's ticks. Selectable is a shell's, a System's, a category's and a word's |
 | Only this | This layer shown and the others of its set hidden. What was chosen selectable is kept |
 | All | Every layer of its set shown |
+| Opacity | A ring of 100 %, 75 %, 50 % and 25 %, each the row's slider set there |
+| Colour | The Layers window in front, the row's colour box in focus. Enter or Space opens the colour chooser |
+| Own | The row's ↺ Own |
 
-The measurement's ring has Shown alone, because Measure is a mode.
+The measurement's ring has no Only this or All, because Measure is a mode.
 
 **A piece is on two layers.** One is its shell's. The other is sent with the piece
 (`layer`): its System's, else its category's, which is its part's or its word's. A
@@ -953,6 +990,7 @@ What is kept, as one list for the page (`apothecary/static/world_history.js`):
 | A piece moved, by its arrows or a number typed in Selected | Puts it back where it was and keeps the layout |
 | A camera turned or tilted, by its ring or its arc | Sends the aim it had before |
 | A layer shown or hidden, a depth changed, Only this, All, Reset | Puts every tick and the depth back as they were |
+| A layer's colour or opacity set, or ↺ Own | Sends what the layer had before, which the server keeps for the site |
 | The Workspace's slider moved | Puts it at the frame set it showed before |
 
 A new thing done empties what could be put again. Loading another site empties the

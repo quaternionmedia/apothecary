@@ -8,7 +8,9 @@
  * over the marks of the kind of machine that took it, by its caller. The
  * relief is the bed mesh layer's (pick_scope.js BED_MESH): shown or hidden as
  * the page says (showMesh), a reading drawn later as the page last said, and
- * its corner posts in the layer's colour.
+ * its corner posts in the layer's colour. The relief, its posts and the shims are drawn
+ * at the layer's opacity, and wearLayer draws them again in the layer's colour and
+ * opacity as the table has them now (layer_colours.js).
  *
  * One group, in the printer's own frame (apothecary's z-up, relative to the
  * printer's origin), laid out by the machine's frame (api.machine_frame, the
@@ -33,7 +35,7 @@
 import * as THREE from "three";
 import { esc } from "/static/board_text.js";
 import { toScene } from "/static/frames.js";
-import { layerColour } from "/static/layer_colours.js";
+import { fadeTo, layerColour, layerOpacity } from "/static/layer_colours.js";
 import { BED_MESH } from "/static/pick_scope.js";
 
 export const VOLUME_COLOR = 0x6fb3e8;
@@ -291,10 +293,13 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
             const k = (j * nCols + i) * 3;
             posts.push(new THREE.Vector3(positions[k], bedY, positions[k + 2]), new THREE.Vector3(positions[k], positions[k + 1], positions[k + 2]));
         }
-        meshGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(posts), new THREE.LineBasicMaterial({ color: layerColour(BED_MESH, MESH_POST), transparent: true, opacity: 0.6 })));
+        const corners = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(posts), new THREE.LineBasicMaterial({ color: layerColour(BED_MESH, MESH_POST), transparent: true, opacity: 0.6 }));
+        corners.name = "posts";
+        meshGroup.add(corners);
         meshGroup.userData.layer = BED_MESH;
         meshGroup.visible = meshWanted;
         bedGroup.add(meshGroup);
+        wearLayer();
         meshDrawn = {
             rows: nRows, cols: nCols, range, exaggeration, bounds,
             z: { min: volumeOrigin.z + 0.4, max: volumeOrigin.z + 0.4 + range * exaggeration },
@@ -343,7 +348,18 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
         shimGroup.userData.layer = BED_MESH;
         shimGroup.visible = meshWanted;
         bedGroup.add(shimGroup);
+        wearLayer();
         shimsDrawn = { ring: ring * 2, stretch, shims: list.map((s) => ({ label: s.label, x: s.x, y: s.y, printed: s.printed, none: s.none })) };
+    }
+
+    // The bed mesh layer's colour on the corner posts, and its opacity on the relief, its
+    // posts and the shims, as the table has them now.
+    function wearLayer() {
+        const opacity = layerOpacity(BED_MESH);
+        const corners = meshGroup && meshGroup.getObjectByName("posts");
+        if (corners) corners.material.color.set(layerColour(BED_MESH, MESH_POST));
+        fadeTo(meshGroup, opacity);
+        fadeTo(shimGroup, opacity);
     }
 
     // A G-code file's path, from the preview's segments, in the file's coordinates:
@@ -437,6 +453,7 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
         mesh() { return meshDrawn ? JSON.parse(JSON.stringify(meshDrawn)) : null; },
         setShims,
         shims() { return shimsDrawn ? JSON.parse(JSON.stringify(shimsDrawn)) : null; },
+        wearLayer,
         // The bed reading shown or hidden, now and for each reading drawn after (the bed
         // mesh layer, pick_scope.js); whether it changed.
         showMesh(on) {
