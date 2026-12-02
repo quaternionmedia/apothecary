@@ -516,6 +516,18 @@ def test_the_hour_s_frames_stand_in_the_world_and_the_scrubber_chooses_among_the
     expect(window.locator(".ws-scrub-at")).to_contain_text(f"{last} of {last + 1}")
     expect(window.locator(".ws-scrub-at")).not_to_contain_text("the newest")
 
+    # The slider's place is in the world's history: Ctrl+Z puts it back at the newest,
+    # and Ctrl+Shift+Z at the older set again.
+    page.locator("#viewer-canvas").focus()
+    page.keyboard.press("Control+z")
+    said(page, "Undid: printer_1's frames of")
+    expect(scrub).to_have_value(str(last))
+    assert of_the_camera()["id"] == ids[-1]
+    page.keyboard.press("Control+Shift+z")
+    said(page, "Redid: printer_1's frames of")
+    expect(scrub).to_have_value(str(last - 1))
+    assert of_the_camera()["id"] == ids[-2]
+
     # The printer's ring steps the slider: Camera › Frame after, the newest again.
     on_row(page, "printer_1", "Camera", "Frame after")
     said(page, f"in the world, {last + 1} of {last + 1}: the newest")

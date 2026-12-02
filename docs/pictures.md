@@ -42,7 +42,8 @@ the library's webcam (`parts/cameras/webcam`), standing where it is put
   of its pictures teaches it the real one, and its other pictures that nobody sized
   follow.
 - **Its aim** is the turn ring and the tilt arc in the world, or Part › Edit for its
-  numbers. Reset stands an added camera back where it was added. Only Remove, chosen
+  numbers. The ring and the arc stand outside the move arrows' reach. Where one passes
+  in front of an arrow on the screen, a press there is the arrow's. Reset stands an added camera back where it was added. Only Remove, chosen
   twice, takes it away.
 - **Live** shows its video in the world, and **Still** stops it. Its pyramid's lines are
   drawn while it is selected or live.

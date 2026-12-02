@@ -932,6 +932,7 @@
         import { mountLoops } from '/static/widgets/loops.js';
         import { mountBedShims } from '/static/widgets/bed_shims.js';
         import { mountWorkingSpace } from '/static/widgets/working_space.js';
+        import { makeWorldHistory } from '/static/world_history.js';
         import { mountProcedure } from '/static/widgets/procedure.js';
         import { mountFamily } from '/static/widgets/family.js';
         import { mountMember } from '/static/widgets/member.js';
@@ -1178,8 +1179,12 @@
         // A selected camera's turn ring and tilt arc, about its lens, in the move
         // arrows' own units: they keep the arrows' size on screen however near the
         // view is, the ring just past the arrows' heads.
+        // How far a move arrow's grip reaches from its middle, in the handles' unit
+        // (TransformControls' pickers: 0.6 along the axis, 0.2 across at the head). The
+        // turn ring and the tilt arc stand outside it, so no press is two handles'.
+        const MOVE_ARROW_REACH = Math.hypot(0.6, 0.2);
         const CAMERA_TURN_RADIUS = 0.75;
-        const CAMERA_TILT_RADIUS = 0.55;
+        const CAMERA_TILT_RADIUS = 0.95;
         const CAMERA_HANDLE_TUBE = 0.03;
         // The site's floor: a selection but not a node. Its key in the page; "" in every
         // view and camera route. Floor things stand this far past the site's roots in +x
@@ -1691,6 +1696,24 @@
                 // layer the pick scope shows or hides.
                 this.anchors.hideWhen((el) => el.dataset.group === 'Machine' && !this.pickScope.isShown(BUTTONS_LAYER));
                 this.pickScope.onChange((what) => this.layersChanged(what));
+                // What was done in the world, for Ctrl+Z and Ctrl+Shift+Z to take back
+                // and put again (world_history.js): a move, an aim, the layers, the
+                // Workspace's slider. A change to the layers is kept as the scope
+                // before it and after it; the measurement is a mode, and is not kept.
+                this.worldHistory = makeWorldHistory();
+                window.apothecaryWorldHistory = this.worldHistory;
+                this.scopeWas = this.pickScope.toJSON();
+                this.pickScope.onChange((what) => {
+                    const before = this.scopeWas, after = this.pickScope.toJSON();
+                    this.scopeWas = after;
+                    if (!what || what.loaded || what.layer === MEASURE_LAYER) return;
+                    if (JSON.stringify(before) === JSON.stringify(after)) return;
+                    this.worldHistory.record({
+                        said: layersSaidOf(what, { wallsSaid: () => this.wallsSaid() }) || 'the layers changed',
+                        undo: () => this.pickScope.fromJSON(before),
+                        redo: () => this.pickScope.fromJSON(after),
+                    });
+                });
                 // The world and the page's sections are windows of one layout
                 // (panels.js): Site and Selected each a window in the column beside
                 // the world, Site's own -- Problems, Pinned, Jobs, SCAD -- tabs beside
@@ -2113,6 +2136,12 @@
                             base: BASE_URL, boards: this.boards, pictures: this.pictures,
                             // The frame set the Workspace shows, drawn in the world.
                             world: { showFrames: (frames) => this.pictureMarks.showFrames(frames) },
+                            // The slider moved: kept in the world's history.
+                            onScrub: (before, after, said) => this.worldHistory.record({
+                                said,
+                                undo: () => this.workingSpace.scrubTo(before),
+                                redo: () => this.workingSpace.scrubTo(after),
+                            }),
                             siteName: () => this.siteName,
                             applySite: (site) => this.applySite(site),
                             log: (t, kind) => this.setStatus(t, kind === 'bad' ? 'error' : 'success'),
@@ -2818,17 +2847,52 @@
                 return { ok: true, said: `Framed the level: ${nodes.length} piece${nodes.length === 1 ? '' : 's'} (Shift+F; f frames the selection)` };
             }
 
-            // Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y: the editor's staged numbers, as its Undo and
-            // Redo. A box being typed in and the SCAD editor keep their own undo.
+            // Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y. With a part's editor open and a staged
+            // number to step, they are its Undo and Redo. Otherwise they step what was
+            // done in the world (worldHistory): a move, an aim, the layers, the
+            // Workspace's slider. A box being typed in and the SCAD editor keep their own.
             onUndoKey(event) {
                 if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
                 const key = event.key.toLowerCase();
                 const redo = key === 'y' || (key === 'z' && event.shiftKey);
                 if (key !== 'z' && key !== 'y') return;
-                if (!mayAct(event) || !this.editorTarget || !this.partSection?.isConnected) return;
+                if (!mayAct(event)) return;
                 event.preventDefault();
-                const done = redo ? this.redoStaged(this.editorTarget) : this.undoStaged(this.editorTarget);
-                this.setStatus(done.said, done.ok ? 'success' : 'error');
+                if (this.editorTarget && this.partSection?.isConnected) {
+                    const done = redo ? this.redoStaged(this.editorTarget) : this.undoStaged(this.editorTarget);
+                    if (done.ok) { this.setStatus(done.said, 'success'); return; }
+                }
+                this.stepWorld(redo);
+            }
+            // The newest thing done in the world taken back, or the newest taken back
+            // put again; the status line says which, or why not.
+            async stepWorld(redo) {
+                const done = await (redo ? this.worldHistory.redo() : this.worldHistory.undo());
+                const keys = redo ? 'Ctrl+Shift+Z' : 'Ctrl+Z';
+                // Nothing left to step is said, and is no fault.
+                this.setStatus(`${done.said} (${keys})`, done.ok || done.said.startsWith('Nothing to') ? 'success' : 'error');
+                return done;
+            }
+            // A piece of the level in view put at a place and kept, as a drag's release
+            // keeps it: what undoing or redoing a move does.
+            async placeAt(key, position) {
+                if (this.focusPath.length !== 0) throw new Error(`step out to ${this.siteName} first: a piece's place is kept at the site's own level`);
+                const node = this.renderNodeByKey[key];
+                if (!node) throw new Error(`${key} is not in ${this.siteName} now`);
+                Object.assign(node.position, position);
+                this.recomputeWorldBounds(node);
+                this.rebuildSingleMesh(node);
+                await this.submitLayout();
+            }
+            // A move kept in the world's history, when the piece did move.
+            noteMove(key, before, after) {
+                if (!key || ['x', 'y', 'z'].every((a) => before[a] === after[a])) return;
+                const at = (p) => `${fieldMm(p.x)}, ${fieldMm(p.y)}, ${fieldMm(p.z)}`;
+                this.worldHistory.record({
+                    said: `${key} moved to ${at(after)}`,
+                    undo: () => this.placeAt(key, before),
+                    redo: () => this.placeAt(key, after),
+                });
             }
 
             // ? shows the hint bar again, or puts it away -- unless a person is typing.
@@ -2981,6 +3045,8 @@
                 // The site before's machines followed no more, before its Machine closes and
                 // would hand them to the world's own watch on the way out (followMachines).
                 if (name !== this.siteName) this.followMachines(new Map());
+                // What was done in the site before is not this site's to take back.
+                if (name !== this.siteName) this.worldHistory.clear();
                 // A board armed in the site before is disarmed, said again once it loads: every
                 // Machine of it, the one in front and those kept.
                 const disarmed = this.closeAllMachines();
@@ -4680,7 +4746,7 @@
                 const group = new THREE.Group();
                 group.name = `camera-handles:${name}`;
                 group.position.copy(sceneAt(...cam.position));
-                group.userData = { camera: name, turnRadius: CAMERA_TURN_RADIUS, tiltRadius: CAMERA_TILT_RADIUS };
+                group.userData = { camera: name, turnRadius: CAMERA_TURN_RADIUS, tiltRadius: CAMERA_TILT_RADIUS, arrowReach: MOVE_ARROW_REACH };
                 const handle = (geometry, color, kind) => {
                     const m = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75, depthTest: false }));
                     m.renderOrder = 10;
@@ -4749,9 +4815,19 @@
                 const along = x * -Math.sin(t) + y * Math.cos(t);
                 return Math.atan2(along, -z) * 180 / Math.PI;
             }
+            // What a press here takes, of a selected camera's handles: "move" under a move
+            // arrow, else "turn" or "tilt" under the ring or the arc, else null. The ring
+            // and the arc stand outside the arrows' reach, yet from some sides one passes
+            // in front of an arrow on the screen. There the arrow has the press: it is the
+            // small one, and the ring and the arc can be pressed anywhere along them.
+            handleUnder(event) {
+                if (this.transformControls.object && this.transformControls.axis) return 'move';
+                return this.cameraHandleAt(event);
+            }
             onCameraHandleDown(event) {
                 if (event.button !== 0) return;
-                const kind = this.cameraHandleAt(event);
+                const kind = this.handleUnder(event);
+                if (kind === 'move') return;  // the arrows' own press
                 if (!kind || !this.startCameraDrag(kind, event)) return;
                 event.stopImmediatePropagation();
                 event.preventDefault();
@@ -4793,6 +4869,12 @@
                 try {
                     const body = await this.setCameraPose(drag.name, drag.pose);
                     const lands = body.camera.lands;
+                    const was = drag.kind === 'turn' ? { turn: drag.turn } : { tilt: drag.tilt };
+                    this.worldHistory.record({
+                        said: `${drag.name} ${said}`,
+                        undo: () => this.setCameraPose(drag.name, was),
+                        redo: () => this.setCameraPose(drag.name, drag.pose),
+                    });
                     this.setStatus(`${drag.name} ${said}: its next picture lands ${lands ? `on ${lands.host === '' ? 'the floor' : lands.host}` : 'nowhere -- aim it down'}`, 'success');
                 } catch (err) {
                     this.pictureMarks.posePreview(drag.name, null);
@@ -5277,7 +5359,9 @@
                 // window is closed: a piece chosen then is drawn there all the same.
                 for (const axis of ['x', 'y', 'z']) {
                     this.selectedBodyEl.querySelector(`#pos-${axis}`).addEventListener('change', (e) => {
+                        const before = { ...node.position };
                         node.position[axis] = parseFloat(e.target.value) || 0;
+                        if (this.focusPath.length === 0) this.noteMove(this.selectedName, before, { ...node.position });
                         this.recomputeWorldBounds(node);
                         this.rebuildSingleMesh(node);
                         this.submitLayout();
@@ -8602,7 +8686,10 @@
             commitCurrentDrag() {
                 // A drag Escape put back is not kept.
                 if (this.dragCancelled) { this.dragCancelled = false; this.dragStart = null; return; }
+                const began = this.dragStart;
                 this.dragStart = null;
+                const moved = began && this.focusPath.length === 0 ? this.renderNodeByKey[began.key] : null;
+                if (moved) this.noteMove(began.key, began.node, { ...moved.position });
                 // A camera moved: an editor open on it reads it as it is now.
                 if (this.isCameraNode(this.renderNodeByKey[this.selectedName])) {
                     delete this.partStages[`camera:${this.siteName}:${this.selectedName}`];

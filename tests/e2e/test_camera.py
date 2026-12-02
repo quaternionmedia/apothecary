@@ -25,6 +25,7 @@ import re
 import pytest
 import rings
 import windows
+from garage import HANDLE_AT
 from garage import drag_handle as _drag
 from garage import open_garage as _open_garage
 from garage import said as _said
@@ -407,6 +408,154 @@ def test_a_camera_removed_from_sites_pinned_leaves_the_tree_and_the_world(
     assert page.request.get(f"{base_url}/sites/garage/cameras/{name}").status == 404
     assert page.url == url and loads == [], loads
     assert errors == []
+
+
+# Where the head of each of the six move arrows of the selected camera is on the page: half
+# a handle's unit from the lens, along each of the scene's axes.
+ARROW_HEADS = """() => {
+    const v = window.fractalViewer, g = v.cameraHandles, rect = v.canvas.getBoundingClientRect();
+    const tips = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    return tips.map(([x, y, z]) => {
+        const at = g.position.clone();
+        at.x += x * 0.5 * g.scale.x; at.y += y * 0.5 * g.scale.x; at.z += z * 0.5 * g.scale.x;
+        at.project(v.camera);
+        return [rect.left + (at.x + 1) / 2 * rect.width, rect.top + (1 - at.y) / 2 * rect.height];
+    });
+}"""
+# What a press where the pointer was last moved takes: "move", "turn", "tilt" or null.
+TAKES = "([x, y]) => window.fractalViewer.handleUnder({ clientX: x, clientY: y })"
+
+
+def _over_each_arrow(page) -> list:
+    """What a press takes at the head of each move arrow, the pointer brought there."""
+    taken = []
+    for at in page.evaluate(ARROW_HEADS):
+        page.mouse.move(*at, steps=2)
+        taken.append(page.evaluate(TAKES, at))
+    return taken
+
+
+@pytest.mark.e2e
+def test_a_cameras_ring_and_arc_stand_clear_of_its_move_arrows(
+    page,
+    base_url: str,
+    leaves_garage_as_found,
+):
+    """A selected camera wears its move arrows, its turn ring and its tilt arc at once.
+    The ring and the arc stand outside the arrows' reach, and where one passes in front
+    of an arrow on the screen the arrow has the press. So a press on an arrow's head
+    moves the camera and is never a turn or a tilt: looking straight down as it is
+    added, and turned and tilted. The ring and the arc are still pressed elsewhere."""
+    name = _add(page, base_url, "workbench")
+    _open_garage(page, base_url)
+    _select(page, name)
+    page.wait_for_function(
+        "(n) => window.fractalViewer.cameraHandles?.userData.camera === n", arg=name
+    )
+    radii = page.evaluate(
+        "() => { const u = window.fractalViewer.cameraHandles.userData;"
+        " return [u.turnRadius, u.tiltRadius, u.arrowReach]; }"
+    )
+    assert radii[0] > radii[2] and radii[1] > radii[2], radii
+    assert _over_each_arrow(page) == ["move"] * 6
+    for pose in ({"turn": 90.0, "tilt": 90.0}, {"turn": 45.0, "tilt": 30.0}):
+        assert page.request.put(f"{base_url}/sites/garage/cameras/{name}/pose", data=pose).ok
+        page.evaluate("() => window.apothecaryPictures.refresh()")
+        page.wait_for_function(
+            "([n, t]) => (window.apothecaryPictures.camera(n) || {}).tilt === t",
+            arg=[name, pose["tilt"]],
+        )
+        _select(page, "workbench")
+        _select(page, name)
+        page.wait_for_function(
+            "(n) => window.fractalViewer.cameraHandles?.userData.camera === n", arg=name
+        )
+        assert _over_each_arrow(page) == ["move"] * 6, pose
+    # The ring and the arc, away from the arrows: a quarter of the way round each.
+    for kind, at in (("turn", 135), ("tilt", 60)):
+        point = page.evaluate(HANDLE_AT, [kind, at])
+        page.mouse.move(*point, steps=2)
+        assert page.evaluate(TAKES, point) == kind
+
+
+DEPTH = "() => window.apothecaryWorldHistory.depth()"
+
+
+@pytest.mark.e2e
+def test_ctrl_z_takes_back_an_aim_a_move_and_a_layer_and_ctrl_shift_z_puts_them_again(
+    page,
+    base_url: str,
+    leaves_garage_as_found,
+):
+    """What is done in the world is one history. A camera turned by its ring, moved by a
+    number typed in Selected, and a layer hidden are three things done. Ctrl+Z takes
+    them back newest first, each as the server keeps it, and Ctrl+Shift+Z puts them
+    again. Past the oldest, the status line says there is nothing to undo."""
+    name = _add(page, base_url, "workbench")
+    _open_garage(page, base_url)
+    _select(page, name)
+    page.wait_for_function(
+        "(n) => window.fractalViewer.cameraHandles?.userData.camera === n", arg=name
+    )
+    start = _camera(page, base_url, name)
+    assert page.evaluate(DEPTH) == {"undo": 0, "redo": 0}
+
+    def posed(by: dict) -> None:
+        """The camera, as the server keeps it, stands so."""
+        for _ in range(40):
+            now = _camera(page, base_url, name)
+            if all(now[k] == pytest.approx(v, abs=6) for k, v in by.items()):
+                return
+            page.wait_for_timeout(250)
+        raise AssertionError((by, now))
+
+    # An aim: a quarter turn by the ring.
+    with page.expect_response(lambda r: r.url.endswith(f"/cameras/{name}/pose")):
+        _drag(page, "turn", [0, -30, -60, -90])
+    posed({"turn": 270})
+    # A move: 100 mm along X, typed in Selected.
+    x = start["position"][0]
+    box = page.locator("#selected-body #pos-x")
+    expect(box).to_be_visible()
+    with page.expect_response(lambda r: r.url.endswith("/sites/garage/layout")):
+        box.fill(str(x + 100))
+        box.press("Tab")
+    posed({"position": [x + 100, start["position"][1], start["position"][2]]})
+    # A layer hidden.
+    page.evaluate("() => window.fractalViewer.pickScope.setShown('picture-cones', false)")
+    assert page.evaluate(DEPTH) == {"undo": 3, "redo": 0}
+
+    shown = "() => window.fractalViewer.pickScope.isShown('picture-cones')"
+    canvas = page.locator("#viewer-canvas")
+    canvas.focus()
+    page.keyboard.press("Control+z")
+    _said(page, "Undid: Picture cones: hidden")
+    assert page.evaluate(shown) is True
+    page.keyboard.press("Control+z")
+    _said(page, f"Undid: {name} moved to")
+    posed({"position": start["position"], "turn": 270})
+    page.keyboard.press("Control+z")
+    _said(page, f"Undid: {name} turned to")
+    posed({"position": start["position"], "turn": start["turn"]})
+    assert page.evaluate(DEPTH) == {"undo": 0, "redo": 3}
+    page.keyboard.press("Control+z")
+    _said(page, "Nothing to undo (Ctrl+Z)")
+
+    page.keyboard.press("Control+Shift+z")
+    _said(page, f"Redid: {name} turned to")
+    posed({"turn": 270})
+    page.keyboard.press("Control+Shift+z")
+    _said(page, f"Redid: {name} moved to")
+    posed({"position": [x + 100, start["position"][1], start["position"][2]], "turn": 270})
+    page.keyboard.press("Control+y")
+    _said(page, "Redid: Picture cones: hidden")
+    assert page.evaluate(shown) is False
+    assert page.evaluate(DEPTH) == {"undo": 3, "redo": 0}
+    # A new thing done empties what could be put again.
+    page.keyboard.press("Control+z")
+    page.evaluate("() => window.fractalViewer.pickScope.setShown('pictures', false)")
+    assert page.evaluate(DEPTH) == {"undo": 3, "redo": 0}
+    page.evaluate("() => window.fractalViewer.pickScope.reset()")
 
 
 @pytest.mark.e2e
