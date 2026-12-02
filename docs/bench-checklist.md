@@ -604,10 +604,10 @@ page is `joe serve`'s, on a port of its own.
       **Test** reads a louder peak. The camera's input is not chosen.
 - [ ] **Workshop** › **Machine**: printer_1's node, `printer_1.frame_system.mainboard`,
       not *Every machine on the hub*. **Listen whenever joe starts** ticked.
-- [ ] The Family view's **Members**: joe *holds no token*. **New token**, pressed twice,
-      shows joe's token once; **Copy and hide**, then pasted into **Workshop** › **The
-      hub's token for joe** and **Keep token**: *A token is kept.* **Members** says joe
-      *holds a token*.
+- [ ] ⊞ Windows › joe: joe *answers*, *started by the hub*, and *holds no token*.
+      **Hand joe a token**: *joe keeps its new token*; **Members** says joe *holds a
+      token*, and joe's own **Workshop** says a token is kept. Its microphone and machine,
+      chosen in joe's window, are the ones its **Workshop** shows.
 - [ ] **Start listening** with nothing running: *No job is running on
       printer_1.frame_system.mainboard.*
 - [ ] E's dry-run square (nothing heats): **Workshop** names the job and its stage,

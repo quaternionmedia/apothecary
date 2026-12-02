@@ -141,6 +141,7 @@ from .routes.bed import router as bed_router
 from .routes.cabinet import router as cabinet_router
 from .routes.cameras import router as cameras_router
 from .routes.evidence import router as evidence_router
+from .routes.family_plugins import router as family_plugins_router
 from .routes.interfaces import router as interfaces_router
 from .routes.jobs import router as jobs_router
 from .routes.lighting import router as lighting_router
@@ -356,6 +357,8 @@ app.include_router(family_hub.router())
 for _hosted in family_members.routers():
     app.include_router(_hosted)
 app.include_router(procedures_router)
+# The members this server drives from a window each, joe and alfred (docs/family.md).
+app.include_router(family_plugins_router)
 # A workspace seen from every kind of evidence: the log's document for a site.
 app.include_router(evidence_router)
 # Image models through qmcp, and the plain reader beside them: asked only when a person asks.

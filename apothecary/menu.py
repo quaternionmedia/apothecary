@@ -49,7 +49,7 @@ from .layer_colours import (
 from .projects.parts.skeleton import ROOT
 from .projects.registry import category_of
 from .site_names import UNIVERSE, UNIVERSE_SHOWN
-from .systems import SYSTEMS, by_id
+from .systems import SYSTEMS, Section, System, by_id
 
 MOST_OPTIONS = 8
 LONGEST_LABEL = 12
@@ -1277,15 +1277,7 @@ def _panels(rig: bool = False) -> Option:
         group="Family",
         children=[
             _procedure(toggle("procedure", labels["procedure"])),
-            *(
-                Option(
-                    id=f"panel:{family.id}-{section.id}",
-                    label=section.title,
-                    group=family.group,
-                    action=f"panel:toggle:{family.id}-{section.id}",
-                )
-                for section in family.sections
-            ),
+            *(_family_window(family, section) for section in family.sections),
         ],
     )
     return Option(
@@ -1526,6 +1518,51 @@ def _procedure(toggle: Option) -> Option:
             toggle,
             Option(id="procedure:go", label="GO", action="procedure:go"),
             Option(id="procedure:again", label="Start over", action="procedure:again"),
+        ],
+    )
+
+
+# The members with a window of their own in the Family system (family/plugins.py), and
+# the verbs a member's window has beyond every member's: joe's Test of its microphone.
+MEMBER_WINDOWS = ("joe", "alfred")
+MEMBER_VERBS = {"joe": (("test", "Test"),)}
+
+
+def _family_window(family: System, section: Section) -> Option:
+    """A section of the Family system on Panels › Family: its window's toggle, or, for a
+    member's window, the member's cell (``_member``)."""
+    cell = Option(
+        id=f"panel:{family.id}-{section.id}",
+        label=section.title,
+        group=family.group,
+        action=f"panel:toggle:{family.id}-{section.id}",
+    )
+    return _member(section.id, cell) if section.id in MEMBER_WINDOWS else cell
+
+
+def _member(name: str, toggle: Option) -> Option:
+    """Panels › Family › joe (or alfred): the member's window, then its verbs, which the
+    page hands to that window (widgets/member.js): a token handed to it by the hub, its
+    following of the hub started or stopped, the member itself shut down or started up
+    again where the hub started it, and its own (``MEMBER_VERBS``): joe's Test."""
+    verbs = (
+        ("token", "Token"),
+        ("start", "Start"),
+        ("stop", "Stop"),
+        ("process-stop", "Shut down"),
+        ("process-start", "Start up"),
+        *MEMBER_VERBS.get(name, ()),
+    )
+    return Option(
+        id=f"panels:member:{name}",
+        label=toggle.label,
+        group=toggle.group,
+        children=[
+            toggle,
+            *(
+                Option(id=f"member:{verb}:{name}", label=label, action=f"member:{verb}:{name}")
+                for verb, label in verbs
+            ),
         ],
     )
 
@@ -3175,6 +3212,10 @@ CARRIED_BY: Dict[str, Carries] = {
     # GO and Start over: the page hands each to the Procedure window, which fires
     # through the family's hub (widgets/procedure.js).
     "procedure": Carries.VIEWER,
+    # A member's verbs: the page hands each to the member's window (widgets/member.js),
+    # which asks this server to tell the member (POST /family/plugins/{name}/token, start,
+    # stop), never the intent route.
+    "member": Carries.VIEWER,
     # The Stream Deck +'s knobs: the page hands each to the server's layout on the deck
     # (static/deck_knobs.js, PUT /firmware/decks/{id}/control).
     "deck": Carries.VIEWER,

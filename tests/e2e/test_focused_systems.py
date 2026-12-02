@@ -132,6 +132,8 @@ SHOWS = {
     "airgap-sweep": ".airgap-sweep",
     "family-members": ".family-members",
     "family-deliveries": ".family-deliveries",
+    "family-joe": ".member-ui[data-member='joe'] .member-said",
+    "family-alfred": ".member-ui[data-member='alfred'] .member-said",
 }
 
 # A verb on a ring that acts on a section, carried as a person carries it: the ring

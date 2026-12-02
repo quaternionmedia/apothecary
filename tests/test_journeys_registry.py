@@ -324,7 +324,7 @@ def test_run_a_site_is_the_site_brought_up_through_its_procedure_then_watched():
 
 
 def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer():
-    """Where Run a site hands on: the members told who they are, the microphone and the
+    """Where Run a site hands on: the members handed their tokens, the microphone and the
     camera at printer_1, printer_1 homed, a square traced with nothing heated, a part
     printed to the end, and what the members said of the job in its piece's drawer. The
     Workspace's hour is the Camera's stage, as it is Run a site's Hour; nothing the
@@ -340,7 +340,7 @@ def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer(
     assert ids.index("watching") == ids.index("run") + 1
     assert watch.staged_on == (("machine", "printer_1"),)
     assert [(s.id, s.label) for s in watch.steps] == [
-        ("members", "Members"),
+        ("tokens", "Tokens"),
         ("mic", "Mic"),
         ("camera", "Camera"),
         ("home", "Home"),
@@ -349,8 +349,10 @@ def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer(
         ("heard", "Heard"),
     ]
     steps = {s.id: s for s in watch.steps}
-    assert steps["members"].forward == steps["mic"].forward == ("family-members",)
-    assert "New token" in steps["members"].hint
+    # Each member driven from its own window, its token handed by the hub, not shown.
+    assert steps["tokens"].owns == ("family-alfred", "family-members")
+    assert "Hand joe a token" in steps["tokens"].hint and "New token" not in steps["tokens"].hint
+    assert steps["mic"].forward == steps["mic"].owns == ("family-joe",)
     assert "printer_1.frame_system.mainboard" in steps["mic"].hint
     assert steps["camera"].puts == by_id("run").steps[-1].puts
     assert "Add a camera above printer_1" in steps["camera"].hint

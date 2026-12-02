@@ -392,6 +392,23 @@ FAMILY = System(
             "the hub's audit, newest first: each delivery's step, member, status, "
             "milliseconds and the instance that took it",
         ),
+        # A member's window each, driven through this server (family/plugins.py), tabs
+        # beside Members.
+        Section(
+            "joe",
+            "joe",
+            "joe, the microphone at a machine: whether it answers, what it hears, the "
+            "machine and microphone it keeps, its token handed by the hub, and listening "
+            "started or stopped",
+            home="family-members",
+        ),
+        Section(
+            "alfred",
+            "alfred",
+            "alfred, the camera's record of each job: whether it answers, what it holds, "
+            "its token handed by the hub, and following started or stopped",
+            home="family-members",
+        ),
     ),  # fmt: skip
     # The Procedure tall beside the world, alone in its stack; Members and Deliveries in
     # the column, then Jobs with the Workspace and Site behind it, the tallest there, as a
@@ -405,7 +422,11 @@ FAMILY = System(
             {"stack": ["procedure"], "size": 30},
             {
                 "column": [
-                    {"stack": ["family-members"], "size": 18},
+                    {
+                        "stack": ["family-members", "family-joe", "family-alfred"],
+                        "size": 18,
+                        "active": "family-members",
+                    },
                     {"stack": ["family-deliveries"], "size": 22},
                     {"stack": ["jobs", "working", "site"], "size": 36, "active": "jobs"},
                     {"stack": ["selected"], "size": 24},

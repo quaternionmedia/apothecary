@@ -769,3 +769,29 @@ def test_the_loops_windows_acts_and_choices_are_the_cells_of_its_ring():
         assert "save" not in name and "save" not in (f.ring_action or ""), name
     listening = [f for f in taken.found if f.source == "loops.js" and f.how == "listening"]
     assert listening and all(f.surface != census.UNCLASSIFIED for f in listening)
+
+
+def test_a_member_s_acts_are_cells_of_its_ring_and_members_shows_no_token():
+    """A member's window (widgets/member.js) hands its token straight from the hub, so
+    Members has no New token and no token to copy; each act its window draws is a cell of
+    Panels › Family › joe and alfred, which the canvas ring produces."""
+    from apothecary import menu
+
+    taken = census.take()
+    mine = [f for f in taken.found if f.source == "member.js"]
+    assert sorted(f.name for f in mine if f.how == "markup") == ["member-act", "member-choice"]
+    for gone in ("family-token-new", "family-token-copy"):
+        assert gone not in {f.name for f in taken.found}
+        assert gone not in census.CONTROLS and gone not in census.RING_BACKED
+    family = next(c for c in menu._panels().children if c.label == "Family")
+    produced = {k.action for c in family.children for k in (c.children or [])}
+    for name in menu.MEMBER_WINDOWS:
+        for act in ("token", "start", "stop", "process-stop", "process-start"):
+            assert f"member:{act}:{name}" in produced
+    # A member's own verbs are its alone: joe's Test is on joe's cell, not alfred's.
+    assert "member:test:joe" in produced and "member:test:alfred" not in produced
+    assert census.RING_BACKED["member-act"] in produced
+    # Every act the window draws, by the name it gives it, is one of those cells.
+    source = (STATIC / "widgets" / "member.js").read_text(encoding="utf-8")
+    drawn = set(re.findall(r'\["([a-z-]+)", ', source))
+    assert drawn == {"token", "start", "stop", "process-stop", "process-start", "test"}

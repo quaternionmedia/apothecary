@@ -21,6 +21,12 @@ and the coordinator, imported from `qm-hearth`, never copied.
 | `GET /family/beside` | What each member the hub started itself is doing now: its state, pid, instance and restarts |
 | `GET /family/roster` | Every member the table names: its address, how it is reached, what it can do, whether it holds a token, and its own page where `pages` names one |
 | `POST /family/roster/<name>/token` | A new token for a member the table names, shown in the answer once; the one it held stops working |
+| `GET /family/plugins`, `GET /family/plugins/<name>` | The members with a window here, joe and alfred; one member's window as it stands ([a member's window](#a-members-window)) |
+| `PUT /family/plugins/<name>/settings` | Choices kept by the member, each by the key of one of its options; `null` takes a yes-or-no back |
+| `POST /family/plugins/<name>/start`, `.../stop` | The member follows the hub, or stops |
+| `POST /family/plugins/<name>/test` | The member's check: joe's, a second from the microphone it keeps and how loud it was, kept nowhere |
+| `POST /family/plugins/<name>/token` | A new token made for the member and handed to it; the answer never holds it |
+| `POST /family/beside/<name>/stop`, `.../start` | A member the hub started, stopped by a person and kept stopped, or started again |
 | `GET /sites/<s>/procedures` | The names of the site's procedures |
 | `GET /sites/<s>/procedures/<p>` | One as it stands: each step's status, why, whether GO will fire it, and the outcome of its last fire per member |
 | `PUT /sites/<s>/procedures/<p>` | One written, whole |
@@ -83,6 +89,9 @@ hearth's `from_table` reads. Each key is optional, and with no file there are no
   other address is left out, and the log says so.
 - **`pull`** names members with no server, a page that reads its action from the hub.
 - **`timeout`** is how long a delivery waits, in seconds.
+- **`services`** names what a member needs and is no member -- alfred's database, joe's
+  page -- each an entry as `start`'s, ready at `/` unless named, with the member it serves
+  as its `for` ([members it starts](#members-it-starts)).
 - **`pages`** names a member's own page, where a person opens it, when its address is not
   one: joe's API and its page answer on two ports, and alfred, read by a page, has no
   address. Each is on this machine; any other is left out, and the log says so. hearth
@@ -115,11 +124,11 @@ camera are not in the table and are not removed. The token is what the member se
 write to the server as itself ([a member's token](surfaces.md#a-members-token)); the
 list never shows one, and names a member's page where `pages` does. The Family view's
 **Members** window says the same of each member the table names, a member's name opening
-its page where the table names one, and **New token**, pressed twice, makes the member a new one (`POST
-/family/roster/{name}/token`), shown there once to copy into the member -- joe's Workshop
-window keeps it -- and never again; the one it held stops working. Like every route of
-the hub, that one answers anything on this machine's loopback, `curl` and another
-account's processes included: see [who can make a member a token](surfaces.md#a-members-token).
+its page where the table names one, and where each gets a token: joe and alfred from
+their windows, which hand it straight from the hub ([a member's window](#a-members-window)),
+any other from `apothecary family token NAME`. Like every route of the hub, the routes that
+make one answer anything on this machine's loopback, `curl` and another account's
+processes included: see [who can make a member a token](surfaces.md#a-members-token).
 
 ### Members it starts
 
@@ -133,6 +142,22 @@ account's processes included: see [who can make a member a token](surfaces.md#a-
                       "url": "http://127.0.0.1:<its port>",
                       "cwd": "<its checkout>", "ready": "/family/state"}}}
 ```
+
+```json
+{"services": {"alfred-db": {"command": ["mongod", "--dbpath", "<its folder>", "--port", "<its port>"],
+                            "url": "http://127.0.0.1:<its port>", "for": "alfred"}}}
+```
+
+A service is started before the members, and the members once each service answers, or a
+minute on; the members stop first, then each service, asked to end and given twenty seconds
+before it is stopped as a member is, as a database must be. A service is in no table of
+members, is handed nothing, and is said in its member's window.
+
+A member `pull` names too is started here and stays a pull member, never pushed to: alfred
+keeps no `/family/cue` and reads the hub itself. Each member has a supervisor of its own,
+so a person can stop one from its window (**Stop alfred**, `POST /family/beside/<name>/stop`)
+and it stays stopped, while the others run, until it is started again there or the server
+starts.
 
 `ready` is the path that answers 200 once it is up, a redirect not counting:
 `/family/identity` unless named, for a member that does not keep that route yet. A
@@ -149,6 +174,48 @@ server starts, each member's output is in `family-logs/` in the state folder, an
 member stops with the server. A member is its own program, as the slicer is, so
 this process's guard does not reach it; it is started without the variables that would
 redirect a fetch. Its own record of what it reaches is its own repository's.
+
+## A member's window
+
+joe and alfred each have a window in the Family system, a tab beside **Members**
+(⊞ Windows › joe, ⊞ Windows › alfred), from which a person drives the member without
+opening its own page. The page asks this server and this server asks the member, at the
+address the table names, by the member's own routes (`apothecary/family/plugins.py` knows
+each one's): joe's `/api/workshop/*`, alfred's `/workshop/*`. Each window says:
+
+- whether the member answers, and how the hub started it -- or why it does not answer;
+- what its state says: whether it follows the hub, joe whether it listens and how many
+  windows it heard and posted, alfred the jobs, recordings and pictures it holds;
+- whether it holds a token, and its problems with its settings;
+- what the hub keeps running for it, its `services`, and how each stands;
+- each choice it keeps, as a drop-down of the options it offers -- joe the machine its
+  microphone is at, the microphone, whether it listens when it starts; alfred whether it
+  follows when it starts -- kept by the member the moment one is chosen.
+
+Under them, a preview of what the member made: joe's last window heard of a job -- its
+stage, level, peak, loudest frequency and what joe said of it -- and whether the hub took
+it; alfred's latest job, what its report counts of it, and the hub's pictures along it,
+those during the job first, drawn small from this server's own pictures.
+
+Its acts, each also a cell of Panels › Family › joe and alfred (Token, Start, Stop, Shut
+down, Start up, and joe's Test):
+
+- **Hand joe a token** makes the member a new token and gives it straight to the member,
+  which keeps it. Neither the page nor any answer holds it, and the one it held stops
+  working. A member that does not answer is asked first, so no token is made that cannot
+  be handed.
+- **Start listening** and **Stop listening** (alfred's **Start following** and **Stop
+  following**): the member follows the hub, or stops.
+- **Stop joe** and **Start joe**, for a member the hub started: the member itself.
+- **Test the microphone**, joe's: a second from the microphone it keeps, found by its name
+  as the inputs are now, and how loud it was; nothing is kept, and joe refuses while it
+  listens to a job.
+
+joe refuses a page of another origin than its own, so this server forwards a change only
+from a page of its own: a request whose `Origin` is another page, on this machine or not,
+is refused 403 before the member is asked. A request with no `Origin` -- `curl`, a member
+-- is not a page's, and is answered.
+[Walkthrough page 59](../walkthrough/59-members-driven-from-their-windows.md) drives both.
 
 ## A procedure
 

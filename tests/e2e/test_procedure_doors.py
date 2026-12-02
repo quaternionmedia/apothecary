@@ -141,35 +141,31 @@ def test_the_members_window_says_when_the_hub_cannot_be_asked(page: Page, bench)
 
 
 @pytest.mark.e2e
-def test_a_member_s_new_token_takes_two_presses_and_is_shown_once(page: Page, bench):
-    """Members lists whether each member the table names holds a token; New token,
-    pressed twice, makes one and shows it once to copy into the member."""
+def test_members_says_whether_each_holds_a_token_and_where_it_gets_one(page: Page, bench):
+    """Members lists whether each member the table names holds a token, and where it gets
+    one: joe and alfred from their windows, which the hub hands it through; any other
+    from the command line. No token is made or shown here."""
     url, _ = bench
-    made = []
+    asked = []
 
     def listed(route):
-        joe = {"name": "joe", "address": "http://127.0.0.1:1059", "via": "start",
-               "capabilities": [], "token": bool(made)}
-        route.fulfill(json={"members": [joe]})
-
-    def token(route):
-        made.append(route.request.method)
-        route.fulfill(status=201, json={"name": "joe", "token": "a-new-token", "replaced": False})
+        rows = [
+            {"name": "carlos", "address": "http://127.0.0.1:4186", "via": "start",
+             "capabilities": [], "token": True},
+            {"name": "joe", "address": "http://127.0.0.1:1059", "via": "start",
+             "capabilities": [], "token": False},
+        ]  # fmt: skip
+        route.fulfill(json={"members": rows})
 
     page.route(re.compile(r".*/family/roster$"), listed)
-    page.route(re.compile(r".*/family/roster/joe/token$"), token)
+    page.route(re.compile(r".*/family/roster/.*/token$"), lambda route: asked.append(route))
     members, _ = _family_view(page, url)
-    row = members.locator(".family-token-row")
-    expect(row).to_have_text(
-        "joe holds no token: the hub refuses what it says New token", timeout=WITHIN
+    expect(members.get_by_test_id("family-token-joe")).to_have_text(
+        "joe holds no token: the hub refuses what it says; its window, Family › joe, hands it one",
+        timeout=WITHIN,
     )
-    button = members.get_by_test_id("family-token-new-joe")
-    button.click()
-    expect(button).to_have_text("Press again: joe's token now stops working")
-    assert made == []
-    button.click()
-    expect(members.get_by_test_id("family-token-value")).to_have_value("a-new-token")
-    assert made == ["POST"]
-    expect(row).to_contain_text("joe holds a token", timeout=WITHIN)
-    members.locator("button.family-token-copy").click()
-    expect(members.get_by_test_id("family-token-shown")).to_be_hidden()
+    expect(members.get_by_test_id("family-token-carlos")).to_have_text(
+        "carlos holds a token; `apothecary family token carlos` makes it one"
+    )
+    expect(members.locator(".family-token-row button, .family-token-row input")).to_have_count(0)
+    assert asked == []

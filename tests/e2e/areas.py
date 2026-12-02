@@ -309,10 +309,15 @@ AREAS = {
             "apothecary/routes/procedures.py",
             "apothecary/static/widgets/procedure.*",
             "apothecary/static/widgets/family.js",
+            "apothecary/static/widgets/member.js",
+            "apothecary/routes/family_plugins.py",
+            "tests/member_fakes.py",
             "walkthrough/25-*",
             "walkthrough/screenshots/25-*",
+            "walkthrough/59-*",
+            "walkthrough/screenshots/59-*",
         ),
-        "tests": ("test_procedure_doors.py", "test_procedure_window.py"),
+        "tests": ("test_member_windows.py", "test_procedure_doors.py", "test_procedure_window.py"),
     },
     "marks": {
         "sources": (
