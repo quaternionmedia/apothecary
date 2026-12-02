@@ -13,7 +13,8 @@ The tour is [the viewer's journeys](viewer.md#journeys), in their order, which i
 order of the chain the page manages: a part designed; made on the printer, or cut on
 the router; the router trued by a piece it cut, measured by hand; the board a machine
 runs on; a deck's knobs on the machines; the site
-brought up, and watched; photographs, a drawing read into shapes that stand up as
+brought up, and watched; a print watched by the family's members, a camera and a
+microphone at the printer; photographs, a drawing read into shapes that stand up as
 parts to design; a printer's bed levelled, the shims computed from its readings a
 part to print; a badge composed, a face or a word, to print or cut; and last two ends
 joined by the adapter the server derives between them, a part to print. Each journey

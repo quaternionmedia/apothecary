@@ -21,7 +21,8 @@ The journeys are in the order of the chain the page manages, each handing the ne
 what it made: a part designed; the part made on a printer, or cut on a router; the
 router trued by a piece it cut, measured by hand; the board that runs a machine built,
 flashed and heard; a deck's knobs on the machines;
-the site brought up a step at a time through the family's hub, then watched; a
+the site brought up a step at a time through the family's hub, then watched; a print
+watched by the family's members, a camera and a microphone at the printer; a
 drawing photographed into pieces, which are parts to design; the shims that level a
 printer's bed, computed from its readings, a part to print; a badge composed in a
 window, a face or a word, to print or cut; and two ends joined by an adapter the server
@@ -705,6 +706,111 @@ RUN = Journey(
 )
 
 
+# Watch a print: the site's members watching printer_1 while it prints, as the bench
+# runs it. joe hears it through a microphone at the printer, told the hub's token in
+# its own Workshop window; the Workspace records a camera over it while a job streamed
+# from here runs, which alfred reads; printer_1 homed, a square traced with nothing
+# heated, then a part printed to the end; and what each member said of the job in its
+# piece's drawer. The microphone, the camera and every press are the person's.
+WATCH = Journey(
+    id="watch",
+    title="Watch",
+    group="Family",
+    requires="machine",
+    opened_by="a printer's badge or its row in Site",
+    view={
+        "row": [
+            {"world": True, "size": 62},
+            {
+                "column": [
+                    {"stack": ["family-members"], "size": 22},
+                    {"stack": ["working", "jobs"], "size": 38, "active": "working"},
+                    {
+                        "stack": ["machine", "machine-print", "part-feedback"],
+                        "size": 40,
+                        "active": "machine",
+                    },
+                ],
+                "size": 38,
+            },
+        ]
+    },
+    name="Watch a print",
+    staged_on=(("machine", "printer_1"),),
+    steps=(
+        Step(
+            "members",
+            "Members",
+            "the members watching: joe's New token, pressed twice, shows its token once, to "
+            "copy into joe; alfred, read by a page, keeps the one made for it where it "
+            "starts, and a new one stops it",
+            forward=("family-members",),
+            owns=("family-members",),
+            shown_by=("25-a-procedure-through-the-window.md#9", "22-the-irl-hub.md"),
+        ),
+        Step(
+            "mic",
+            "Mic",
+            "joe's Workshop, on joe's own page: the token pasted and kept; the microphone at "
+            "the printer chosen by its name, not the camera's, and Test reading a level; "
+            "Machine printer_1.frame_system.mainboard, and Listen whenever joe starts",
+            forward=("family-members",),
+        ),
+        Step(
+            "camera",
+            "Camera",
+            "printer_1's hour in the Workspace: Add a camera above printer_1, and camera_1's "
+            "device chosen in its row; kept open, the window records it while a job "
+            "streamed from here runs",
+            forward=("working",),
+            owns=("working",),
+            puts=(("fit", "printer_1"), ("working", "printer_1")),
+            shown_by=("18-the-working-space.md#3", "18-the-working-space.md#4"),
+        ),
+        Step(
+            "home",
+            "Home",
+            "control armed in printer_1's Machine, then Home all: the server started again "
+            "forgets that it was homed",
+            forward=("machine",),
+            owns=("machine",),
+            shown_by=("25-a-procedure-through-the-window.md#7",),
+        ),
+        Step(
+            "square",
+            "Square",
+            "nothing heated: Print from here › Choose File › docs/validation/"
+            "dry-run-square.gcode, then ▶ Print, and the head traces a square 10 mm over the "
+            "bed; joe's Workshop names the job and its stage, the Workspace says it records",
+            forward=("machine-print", "jobs"),
+            owns=("machine-print",),
+        ),
+        Step(
+            "print",
+            "Print",
+            "a part under makes, Slice, then ▶ Print, to the end: the Machine says each "
+            "stage as it comes -- homing, heating, probing, heating, first layer, printing, "
+            "done -- and the job is in Jobs",
+            forward=("machine-print", "jobs"),
+            owns=("jobs",),
+            puts=(("makes", "footpedal"),),
+            shown_by=("03-a-picture-to-a-print.md#7", "03-a-picture-to-a-print.md#8"),
+        ),
+        Step(
+            "heard",
+            "Heard",
+            "the piece's drawer in Part › Feedback, once its job ends: under how it was made, "
+            "what the members said of the job, joe what it heard of each stage, alfred what "
+            "camera_1 recorded of each and what it missed",
+            forward=("part-feedback",),
+            owns=("part-feedback",),
+            puts=(("feedback", "footpedal"),),
+            shown_by=("51-a-part-s-cabinet.md",),
+        ),
+    ),
+)
+
+
 # Read a drawing: the whiteboard on the wall, a photograph of it pinned and
 # squared, its strokes found as shapes, its marks sorted, a model asked and never
 # trusted, and the shapes ready to stand up as pieces: parts, to design.
@@ -1025,7 +1131,8 @@ LEVEL = Journey(
 
 
 # In the order of the chain, each handing the next what it made. Calibrate a router follows Cut a part: the router that cut
-# a part is trued by a piece made to be measured. Level a bed, Compose a badge and Join a
+# a part is trued by a piece made to be measured. Watch a print follows Run a site: a site
+# that is up is watched by its members while it prints. Level a bed, Compose a badge and Join a
 # hose come last, each a part made and handed back to a machine: the shims a printer's
 # readings compute, to Print a part; a badge composed in a window, to Print a part or Cut
 # a part; an adapter between two ends, designed by the server, to Print a part as Design
@@ -1038,6 +1145,7 @@ JOURNEYS: Tuple[Journey, ...] = (
     BOARD,
     HANDS,
     RUN,
+    WATCH,
     DRAWING,
     LEVEL,
     COMPOSE,

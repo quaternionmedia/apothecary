@@ -306,6 +306,48 @@ def test_run_a_site_is_the_site_brought_up_through_its_procedure_then_watched():
     assert run.steps[4].puts == (("fit", "printer_1"), ("working", "printer_1"))
 
 
+def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer():
+    """Where Run a site hands on: the members told who they are, the microphone and the
+    camera at printer_1, printer_1 homed, a square traced with nothing heated, a part
+    printed to the end, and what the members said of the job in its piece's drawer. The
+    Workspace's hour is the Camera's stage, as it is Run a site's Hour; nothing the
+    person brings or presses is the tour's."""
+    watch = by_id("watch")
+    assert (watch.name, watch.title, watch.group, watch.requires) == (
+        "Watch a print",
+        "Watch",
+        "Family",
+        "machine",
+    )
+    ids = [j.id for j in JOURNEYS]
+    assert ids.index("watch") == ids.index("run") + 1
+    assert watch.staged_on == (("machine", "printer_1"),)
+    assert [(s.id, s.label) for s in watch.steps] == [
+        ("members", "Members"),
+        ("mic", "Mic"),
+        ("camera", "Camera"),
+        ("home", "Home"),
+        ("square", "Square"),
+        ("print", "Print"),
+        ("heard", "Heard"),
+    ]
+    steps = {s.id: s for s in watch.steps}
+    assert steps["members"].forward == steps["mic"].forward == ("family-members",)
+    assert "New token" in steps["members"].hint
+    assert "printer_1.frame_system.mainboard" in steps["mic"].hint
+    assert steps["camera"].puts == by_id("run").steps[-1].puts
+    assert "Add a camera above printer_1" in steps["camera"].hint
+    assert "Home all" in steps["home"].hint and steps["home"].owns == ("machine",)
+    assert "dry-run-square.gcode" in steps["square"].hint
+    assert "first layer, printing, done" in steps["print"].hint
+    assert steps["print"].puts == (("makes", "footpedal"),)
+    assert steps["heard"].forward == steps["heard"].owns == ("part-feedback",)
+    assert steps["heard"].puts == (("feedback", "footpedal"),)
+    assert all(
+        verb in ("fit", "working", "makes", "feedback") for s in watch.steps for verb, _ in s.puts
+    )
+
+
 def test_compose_a_badge_stands_in_the_universe_on_the_badge_window_and_ends_at_make():
     """A face or the word picked in the Badge window, shaped there and in Parameters, then
     made: the badge's editor opened in the universe, where every part stands, and the last

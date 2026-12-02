@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-Every journey the page has, in the order of the chain it manages, the page taken to each stage by the [tour](34-the-tour.md): a part designed, made on the printer, cut on the router; the router calibrated by a piece it cut, measured by hand; the board a machine runs on; a deck's knobs on the machines; the site brought up and watched; a drawing photographed into shapes, which stand up as parts to design; a printer's bed levelled by shims computed from its readings; a badge composed in a window, a face or a word; and two ends joined by an adapter the server derives between them. Each journey hands the next what it made. Under each is what the tour's box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
+Every journey the page has, in the order of the chain it manages, the page taken to each stage by the [tour](34-the-tour.md): a part designed, made on the printer, cut on the router; the router calibrated by a piece it cut, measured by hand; the board a machine runs on; a deck's knobs on the machines; the site brought up and watched; a print watched by the family's members, a camera and a microphone at the printer; a drawing photographed into shapes, which stand up as parts to design; a printer's bed levelled by shims computed from its readings; a badge composed in a window, a face or a word; and two ends joined by an adapter the server derives between them. Each journey hands the next what it made. Under each is what the tour's box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
 
 **Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as a person starts it: a simulated printer, router, devkit and Stream Deck, the scripted firmware tools, and a script that answers as OrcaSlicer's command line does. Every Python process of that server refuses a real serial port.
 
@@ -148,14 +148,37 @@ The machines one at a time become a site brought up in order, then watched. No m
     Run a site › 5 Hour (the tour): one machine's hour: its state and heaters poll by poll, and the cameras over it
 ```
 
-## 8. Read a drawing: the whiteboard photographed, squared, read
+## 8. Watch a print: the members, a camera and a microphone at printer_1, and its drawer
+
+A site that is up is watched while it prints. printer_1's Machine is opened again. Members is where joe's token is made, shown once, to copy into joe's Workshop on joe's own page, where Mic chooses the microphone at the printer and the printer's node; Camera opens printer_1's hour in the Workspace, where a camera over it is added and its device chosen, recorded while a job streamed from here runs; Home is the Machine; Square is Print from here, a square traced with nothing heated; Print is the footpedal under makes, printed to the end; Heard is its drawer in Part › Feedback, where what joe and alfred said of the job is. The picture is Camera: the microphone, the camera and every press are the person's.
+
+![Watch a print: the members, a camera and a microphone at printer_1, and its drawer](screenshots/39-08-watch-a-print-the-members-a-camera-and-a-microphon.png)
+
+```
+1 Members: printer_1's Machine opened; Watch a print entered, its windows laid out
+    Watch a print › 1 Members (the tour): the members watching: joe's New token, pressed twice, shows its token once, to copy into joe; alfred, read by a page, keeps the one made for it where it starts, and a new one stops it
+2 Mic: nothing more to do
+    Watch a print › 2 Mic (the tour): joe's Workshop, on joe's own page: the token pasted and kept; the microphone at the printer chosen by its name, not the camera's, and Test reading a level; Machine printer_1.frame_system.mainboard, and Listen whenever joe starts
+3 Camera: printer_1 framed in the world, as f does; the Workspace opened: printer_1's hour in the Workspace: No camera looks at printer_1 yet: add one above it, and choose which of this browser's cameras it is.
+    Watch a print › 3 Camera (the tour): printer_1's hour in the Workspace: Add a camera above printer_1, and camera_1's device chosen in its row; kept open, the window records it while a job streamed from here runs
+4 Home: nothing more to do
+    Watch a print › 4 Home (the tour): control armed in printer_1's Machine, then Home all: the server started again forgets that it was homed
+5 Square: nothing more to do
+    Watch a print › 5 Square (the tour): nothing heated: Print from here › Choose File › docs/validation/dry-run-square.gcode, then ▶ Print, and the head traces a square 10 mm over the bed; joe's Workshop names the job and its stage, the Workspace says it records
+6 Print: footpedal named under makes in printer_1's Print window
+    Watch a print › 6 Print (the tour): a part under makes, Slice, then ▶ Print, to the end: the Machine says each stage as it comes -- homing, heating, probing, heating, first layer, printing, done -- and the job is in Jobs
+7 Heard: footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
+    Watch a print › 7 Heard (the tour): the piece's drawer in Part › Feedback, once its job ends: under how it was made, what the members said of the job, joe what it heard of each stage, alfred what camera_1 recorded of each and what it missed
+```
+
+## 9. Read a drawing: the whiteboard photographed, squared, read
 
 Last, what is seen becomes parts, and the chain closes. The whiteboard is chosen on the garage's wall; Picture pins the folder's photograph of it there, as its ring's Picture › Folder does, squared and laid in front; Shapes finds its closed strokes; Marks sorts each mark; Models is where an image model is asked and never trusted; Pieces is where Picture › Make stands each shape up, which is left to the person: a piece made is a part, to design. The picture is Marks.
 
-![Read a drawing: the whiteboard photographed, squared, read](screenshots/39-08-read-a-drawing-the-whiteboard-photographed-squared.png)
+![Read a drawing: the whiteboard photographed, squared, read](screenshots/39-09-read-a-drawing-the-whiteboard-photographed-squared.png)
 
 ```
-1 Board: whiteboard chosen; whiteboard framed in the world, as f does; Read a drawing entered, its windows laid out
+1 Board: printer_1's Machine closed: Read a drawing has no machine in it; whiteboard chosen; whiteboard framed in the world, as f does; Read a drawing entered, its windows laid out
     Read a drawing › 1 Board (the tour): the whiteboard on the garage's wall: a place a picture can lie
 2 Picture: whiteboard.png pinned at whiteboard, as its Picture › Folder does
     Read a drawing › 2 Picture (the tour): a photograph of it pinned there: squared to it, sized by it, laid in front
@@ -169,11 +192,11 @@ Last, what is seen becomes parts, and the chain closes. The whiteboard is chosen
     Read a drawing › 6 Pieces (the tour): Picture › Make stands each shape up as a piece: a part, to design and to make
 ```
 
-## 9. Level a bed: its readings, what a shim fits, and the shims that level it
+## 10. Level a bed: its readings, what a shim fits, and the shims that level it
 
 A printer's bed is levelled on its mounts. printer_1's Machine is opened; Heat and Probe are the person's, and Runs lists what the bench kept, the printer framed; Compare is the second run less the first, the floor a shim must clear. Measure chooses bed_shims, the piece on printer_1's bed, its numbers in Parameters: the bed screw chosen, a mount's outer diameter typed from calipers, and Keep mount in Fixes keeps both as printer_1's. Shims draws each at its screw; Print slices them for the printer, where Print a part goes on. The picture is Measure: what is measured is the person's.
 
-![Level a bed: its readings, what a shim fits, and the shims that level it](screenshots/39-09-level-a-bed-its-readings-what-a-shim-fits-and-the-.png)
+![Level a bed: its readings, what a shim fits, and the shims that level it](screenshots/39-10-level-a-bed-its-readings-what-a-shim-fits-and-the-.png)
 
 ```
 1 Heat: printer_1's Machine opened; Level a bed entered, its windows laid out
@@ -194,11 +217,11 @@ A printer's bed is levelled on its mounts. printer_1's Machine is opened; Heat a
     Level a bed › 8 After (the tour): after less before in Differences, and each reading's range in History against the bound for a stored mesh
 ```
 
-## 10. Compose a badge: a face or a word, in the Badge window
+## 11. Compose a badge: a face or a word, in the Badge window
 
 A part composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened, as Part › Edit opens it. Pick is the Badge window: six faces, each drawn after its emoji, and the word, each staged in the badge's editor and drawn; Shape is its word and font, or its face's size, there, and its other numbers in Parameters; Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick: a face chosen is the person's.
 
-![Compose a badge: a face or a word, in the Badge window](screenshots/39-10-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
+![Compose a badge: a face or a word, in the Badge window](screenshots/39-11-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
 
 ```
 1 Pick: apothecary opened, where Compose a badge stands (garage was open); badge's editor opened, as Part › Edit does; Compose a badge entered, its windows laid out
@@ -209,11 +232,11 @@ A part composed in a window of its own. The universe opens, where every part sta
     Compose a badge › 3 Make (the tour): ⚒ Print takes the badge drawn to the first printer that makes it, ⚒ Cut a face to the router: there Print a part or Cut a part goes on
 ```
 
-## 11. Join a hose: two ends, each one part at its numbers, and the adapter between them
+## 12. Join a hose: two ends, each one part at its numbers, and the adapter between them
 
 A part can be made between two others. In the universe, where every part stands, the dust port is chosen and its editor opened, its presets above its numbers in Parameters: a hose's end, a port, a tool's stub, each typed over with what calipers read. ⇄ Adapter in Selected keeps one end; at the other end's numbers it asks the server for the adapter between them. Adapter is the adapter's editor, where each end's fit is said; Ready is whether it can be printed, and ⚒ Make takes it on. The picture is Ends: keeping an end, and the numbers measured, are the person's.
 
-![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-11-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
+![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-12-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
 
 ```
 1 Ends: dust_port's editor opened, as Part › Edit does; Join a hose entered, its windows laid out

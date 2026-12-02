@@ -2,7 +2,8 @@
 manages, a stage at a time, on simulated machines as a person starts them. A part
 designed; made on the printer; cut on the router; the router calibrated by its 😮; the
 board a machine runs on built for and heard; a deck's knobs on the machines; the site
-brought up through the family's hub, then watched; a drawing photographed into shapes;
+brought up through the family's hub, then watched; a print watched by the family's
+members; a drawing photographed into shapes;
 a badge composed; and two ends joined by an adapter. At each stage the tour's box says what the page did to stand there, and the
 page stands there: its window in front, its subject chosen, what the stage needs made.
 Walkthrough page 39 is what it writes.
@@ -123,6 +124,19 @@ PICTURED = {
         "Procedure; Hour chooses printer_1 and opens its hour there: its state poll by "
         "poll, and where a camera over it would keep its frames. The picture is Steps: "
         "GO is a person's.",
+    ),
+    "watch": (
+        "camera",
+        "Watch a print: the members, a camera and a microphone at printer_1, and its drawer",
+        "A site that is up is watched while it prints. printer_1's Machine is opened "
+        "again. Members is where joe's token is made, shown once, to copy into joe's "
+        "Workshop on joe's own page, where Mic chooses the microphone at the printer and "
+        "the printer's node; Camera opens printer_1's hour in the Workspace, where a camera "
+        "over it is added and its device chosen, recorded while a job streamed from here "
+        "runs; Home is the Machine; Square is Print from here, a square traced with "
+        "nothing heated; Print is the footpedal under makes, printed to the end; Heard is "
+        "its drawer in Part › Feedback, where what joe and alfred said of the job is. The "
+        "picture is Camera: the microphone, the camera and every press are the person's.",
     ),
     "drawing": (
         "marks",
@@ -304,6 +318,22 @@ STANDS = {
         _selected("printer_1")(page),
         _says(page, "working", "printer_1"),
     ),
+    ("watch", "members"): lambda page: _says(page, "family-members", "New token"),
+    ("watch", "mic"): lambda page: _shown(page, "family-members"),
+    ("watch", "camera"): lambda page: (
+        _selected("printer_1")(page),
+        _says(page, "working", "Add a camera above printer_1"),
+    ),
+    ("watch", "home"): lambda page: (_on(PRINTER)(page), _says(page, "machine", "Control")),
+    ("watch", "square"): lambda page: _says(page, "machine-print", "Print from here"),
+    ("watch", "print"): lambda page: (
+        _shown(page, "jobs"),
+        expect(windows.panel(page, "machine-print").locator("#print-part")).to_have_value(
+            "footpedal"
+        ),
+    ),
+    # The footpedal's cabinet, the piece its job made chosen: nothing said of it here.
+    ("watch", "heard"): lambda page: _says(page, "part-feedback", "Feedback · footpedal"),
     ("drawing", "board"): _selected("whiteboard"),
     ("drawing", "picture"): lambda page: page.wait_for_function(
         "() => (window.apothecaryPictures.drawnAt('whiteboard') || {}).squared", timeout=30000
@@ -377,6 +407,11 @@ DID = {
         "printer_1 framed in the world, as f does",
         "the Workspace opened: printer_1's hour in the Workspace",
     ],
+    "watch": [
+        "printer_1's Machine opened",
+        "the Workspace opened: printer_1's hour in the Workspace",
+        "footpedal's cabinet in Part › Feedback",
+    ],
     "drawing": [
         "whiteboard chosen",
         "whiteboard.png pinned at whiteboard, as its Picture › Folder does",
@@ -421,7 +456,8 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
             "taken to each stage by the [tour](34-the-tour.md): a part designed, made "
             "on the printer, cut on the router; the router calibrated by a piece it cut, "
             "measured by hand; the board a machine runs on; a deck's "
-            "knobs on the machines; the site brought up and watched; a drawing "
+            "knobs on the machines; the site brought up and watched; a print watched by "
+            "the family's members, a camera and a microphone at the printer; a drawing "
             "photographed into shapes, which stand up as parts to design; a printer's bed "
             "levelled by shims computed from its readings; a badge composed in a window, a "
             "face or a word; and two ends joined by an adapter the server derives between "
