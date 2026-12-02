@@ -47,7 +47,7 @@ from ..firmware import devices
 from ..meshes import MeshError, read_stl
 from ..models.measures import MeasurePlan
 from ..state_folder import private_folder, state_dir, write_whole
-from . import compose, filaments, first_layer_offset, print_area, tuning
+from . import compose, filaments, first_layer_offset, parking, print_area, tuning
 from .models import Bounds, Estimate, Made, Setting, SlicedFor, SliceRecord, SlicerMessage
 from .modules import Log, NotInstalled, SlicerError, chosen_id, get_module
 from .profiles import Declared, PrinterProfile, load_part, load_profile, printers
@@ -341,6 +341,8 @@ def slice_into(
     profile = first_layer_offset.applied(profile, printer.at.site, printer.at.path, module.id)
     # The plate kept for the printer, front-left to back-right, as its print area.
     profile = print_area.applied(profile, printer.at.site, printer.at.path, module.id)
+    # Its end parked for the camera, where its profile's start names parking.
+    profile = parking.applied(profile, printer.at.site, printer.at.path, module.id)
     profile = compose.levelled(profile, *asked_levelling(target, levelling))
     declared = target.declared.adhered(adhesion)
     resolved = module.settings(profile, declared, port=printer.at.port)
@@ -388,6 +390,27 @@ def slice_into(
                 setting.value = output.config[setting.name]
                 setting.source = f"{module.label} {status.tool.version}'s own, as its G-code's configuration says"
         data = output.gcode.read_bytes()
+        # Parked for the camera every so many layers, as kept for the printer.
+        parks = parking.every_layers(printer.at.site, printer.at.path, profile)
+        if parks is not None:
+            text, did = parking.parked(data.decode("utf-8"), *parks)
+            data = text.encode("utf-8")
+            runner.log(
+                f"Parked for the camera {did.parks} times, at layers "
+                f"{', '.join(map(str, did.layers)) or 'none'}: about {did.seconds:g} s more"
+            )
+            for why in did.skipped:
+                runner.log(f"  not parked at {why}")
+            resolved.settings.append(
+                Setting(
+                    name="parking",
+                    value=f"every {parks[0].every} layers",
+                    origin="printer",
+                    source=f"{parking.PIECE}: {printer.at.name}'s parking",
+                    note=parking.words(*parks)
+                    + f"; {did.parks} parks, about {did.seconds:g} s more",
+                )
+            )
         kept = devices.save_print_file(f"{target.made.name}.gcode", data, machine="printer")
         runner.log(f"Kept {kept.name} ({kept.lines} lines) for the Print card: {kept.id}")
         for problem in kept.problems:

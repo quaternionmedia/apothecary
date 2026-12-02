@@ -853,6 +853,34 @@ def bed_screws_for(site: str, printer: str, profile) -> BedScrews:
     return BedScrews(screws=screws, source=source)
 
 
+class NotHere(ShimError):
+    """Where a printer's nozzle stands cannot be read now: its board not connected, a job
+    holding its port, or X and Y not homed since it started."""
+
+
+def nozzle_now(site: str, printer: str) -> Dict[str, float]:
+    """Where the nozzle of the board pinned at ``printer`` stands now (``M114``): what
+    Fixes' Here and the Print window's Park here keep. ``NotHere`` for a board not
+    connected, a job holding its port, or X and Y not homed since it started."""
+    from .firmware import devices
+    from .firmware.toolchains import ToolchainError
+
+    board = pinned_board(site, printer)
+    port = devices.port_of_board(board)
+    if port is None:
+        raise NotHere(f"{printer}'s board, {board}, is not connected: plug it in")
+    try:
+        at = devices.nozzle_at(port)
+    except (ToolchainError, ValueError) as exc:  # PortHeld is one: a job holds the port
+        raise NotHere(str(exc)) from None
+    if not {"X", "Y"} <= set(at["homed"]):
+        raise NotHere(
+            f"{printer} has not homed X and Y since its board started, so its position "
+            "measures nothing yet: Home all in its Machine, then jog over the place and keep it"
+        )
+    return at
+
+
 def keep_position(site: str, printer: str, what: str, x: float, y: float) -> dict:
     """Keep where ``printer``'s nozzle stands over ``what``: one of its screws by name
     (``front_left``), or a corner of its plate (``plate_front_left``,

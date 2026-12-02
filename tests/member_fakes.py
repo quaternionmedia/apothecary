@@ -164,6 +164,8 @@ def an_alfred(heard: List[Any]) -> FastAPI:
             "machine": "printer_1.frame_system.mainboard",
             "outcome": "done",
             "running": False,
+            "started_at": "2026-11-29T20:00:00+00:00",
+            "finished_at": "2026-11-29T20:20:00.400000+00:00",
             "seconds": 1200.4,
             "watched": n == 0,
         }
@@ -182,7 +184,19 @@ def an_alfred(heard: List[Any]) -> FastAPI:
         return {
             "format": "alfred.job-report/1",
             "job": next(job for job in jobs if job["id"] == job_id),
-            "stages_total": 5,
+            "stages_total": 2,
+            "stages": [
+                {
+                    "stage": "heating",
+                    "from": "2026-11-29T20:00:00+00:00",
+                    "until": "2026-11-29T20:01:00+00:00",
+                },
+                {
+                    "stage": "printing",
+                    "from": "2026-11-29T20:01:00+00:00",
+                    "until": "2026-11-29T20:20:00.400000+00:00",
+                },
+            ],
             "pictures": {"before": 0, "during": len(PICTURES), "after": 1, "unknown": 0},
             "recordings": {"segments": 1, "seconds": 1180.0, "cameras": {"garage:camera_1": {}}},
             "recordings_unread": None,
@@ -196,7 +210,8 @@ def an_alfred(heard: List[Any]) -> FastAPI:
                 "kind": "picture",
                 "path": path,
                 "source": "apothecary.pictures",
-                "at": f"2026-11-29T20:0{n}:00+00:00",
+                "at": f"2026-11-29T20:0{n + 1}:00+00:00",
+                "offset_seconds": 60.0 * (n + 1),
                 "position": "during",
                 "stage": "printing",
             }
@@ -207,7 +222,8 @@ def an_alfred(heard: List[Any]) -> FastAPI:
                 "kind": "picture",
                 "path": "captures/after.jpg",
                 "source": "apothecary.pictures",
-                "at": "2026-11-29T21:00:00+00:00",
+                "at": "2026-11-29T20:25:00+00:00",
+                "offset_seconds": 1500.0,
                 "position": "after",
                 "stage": None,
             }

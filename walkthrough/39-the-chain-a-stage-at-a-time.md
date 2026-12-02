@@ -164,7 +164,7 @@ A site that is up is watched while it prints. printer_1's Machine is opened agai
 5 Square: nothing more to do
     Watch a print › 5 Square (the tour): nothing heated: Print from here › Choose File › docs/validation/dry-run-square.gcode, then ▶ Print, and the head traces a square 10 mm over the bed; joe's window counts the job heard of, the Workspace says it records
 6 Print: footpedal named under makes in printer_1's Print window
-    Watch a print › 6 Print (the tour): a part under makes, Slice, then ▶ Print, to the end: the Machine says each stage as it comes -- homing, heating, probing, heating, first layer, printing, done -- and the job is in Jobs
+    Watch a print › 6 Print (the tour): a part under makes, Slice, then ▶ Print, to the end: the Machine says each stage as it comes -- homing, heating, first layer, printing, parked for the camera every 10 layers as the Print window's camera row keeps it, done -- and the job is in Jobs
 7 Heard: footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
     Watch a print › 7 Heard (the tour): the piece's drawer in Part › Feedback, once its job ends: under how it was made, what the members said of the job, joe what it heard of each stage, alfred what camera_1 recorded of each and what it missed
 ```

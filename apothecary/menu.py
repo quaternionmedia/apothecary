@@ -1523,9 +1523,14 @@ def _procedure(toggle: Option) -> Option:
 
 
 # The members with a window of their own in the Family system (family/plugins.py), and
-# the verbs a member's window has beyond every member's: joe's Test of its microphone.
+# the verbs a member's window has beyond every member's: joe's Test of its microphone,
+# and alfred's Earlier and Later along its timeline.
 MEMBER_WINDOWS = ("joe", "alfred")
-MEMBER_VERBS = {"joe": (("test", "Test"),)}
+MEMBER_VERBS = {
+    "joe": (("test", "Test"),),
+    # alfred's timeline in its window: the picture before or after the one shown.
+    "alfred": (("earlier", "Earlier"), ("later", "Later")),
+}
 
 
 def _family_window(family: System, section: Section) -> Option:
@@ -2861,6 +2866,11 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "print:level": None,
     "print:adhesion": None,
     "print:offset": None,
+    # Parking for the camera, kept for the printer: its next slices; nothing the board's
+    # latch or a job stands in the way of, but Park here asks the board where it stands.
+    "print:parking": None,
+    "print:park-hold": None,
+    "print:park-here": None,
     "control:unlock": "unlock",
     "control:spindle-on": "spindle",
     "control:spindle-off": "off",
@@ -3020,8 +3030,10 @@ def control_options(device: Device) -> List[Option]:
         # Send file starts a host print of the file the page has chosen.
         # Next slice, seated last, steps the Print window's rows for the next slice:
         # Levelling (the part's, probe first, home only), Adhesion, its first layer's
-        # hold (the part's, brim, raft, neither), and First layer, the printer's
-        # first-layer offset by one of its row's steps, kept: its next slices take it.
+        # hold (the part's, brim, raft, neither), First layer, the printer's
+        # first-layer offset by one of its row's steps, kept: its next slices take it;
+        # and its parking for the camera: Parking and Hold step their rows, Park here keeps
+        # where the nozzle stands as the spot.
         Option(
             id="control:sd",
             label="Print",
@@ -3039,6 +3051,10 @@ def control_options(device: Device) -> List[Option]:
                         Option(id="print:level", label="Levelling", action="print:level"),
                         Option(id="print:adhesion", label="Adhesion", action="print:adhesion"),
                         Option(id="print:offset", label="First layer", action="print:offset"),
+                        # Parking for the camera: when, how long it holds, and where.
+                        Option(id="print:parking", label="Parking", action="print:parking"),
+                        Option(id="print:park-hold", label="Hold", action="print:park-hold"),
+                        Option(id="print:park-here", label="Park here", action="print:park-here"),
                     ],
                 ),
             ],

@@ -144,7 +144,7 @@ def test_the_square_is_sliced_with_the_first_layer_a_shim_has(fake_orcaslicer, b
     )
     record = _slice("first_layer_square")
     shown = {s["name"]: s for s in record["settings"]}
-    assert shown["start"]["value"] == ["home", "first-layer-offset", "probe-each-print"]
+    assert shown["start"]["value"] == ["home", "first-layer-offset", "parking", "probe-each-print"]
     assert shown["skirt_loops"]["value"] == "0" and shown["brim_type"]["value"] == "no_brim"
     assert shown["z_offset"]["value"] == "-0.1"
     assert record["size"][2] == pytest.approx(0.2)

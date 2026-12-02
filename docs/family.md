@@ -188,17 +188,27 @@ each one's): joe's `/api/workshop/*`, alfred's `/workshop/*`. Each window says:
   windows it heard and posted, alfred the jobs, recordings and pictures it holds;
 - whether it holds a token, and its problems with its settings;
 - what the hub keeps running for it, its `services`, and how each stands;
+- what it told the hub of its newest job, newest first, each in its own words with its stage
+  -- joe's windows heard, alfred's report -- and that job as the hub has it now: its part,
+  its stage (`parked` among them), how far it is, or how it ended. It is the hub's own record
+  (the `contributed` surface), said even while the member is down. The window follows the
+  hub's stream (`GET /surfaces/events?names=contributed,jobs`) and is drawn again the moment
+  a word is kept or the job moves, not at its next look;
 - each choice it keeps, as a drop-down of the options it offers -- joe the machine its
   microphone is at, the microphone, whether it listens when it starts; alfred whether it
   follows when it starts -- kept by the member the moment one is chosen.
 
 Under them, a preview of what the member made: joe's last window heard of a job -- its
 stage, level, peak, loudest frequency and what joe said of it -- and whether the hub took
-it; alfred's latest job, what its report counts of it, and the hub's pictures along it,
-those during the job first, drawn small from this server's own pictures.
+it; alfred's latest job, what its report counts of it, and the job as a timeline to scrub:
+a slider along the job's seconds, a mark at each of the hub's pictures from two minutes
+before it to ten after, the job's stages under it, and the picture at or before where it
+is scrubbed, with its time, stage and place in the job. Each picture is kept apart on the
+hub, and a click on it opens it whole for a closer look; alfred's Earlier and Later, on
+the ring, step a picture at a time.
 
 Its acts, each also a cell of Panels › Family › joe and alfred (Token, Start, Stop, Shut
-down, Start up, and joe's Test):
+down, Start up, joe's Test, and alfred's Earlier and Later along its timeline):
 
 - **Hand joe a token** makes the member a new token and gives it straight to the member,
   which keeps it. Neither the page nor any answer holds it, and the one it held stops

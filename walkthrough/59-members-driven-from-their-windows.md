@@ -53,19 +53,35 @@ Each act of the window is a cell of Panels › Family › joe: Start there opens
 following the hub at http://127.0.0.1:<port>
 ```
 
-## 6. alfred's window: its latest job and the pictures along it
+## 6. What joe tells the hub, as it is told
 
-alfred's window has the same shape as joe's, with alfred's own words: it follows the hub, and the stand-in for its database, a service the hub keeps for it, is up. Its preview is its latest job: what alfred's report counts of it, and the hub's pictures along it, those taken during the job first, drawn small from this server's own pictures.
+joe's word on a job, kept by the hub, is in joe's window the moment the hub's stream says it was kept, newest first, with the job it is about and its stage: the window is not asked again on a timer for it.
 
-![alfred's window: its latest job and the pictures along it](screenshots/59-06-alfred-s-window-its-latest-job-and-the-pictures-al.png)
+```
+printing level within 6 dB of the job's baseline
+```
 
-## 7. alfred, stopped following, then shut down
+## 7. alfred's window: its latest job as a timeline
+
+alfred's window has the same shape as joe's, with alfred's own words: it follows the hub, and the stand-in for its database, a service the hub keeps for it, is up. Its preview is its latest job: what alfred's report counts of it, and the job as a timeline -- a slider along it, a mark at each of the hub's pictures, the job's stages under it -- showing the picture at or before where it is scrubbed, here the last, taken after the job ended.
+
+![alfred's window: its latest job as a timeline](screenshots/59-07-alfred-s-window-its-latest-job-as-a-timeline.png)
+
+## 8. Scrubbed along the job
+
+Earlier, a cell of Panels › Family › alfred, steps to the picture before; the slider moved to the job's start shows its first picture. Each is a picture the hub keeps apart, opened whole by a click on it for a closer look.
+
+```
+1:00 into the job · printing · during
+```
+
+## 9. alfred, stopped following, then shut down
 
 Stop following, then Stop alfred: the hub stops alfred and keeps it stopped, so the window says nothing answers at its address, and that a person stopped it.
 
-![alfred, stopped following, then shut down](screenshots/59-07-alfred-stopped-following-then-shut-down.png)
+![alfred, stopped following, then shut down](screenshots/59-09-alfred-stopped-following-then-shut-down.png)
 
-## 8. alfred started up again
+## 10. alfred started up again
 
 Start alfred has the hub start it as the server did: it answers again, and, started afresh, follows the hub as it does when it starts.
 
@@ -73,7 +89,7 @@ Start alfred has the hub start it as the server did: it answers again, and, star
 alfred at http://127.0.0.1:<port> answers; started by the hub: up, restarted 0 times
 ```
 
-## 9. A page of another origin cannot drive a member
+## 11. A page of another origin cannot drive a member
 
 joe takes no request from a page other than its own, so this server forwards one only from a page of its own: a page elsewhere on this machine is refused before joe is asked, and joe goes on listening.
 

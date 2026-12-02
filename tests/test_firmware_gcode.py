@@ -1930,6 +1930,32 @@ def test_a_file_that_marks_no_layers_is_printing_from_its_first_line(
         "starting", "printing", "homing", "printing", "done"]
 
 
+def test_a_park_for_the_camera_is_the_jobs_parked_stage_from_the_spot_until_it_is_back(
+    fake_arduino_cli, scripted_links, let_go
+):
+    """slicer/parking.py's marks: ``parked`` once the head stands at its spot (after the
+    board has answered M400), held through the hold and the way back, then the print's own
+    stage again."""
+    from apothecary.slicer import parking
+
+    port = "/dev/ttyFAKE1"
+    text, did = parking.parked(
+        "G90\nM83\n" + PRINTER_START.replace("G1 X20 Y10 E1.5", "G1 X20 Y10 Z0.4 E1.5"),
+        parking.Kept(every=1, hold=0.5),
+        (5.0, 220.0, False),
+    )
+    assert did.layers == [2]
+    kept = devices.save_print_file("parked.gcode", text.encode(), machine="printer")
+    scripted_links.control.arm(port)
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    let_go["jobs"].append(job)
+    job.thread.join(30)
+
+    assert not job.thread.is_alive()
+    assert [s["stage"] for s in job.record.detail["stages"]][-4:] == [
+        "first layer", "parked", "printing", "done"]
+
+
 @pytest.mark.parametrize("mark", ["  ;LAYER_CHANGE", "G1 X20 Y20 E2 ;LAYER_CHANGE"])
 def test_a_layer_mark_is_one_at_the_start_of_a_line_and_only_there(
     fake_arduino_cli, scripted_links, let_go, mark

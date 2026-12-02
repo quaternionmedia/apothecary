@@ -74,7 +74,23 @@
 .member-ui .member-preview[hidden] { display: none; }
 .member-ui .member-preview-title { margin: 0 0 0.25rem; font-size: 0.78rem; font-weight: 600; color: var(--ink); }
 .member-ui .member-preview-lines { list-style: none; margin: 0 0 0.4rem; padding: 0; color: var(--ink-2); display: grid; gap: 0.15rem; }
-.member-ui .member-preview-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.4rem; }
-.member-ui .member-preview-picture { margin: 0; }
-.member-ui .member-preview-picture img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 3px; background: var(--line); }
-.member-ui .member-preview-picture figcaption { font-size: 0.66rem; color: var(--ink-3); overflow-wrap: anywhere; }
+.member-ui .member-timeline { display: grid; gap: 0.25rem; }
+.member-ui .member-timeline[hidden] { display: none; }
+.member-ui .member-timeline-picture { display: block; width: 100%; max-height: min(14rem, 40vh); object-fit: contain; background: var(--line); border-radius: 3px; cursor: zoom-in; }
+.member-ui .member-timeline-at { width: 100%; margin: 0.2rem 0 0; }
+.member-ui .member-timeline-marks { position: relative; height: 0.35rem; }
+.member-ui .member-timeline-marks span { position: absolute; top: 0; width: 1px; height: 100%; background: var(--ink-3); }
+.member-ui .member-timeline-stages { position: relative; height: 1.1rem; }
+.member-ui .member-timeline-stages span { position: absolute; top: 0; height: 100%; overflow: hidden; white-space: nowrap; font-size: 0.64rem; line-height: 1.1rem; padding: 0 0.2rem; box-sizing: border-box; border-left: 1px solid var(--bg, #111); background: var(--line); color: var(--ink-2); }
+.member-ui .member-timeline-stages .stage-printing { background: color-mix(in srgb, var(--ok) 30%, var(--line)); }
+.member-ui .member-timeline-stages .stage-first-layer { background: color-mix(in srgb, var(--ok) 50%, var(--line)); }
+.member-ui .member-timeline-stages .stage-heating { background: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.member-ui .member-timeline-stages .stage-parked { background: color-mix(in srgb, var(--ink-3) 45%, var(--line)); }
+.member-ui .member-timeline-said { margin: 0; font-size: 0.7rem; color: var(--ink-2); }
+.member-ui .member-told { border-top: 1px solid var(--line); margin-top: 0.5rem; padding-top: 0.4rem; }
+.member-ui .member-told[hidden] { display: none; }
+.member-ui .member-told-title { margin: 0 0 0.2rem; font-size: 0.78rem; font-weight: 600; color: var(--ink); }
+.member-ui .member-told-job { margin: 0 0 0.25rem; color: var(--ink-2); }
+.member-ui .member-told-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; max-height: 9rem; overflow-y: auto; }
+.member-ui .member-told-items .when { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.member-ui .member-told-items .stage { color: var(--ink); font-weight: 600; }

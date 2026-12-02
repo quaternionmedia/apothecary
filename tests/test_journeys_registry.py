@@ -358,7 +358,7 @@ def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer(
     assert "Add a camera above printer_1" in steps["camera"].hint
     assert "Home all" in steps["home"].hint and steps["home"].owns == ("machine",)
     assert "dry-run-square.gcode" in steps["square"].hint
-    assert "first layer, printing, done" in steps["print"].hint
+    assert "first layer, printing, parked for the camera" in steps["print"].hint
     assert steps["print"].puts == (("makes", "footpedal"),)
     assert steps["heard"].forward == steps["heard"].owns == ("part-feedback",)
     assert steps["heard"].puts == (("feedback", "footpedal"),)

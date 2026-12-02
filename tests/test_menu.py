@@ -797,6 +797,9 @@ def test_the_control_ring_offers_every_allowlisted_verb():
         "print:level",
         "print:adhesion",
         "print:offset",
+        "print:parking",
+        "print:park-hold",
+        "print:park-here",
         "control:motors-off",
         "control:quickstop",
         "control:break-wait",
@@ -1514,6 +1517,7 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
         ("Test", "member:test:joe"),
     ]
     alfred = family.children[4]
+    assert [c.action for c in alfred.children][-2:] == ["member:earlier:alfred", "member:later:alfred"]
     assert "member:test:alfred" not in [c.action for c in alfred.children]
     assert carried_by("member:token:joe").name == "VIEWER"
     procedure = family.children[0]

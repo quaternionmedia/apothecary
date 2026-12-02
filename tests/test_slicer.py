@@ -283,7 +283,7 @@ def test_a_part_s_levelling_is_its_slices_where_the_slice_asks_none():
     plain = SimpleNamespace(declared=Declared.of(PrintSettings(layer_height=0.2), "part r"))
     assert service.asked_levelling(plain, None) == (None, "this slice")
     probed = compose.levelled(load_profile("ender3"), asked, by)
-    assert probed.start.modules == ["home", "first-layer-offset", "probe-each-print"]
+    assert probed.start.modules == ["home", "first-layer-offset", "parking", "probe-each-print"]
     assert probed.start.source.startswith(
         "part bed_shims, which declares it, asked 'probe-each-print'"
     )
@@ -292,10 +292,10 @@ def test_a_part_s_levelling_is_its_slices_where_the_slice_asks_none():
 def test_a_slice_of_a_part_that_declares_a_probe_first_probes(fake_orcaslicer):
     record, _ = _slice(_target({"levelling": "probe-each-print"}, name="bed_shims"))
     start = _by_name(record)["start"]
-    assert start.value == ["home", "first-layer-offset", "probe-each-print"]
+    assert start.value == ["home", "first-layer-offset", "parking", "probe-each-print"]
     assert "part bed_shims, which declares it, asked" in start.source
     record, _ = _slice(_target({"levelling": "probe-each-print"}), levelling="home")
-    assert _by_name(record)["start"].value == ["home", "first-layer-offset"]
+    assert _by_name(record)["start"].value == ["home", "first-layer-offset", "parking"]
 
 
 def test_a_slices_adhesion_goes_over_what_the_part_declares(fake_orcaslicer):
@@ -581,12 +581,12 @@ def test_the_start_is_composed_from_the_pieces_the_printer_names(fake_orcaslicer
     levelling -- and the first-layer offset kept for it; its filament the one loaded on
     it, its profile's own until one is said; the answer says each and why."""
     profile = load_profile("ender3")
-    assert profile.start.modules == ["home", "first-layer-offset"]
+    assert profile.start.modules == ["home", "first-layer-offset", "parking"]
     assert "owner" in profile.start.source
     assert profile.filament.modules == ["choose"] and "owner" in profile.filament.source
     resolved = get_module("orcaslicer").settings(profile, Declared(by="part x"))
     shown = _by_name(resolved)
-    assert shown["start"].value == ["home", "first-layer-offset"]
+    assert shown["start"].value == ["home", "first-layer-offset", "parking"]
     assert shown["start"].origin == "printer"
     assert "home: the printer's own start" in shown["start"].note
     assert "no levelling" in shown["start"].note
@@ -656,6 +656,7 @@ def test_every_piece_says_what_it_does_and_the_stubs_are_the_ones_decided():
         ("start", "stored-mesh"),
         ("start", "probe-each-print"),
         ("start", "first-layer-offset"),
+        ("start", "parking"),
         ("filament", "printer"),
         ("filament", "choose"),
     ]
@@ -782,11 +783,11 @@ def test_a_slice_levels_as_it_asks_over_the_profile_and_the_profile_is_untouched
     from apothecary.slicer import compose
 
     profile = load_profile("ender3")
-    assert profile.start.modules == ["home", "first-layer-offset"]
+    assert profile.start.modules == ["home", "first-layer-offset", "parking"]
     probed = compose.levelled(profile, "probe-each-print")
-    assert probed.start.modules == ["home", "first-layer-offset", "probe-each-print"]
+    assert probed.start.modules == ["home", "first-layer-offset", "parking", "probe-each-print"]
     assert "this slice asked 'probe-each-print'" in probed.start.source
-    assert profile.start.modules == ["home", "first-layer-offset"]  # the profile's own
+    assert profile.start.modules == ["home", "first-layer-offset", "parking"]  # the profile's own
     lines = (
         get_module("orcaslicer")
         .settings(probed, Declared(by="part x"))

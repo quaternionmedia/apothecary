@@ -213,6 +213,12 @@ const CARDS = `
             <select id="print-offset" title="This printer's first-layer offset: the nozzle lower or higher than its probe puts it, kept for the printer, and every slice made for it after is made with it (OrcaSlicer's z_offset). A one-layer square (first_layer_square) says which way: lines round and standing apart, or not holding, lower; lines thin, see-through or scraped, higher"></select>
             <span class="s" id="print-offset-said"></span>
         </div>
+        <div class="row" id="print-parking-row" hidden><label for="print-parking">camera</label>
+            <select id="print-parking" title="When this printer's head parks clear of the part for a camera over the bed, kept for the printer: its next slices are parked with it -- at the end, lifted a little over the part rather than to the top of the frame, and every so many layers, held at the spot and returned to where it was"></select>
+            <select id="print-park-hold" title="How long the head holds at the park spot for the camera, kept for the printer"></select>
+            <button type="button" id="print-park-here" title="Keeps where this printer's nozzle stands now as its park spot: jog it where the camera sees the part clear first. Its board must be connected and homed">⌖ Park here</button>
+            <span class="s" id="print-parking-said"></span>
+        </div>
         <div class="row"><label for="print-pick">file</label>
             <select id="print-pick" title="The files kept on the host, newest first"><option value="">— no files kept —</option></select>
             <button type="button" id="print-delete" title="Forget the chosen file">✕</button>
@@ -1815,6 +1821,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("print-adhesion-row").hidden = !words().slice || !part;
         // The printer's first-layer offset, where its profile's start names it.
         $("print-offset-row").hidden = !words().slice || !part || !(prt.offset && prt.offset.named);
+        $("print-parking-row").hidden = !words().slice || !part || !(prt.parking && prt.parking.named);
         if (words().slice) sayTheOwn(part);
         setReason($("print-slice"), slc.running ? "a slice is running; its log is in this window, with its Cancel" : null, slicerOk
             ? words().prepareTitle
@@ -2086,6 +2093,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (key === prt.ownFor) return;
         prt.ownFor = key;
         prt.offset = null;  // another printer's, until this one's is asked
+        prt.parking = null;
         let resolved = null;
         if (key) {
             try { resolved = await api(`/slicer/first-layer?${new URLSearchParams({ part, ...at })}`); } catch (e) { resolved = null; }
@@ -2095,7 +2103,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             $(id).options[0].textContent = own(row, resolved) || firstLayerWords(choices[0]);
         }
         prt.offset = (resolved && resolved.offset) || null;
+        prt.parking = (resolved && resolved.parking) || null;
         renderOffset(true);
+        renderParking(true);
         renderPrint();
     }
     // The first-layer offset: how far the printer's nozzle stands on the first layer from
@@ -2140,6 +2150,56 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     }
     $("print-offset").onchange = () => keepOffset();
     $("print-offset").addEventListener("blur", () => renderOffset());
+    // Parking for the camera: when the head parks clear of the part, how long it holds,
+    // and where, kept for the printer (slicer/parking.py) and taken by every slice made
+    // for it after. GET /slicer/first-layer says it; choosing keeps it.
+    const PARK_WHEN = [["0:0", "never"], ["0:1", "at the end"], ...[5, 10, 20].map((n) => [`${n}:1`, `every ${n} layers and at the end`])];
+    const parkWhen = (p) => `${p.every}:${p.at_end ? 1 : 0}`;
+    function renderParking(force) {
+        const p = prt.parking, when = $("print-parking"), hold = $("print-park-hold");
+        if (!p || !p.named || !when) return;
+        if (force || (document.activeElement !== when && document.activeElement !== hold)) {
+            const choices = PARK_WHEN.some(([v]) => v === parkWhen(p)) ? PARK_WHEN
+                : [...PARK_WHEN, [parkWhen(p), `every ${p.every} layers${p.at_end ? " and at the end" : ""}`]];
+            when.innerHTML = choices.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+            when.value = parkWhen(p);
+            const holds = p.choices.hold.includes(p.hold) ? p.choices.hold : [...p.choices.hold, p.hold].sort((a, b) => a - b);
+            hold.innerHTML = holds.map((s) => `<option value="${s}">held ${s} s</option>`).join("");
+            hold.value = String(p.hold);
+        }
+        $("print-parking-said").textContent = p.words;
+    }
+    async function keepParking(change, said) {
+        const at = printerAt();
+        if (!at) { refuse("camera: this printer stands in no site"); renderParking(true); return false; }
+        let kept;
+        try { kept = await post("/slicer/parking", { ...at, ...change }); }
+        catch (e) { refuse(`camera: ${e.message}`); renderParking(true); return false; }
+        prt.parking = kept;
+        renderParking(true);
+        tell(`${at.printer} ${said ? said(kept) : kept.words}; its next slices are parked so`);
+        return true;
+    }
+    const keepWhen = () => {
+        const [every, atEnd] = $("print-parking").value.split(":").map(Number);
+        return keepParking({ every, at_end: atEnd === 1 });
+    };
+    const keepHold = () => keepParking({ hold: Number($("print-park-hold").value) });
+    const keepHere = () => keepParking({ here: true }, (k) => `parks at ${k.x}, ${k.y}, where its nozzle stands`);
+    // The ring's Parking and Hold: the next of the row's choices, kept.
+    function stepPark(id) {
+        const el = $(id);
+        if (!prt.parking || !prt.parking.named || !el.options.length) {
+            refuse("camera: choose what this printer makes under makes first; a printer whose profile names no parking is not parked");
+            return false;
+        }
+        el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+        return id === "print-parking" ? keepWhen() : keepHold();
+    }
+    $("print-parking").onchange = () => keepWhen();
+    $("print-park-hold").onchange = () => keepHold();
+    $("print-park-here").onclick = () => keepHere();
+    $("print-parking").addEventListener("blur", () => renderParking());
     // Toolpath: what makes names, its cuts written for this router (POST /cam/cut),
     // the file kept and chosen, what it holds said under makes. True when it was kept.
     async function startToolpath(variant = undefined) {
@@ -2419,6 +2479,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (action === "print:level") { stepRow("print-level", "levelling"); return true; }
         if (action === "print:adhesion") { stepRow("print-adhesion", "adhesion"); return true; }
         if (action === "print:offset") return stepOffset();
+        if (action === "print:parking") return stepPark("print-parking");
+        if (action === "print:park-hold") return stepPark("print-park-hold");
+        if (action === "print:park-here") return keepHere();
         if (prt.job && prt.job.running && action in HOST_VERBS) { await printVerb(HOST_VERBS[action]); return true; }
         const lines = LINES_OF();
         if (action in lines) {
@@ -2470,6 +2533,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         out.push([$("print-level"), "print:level"]);
         out.push([$("print-adhesion"), "print:adhesion"]);
         out.push([$("print-offset"), "print:offset"]);
+        out.push([$("print-parking"), "print:parking"]);
+        out.push([$("print-park-hold"), "print:park-hold"]);
+        out.push([$("print-park-here"), "print:park-here"]);
         out.push([$("print-pause"), "control:sd-pause"]);
         out.push([$("print-resume"), "control:sd-resume"]);
         out.push([$("print-cancel"), "control:sd-abort"]);

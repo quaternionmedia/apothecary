@@ -2,8 +2,8 @@
   "about": "printer_1's slicer profile: an Ender 3 (2018) with a 0.4 mm nozzle and a TH3D EZABL probe, on Marlin TH3D UFW 2.94a. It starts from OrcaSlicer's own Creality Ender-3 profiles, read from the installed release at each slice (none is copied here), and holds what the bench measured. Each value says where it came from. apothecary/slicer/profiles.py reads it.",
   "slicer": "orcaslicer",
   "start": {
-    "modules": ["home", "first-layer-offset"],
-    "source": "the owner's decisions of 2026-10-10 (docs/plans/slicer-2026-10-10.md) and 2026-11-25: the start of a print is composed from modules as they are wanted; homing, with no levelling -- stored-mesh (M420 S1 after G28) or probe-each-print (G29) is named here by a person after the bench's levelling boxes (docs/validation/2026-11-07-machine-setup.md) -- and the first-layer offset kept for the printer in its Print window, found by printing one-layer squares, 0 until one is kept"
+    "modules": ["home", "first-layer-offset", "parking"],
+    "source": "the owner's decisions of 2026-10-10 (docs/plans/slicer-2026-10-10.md) and 2026-11-25: the start of a print is composed from modules as they are wanted; homing, with no levelling -- stored-mesh (M420 S1 after G28) or probe-each-print (G29) is named here by a person after the bench's levelling boxes (docs/validation/2026-11-07-machine-setup.md) -- and the first-layer offset kept for the printer in its Print window, found by printing one-layer squares, 0 until one is kept; and the owner's decision of 2026-11-29: the head parked clear of the part for the camera over printer_1, at the end of a print and every 10 layers, settable in its Print window"
   },
   "filament": {
     "modules": ["choose"],

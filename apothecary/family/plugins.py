@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote
 
@@ -131,8 +132,8 @@ class Plugin:
     following: Callable[[Dict[str, Any]], bool]
     lines: Callable[[Dict[str, Any]], List[str]]
     choices: Callable[[httpx.Client, Dict[str, Any]], List[Choice]]
-    # What it made, previewed in its window: ``{"title", "lines", "pictures"}``, each
-    # picture ``{"src", "said"}`` on this server's own picture route.
+    # What it made, previewed in its window: ``{"title", "lines", "timeline"}``, the
+    # timeline a job's to scrub (``_alfred_timeline``) or None.
     preview: Callable[[httpx.Client, Dict[str, Any]], Dict[str, Any]]
     # A check a person runs from its window and its label, answered in a sentence; None
     # for a member with none.
@@ -283,7 +284,7 @@ def _joe_preview(client: httpx.Client, state: Dict[str, Any]) -> Dict[str, Any]:
             said.append(f"the hub took it ({last.get('status')})")
         else:
             said.append(f"the hub did not take it: {last.get('detail') or last.get('status')}")
-    return {"title": "What joe heard last", "lines": said, "pictures": []}
+    return {"title": "What joe heard last", "lines": said, "timeline": None}
 
 
 def _joe_test(client: httpx.Client, settings: Dict[str, Any]) -> str:
@@ -358,17 +359,95 @@ def _alfred_lines(state: Dict[str, Any]) -> List[str]:
     return said
 
 
-# Pictures previewed of a job: the last few along it, small.
-PREVIEW_PICTURES = 6
-PREVIEW_PX = 240
+# A job's timeline, as alfred's window scrubs it: the hub's pictures from a little before
+# the job to a while after it, at most so many (taken evenly, the first and last kept),
+# drawn at the size the timeline shows, each also whole (``full``) for a closer look.
+TIMELINE_BEFORE_S = 120.0
+TIMELINE_AFTER_S = 600.0
+TIMELINE_MOST = 240
+TIMELINE_PX = 480
+
+
+def _plural(count: int, one: str, many: str) -> str:
+    return f"{count} {one if count == 1 else many}"
+
+
+def _seconds_between(start: Any, at: Any) -> Optional[float]:
+    try:
+        return (
+            datetime.fromisoformat(str(at)) - datetime.fromisoformat(str(start))
+        ).total_seconds()
+    except (TypeError, ValueError):
+        return None
+
+
+def _evenly(items: List[Any], most: int) -> List[Any]:
+    if len(items) <= most:
+        return items
+    step = (len(items) - 1) / (most - 1)
+    return [items[round(n * step)] for n in range(most)]
+
+
+def _alfred_timeline(
+    job: Dict[str, Any], report: Dict[str, Any], timeline: Dict[str, Any]
+) -> Dict[str, Any]:
+    """The job as a timeline, by its seconds from the start: its stages as alfred's
+    report has them, and the hub's pictures along it, each with its stage and where it
+    falls (before, during, after)."""
+    start = job.get("started_at")
+    length = job.get("seconds") if isinstance(job.get("seconds"), (int, float)) else None
+    stages = []
+    for stage in report.get("stages") or []:
+        if not isinstance(stage, dict):
+            continue
+        since, until = (
+            _seconds_between(start, stage.get("from")),
+            _seconds_between(start, stage.get("until")),
+        )
+        if since is not None:
+            stages.append({"stage": stage.get("stage"), "from_s": since, "until_s": until})
+    shots = []
+    for entry in timeline.get("entries") or []:
+        if not (
+            isinstance(entry, dict)
+            and entry.get("kind") == "picture"
+            and entry.get("source") == "apothecary.pictures"
+            and entry.get("path")
+        ):
+            continue
+        offset = entry.get("offset_seconds")
+        if not isinstance(offset, (int, float)):
+            offset = _seconds_between(start, entry.get("at"))
+        if offset is None or offset < -TIMELINE_BEFORE_S:
+            continue
+        if length is not None and offset > length + TIMELINE_AFTER_S:
+            continue
+        path = quote(entry["path"], safe="/")
+        shots.append(
+            {
+                "src": f"/photos/pictures/file?path={path}&px={TIMELINE_PX}",
+                "full": f"/photos/pictures/file?path={path}",
+                "at": entry.get("at"),
+                "offset_s": round(float(offset), 1),
+                "position": entry.get("position"),
+                "stage": entry.get("stage"),
+            }
+        )
+    shots.sort(key=lambda shot: shot["offset_s"])
+    return {
+        "started_at": start,
+        "seconds": length,
+        "stages": stages,
+        "pictures": _evenly(shots, TIMELINE_MOST),
+    }
 
 
 def _alfred_preview(client: httpx.Client, state: Dict[str, Any]) -> Dict[str, Any]:
     """The newest job alfred watched -- a running one first, as alfred lists them -- what
-    its report counts, and the hub's pictures along it, those during the job first."""
+    its report counts, and the job as a timeline of the hub's pictures to scrub."""
     jobs = [job for job in state.get("jobs") or [] if isinstance(job, dict) and job.get("id")]
     if not jobs:
-        return {"title": "alfred's latest job", "lines": ["no job watched yet"], "pictures": []}
+        return {"title": "alfred's latest job", "lines": ["no job watched yet"], "timeline": None}
     job = jobs[0]
     where = quote(str(job["id"]), safe="")
     report = _ask(client, "GET", f"/workshop/jobs/{where}/report")
@@ -380,36 +459,21 @@ def _alfred_preview(client: httpx.Client, state: Dict[str, Any]) -> Dict[str, An
     recordings = report.get("recordings") if isinstance(report.get("recordings"), dict) else None
     said = [
         f"{job.get('part') or job.get('kind')} on {job.get('machine')}: {outcome}{took}",
-        f"{report.get('stages_total', 0)} stages; pictures {pictures.get('during', 0)} during, "
-        f"{pictures.get('before', 0)} before, {pictures.get('after', 0)} after",
-        f"{len(report.get('gaps') or [])} stretches with no picture",
+        f"{_plural(report.get('stages_total', 0), 'stage', 'stages')}; pictures "
+        f"{pictures.get('during', 0)} during, {pictures.get('before', 0)} before, "
+        f"{pictures.get('after', 0)} after",
+        f"{_plural(len(report.get('gaps') or []), 'stretch', 'stretches')} with no picture",
         (
             f"recorded {round(recordings.get('seconds') or 0)} s from "
-            f"{len(recordings.get('cameras') or {})} cameras"
+            f"{_plural(len(recordings.get('cameras') or {}), 'camera', 'cameras')}"
             if recordings is not None
             else f"recordings not read: {report.get('recordings_unread') or 'the hub keeps none'}"
         ),
     ]
-    shots = [
-        entry
-        for entry in timeline.get("entries") or []
-        if isinstance(entry, dict)
-        and entry.get("kind") == "picture"
-        and entry.get("source") == "apothecary.pictures"
-        and entry.get("path")
-    ]
-    shots.sort(key=lambda entry: entry.get("position") != "during")
     return {
         "title": f"alfred's latest job, {job['id']}",
         "lines": said,
-        "pictures": [
-            {
-                "src": f"/photos/pictures/file?path={quote(entry['path'], safe='/')}&px={PREVIEW_PX}",
-                "said": f"{entry.get('at')} · {entry.get('position')}"
-                + (f" · {entry['stage']}" if entry.get("stage") else ""),
-            }
-            for entry in shots[:PREVIEW_PICTURES]
-        ],
+        "timeline": _alfred_timeline(job, report, timeline),
     }
 
 
@@ -454,6 +518,49 @@ def _address(row: Optional[Dict[str, Any]]) -> Optional[str]:
     return address if isinstance(address, str) and address.startswith("http") else None
 
 
+# What a member told the hub of a job, as its window shows it: the newest so many.
+TOLD_MOST = 8
+
+
+def told(name: str) -> Optional[Dict[str, Any]]:
+    """What the member told the hub of the newest job it spoke of (its observations of
+    the ``jobs`` surface, ``surfaces.contributed``), newest first, each in its own words
+    (``said``), and that job as the hub has it now: its part, its stage -- ``parked``
+    among them -- how far it is, running or how it ended. None for a member that told
+    the hub nothing. The hub's own record: said even while the member is down."""
+    from .. import jobs as kept_jobs
+    from .. import surfaces
+
+    found = surfaces.contributed({"surface": "jobs", "by": name}).get("observations") or []
+    if not found:
+        return None
+    key = found[0].get("key")
+    job = kept_jobs.get(key) if key else None
+    detail = (job.detail or {}) if job is not None else {}
+    items = []
+    for seen in [o for o in found if o.get("key") == key][:TOLD_MOST]:
+        body = seen.get("body") if isinstance(seen.get("body"), dict) else {}
+        items.append(
+            {
+                "at": seen.get("at"),
+                "stage": body.get("stage"),
+                "kind": body.get("kind") or body.get("format"),
+                "said": body.get("said") or body.get("summary") or "said nothing in words",
+            }
+        )
+    return {
+        "job": {
+            "id": key,
+            "part": job.part.path if job is not None and job.part is not None else None,
+            "running": bool(job.running) if job is not None else None,
+            "stage": detail.get("stage"),
+            "progress": job.progress if job is not None else None,
+            "outcome": job.outcome if job is not None else None,
+        },
+        "items": items,
+    }
+
+
 def state(name: str) -> Dict[str, Any]:
     """The member's window as it stands: never raises for a member down, says it."""
     plugin = _plugin(name)
@@ -467,6 +574,7 @@ def state(name: str) -> Dict[str, Any]:
         "hub_holds_its_token": bool((row or {}).get("token")),
         "process": beside.status().get(name),
         "services": _services_of(name),
+        "told": told(name),
         "preview": None,
         "reachable": False,
         "error": None,
@@ -501,7 +609,7 @@ def state(name: str) -> Dict[str, Any]:
         try:
             preview = plugin.preview(client, member_state)
         except (MemberDown, MemberSaid) as exc:
-            preview = {"title": "its preview", "lines": [f"not shown: {exc}"], "pictures": []}
+            preview = {"title": "its preview", "lines": [f"not shown: {exc}"], "timeline": None}
     token = settings.get("token") if isinstance(settings.get("token"), dict) else {}
     said.update(
         reachable=True,

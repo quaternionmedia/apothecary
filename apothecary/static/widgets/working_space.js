@@ -19,7 +19,8 @@
  * one poller) and keeps a frame set with its polls: a frame from each of the
  * printer's cameras whose device is this browser's, when the printer's state
  * changes, at every 5 % of its progress and when a camera is newly this
- * browser's, never closer together than ten seconds, each posted with the poll's
+ * browser's, never closer together than ten seconds -- and once at each park for the
+ * camera, the job's stage ``parked``, however close -- each posted with the poll's
  * id (POST /photos/pictures?site=&camera=&poll=). Keep a set now keeps one with
  * the last poll.
  *
@@ -123,10 +124,15 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
 
     // --- keeping a frame set with a poll ------------------------------------------------
     // Due when the state changed, at a new 5 % of progress, or when a camera is newly
-    // this browser's, so it has a frame from the next poll on.
+    // this browser's, so it has a frame from the next poll on; and once at each park for
+    // the camera (slicer/parking.py), the head held clear of the part, however close to
+    // the last frame: the frame the park is for.
     const cameras = () => ready().map((c) => c.name).join(",");
+    const parked = (st) => !!(st && st.job && st.job.stage === "parked");
     function due(st, now) {
-        if (!st || !st.poll || !ready().length || now - state.kept.at < KEEP_APART_MS) return false;
+        if (!st || !st.poll || !ready().length) return false;
+        if (parked(st) && !state.parkKept) return true;
+        if (now - state.kept.at < KEEP_APART_MS) return false;
         const step = stepOf(st);
         return !state.kept.at || st.state !== state.kept.state || step !== state.kept.step || cameras() !== state.kept.cameras;
     }
@@ -135,6 +141,7 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         if (state.keeping || !state.watch || !st || !st.poll || (!asked && !due(st, now))) return null;
         state.keeping = true;
         state.kept = { at: now, state: st.state, step: stepOf(st), cameras: cameras() };
+        if (parked(st)) state.parkKept = true;
         const kept = [], refused = [], turn = state.turn;
         try {
             for (const cam of ready()) {
@@ -160,6 +167,7 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         if (!state.watch || d.port !== state.watch.port || d.what !== "status" || !d.status) return;
         const first = !state.last;
         state.last = d.status;
+        if (!parked(d.status)) state.parkKept = false;  // the next park is owed its frame
         if (first) render();
         keepSet(d.status).catch((e) => say(`frames not kept: ${e.message}`, "bad"));
         const st = d.status, turn = state.turn;

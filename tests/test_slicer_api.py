@@ -91,6 +91,7 @@ def test_the_status_says_each_slicer_the_one_used_and_the_printers(fake_orcaslic
         ("start", "stored-mesh"),
         ("start", "probe-each-print"),
         ("start", "first-layer-offset"),
+        ("start", "parking"),
     ):
         assert not pieces[built]["stub"] and pieces[built]["does"], built
     assert "M420 S1" in pieces[("start", "stored-mesh")]["does"]
@@ -288,7 +289,7 @@ def test_a_slice_levels_as_the_print_window_asks_and_one_that_cannot_is_refused_
     raft = next(s for s in done["slice"]["record"]["settings"] if s["name"] == "raft_layers")
     assert raft["value"] == "3" and "this slice's adhesion 'raft'" in raft["source"]
     start = next(s for s in done["slice"]["record"]["settings"] if s["name"] == "start")
-    assert start["value"] == ["home", "first-layer-offset", "probe-each-print"]
+    assert start["value"] == ["home", "first-layer-offset", "parking", "probe-each-print"]
     assert "this slice asked 'probe-each-print'" in start["source"]
     tasks = len(client.get("/slicer/tasks").json())
     # The stored mesh is turned on only under the bound, which a slice for no printer's
@@ -317,12 +318,13 @@ def test_the_part_s_own_first_layer_is_what_it_declares_else_the_printer_s(
     # The first-layer offset is the printer's, whatever the part (test_first_layer_offset.py).
     body = r.json()
     assert body.pop("offset")["named"] is True
+    assert body.pop("parking")["named"] is True
     assert body == {
         "levelling": {"value": "probe-each-print", "by": "part"},
         "adhesion": {"by": "part", "brim_width": 0.0},
     }
     r = client.get("/slicer/first-layer", params={"part": "calibration_cube", **at})
-    assert {k: v for k, v in r.json().items() if k != "offset"} == {
+    assert {k: v for k, v in r.json().items() if k not in ("offset", "parking")} == {
         "levelling": {"value": "home", "by": "printer"},
         "adhesion": {"by": "printer"},
     }

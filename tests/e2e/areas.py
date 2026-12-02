@@ -204,6 +204,7 @@ AREAS = {
         ),
         "tests": (
             "test_one_machine.py",
+            "test_parking_row.py",
             "test_printer_ui.py",
             "test_machine_stops.py",
             "test_buttons_say_why.py",

@@ -1924,6 +1924,12 @@ PRINT_PROGRESS_EVERY = 20  # lines between announcements on the link
 # `printing`. A router's stage is its running stage throughout.
 PRINT_PHASES = {"M109": "heating", "M190": "heating", "G28": "homing", "G29": "probing"}
 FIRST_LAYER = "first layer"
+# A park for the camera (slicer/parking.py), said in the file: the head at its spot, after
+# the board has answered that its moves are done, until it is back. Its stage is
+# ``parked``, which the Workspace takes a frame at and alfred lines its pictures against.
+PARKED = "parked"
+PARKED_MARK = ";CAMERA_PARKED"
+PARK_END_MARK = ";CAMERA_PARK_END"
 # The most stages a job's record keeps, the newest: a print's are its start's few, its
 # layers' two and each pause, far fewer.
 STAGES_KEPT = 200
@@ -1990,7 +1996,7 @@ class PrintJob:
         # The stages a job runs in: a pause holds any of them.
         self.running_stages = {self.running_stage, "finishing"}
         if not self.grbl:
-            self.running_stages |= set(PRINT_PHASES.values()) | {FIRST_LAYER}
+            self.running_stages |= set(PRINT_PHASES.values()) | {FIRST_LAYER, PARKED}
         # Each stage the job has been in and when it began, by this server's clock: the
         # first is the job's start.
         self.started = datetime.now(timezone.utc)
@@ -2241,6 +2247,7 @@ class PrintJob:
         start: List[str] = []
         starting = True
         layers = 0  # the layers the slicer has marked so far
+        parked = False  # the head held clear of the part for the camera (slicer/parking.py)
         outcome = "done"
         kind = self.op.kind
         try:
@@ -2260,6 +2267,12 @@ class PrintJob:
                 if layer_mark(raw):
                     starting = False
                     layers += 1
+                # A park for the camera (slicer/parking.py): ``parked`` from where the head
+                # stands at its spot until it is back.
+                if not self.grbl and raw.startswith(PARKED_MARK):
+                    parked = True
+                elif not self.grbl and raw.startswith(PARK_END_MARK):
+                    parked = False
                 for said in split_comments(raw)[1]:
                     if OPERATION_COMMENT.match(said):
                         self.operation = said
@@ -2271,7 +2284,7 @@ class PrintJob:
                     outcome = "cancelled"
                     break
                 if not self.grbl:
-                    now = print_phase(cmd)
+                    now = PARKED if parked else print_phase(cmd)
                     if now is None and not (marked and layers == 0):
                         now = FIRST_LAYER if layers == 1 else self.running_stage
                     with self._staging:

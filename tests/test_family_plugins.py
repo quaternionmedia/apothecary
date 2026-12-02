@@ -221,7 +221,7 @@ def test_joe_s_window_previews_the_last_window_it_heard_and_whether_the_hub_took
     assert said == {
         "title": "What joe heard last",
         "lines": ["nothing heard yet: joe listens while a job runs on its machine"],
-        "pictures": [],
+        "timeline": None,
     }
     fakes[JOE_URL].state.held.update(
         heard={
@@ -260,21 +260,37 @@ def test_a_member_with_no_test_has_none_to_run(family):
     assert answer.status_code == 404 and "alfred's window has no test" in answer.json()["detail"]
 
 
-def test_alfred_s_window_previews_its_latest_job_with_the_hub_s_pictures_along_it(family):
+def test_alfred_s_window_previews_its_latest_job_as_a_timeline_to_scrub(family):
     said = _server().get("/family/plugins/alfred").json()["preview"]
     assert said["title"] == "alfred's latest job, job-0"
     assert said["lines"] == [
         "footpedal on printer_1.frame_system.mainboard: done, 1200 s",
-        "5 stages; pictures 1 during, 0 before, 1 after",
+        "2 stages; pictures 1 during, 0 before, 1 after",
         "0 stretches with no picture",
-        "recorded 1180 s from 1 cameras",
+        "recorded 1180 s from 1 camera",
     ]
-    # Those during the job first, each from this server's own picture route, small.
-    assert [p["src"] for p in said["pictures"]] == [
-        "/photos/pictures/file?path=captures/a.jpg&px=240",
-        "/photos/pictures/file?path=captures/after.jpg&px=240",
+    timeline = said["timeline"]
+    assert timeline["seconds"] == 1200.4
+    assert timeline["stages"] == [
+        {"stage": "heating", "from_s": 0.0, "until_s": 60.0},
+        {"stage": "printing", "from_s": 60.0, "until_s": 1200.4},
     ]
-    assert said["pictures"][0]["said"] == "2026-11-29T20:00:00+00:00 · during · printing"
+    # Every picture along it, in time order, each drawn small and also whole.
+    assert [(p["offset_s"], p["position"]) for p in timeline["pictures"]] == [
+        (60.0, "during"),
+        (1500.0, "after"),
+    ]
+    first = timeline["pictures"][0]
+    assert first["src"] == "/photos/pictures/file?path=captures/a.jpg&px=480"
+    assert first["full"] == "/photos/pictures/file?path=captures/a.jpg"
+    assert first["stage"] == "printing"
+
+
+def test_a_long_job_s_timeline_keeps_its_first_and_last_pictures_and_takes_the_rest_evenly():
+    many = list(range(1000))
+    taken = plugins._evenly(many, plugins.TIMELINE_MOST)
+    assert len(taken) == plugins.TIMELINE_MOST and taken[0] == 0 and taken[-1] == 999
+    assert plugins._evenly([1, 2, 3], plugins.TIMELINE_MOST) == [1, 2, 3]
 
 
 def test_a_member_s_window_says_how_each_of_its_services_stands(family, monkeypatch):
@@ -303,3 +319,35 @@ def test_a_member_s_window_says_how_each_of_its_services_stands(family, monkeypa
     assert [s["name"] for s in _server().get("/family/plugins/joe").json()["services"]] == [
         "joe-page"
     ]
+
+
+def test_a_member_s_window_says_what_it_told_the_hub_of_its_newest_job_newest_first(family):
+    """The hub's own record of the member's words (``contributed``, of ``jobs``): the
+    newest job it spoke of, its words on it newest first, each in its own words; said
+    even while the member is down. A member that told the hub nothing has none."""
+    from datetime import datetime, timedelta, timezone
+
+    from apothecary import surfaces
+
+    start = datetime(2026, 11, 29, 21, 54, tzinfo=timezone.utc)
+    for n, (key, stage, said) in enumerate(
+        [
+            ("job-old", "printing", "an older job's word"),
+            ("job-new", "heating", "level within 6 dB of the job's baseline"),
+            ("job-new", "parked", None),
+        ]
+    ):
+        body = {"stage": stage, "kind": "window"} | ({"said": said} if said else {})
+        surfaces.contribute(
+            surfaces.Observation(
+                by="joe", at=start + timedelta(minutes=n), surface="jobs", frame="none",
+                key=key, body=body,
+            )
+        )  # fmt: skip
+    told = _server().get("/family/plugins/joe").json()["told"]
+    assert told["job"]["id"] == "job-new" and told["job"]["part"] is None
+    assert [(t["stage"], t["said"]) for t in told["items"]] == [
+        ("parked", "said nothing in words"),
+        ("heating", "level within 6 dB of the job's baseline"),
+    ]
+    assert _server().get("/family/plugins/alfred").json()["told"] is None
