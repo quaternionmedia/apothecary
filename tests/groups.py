@@ -441,6 +441,7 @@ GROUPS = {
             "test_menu_routes.py",
             "test_orbits_drawn.py",
             "test_pick_scope.py",
+            "test_world_history.py",
             "test_projector_page_served.py",
             "test_readiness.py",
             "test_ring_js.py",

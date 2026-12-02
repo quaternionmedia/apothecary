@@ -89,7 +89,7 @@ const LEAD_BUTTONS = {
     keep: () => `<button type="button" class="ws-keep" data-do="keep">Keep a set now</button>`,
 };
 
-export function mountWorkingSpace(root, { base = "", boards, pictures, siteName, applySite = null, log = null, world = null } = {}) {
+export function mountWorkingSpace(root, { base = "", boards, pictures, siteName, applySite = null, log = null, world = null, onScrub = null } = {}) {
     root.innerHTML = MARKUP;
     const q = (sel) => root.querySelector(sel);
     const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -107,6 +107,8 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         // is the turn the document was last read in: a document read for another
         // machine, or before this opening, puts nothing in the world.
         scrub: null, read: -1, inWorld: "",
+        // The slider's place as last let go: what a move of it is told from (onScrub).
+        scrubKept: null,
     };
 
     async function api(path, opts = {}) {
@@ -560,6 +562,7 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         const scrub = ev.target.closest(".ws-scrub");
         if (scrub) {
             const now = showInWorld();
+            if (now) scrubbed(`${state.path}'s frames of ${hhmmss(now.set.at)} in the world`);
             if (now) say(`${state.path}'s frames of ${hhmmss(now.set.at)} in the world, ${now.at + 1} of ${now.of}: ${now.set.frames.map((f) => f.camera).join(", ")}, each in its cone from where it stood${state.scrub === null ? "; the newest, followed as more are kept" : ""}`);
             scrub.blur();
             return;
@@ -604,7 +607,7 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         clearInterval(state.timer); state.timer = null;
         if (state.unwatch) { state.unwatch(); state.unwatch = null; }
         state.watch = null;
-        state.scrub = null;
+        state.scrub = null; state.scrubKept = null;
         // No machine in view: none of its frames in the world.
         if (world && state.inWorld) { state.inWorld = ""; world.showFrames([]); }
     }
@@ -634,6 +637,24 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
     function close() { stop(); state.closed = true; }
     // The slider moved a set earlier or later (a printer's Camera › Frame before, Later
     // frame): what the status line says of it.
+    // The slider let go somewhere else than it was: told, for the world's history.
+    function scrubbed(said) {
+        if (state.scrub === state.scrubKept) return;
+        const before = state.scrubKept;
+        state.scrubKept = state.scrub;
+        if (onScrub) onScrub(before, state.scrub, said);
+    }
+    // The slider put at a set by its poll (null: the newest, followed), as undo and redo
+    // put it; a set the hour no longer holds is the newest.
+    function scrubTo(poll) {
+        const all = sets(state.doc);
+        state.scrub = poll;
+        const at = all.length ? chosen(all) : -1;
+        state.scrubKept = state.scrub;
+        const scrub = q(".ws-scrub");
+        if (scrub && at >= 0) scrub.value = String(at);
+        showInWorld();
+    }
     function step(by) {
         const all = sets(state.doc);
         if (!state.path || !all.length) return `${state.path || site()} has no frame kept this hour to show in the world`;
@@ -642,11 +663,12 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         const scrub = q(".ws-scrub");
         if (scrub) scrub.value = String(at);
         const now = showInWorld();
+        scrubbed(`${state.path}'s frames of ${hhmmss(now.set.at)} in the world`);
         return `${state.path}'s frames of ${hhmmss(now.set.at)} in the world, ${now.at + 1} of ${now.of}${state.scrub === null ? ": the newest" : ""}`;
     }
 
     return {
-        open, close, refresh, step,
+        open, close, refresh, step, scrubTo,
         shown: () => (state.closed ? open(null) : refresh()),
         subject: () => state.path,
         next: () => state.next,

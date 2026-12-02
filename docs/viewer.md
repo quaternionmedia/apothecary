@@ -939,6 +939,27 @@ render is never a variant, and Save refuses it.
 **Queued.** OpenSCAD runs a few renders and checks at once. One waiting its turn is
 said to be **queued**, with how far back.
 
+### Undo in the world
+
+Ctrl+Z takes back the newest thing done in the world, and Ctrl+Shift+Z (or Ctrl+Y) puts
+it again. The status line says what was taken back, or that nothing is left. The keys
+act outside a box being typed in. With a part's editor open and a staged number to
+step, they are the editor's Undo and Redo ([below](#undo-history-and-ghost)).
+
+What is kept, as one list for the page (`apothecary/static/world_history.js`):
+
+| Done | Undo does |
+|---|---|
+| A piece moved, by its arrows or a number typed in Selected | Puts it back where it was and keeps the layout |
+| A camera turned or tilted, by its ring or its arc | Sends the aim it had before |
+| A layer shown or hidden, a depth changed, Only this, All, Reset | Puts every tick and the depth back as they were |
+| The Workspace's slider moved | Puts it at the frame set it showed before |
+
+A new thing done empties what could be put again. Loading another site empties the
+list. An act the server refuses stays in the list, and the status line says why. A
+drag put back by Escape was never kept, so it is not in the list. Measure is a mode,
+and showing or hiding it is not kept either.
+
 ### Undo, History and Ghost
 
 **Undo** and **Redo** step the draft back and forward. They are the bar's buttons,
