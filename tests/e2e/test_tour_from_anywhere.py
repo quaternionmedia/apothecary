@@ -73,14 +73,14 @@ def test_a_stage_opens_its_site_and_draws_its_own_piece_s_file(page: Page, url: 
 
     # Another part's file chosen in the Print window: not See's. The footpedal is sliced.
     _sliced(page, "calibration_cube")
-    box.locator(".tour-pop-stages button", has_text="4 See").click()
+    box.locator(".tour-pop-stages button", has_text="3 See").click()
     _taken_to(page, "see")
     assert "footpedal sliced for printer_1, as Slice does: footpedal.gcode" in _did(page)
     expect(windows.in_machine(page, "#print-pick")).to_have_value(re.compile("footpedal"))
 
     # The cube's file chosen again, and See again: the footpedal's kept file is chosen.
     _sliced(page, "calibration_cube")
-    box.locator(".tour-pop-stages button", has_text="3 Slice").click()
+    box.locator(".tour-pop-stages button", has_text="2 Slice").click()
     _taken_to(page, "slice")
     # The Slice stage stands on its own part: footpedal under makes, its kept file chosen,
     # not the cube's that was.
@@ -88,13 +88,13 @@ def test_a_stage_opens_its_site_and_draws_its_own_piece_s_file(page: Page, url: 
     expect(windows.in_machine(page, "#print-pick")).to_have_value(re.compile("footpedal"))
     assert any("footpedal.gcode, made from footpedal before, chosen" in t for t in _did(page))
     # So See has nothing left to choose or slice.
-    box.locator(".tour-pop-stages button", has_text="4 See").click()
+    box.locator(".tour-pop-stages button", has_text="3 See").click()
     _taken_to(page, "see")
     assert not any("sliced for printer_1" in t for t in _did(page))
     expect(box.locator(".tour-pop-did li").last).to_contain_text("path is drawn on printer_1")
 
     # Print names ▶ Print, which is in the Print window: that tab is brought forward.
-    box.locator(".tour-pop-stages button", has_text="5 Print").click()
+    box.locator(".tour-pop-stages button", has_text="4 Print").click()
     _taken_to(page, "print")
     expect(windows.in_machine(page, "#print-start")).to_be_visible()
     assert errors == []

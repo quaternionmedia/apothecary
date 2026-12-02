@@ -8,11 +8,11 @@ itself resolved."""
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary.models import PrintSettings
 from apothecary.projects.parts import bed_shims
@@ -23,9 +23,8 @@ from apothecary.slicer.service import Target, first_layer
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "apothecary" / "static" / "first_layer.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
-pytestmark = pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 SCRIPT = """
 import * as f from "%(module)s";

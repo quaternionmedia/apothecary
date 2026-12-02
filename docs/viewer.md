@@ -643,8 +643,8 @@ the pointer, an arrow or a digit -- a title is not seen on a touch screen. Chose
 anyway, by its digit, a click or a tap, it does nothing: the ring stays where it
 is, the reason under it, and the status line says it as a refused verb is said,
 `Y+ (⌗7728): <why>`. A machine's acts are greyed from the server's own answer for
-its port, the one its Machine's buttons are greyed from, and Panels › Machine's Loops
-and Knobs from what the Loops and Deck windows grey theirs for
+its port, the one its Machine's buttons are greyed from, and Panels › Machine › Loops
+and Panels › Tools › Deck from what the Loops and Deck windows grey theirs for
 ([firmware.md](firmware.md#what-a-command-would-be-refused-for)); the stop never is. A
 ring left open is greyed again as those answers change, and an answer still on its
 way when a newer one has come -- the latch taken and let go again before it lands --
@@ -675,8 +675,8 @@ site, a target no longer in it or nothing at its level, Site with no site regist
   Machine, as the pad's ⧉ Pop out and ⇥ Put back) and
   Loops (the Loops window, then Read, Start, Cancel, Set gains, Loop, Experiment and
   Rule, on the printer whose Machine is open, [control-loops.md](control-loops.md#the-loops-window)) and
-  Bed (Runs, Differences, Fixes and History, then Keep mount and Make these, on the
-  printer whose Machine is open, [bed-shims.md](bed-shims.md#in-the-page)); Windows › World alone (as
+  Bed (Runs, Differences, Fixes and History, then Keep mount, Make these, Probe hot and
+  Here, on the printer whose Machine is open, [bed-shims.md](bed-shims.md#in-the-page)); Windows › World alone (as
   `~`), Reset layout, Part view, Machine view, Airgap view, Family view, Tour (the
   [tour](tour.md#the-ring)'s box, then its buttons) and Dock tour (the box docked
   under the world, or floating again);
@@ -703,7 +703,8 @@ pieces it holds: a digit selects one), then what the piece is:
 - a piece made from a picture: **Picture** › Word, Drop (chosen twice);
 
 then **Part** (a part, a camera or a made piece; [below](#the-part-editor): Edit,
-Defaults, Apply, Revert, Save, View › SCAD editor, Fullscreen, Ghost and Fit,
+Defaults, Apply, Revert, Save, View › SCAD editor, Fullscreen, Ghost and Fit, then
+Motion, Feedback and Badge where the part has them,
 History › Undo and Redo, and Variants › each saved variant › Draw, Rename,
 Duplicate, Saves, Compare and Delete, and Variants › Deleted; after them,
 where the ring has room, Presets › each preset and Adapter), and, when a printer is pinned in the site, **Print** (a made piece) and
@@ -884,13 +885,13 @@ what it made:
 | Journey | Its steps | What it hands on |
 |---|---|---|
 | **Design a part** (`design`) | 1 Choose, 2 Numbers, 3 Text, 4 Kept, 5 Ready | a part a machine can make |
-| **Print a part** (`make`) | 1 Choose, 2 Shape, 3 Slice, 4 See, 5 Print, 6 Measure | a job on the printer, and its correction |
+| **Print a part** (`make`) | 1 Choose, 2 Slice, 3 See, 4 Print, 5 Measure | a job on the printer, and its correction |
 | **Cut a part** (`cut`) | 1 Choose, 2 Toolpath, 3 See, 4 Needs, 5 Cut, 6 Measure | a job on the router, and its tool's allowance |
 | **Calibrate a router** (`calibrate`) | 1 Choose, 2 Toolpath, 3 Cut, 4 Measure, 5 Kept | the router's tool allowance from its 😮 (`parts/router_emoji`) measured by hand, which its next toolpaths take ([cam.md](cam.md#measured-by-hand-fed-back)) |
 | **Flash a board** (`board`) | 1 Pin, 2 Bench, 3 Flash, 4 Hear | a board that says what it runs |
-| **Drive a machine** (`hands`) | 1 Deck, 2 Knobs | a machine moved by hand |
+| **Drive a machine** (`hands`) | 1 Deck, 2 Knobs, 3 Screens | a machine moved by hand |
 | **Run a site** (`run`) | 1 Steps, 2 Members, 3 Audit, 4 Space, 5 Hour | a site in working order, and what each machine's hour held |
-| **Watch a print** (`watch`) | 1 Members, 2 Mic, 3 Camera, 4 Home, 5 Square, 6 Print, 7 Heard | a print on printer_1 heard by joe through a microphone at the printer and recorded by a camera over it, which alfred reads, and what each said of it in the piece's drawer: the microphone, the camera and every press are the person's ([working-space.md](working-space.md#a-jobs-recording)) |
+| **Watch a print** (`watching`) | 1 Members, 2 Mic, 3 Camera, 4 Home, 5 Square, 6 Print, 7 Heard | a print on printer_1 heard by joe through a microphone at the printer and recorded by a camera over it, which alfred reads, and what each said of it in the piece's drawer: the microphone, the camera and every press are the person's ([working-space.md](working-space.md#a-jobs-recording)) |
 | **Read a drawing** (`drawing`) | 1 Board, 2 Picture, 3 Shapes, 4 Marks, 5 Models, 6 Pieces | shapes that stand up as pieces: parts, to design |
 | **Level a bed** (`level`) | 1 Heat, 2 Probe, 3 Compare, 4 Measure, 5 Shims, 6 Print, 7 Fit, 8 After | the shims that level printer_1's bed on its mounts, for Print a part: heating, probing, measuring and fitting are the person's ([bed-shims.md](bed-shims.md#in-the-page)) |
 | **Compose a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face or a word, for Print a part or Cut a part: it stands in the universe ([above](#the-windows)) |

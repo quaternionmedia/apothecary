@@ -103,7 +103,7 @@ thing only where it is not so already:
   | `file` | the open Machine's file made from a part: the one chosen, else the newest kept chosen, else one made (on a reload, not made: ↻ makes it); another part's file chosen before is not the stage's | the card's file, Slice, or a router's Toolpath |
   | `feedback` | a piece chosen, and its part's cabinet in the Feedback window, where another part's or none is shown; a part the open Machine makes that no piece stands for, its cabinet by its name | Part › View › Feedback, or the window's pieces |
   | `edit` | a part's editor opened | Part › Edit |
-  | `scad` | a part's SCAD in its window | Part › SCAD |
+  | `scad` | a part's SCAD in its window | Part › View › SCAD editor |
   | `bench` | the Bench opened on a piece's sketch | Device › Flash sketch |
   | `working` | the Workspace opened on the site, or on a machine | ⊞ Windows › Workspace, Camera › Workspace |
   | `picture` | a picture of the folder pinned at a piece, and framed where it lies | Picture › Folder |
@@ -149,7 +149,8 @@ forward, Flash's the board's Flashing window, Steps' the Procedure, Pieces' the 
 found: arming control, ▶ Print and ▶ Cut, an upload, GO, a knob turned and Picture ›
 Make are a person's. So are Level a bed's heating, probing, measuring and fitting: Heat
 brings the Machine forward, Probe its Runs, Measure bed_shims' Parameters, where the bed
-screw and the mount's outer diameter are typed and kept, and Fit opens bed_shims'
+screw and the mount's outer diameter are typed and kept, Shims the Fixes, where ⌖ Here
+keeps where each screw is, and Fit opens bed_shims'
 cabinet in Part › Feedback, where each shim's thickness clicked on the part with Measure
 shown is read, and names what to do.
 

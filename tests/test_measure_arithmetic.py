@@ -11,11 +11,11 @@ of the same turn (apothecary.orbitals.turned, Assembly.world_bounds).
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary.hierarchy import Assembly
 from apothecary.models.bounds import BoundingBox3D
@@ -24,9 +24,8 @@ from apothecary.orbitals import turned
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "apothecary" / "static" / "measure.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
-pytestmark = pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 SCRIPT = """
 import * as m from "%(module)s";

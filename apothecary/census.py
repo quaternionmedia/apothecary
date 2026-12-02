@@ -231,6 +231,11 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_IS_THERE,
         "a button that keeps an end, then makes and draws the adapter between it and the end edited",
     ),
+    "join-let-go": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that lets the kept end go, so ⇄ Adapter keeps an end again",
+    ),
     # How much of a subassembly to draw, and whether to outline its extent.
     "detail-mode": (WIDGET, WHAT_YOU_SEE, "a drop-down for how much of each subassembly to draw"),
     "overlay-toggle": (WIDGET, WHAT_YOU_SEE, "a tick-box that outlines each subassembly's extent"),
@@ -1409,6 +1414,12 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "leaving the first layer drop-down draws it again as the offset kept",
     ),
+    # the Print window's filament row, left without a choice: drawn again as loaded
+    "print-filament:blur:renderFilament": (
+        AUTOMATIC,
+        WHAT_YOU_SEE,
+        "leaving the filament drop-down draws it again as the filament loaded",
+    ),
     "c-needs:click:closest": (
         WIDGET,
         WHAT_IS_THERE,
@@ -1824,6 +1835,11 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_YOU_SEE,
         "the header's count of problems, bringing Problems in front",
+    ),
+    "validityEl:keydown:openProblems": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "the header's count of problems, Enter or Space on it bringing Problems in front",
     ),
     "li:dblclick:stepIn": (LIST, WHAT_YOU_SEE, "stepping into a piece from the list"),
     "universeCrumbEl:click:toUniverse": (

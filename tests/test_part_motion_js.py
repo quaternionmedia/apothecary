@@ -11,11 +11,11 @@ own placing of the piece's middle, turned into three.js's axes.
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary.gap_geometry import Pose
 from apothecary.motion import bracket, interpolate, nearest, table
@@ -23,9 +23,8 @@ from apothecary.projects.parts import cycloidal_disc, flexure_rotor, rolling_rot
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "apothecary" / "static" / "part_motion.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
-pytestmark = pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 PARTS = {
     "rolling_rotor": rolling_rotor.DEFAULT,

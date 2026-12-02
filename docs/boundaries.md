@@ -142,7 +142,7 @@ What crosses between the stages of each loop, where its form is stated, and what
 | a site, the API | `apothecary/sites.py` holds the one store, and `apothecary/site_store.py` says what it keeps of each site's tree; `GET /sites/{name}` answers it whole, its tree, structures, SCAD and violations, with no response model, so `/openapi.json` does not describe it | `walkthrough/10-serving-it.md` | `tests/test_site_api.py` |
 | an STL, the world | the page's `loadSTLMesh` turns OpenSCAD's z up into three.js's y up and centres the mesh on its node's envelope, or on a variant's `measured` box | [The viewer](viewer.md) | `tests/e2e/test_viewer_regressions.py` |
 | a machine, the world | `GET /firmware/printers/where`: its build volume, origin and base, drawn by `apothecary/static/machine_marks.js` | | `tests/e2e/test_printer_ui.py` |
-| a machine, a projector | `GET /sites/{s}/machines/{path}/projector`, read through `GET /surfaces/projector`: the calibration's mapping and what is about to be made in the bed's millimetres, drawn by `apothecary/static/projector.js` | [The projector](projector.md) | `tests/test_projector.py`, `tests/test_projector_page.py`, `tests/e2e/test_projector_page.py` |
+| a machine, a projector | `GET /sites/{s}/machines/{path}/projector`, read through `GET /surfaces/projector`: the calibration's mapping and what is about to be made in the bed's millimetres, drawn by `apothecary/static/projector.js` | [The projector](projector.md) | `tests/test_projector.py`, `tests/test_projector_page_served.py`, `tests/e2e/test_projector_page.py` |
 
 ### What is seen, kept
 

@@ -3,14 +3,16 @@
  * /family/beside, asked again every LOOK_MS while a window is in front.
  *
  * Members: each member, how it is reached, its state where the hub started it, and its
- * door -- a member hosted here to the window of the node its next step names, one beside
- * the hub to its own page in a new tab, a pull member, read by a page, nowhere. Where a
- * door leads is the Procedure window's to say (its doorOf); with that window not yet
- * open, a name has no door. Under them, each member the table names and whether it holds
- * a token (GET /family/roster), with New token: pressed twice, it makes the member a new
- * one (POST /family/roster/{name}/token), shown here once to copy into the member -- joe's
- * Workshop window keeps it -- and never again; the one it held stops working. Deliveries: the hub's audit, newest first, each delivery's
- * step, member, status, milliseconds and the instance that took it.
+ * door -- a member whose own page the table names (GET /family/roster's `page`) to that
+ * page in a new tab, always; else a member hosted here to the window of the node its next
+ * step names, one beside the hub to its address in a new tab, and a pull member, read by
+ * a page, nowhere. Where those lead is the Procedure window's to say (its doorOf); with
+ * that window not yet open, only a named page is a door. Under them, each member the
+ * table names and whether it holds a token (GET /family/roster), with New token: pressed
+ * twice, it makes the member a new one (POST /family/roster/{name}/token), shown here
+ * once to copy into the member -- joe's Workshop window keeps it -- and never again; the
+ * one it held stops working. Deliveries: the hub's audit, newest first, each delivery's step, member,
+ * status, milliseconds and the instance that took it.
  *
  * mountFamily({ members, deliveries }, { base, doorOf, open }) fills the two elements.
  */
@@ -33,6 +35,14 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
         return body;
     }
 
+    // A member's own page, where the table names one, is its door whatever the Procedure
+    // window says; else its door is that window's.
+    const pageOf = (who) => roster.find((m) => m.name === who)?.page || null;
+    function doorFor(who, how) {
+        const page = pageOf(who);
+        return page ? { url: page, title: `opens its page, ${page}, in a new tab` } : doorOf(who, how);
+    }
+
     function renderMembers() {
         const rows = Object.entries(family).sort(([a], [b]) => a.localeCompare(b));
         members.querySelector(".family-members").innerHTML = rows.map(([who, how]) => {
@@ -40,7 +50,7 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
             const dot = how.via === "pull" ? "off" : state && state !== "up" ? "warn" : "ok";
             const words = state && state !== "up" ? ` (${state})` : "";
             const reached = state ? `${REACHED[how.via]}, started by the hub: ${state}, restarted ${started[who].restarts} times` : REACHED[how.via] || how.via;
-            const door = doorOf(who, how);
+            const door = doorFor(who, how);
             const title = door ? `${reached}; ${door.title}` : reached;
             const inner = `<span class="dot ${dot}"></span>${esc(who)}${esc(words)}`;
             if (!door) return `<span class="family-member" title="${esc(title)}">${inner}</span>`;
@@ -68,8 +78,9 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
             const body = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : r.statusText);
             shown.hidden = false;
+            const where = pageOf(who) ? `; its name above opens its page` : "";
             shown.innerHTML = `<p>${esc(who)}'s token, shown this once: copy it into ${esc(who)} `
-                + `(joe: Workshop › The hub's token for joe). The hub keeps only its hash.</p>`
+                + `(joe: Workshop › The hub's token for joe${where}). The hub keeps only its hash.</p>`
                 + `<input type="text" readonly spellcheck="false" data-testid="family-token-value"> `
                 + '<button type="button" class="family-token-copy" title="Copies the token and hides it: it is not shown again">Copy and hide</button>';
             shown.querySelector("input").value = body.token;
@@ -101,7 +112,7 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
             members.querySelector(".family-members").textContent = `Family: ${err.message}`;
             return;
         }
-        const doors = Object.entries(family).map(([who, how]) => doorOf(who, how)?.node || doorOf(who, how)?.url || null);
+        const doors = Object.entries(family).map(([who, how]) => doorFor(who, how)?.node || doorFor(who, how)?.url || null);
         const words = JSON.stringify([family, started, last, doors, roster]);
         if (words === drawn) return;
         drawn = words;
@@ -111,7 +122,7 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
     }
 
     function through(who) {
-        const door = doorOf(who, family[who] || {});
+        const door = doorFor(who, family[who] || {});
         if (!door) return;
         if (door.url) window.open(door.url, "_blank", "noopener");
         else if (open) open(door.node);

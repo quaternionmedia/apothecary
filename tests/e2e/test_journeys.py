@@ -141,11 +141,10 @@ def test_print_a_part_is_chosen_and_stepped_in_the_tour_box_and_nowhere_else(pag
     expect(page.locator(TITLE)).to_have_text("Print a part · 1. Choose")
     assert _stages(page) == [
         ["1 Choose", True],
-        ["2 Shape", False],
-        ["3 Slice", False],
-        ["4 See", False],
-        ["5 Print", False],
-        ["6 Measure", False],
+        ["2 Slice", False],
+        ["3 See", False],
+        ["4 Print", False],
+        ["5 Measure", False],
     ]
     expect(status(page)).to_contain_text("Print a part › 1 Choose (the tour)")
     assert windows.state(page, "site")["shown"] is True
@@ -157,50 +156,51 @@ def test_print_a_part_is_chosen_and_stepped_in_the_tour_box_and_nowhere_else(pag
         page.locator("#journey-rail, .journey-rail, .journey-next, .journey-leave")
     ).to_have_count(0)
 
-    for step, window, number, label in (
-        ("shape", "part-parameters", 2, "Shape"),
-        ("slice", "machine-print", 3, "Slice"),
-    ):
+    for step, window, number, label in (("slice", "machine-print", 2, "Slice"),):
         page.locator(f"{BOX} .tour-pop-next").click()
         _on(page, step)
         expect(page.locator(TITLE)).to_have_text(f"Print a part · {number}. {label}")
         page.wait_for_function("(w) => window.apothecaryPanels.state(w).shown", arg=window)
         expect(page).to_have_url(re.compile(f"[?&]step={step}\\b"))
         expect(status(page)).to_contain_text(f"Print a part › {number} {label} (the tour)")
-    page.locator(f"{BOX} .tour-pop-stages button", has_text="5 Print").click()
+    page.locator(f"{BOX} .tour-pop-stages button", has_text="4 Print").click()
     _on(page, "print")
     page.wait_for_function("() => window.apothecaryPanels.state('machine-print').shown")
     assert windows.state(page, "jobs")["shown"] is True
     expect(page).to_have_url(re.compile(r"[?&]step=print\b"))
-    expect(status(page)).to_contain_text("Print a part › 5 Print (the tour)")
+    expect(status(page)).to_contain_text("Print a part › 4 Print (the tour)")
 
 
 @pytest.mark.e2e
 def test_a_window_chosen_moves_the_box_and_the_box_closed_leaves_the_journey(page: Page, url: str):
-    """Parameters' tab pressed moves the box to Shape and no window; Print's to Slice; a
+    """Print's tab pressed moves the box to Slice and no window; Parameters' takes it back
+    to Choose, the stage that owns the part's numbers, and Print's to Slice again; a
     reload opens the box on Slice with Print in front; folded, the journey stays; ✕
     leaves it, the windows where they are and the address without it; and so does Tour
     pressed again."""
     _machine_open_and_the_part_chosen(page, url)
     _choose_print_a_part(page, url)
     site_shown = windows.state(page, "site")["shown"]
-    page.locator(".lm_tab .lm_title", has_text=re.compile(r"^Parameters$")).click()
-    _on(page, "shape")
-    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Shape")
-    assert windows.state(page, "site")["shown"] == site_shown
-    expect(page).to_have_url(re.compile(r"[?&]step=shape\b"))
     page.locator(".lm_tab .lm_title", has_text=re.compile(r"^Print$")).click()
     _on(page, "slice")
-    expect(page.locator(TITLE)).to_have_text("Print a part · 3. Slice")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Slice")
     expect(page).to_have_url(re.compile(r"[?&]step=slice\b"))
+    page.locator(".lm_tab .lm_title", has_text=re.compile(r"^Parameters$")).click()
+    _on(page, "choose")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 1. Choose")
+    assert windows.state(page, "site")["shown"] == site_shown
+    expect(page).to_have_url(re.compile(r"[?&]step=choose\b"))
+    page.locator(".lm_tab .lm_title", has_text=re.compile(r"^Print$")).click()
+    _on(page, "slice")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Slice")
 
     page.reload()
     box = page.locator(BOX)
     expect(box).to_be_visible(timeout=20000)
-    expect(page.locator(TITLE)).to_have_text("Print a part · 3. Slice")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Slice")
     _on(page, "slice")
     page.wait_for_function("() => window.apothecaryPanels.state('machine-print').shown")
-    expect(status(page)).to_contain_text("Print a part › 3 Slice (the tour)")
+    expect(status(page)).to_contain_text("Print a part › 2 Slice (the tour)")
 
     # Folded to its head, the box is open still and the journey is not left.
     box.locator(".tour-pop-head .tour-pop-title").dblclick()
@@ -227,7 +227,7 @@ def test_a_window_chosen_moves_the_box_and_the_box_closed_leaves_the_journey(pag
     opener = page.locator("#tour-pop-open")
     opener.click()
     expect(box).to_be_visible()
-    expect(page.locator(TITLE)).to_have_text("Print a part · 3. Slice")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Slice")
     assert page.evaluate("() => window.fractalViewer.journey") is None
     expect(page).not_to_have_url(re.compile(r"[?&](journey|step)="))
     box.locator(".tour-pop-put").click()
@@ -328,15 +328,14 @@ def test_a_site_a_person_chose_during_a_journey_stays_when_the_box_is_closed(pag
 
 
 @pytest.mark.e2e
-def test_print_a_part_s_shape_shows_its_numbers_and_each_whole(page: Page, url: str):
-    """Print a part at Shape, at 1280 by 800: Parameters shows two of the footpedal's
+def test_print_a_part_shows_the_part_s_numbers_each_whole(page: Page, url: str):
+    """Print a part at Choose, at 1280 by 800: Parameters shows two of the footpedal's
     numbers whole; and in Design a part's view, Selected's position fields hold every
     digit of theirs."""
     page.set_viewport_size({"width": 1280, "height": 800})
     _machine_open_and_the_part_chosen(page, url)
     _choose_print_a_part(page, url)
-    page.locator(f"{BOX} .tour-pop-stages button").nth(1).click()
-    _on(page, "shape")
+    _on(page, "choose")
     shown = page.evaluate(
         """() => {
             const body = document.querySelector(".panel[data-panel='part-parameters']").closest('.lm_content') || document.querySelector(".panel[data-panel='part-parameters']");
@@ -380,7 +379,7 @@ def test_a_window_chosen_while_the_page_is_on_its_way_is_followed_once_it_is_the
 ):
     """Slice gone to in the box, and Parameters' tab pressed before the page is there:
     the page arrives at Slice, its Print window brought forward, and then Parameters is
-    in front again, the box and the page's journey on Shape, the stage that owns it."""
+    in front again, the box and the page's journey on Choose, the stage that owns it."""
     _machine_open_and_the_part_chosen(page, url)
     _choose_print_a_part(page, url)
     # The page held on its way: a stage is not gone to until the test lets it.
@@ -394,17 +393,17 @@ def test_a_window_chosen_while_the_page_is_on_its_way_is_followed_once_it_is_the
         }"""
     )
     box = page.locator(BOX)
-    box.locator(".tour-pop-stages button").nth(2).click()
-    expect(page.locator(TITLE)).to_have_text("Print a part · 3. Slice")
+    box.locator(".tour-pop-stages button").nth(1).click()
+    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Slice")
     expect(box).to_have_class(re.compile(r"\bbusy\b"))
     page.locator(".lm_tab .lm_title", has_text=re.compile(r"^Parameters$")).click()
     page.wait_for_function("() => window.fractalViewer.chosenOnTheWay === 'part-parameters'")
     # Nothing has moved yet: the box is on the stage it was sent to.
-    expect(page.locator(TITLE)).to_have_text("Print a part · 3. Slice")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Slice")
     page.evaluate("() => window.letThePageGo()")
-    _on(page, "shape")
-    expect(page.locator(TITLE)).to_have_text("Print a part · 2. Shape")
-    expect(page).to_have_url(re.compile(r"[?&]step=shape\b"))
+    _on(page, "choose")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 1. Choose")
+    expect(page).to_have_url(re.compile(r"[?&]step=choose\b"))
     assert windows.state(page, "part-parameters")["shown"] is True
     # The page did arrive at Slice on the way: its window was brought forward.
     assert windows.state(page, "machine-print")["shown"] is True
@@ -431,7 +430,7 @@ def test_an_address_naming_a_journey_and_a_stage_opens_the_box_there_and_starts_
     page.goto(f"{url}/viewer/sites/garage?journey=make&step=see")
     box = page.locator(BOX)
     expect(box).to_be_visible(timeout=30000)
-    expect(page.locator(TITLE)).to_have_text("Print a part · 4. See")
+    expect(page.locator(TITLE)).to_have_text("Print a part · 3. See")
     page.wait_for_function(
         "() => window.fractalViewer.machine?.handle?.kind() === 'printer'"
         " && window.fractalViewer.selectedName === 'footpedal'",

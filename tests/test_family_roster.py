@@ -45,9 +45,49 @@ def test_add_names_a_member_makes_a_token_and_shows_it_once(state):
         "via": "push",
         "capabilities": [],
         "token": True,
+        "page": None,
     }
     hosted = next(r for r in json.loads(_run("members", "--json").output) if r["name"] == "machine")
     assert hosted["via"] == "local" and "run" in hosted["capabilities"] and hosted["token"] is False
+
+
+def test_a_member_s_own_page_is_listed_where_the_table_names_one_on_this_machine(state):
+    """joe's page and its API answer on two ports, and alfred, read by a page, has no
+    address: ``pages`` names where a person opens each, and one off this machine is left
+    out. The coordinator is given the table as before."""
+    (state / hub.TABLE).write_text(
+        json.dumps(
+            {
+                "members": {"joe": "http://127.0.0.1:1059"},
+                "pull": ["alfred", "otto"],
+                "pages": {
+                    "joe": "http://127.0.0.1:3000/joe",
+                    "alfred": "http://127.0.0.1:1732/",
+                    "otto": "http://192.168.1.9:8000",
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    rows = {r["name"]: r for r in roster.listing()}
+    assert rows["joe"]["page"] == "http://127.0.0.1:3000/joe"
+    assert rows["joe"]["address"] == "http://127.0.0.1:1059"
+    assert rows["alfred"]["page"] == "http://127.0.0.1:1732"
+    assert rows["otto"]["page"] is None
+    assert rows["machine"]["page"] is None
+    listed = _run("members").output
+    joe = next(line for line in listed.splitlines() if line.startswith("joe"))
+    assert joe.endswith("page http://127.0.0.1:3000/joe"), joe
+    assert "192.168.1.9" not in listed
+    assert hub.running().snapshot()["members"]["joe"]["url"] == "http://127.0.0.1:1059"
+
+
+def test_pages_that_is_not_a_table_lists_no_page_and_the_table_still_reads(state):
+    (state / hub.TABLE).write_text(
+        json.dumps({"members": {"joe": "http://127.0.0.1:1059"}, "pages": ["joe"]}),
+        encoding="utf-8",
+    )
+    assert {r["name"]: r["page"] for r in roster.listing()}["joe"] is None
 
 
 def test_a_member_is_on_this_machine_and_named_well_and_not_one_the_hub_hosts(state):

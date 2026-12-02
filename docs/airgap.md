@@ -355,9 +355,9 @@ What the geometry leaves open is settled on the printed parts:
 
 ## What it costs the page
 
-Eleven controls of the viewer's own, seven of them ring-backed, under the
-census ([census.md](census.md)); one cell of the canvas ring's Panels, the
-eighth and last, so no address before it moved.
+Controls of the viewer's own, some of them ring-backed, which `apothecary census`
+counts ([census.md](census.md)); one cell of the canvas ring's Panels, seated last,
+so no address before it moved.
 
 The Motion window's controls are each a cell of Part › View › Motion, seated
 after Fit, so no cell of View moved; `apothecary census` counts them among

@@ -19,6 +19,8 @@ and the coordinator, imported from `qm-hearth`, never copied.
 | `/machine/family/*`, `/board/family/*` | A hosted member's own four routes |
 | `GET /surfaces/family` | The same as `GET /family/`, as a surface: it is told on [the stream](surfaces.md#the-stream) as a cue is fired and each delivery ends |
 | `GET /family/beside` | What each member the hub started itself is doing now: its state, pid, instance and restarts |
+| `GET /family/roster` | Every member the table names: its address, how it is reached, what it can do, whether it holds a token, and its own page where `pages` names one |
+| `POST /family/roster/<name>/token` | A new token for a member the table names, shown in the answer once; the one it held stops working |
 | `GET /sites/<s>/procedures` | The names of the site's procedures |
 | `GET /sites/<s>/procedures/<p>` | One as it stands: each step's status, why, whether GO will fire it, and the outcome of its last fire per member |
 | `PUT /sites/<s>/procedures/<p>` | One written, whole |
@@ -81,6 +83,14 @@ hearth's `from_table` reads. Each key is optional, and with no file there are no
   other address is left out, and the log says so.
 - **`pull`** names members with no server, a page that reads its action from the hub.
 - **`timeout`** is how long a delivery waits, in seconds.
+- **`pages`** names a member's own page, where a person opens it, when its address is not
+  one: joe's API and its page answer on two ports, and alfred, read by a page, has no
+  address. Each is on this machine; any other is left out, and the log says so. hearth
+  does not read it.
+
+```json
+{"pages": {"joe": "http://127.0.0.1:<its page's port>/joe", "alfred": "http://127.0.0.1:<its port>"}}
+```
 
 `serve --carlos URL` adds carlos to the members. The table is read at each use. A
 changed table starts a new coordinator, whose audit starts empty, and the audit is
@@ -103,8 +113,9 @@ These write the state folder's `family.json` whole, as the hub reads it, and
 read is left as it is and the command says so. The members the hub hosts and the page's
 camera are not in the table and are not removed. The token is what the member sends to
 write to the server as itself ([a member's token](surfaces.md#a-members-token)); the
-list never shows one. The Family view's **Members** window says the same of each member
-the table names, and **New token**, pressed twice, makes the member a new one (`POST
+list never shows one, and names a member's page where `pages` does. The Family view's
+**Members** window says the same of each member the table names, a member's name opening
+its page where the table names one, and **New token**, pressed twice, makes the member a new one (`POST
 /family/roster/{name}/token`), shown there once to copy into the member -- joe's Workshop
 window keeps it -- and never again; the one it held stops working. Like every route of
 the hub, that one answers anything on this machine's loopback, `curl` and another
@@ -184,9 +195,10 @@ status line says why it cannot. A step fired opens the section its member works 
 where that Machine is open: a machine's step the Status, a board's flash the Flashing,
 its expect the Log; a Machine not open is not opened by a fire. A refused or failed
 step keeps the member's words, with the node's door right after them, so a machine's
-latch is one press away. A member's name, in Members, is a door too: a member hosted here to the
-window of the node its next step names, a member beside the hub to its own page in a
-new tab; a pull member leads nowhere. GO never arms a latch.
+latch is one press away. A member's name, in Members, is a door too: a member whose page
+the table names to that page in a new tab, whether the Procedure window is open or not;
+else a member hosted here to the window of the node its next step names, a member beside
+the hub to its address in a new tab, and a pull member nowhere. GO never arms a latch.
 [Walkthrough page 25](../walkthrough/25-a-procedure-through-the-window.md) pictures it.
 
 | Status | What it means |
@@ -215,11 +227,11 @@ follower, by `POST /sites/{name}/wiring/send` or by a step whose block says `{"c
 A carlos named in the table is carlos to all three, as `serve --carlos` names one. `apothecary rig` runs outside the server, where there is no hub, and
 sends to carlos directly.
 
-Carlos on its `feat/hold-the-rig` and joe on its `feat/family-control` answer no
-`/family/identity` and no `/family/events`, so a delivery to either is kept with no
-instance, and `hearth check` says that neither conforms. Each side is its own
-repository's to close: [the review](validation/2026-11-05-family-integrations.md), and
-[the family's first run](validation/2026-11-05-family-started.md).
+Carlos and joe answer `/family/identity` and `/family/events`, so a delivery to either
+is kept with the instance that took it, and `hearth check <its url>` judges each as it
+judges the hub. [The review](validation/2026-11-05-family-integrations.md) and [the
+family's first run](validation/2026-11-05-family-started.md) record the run before they
+did.
 
 ## Not built
 

@@ -17,7 +17,7 @@ from apothecary.cli.main import cli
 from apothecary.docs_site import WALKTHROUGH_ROOT
 
 ROUTER = "31-what-the-router-needs.md"
-SHAPE = "make/shape"
+SLICE = "make/slice"
 BY = "Ada"
 
 
@@ -84,18 +84,21 @@ def test_the_tour_is_the_journeys_in_the_chain_s_order_a_stage_at_a_time():
 
 
 def test_a_stage_carries_what_it_names_to_try():
-    """Print a part's Shape: what to try on it is the two steps of page 04 it names,
-    each with its heading and its picture."""
-    make = next(j for j in tour.document()["journeys"] if j["id"] == "make")
-    shape = next(s for s in make["stages"] if s["id"] == SHAPE)
-    assert shape["words"] == "its numbers, in Parameters"
-    assert [(t["page"], t["index"]) for t in shape["tries"]] == [
+    """Design a part's Numbers: what to try on it is the steps of page 04 it names, each
+    with its heading and its picture, then the pages that show it whole."""
+    design = next(j for j in tour.document()["journeys"] if j["id"] == "design")
+    numbers = next(s for s in design["stages"] if s["id"] == "design/numbers")
+    assert numbers["words"].startswith("its numbers as controls in Parameters")
+    assert [(t["page"], t["index"]) for t in numbers["tries"]][:3] == [
+        ("04-designing-a-part.md", 1),
         ("04-designing-a-part.md", 2),
         ("04-designing-a-part.md", 3),
     ]
-    assert shape["tries"][0]["heading"] == "A size dragged is checked once the slider rests"
-    assert shape["tries"][0]["picture"].startswith("screenshots/04-02-")
-    assert shape["tries"][0]["anchor"] == "2-a-size-dragged-is-checked-once-the-slider-rests"
+    dragged = numbers["tries"][1]
+    assert dragged["heading"] == "A size dragged is checked once the slider rests"
+    assert dragged["picture"].startswith("screenshots/04-02-")
+    assert dragged["anchor"] == "2-a-size-dragged-is-checked-once-the-slider-rests"
+    assert [t["index"] for t in numbers["tries"][3:]] == [None, None]
 
 
 def test_every_stage_names_steps_and_pages_there_are():
@@ -142,33 +145,33 @@ def test_a_page_a_stage_names_whole_is_a_link_to_the_page():
 
 def test_a_word_is_kept_with_the_commit_and_the_latest_is_the_stage_s(kept):
     client = TestClient(app)
-    said = client.post("/tour/feedback", json={"stage": SHAPE, "verdict": "works", "by": BY})
+    said = client.post("/tour/feedback", json={"stage": SLICE, "verdict": "works", "by": BY})
     assert said.status_code == 201
     first = said.json()
-    assert (first["stage"], first["verdict"], first["by"]) == (SHAPE, "works", BY)
+    assert (first["stage"], first["verdict"], first["by"]) == (SLICE, "works", BY)
     assert first["commit"] == tour.running()["commit"] and first["at"]
-    again = {"stage": SHAPE, "verdict": "off", "note": "the slider is below the fold", "by": BY}
+    again = {"stage": SLICE, "verdict": "off", "note": "the slider is below the fold", "by": BY}
     assert client.post("/tour/feedback", json=again).status_code == 201
     lines = kept.read_text(encoding="utf-8").splitlines()
     assert [json.loads(line)["verdict"] for line in lines] == ["works", "off"]  # both kept
     doc = client.get("/tour").json()
     stages = {s["id"]: s for j in doc["journeys"] for s in j["stages"]}
-    assert stages[SHAPE]["feedback"]["verdict"] == "off"
-    assert stages[SHAPE]["feedback"]["note"] == "the slider is below the fold"
-    assert [i for i, s in stages.items() if s["feedback"]] == [SHAPE]
+    assert stages[SLICE]["feedback"]["verdict"] == "off"
+    assert stages[SLICE]["feedback"]["note"] == "the slider is below the fold"
+    assert [i for i, s in stages.items() if s["feedback"]] == [SLICE]
 
 
 def test_every_word_kept_is_given_back_oldest_first(kept):
     client = TestClient(app)
     assert client.get("/tour/feedback").json() == {"feedback": []}
-    tour.say(SHAPE, "works", by=BY)
+    tour.say(SLICE, "works", by=BY)
     tour.say("make/see", "off", "the path is drawn under the bed", by=BY)
-    tour.say(SHAPE, "off", "the slider is below the fold", by="  Grace  ")
+    tour.say(SLICE, "off", "the slider is below the fold", by="  Grace  ")
     given = client.get("/tour/feedback").json()["feedback"]
     assert [(r["stage"], r["verdict"], r["note"]) for r in given] == [
-        (SHAPE, "works", ""),
+        (SLICE, "works", ""),
         ("make/see", "off", "the path is drawn under the bed"),
-        (SHAPE, "off", "the slider is below the fold"),
+        (SLICE, "off", "the slider is below the fold"),
     ]
     assert [r["by"] for r in given] == [BY, BY, "Grace"]
     assert all(
@@ -185,10 +188,10 @@ def test_every_word_kept_is_given_back_oldest_first(kept):
             404,
             "no journey",
         ),
-        ({"stage": SHAPE, "verdict": "fine", "by": BY}, 422, "feedback is one of"),
-        ({"stage": SHAPE, "verdict": "off", "note": "  ", "by": BY}, 422, "say what is off"),
-        ({"stage": SHAPE, "verdict": "works"}, 422, "say who is saying it"),
-        ({"stage": SHAPE, "verdict": "works", "by": "   "}, 422, "say who is saying it"),
+        ({"stage": SLICE, "verdict": "fine", "by": BY}, 422, "feedback is one of"),
+        ({"stage": SLICE, "verdict": "off", "note": "  ", "by": BY}, 422, "say what is off"),
+        ({"stage": SLICE, "verdict": "works"}, 422, "say who is saying it"),
+        ({"stage": SLICE, "verdict": "works", "by": "   "}, 422, "say who is saying it"),
     ],
 )
 def test_what_the_tour_does_not_keep_is_refused_saying_why(kept, said, status, why):
@@ -199,10 +202,10 @@ def test_what_the_tour_does_not_keep_is_refused_saying_why(kept, said, status, w
 
 
 def test_a_line_that_does_not_read_is_left_out(kept):
-    tour.say(SHAPE, "works", by=BY)
+    tour.say(SLICE, "works", by=BY)
     with kept.open("a", encoding="utf-8") as out:
-        out.write("not feedback\n" + json.dumps({"stage": SHAPE}) + "\n")
-    assert [r["stage"] for r in tour.said()] == [SHAPE]
+        out.write("not feedback\n" + json.dumps({"stage": SLICE}) + "\n")
+    assert [r["stage"] for r in tour.said()] == [SLICE]
 
 
 def test_a_word_kept_on_a_stage_no_journey_has_is_given_back_and_shown_where_it_went(kept):
@@ -210,7 +213,7 @@ def test_a_word_kept_on_a_stage_no_journey_has_is_given_back_and_shown_where_it_
     not got. One on a stage of a journey Run a site was made of is shown on Run a site's
     stage of that id, as it was said; one on no such stage is shown on none. `GET
     /tour/feedback` gives each back with the rest, and no new word is taken on one."""
-    tour.say(SHAPE, "works", by=BY)
+    tour.say(SLICE, "works", by=BY)
     gone = [
         {**tour.said()[0], "stage": "bring-up/steps", "verdict": "off", "note": "GO is greyed"},
         {**tour.said()[0], "stage": "watch/hour"},
@@ -225,7 +228,7 @@ def test_a_word_kept_on_a_stage_no_journey_has_is_given_back_and_shown_where_it_
     stages = [s for j in answered.json()["journeys"] for s in j["stages"]]
     assert [s["id"] for s in stages] == tour.stage_ids()
     shown = {s["id"]: s["feedback"] for s in stages if s["feedback"]}
-    assert list(shown) == [SHAPE, "run/steps", "run/hour"]
+    assert list(shown) == [SLICE, "run/steps", "run/hour"]
     assert (shown["run/steps"]["stage"], shown["run/steps"]["note"]) == (
         "bring-up/steps",
         "GO is greyed",
@@ -246,7 +249,7 @@ def test_a_word_kept_on_a_stage_no_journey_has_is_given_back_and_shown_where_it_
     given = client.get("/tour/feedback")
     assert given.status_code == 200
     assert [r["stage"] for r in given.json()["feedback"]] == [
-        SHAPE,
+        SLICE,
         "bring-up/steps",
         "watch/hour",
         "nowhere",
@@ -260,7 +263,7 @@ def test_a_word_is_of_the_build_it_was_said_of(kept, monkeypatch):
     """A word said while the server ran another commit is still the stage's latest, and
     is not current: the stage waits for a word again. One said of this commit is. A
     server that cannot say its commit ties no word to a build, and each counts."""
-    tour.say(SHAPE, "works", by=BY)
+    tour.say(SLICE, "works", by=BY)
     earlier = {**tour.said()[0], "stage": "make/see", "commit": "0000000"}
     with kept.open("a", encoding="utf-8") as out:
         out.write(json.dumps(earlier) + "\n")
@@ -269,7 +272,7 @@ def test_a_word_is_of_the_build_it_was_said_of(kept, monkeypatch):
         make = next(j for j in tour.document()["journeys"] if j["id"] == "make")
         return {s["stage"]: s["feedback"] for s in make["stages"]}
 
-    assert latest()["shape"]["current"] is True
+    assert latest()["slice"]["current"] is True
     assert latest()["see"]["current"] is False and latest()["see"]["commit"] == "0000000"
     assert latest()["choose"] is None
     assert "current" not in tour.said()[1]  # reckoned when read, never kept

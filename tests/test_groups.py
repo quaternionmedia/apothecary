@@ -32,6 +32,15 @@ def test_every_unit_file_is_in_one_group():
     }
 
 
+def test_no_unit_file_shares_its_name_with_a_browser_test():
+    """Neither tests/ nor tests/e2e/ is a package, so pytest imports each test file by
+    its name: two of one name stop a run that collects both -- `uv run pytest`, as
+    CONTRIBUTING.md gives it -- at collection, though each folder alone collects."""
+    unit = {p.name for p in (ROOT / "tests").glob("test_*.py")}
+    browser = {p.name for p in (ROOT / "tests" / "e2e").rglob("test_*.py")}
+    assert not unit & browser, sorted(unit & browser)
+
+
 @pytest.mark.parametrize("pattern", PATTERNS)
 def test_every_pattern_names_something_tracked(pattern):
     assert any(groups._matches(path, [pattern]) for path in TRACKED), pattern

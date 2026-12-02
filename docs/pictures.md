@@ -182,7 +182,7 @@ its words, or that they are still to be typed. A note's ✎ pressed opens Marks 
 its box in front.
 
 The words given in the page are kept with the views, in the server's memory, and
-go when it stops (`GET` and `PUT /sites/{site}/views/{view}/marks`,
+go when it stops (`GET /sites/{site}/views/{view}/marks`, `PUT .../marks/{mark}`,
 `PUT .../notes/{mark}`).
 
 ## A whiteboard's notes

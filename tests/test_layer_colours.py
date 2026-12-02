@@ -10,12 +10,11 @@ import itertools
 import json
 import math
 import re
-import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from page_modules import HAVE_NODE, NODE
 
 from apothecary import api, layer_colours, sites
 from apothecary.facets import KIND, KINDS, SYSTEM, SYSTEMS, category_shade
@@ -230,7 +229,6 @@ def test_the_page_holds_no_palette_of_its_own():
 # --- the page's reading of them ------------------------------------------------------------
 
 MODULE = ROOT / "apothecary" / "static" / "layer_colours.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
 READ = """
 import { takeLayerColours, layerHex, layerColour } from "%(module)s";
@@ -247,7 +245,7 @@ console.log(JSON.stringify(out));
 """
 
 
-@pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_the_page_reads_the_colours_its_site_is_sent_with(tmp_path):
     """static/layer_colours.js takes a payload's colours in place of the last and reads
     them by layer; a payload with none leaves them, and a value that is no colour is not

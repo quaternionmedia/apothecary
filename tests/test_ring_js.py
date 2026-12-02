@@ -5,11 +5,11 @@ seen on a touch screen. Run under node over the ring's markup."""
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 RING_JS = Path(__file__).resolve().parents[1] / "apothecary" / "static" / "ring.js"
 WHY = "/dev/x: control is not armed -- arm it first"
@@ -40,7 +40,7 @@ console.log(JSON.stringify(out));
 def _run() -> dict:
     script = SCRIPT % {"url": json.dumps(RING_JS.as_uri()), "why": json.dumps(WHY)}
     run = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+        [NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
@@ -58,7 +58,7 @@ def _why_text(markup: str) -> str:
     return re.sub(r"<[^>]+>", " ", found[1]).split() if found else None
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_a_greyed_wedge_wears_its_reason_and_says_it_under_the_ring_while_lit():
     out = _run()
     greyed = _wedge(out["plain"], 8)
@@ -108,14 +108,14 @@ console.log(JSON.stringify({ first, again, gone: gone.attrs.has("title") ? gone.
 """
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_an_address_is_written_once_and_taken_away_whole():
     """annotate writes a cell's address after a control's own title, or as its title where
     it has none, the same however often it runs; a control whose act leaves the ring loses
     the address, a bare one included, and keeps its own words."""
     script = ANNOTATE % {"url": json.dumps(RING_JS.as_uri())}
     run = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+        [NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
@@ -145,7 +145,7 @@ TOKENS_CSS = RING_JS.parent / "tokens.css"
 def _drawn() -> dict:
     script = DRAWN % {"url": json.dumps(RING_JS.as_uri())}
     run = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+        [NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
@@ -157,7 +157,7 @@ def _at(markup: str, cls: str) -> tuple:
     return float(found[1]), float(found[2])
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_the_address_so_far_is_written_inside_the_hub_clear_of_every_digit():
     out = _drawn()
     for markup in (out["markup"], out["untitled"]):
@@ -173,7 +173,7 @@ def test_the_address_so_far_is_written_inside_the_hub_clear_of_every_digit():
     assert abs(title - _at(out["markup"], "address")[1]) >= 11
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_a_greyed_cell_is_greyed_whole_over_the_rings_own_ground_as_a_greyed_button_is():
     """Nothing behind the ring shows through a wedge: it is drawn over a ground of its own
     as wide as the wedges. A cell that cannot be chosen -- wedge, label and digit -- is at

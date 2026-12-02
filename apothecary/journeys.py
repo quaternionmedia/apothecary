@@ -92,7 +92,7 @@ class Step:
 #             reach it
 #   fit       a piece chosen and framed in the world, as f does
 #   edit      a part's editor opened, as Part › Edit does
-#   scad      a part's SCAD in its window, as Part › SCAD does
+#   scad      a part's SCAD in its window, as Part › View › SCAD editor does
 #   bench     the Bench opened on a piece's sketch, as Device › Flash sketch does
 #   working   the Workspace opened on a machine, or on the site ("")
 #   picture   a picture of the folder pinned at a piece, ``piece:file``, and framed
@@ -224,7 +224,8 @@ DESIGN = Journey(
         Step(
             "kept",
             "Kept",
-            "every variant saved of it, and this tab's applies, each drawn again from its row",
+            "every variant saved of it, in Variants, and what this tab applied, in History: "
+            "each drawn again from its row",
             forward=("part-variants", "part-history"),
             owns=("part-variants", "part-history"),
             puts=(("edit", "footpedal"),),
@@ -252,8 +253,8 @@ DESIGN = Journey(
 )
 
 
-# Print a part on a machine: a part chosen in Site, its numbers in Parameters, the
-# machine's Print window to slice it and draw its path, the job in Jobs, and the piece
+# Print a part on a machine: a part chosen in Site at the numbers Design a part gave it,
+# in Parameters, the machine's Print window to slice it and draw its path, the job in Jobs, and the piece
 # printed measured or looked at in its part's cabinet, Part › Feedback, either fed back
 # to the printer (docs/print-tuning.md). The machine's window, its Print window and the
 # part's Feedback share a stack at the column's foot, Print in front: the windows its
@@ -272,17 +273,9 @@ MAKE = Journey(
         Step(
             "choose",
             "Choose",
-            "a part, among the site's pieces",
+            "a part, among the site's pieces, at the numbers Design a part gave it in Parameters",
             forward=("site", "selected"),
-            owns=("site", "problems", "pinned", "scad"),
-        ),
-        Step(
-            "shape",
-            "Shape",
-            "its numbers, in Parameters",
-            forward=("part-parameters", "selected"),
-            owns=("selected", "part-parameters"),
-            shown_by=("04-designing-a-part.md#2", "04-designing-a-part.md#3"),
+            owns=("site", "problems", "pinned", "scad", "selected", "part-parameters"),
         ),
         Step(
             "slice",
@@ -299,6 +292,7 @@ MAKE = Journey(
             forward=("machine-print",),
             draws=True,
             puts=(("file", "footpedal"),),
+            shown_by=("34-the-tour.md#4",),
         ),
         Step(
             "print",
@@ -318,9 +312,10 @@ MAKE = Journey(
             forward=("part-feedback",),
             owns=("part-feedback",),
             shown_by=(
+                "55-a-printed-piece-checked-against-its-design.md#1",
+                "54-a-print-that-stopped.md#1",
                 "46-a-printer-tuned-from-its-prints.md",
                 "50-a-printer-tuned-from-what-it-shows.md",
-                "55-a-printed-piece-checked-against-its-design.md",
             ),
             puts=(("file", "footpedal"), ("feedback", "footpedal")),
         ),
@@ -408,7 +403,7 @@ CUT = Journey(
             forward=("part-feedback",),
             owns=("part-feedback",),
             puts=(("file", "router_coupon"), ("feedback", "router_coupon")),
-            shown_by=("20-a-part-through-the-router.md",),
+            shown_by=("56-a-router-calibrated-by-a-face.md#4", "20-a-part-through-the-router.md"),
         ),
     ),
 )
@@ -713,7 +708,7 @@ RUN = Journey(
 # heated, then a part printed to the end; and what each member said of the job in its
 # piece's drawer. The microphone, the camera and every press are the person's.
 WATCH = Journey(
-    id="watch",
+    id="watching",
     title="Watch",
     group="Family",
     requires="machine",
@@ -741,9 +736,9 @@ WATCH = Journey(
         Step(
             "members",
             "Members",
-            "the members watching: joe's New token, pressed twice, shows its token once, to "
-            "copy into joe; alfred, read by a page, keeps the one made for it where it "
-            "starts, and a new one stops it",
+            "the members watching, in Members: New token on joe's row, pressed twice, shows "
+            "joe's token once, to copy into joe; alfred holds its own already, kept where it "
+            "starts, so its New token is not pressed: a new one stops it",
             forward=("family-members",),
             owns=("family-members",),
             shown_by=("25-a-procedure-through-the-window.md#9", "22-the-irl-hub.md"),
@@ -751,9 +746,10 @@ WATCH = Journey(
         Step(
             "mic",
             "Mic",
-            "joe's Workshop, on joe's own page: the token pasted and kept; the microphone at "
-            "the printer chosen by its name, not the camera's, and Test reading a level; "
-            "Machine printer_1.frame_system.mainboard, and Listen whenever joe starts",
+            "joe's page, opened by its name in Members, and its Workshop window there: the "
+            "token pasted and kept; the microphone at the printer chosen by its name, not the "
+            "camera's own, and Test reading a level; Machine "
+            "printer_1.frame_system.mainboard; and Listen whenever joe starts",
             forward=("family-members",),
         ),
         Step(
@@ -794,7 +790,11 @@ WATCH = Journey(
             forward=("machine-print", "jobs"),
             owns=("jobs",),
             puts=(("makes", "footpedal"),),
-            shown_by=("03-a-picture-to-a-print.md#7", "03-a-picture-to-a-print.md#8"),
+            shown_by=(
+                "03-a-picture-to-a-print.md#7",
+                "03-a-picture-to-a-print.md#8",
+                "03-a-picture-to-a-print.md#9",
+            ),
         ),
         Step(
             "heard",
@@ -805,7 +805,7 @@ WATCH = Journey(
             forward=("part-feedback",),
             owns=("part-feedback",),
             puts=(("feedback", "footpedal"),),
-            shown_by=("51-a-part-s-cabinet.md",),
+            shown_by=("54-a-print-that-stopped.md#3", "51-a-part-s-cabinet.md"),
         ),
     ),
 )
@@ -959,6 +959,7 @@ COMPOSE = Journey(
             "its depth and plate in Parameters; drawn once the controls rest",
             forward=("badge", "part-parameters"),
             owns=("part-parameters", "part-readiness"),
+            shown_by=("57-a-badge-composed.md",),
         ),
         Step(
             "make",
@@ -967,6 +968,7 @@ COMPOSE = Journey(
             "to the router: there Print a part or Cut a part goes on",
             forward=("badge",),
             owns=("site",),
+            shown_by=("57-a-badge-composed.md",),
         ),
     ),
 )
@@ -1015,6 +1017,7 @@ JOIN = Journey(
             forward=("part-readiness", "selected"),
             owns=("part-readiness", "problems"),
             puts=(("edit", "hose_adapter"),),
+            shown_by=("43-parts-that-meet.md",),
         ),
     ),
 )
@@ -1077,10 +1080,9 @@ LEVEL = Journey(
             "measure",
             "Measure",
             "what a shim fits, measured at the bench and typed in bed_shims' Parameters: the "
-            "bed screw chosen, M3 or M4, the hole typed over where it needs another; a "
+            "bed screw chosen, M3 or M4, and the hole typed over where it needs another; the "
             "mount's outer diameter where it meets the bed, read with calipers, as the ring; "
-            "then Keep mount in Fixes keeps both as printer_1's. Where each screw is: Home all "
-            "in printer_1's Machine, jog the nozzle over the screw, and Here in Fixes keeps it",
+            "then ⇩ Keep mount in Fixes keeps both as printer_1's",
             forward=("part-parameters", "bed-fixes"),
             owns=("part-parameters", "selected"),
             puts=(("part", "bed_shims"),),
@@ -1089,8 +1091,10 @@ LEVEL = Journey(
         Step(
             "shims",
             "Shims",
-            "each corner's shim in Fixes, drawn at its screw in the world as wide as the mount: "
-            "the highest none, one under a layer or under the floor skipped",
+            "where each screw is, first: Home all in printer_1's Machine, the nozzle jogged "
+            "over the screw, and ⌖ Here in Fixes keeps it; then each corner's shim in Fixes, "
+            "drawn at its screw in the world as wide as the mount: the highest none, one "
+            "under a layer or under the floor skipped",
             forward=("bed-fixes",),
             owns=("bed-fixes",),
             puts=(("fit", "printer_1"),),

@@ -31,7 +31,7 @@ The chain starts at a part. The footpedal is chosen among the garage's pieces; i
 3 Text: footpedal's SCAD opened in its window, as Part › SCAD does
     Design a part › 3 Text (the tour): its SCAD in the editor: checked as typing stops, rendered once it reads
 4 Kept: nothing more to do
-    Design a part › 4 Kept (the tour): every variant saved of it, and this tab's applies, each drawn again from its row
+    Design a part › 4 Kept (the tour): every variant saved of it, in Variants, and what this tab applied, in History: each drawn again from its row
 5 Ready: nothing more to do
     Design a part › 5 Ready (the tour): whether the part is ready to make, in its Readiness; the header's Layout valid and Problems speak of the site's layout, not of the part
 ```
@@ -44,17 +44,15 @@ The part goes to a machine. printer_1's Machine is opened and the footpedal chos
 
 ```
 1 Choose: printer_1's Machine opened; footpedal chosen; footpedal named under makes in printer_1's Print window; Print a part entered, its windows laid out
-    Print a part › 1 Choose (the tour): a part, among the site's pieces
-2 Shape: footpedal chosen
-    Print a part › 2 Shape (the tour): its numbers, in Parameters
-3 Slice: footpedal chosen
-    Print a part › 3 Slice (the tour): the machine's Print window: the part under makes, then Slice
-4 See: footpedal chosen; footpedal sliced for printer_1, as Slice does: footpedal.gcode
-    Print a part › 4 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it: the preview slider in its Print goes through each layer
-5 Print: footpedal chosen
-    Print a part › 5 Print (the tour): control armed in the Machine, ▶ Print, the job in Jobs
-6 Measure: footpedal chosen; footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
-    Print a part › 6 Measure (the tour): the piece printed, in its part's cabinet, Part › Feedback: each feature it names typed under measured -- or its label clicked on the part, Measure shown in Layers -- and checked against its design, or each fault marked under seen, filed; Take turn takes either into the printer's next slices
+    Print a part › 1 Choose (the tour): a part, among the site's pieces, at the numbers Design a part gave it in Parameters
+2 Slice: footpedal chosen
+    Print a part › 2 Slice (the tour): the machine's Print window: the part under makes, then Slice
+3 See: footpedal chosen; footpedal sliced for printer_1, as Slice does: footpedal.gcode
+    Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it: the preview slider in its Print goes through each layer
+4 Print: footpedal chosen
+    Print a part › 4 Print (the tour): control armed in the Machine, ▶ Print, the job in Jobs
+5 Measure: footpedal chosen; footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
+    Print a part › 5 Measure (the tour): the piece printed, in its part's cabinet, Part › Feedback: each feature it names typed under measured -- or its label clicked on the part, Measure shown in Layers -- and checked against its design, or each fault marked under seen, filed; Take turn takes either into the printer's next slices
 ```
 
 ## 3. Cut a part: its toolpath written for the router, drawn on the table
@@ -156,9 +154,9 @@ A site that is up is watched while it prints. printer_1's Machine is opened agai
 
 ```
 1 Members: printer_1's Machine opened; Watch a print entered, its windows laid out
-    Watch a print › 1 Members (the tour): the members watching: joe's New token, pressed twice, shows its token once, to copy into joe; alfred, read by a page, keeps the one made for it where it starts, and a new one stops it
+    Watch a print › 1 Members (the tour): the members watching, in Members: New token on joe's row, pressed twice, shows joe's token once, to copy into joe; alfred holds its own already, kept where it starts, so its New token is not pressed: a new one stops it
 2 Mic: nothing more to do
-    Watch a print › 2 Mic (the tour): joe's Workshop, on joe's own page: the token pasted and kept; the microphone at the printer chosen by its name, not the camera's, and Test reading a level; Machine printer_1.frame_system.mainboard, and Listen whenever joe starts
+    Watch a print › 2 Mic (the tour): joe's page, opened by its name in Members, and its Workshop window there: the token pasted and kept; the microphone at the printer chosen by its name, not the camera's own, and Test reading a level; Machine printer_1.frame_system.mainboard; and Listen whenever joe starts
 3 Camera: printer_1 framed in the world, as f does; the Workspace opened: printer_1's hour in the Workspace: No camera looks at printer_1 yet: add one above it, and choose which of this browser's cameras it is.
     Watch a print › 3 Camera (the tour): printer_1's hour in the Workspace: Add a camera above printer_1, and camera_1's device chosen in its row; kept open, the window records it while a job streamed from here runs
 4 Home: nothing more to do
@@ -206,9 +204,9 @@ A printer's bed is levelled on its mounts. printer_1's Machine is opened; Heat a
 3 Compare: nothing more to do
     Level a bed › 3 Compare (the tour): the second run less the first in Differences: the floor a shim must clear, and the bow, which no shim fixes
 4 Measure: bed_shims chosen
-    Level a bed › 4 Measure (the tour): what a shim fits, measured at the bench and typed in bed_shims' Parameters: the bed screw chosen, M3 or M4, the hole typed over where it needs another; a mount's outer diameter where it meets the bed, read with calipers, as the ring; then Keep mount in Fixes keeps both as printer_1's. Where each screw is: Home all in printer_1's Machine, jog the nozzle over the screw, and Here in Fixes keeps it
+    Level a bed › 4 Measure (the tour): what a shim fits, measured at the bench and typed in bed_shims' Parameters: the bed screw chosen, M3 or M4, and the hole typed over where it needs another; the mount's outer diameter where it meets the bed, read with calipers, as the ring; then ⇩ Keep mount in Fixes keeps both as printer_1's
 5 Shims: printer_1 framed in the world, as f does
-    Level a bed › 5 Shims (the tour): each corner's shim in Fixes, drawn at its screw in the world as wide as the mount: the highest none, one under a layer or under the floor skipped
+    Level a bed › 5 Shims (the tour): where each screw is, first: Home all in printer_1's Machine, the nozzle jogged over the screw, and ⌖ Here in Fixes keeps it; then each corner's shim in Fixes, drawn at its screw in the world as wide as the mount: the highest none, one under a layer or under the floor skipped
 6 Print: nothing more to do
     Level a bed › 6 Print (the tour): Make these in Fixes: the shims rendered at their thicknesses and the mount kept, and sliced for the printer in its Print window to probe first, the bed not yet level; ▶ Print is a person's
 7 Fit: bed_shims's cabinet in Part › Feedback, nothing made of it yet, as Part › View › Feedback does

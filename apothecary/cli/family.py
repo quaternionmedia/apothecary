@@ -26,7 +26,8 @@ def _refused(exc: roster.Refused) -> click.ClickException:
 @family.command("members")
 @click.option("--json", "as_json", is_flag=True, help="The list as JSON, for a program.")
 def members(as_json: bool):
-    """List each member: its name, address, what it is for, and whether it holds a token.
+    """List each member: its name, address, what it is for, whether it holds a token, and
+    its own page where the table's ``pages`` names one.
 
     The token itself is never shown here: it was shown once, when it was made."""
     rows = roster.listing()
@@ -38,7 +39,8 @@ def members(as_json: bool):
     for r in rows:
         caps = f"  [{', '.join(r['capabilities'])}]" if r["capabilities"] else ""
         token = "yes" if r["token"] else "no"
-        click.echo(f"{r['name']:<{width}}  {r['via']:<5}  {token:<5}  {r['address']}{caps}")
+        page = f"  page {r['page']}" if r["page"] else ""
+        click.echo(f"{r['name']:<{width}}  {r['via']:<5}  {token:<5}  {r['address']}{caps}{page}")
 
 
 @family.command("add")
