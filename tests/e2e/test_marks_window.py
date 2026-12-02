@@ -86,9 +86,9 @@ def test_a_persons_word_on_a_mark_is_read_back_in_the_world_and_a_note_is_typed(
             "is a whiteboard round twice."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, a whiteboard drawn "
-            "here -- a plate, a ring alone, a line and its size -- pinned at the workbench "
-            "and read by the outline finder."
+            "It drives a real browser against a real server of its own. A whiteboard drawn "
+            "here is pinned at the workbench and read by the outline finder. The "
+            "whiteboard shows a plate, a ring alone, a line and its size."
         ),
         does_not_show=[
             "**A photograph.** The whiteboard is drawn by the test, square to the "
@@ -260,9 +260,9 @@ def test_a_whiteboards_corner_nudged_squares_its_photograph_again(page, leaning,
             "reference."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own: a whiteboard "
-            "photographed from one side, drawn by the test, pinned at the garage's "
-            "whiteboard and searched by the outline finder."
+            "It drives a real browser against a real server of its own. The test "
+            "draws a photograph of a whiteboard taken from one side. The picture is "
+            "pinned at the garage's whiteboard and searched by the outline finder."
         ),
         does_not_show=[
             "**A corner dragged.** The corner here is nudged with the arrow keys. A drag "

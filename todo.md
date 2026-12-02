@@ -108,6 +108,15 @@ here: run `apothecary problems`.
   unit run of a tree whose only change from a green one was a pin in
   `tests/conformance/rad/source.json`, the cancel's `M108` came after them. No result has
   been read from a run of it alone.
+- `tests/e2e/test_printer_ui.py::test_the_printer_s_drawing_encloses_its_board_and_its_build_volume`
+  found no row in the contents list fifteen seconds after the garage was opened, once,
+  in one shard of a whole browser run with the other shard beside it. It passed alone
+  six times in a row. The first of the six, run after a part's source had changed, took
+  six times as long as the others, so how long the garage takes to open follows what is
+  rendered already; whether that is what the shard met has not been shown.
+  `tests/e2e/test_make.py::test_make_on_the_part_stepped_into_takes_it_to_the_printer_whose_board_is_connected`
+  met the same empty list after twenty seconds, once, in the same kind of run, and
+  passed alone.
 - `tests/e2e/test_ring.py::test_the_view_menu_lists_the_views_and_a_view_pressed_there_lays_its_windows_out`
   found an element not visible, once, in one shard of a whole browser run at a load near
   8 on four cores; it passed alone three times and again with its whole file in order.
@@ -400,3 +409,18 @@ Decided, not started. Each waits on what its line names.
   implementation of `Assembly` exists; the API, the firmware bindings and
   the gathering are built on it (`apothecary/hierarchy.py`, which calls
   itself a prototype too).
+- A picture's cone, what is left ([docs/pictures.md](docs/pictures.md)): no walkthrough
+  page shows a camera's picture on a place, so no picture shows the cone, and page 02's
+  camera takes none; live video is laid from the camera as it stands, and has no cone;
+  how far down the cone the picture stands, and how far its sides are seen through,
+  are fixed in `picture_marks.js` and not set from the page.
+- Pictures kept with a job, not built: a size asked of the browser's camera (640 by
+  480 would be a quarter of a frame's bytes), a frame at each of a job's stages and
+  not at a park alone, and joe's microphone level shown where it clips.
+- Ctrl+Enter in the ring handing its query to qmcp's instruction loop is built on a
+  line of its own and is not in the page: it and the page's windows have both changed
+  `docs/boundaries.md`, `docs/configuration.md`, `docs/viewer.md` and the viewer's
+  template, and the two are not yet one.
+- The planning documents' move into the corpus (`governance/qm/project/`) is written and
+  not landed: it waits on the corpus's own stack, and until then `todo.md`, the roadmap
+  and the checklists stay where they are here.

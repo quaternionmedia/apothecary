@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A camera stands over the bench and takes a picture. Its shapes are found, and one is made a piece. The piece is adjusted, sliced for printer_1 and printed there, and the print is watched to its end in printer_1's Machine. A second round turns the camera for a second piece, slices it from its own ring and prints it. Every step uses the page's own controls.
 
-**Runtime-bound.** It drives a real browser against a real server of its own. The browser's camera is Chromium's fake one, playing a drawing of three shapes, the slicer a scripted stand-in for OrcaSlicer's command line, and the printer the simulated one, pinned to printer_1's board as the bench's real board is. It needs no network, opens no serial port, and refuses both.
+**Runtime-bound.** It drives a real browser against a real server of its own. The browser's camera is Chromium's fake one, playing a drawing of three shapes. The slicer is a scripted stand-in for OrcaSlicer's command line. The printer is the simulated one, pinned to printer_1's board as the bench's real board is. It needs no network, opens no serial port, and refuses both.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

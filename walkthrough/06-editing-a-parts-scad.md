@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A part's SCAD is edited in the page. The Part view lays the part out with its SCAD in a window beside the world. A failing line is checked once typing stops and marked where it is. A change is rendered soon after its check passes and drawn as an applied variant, then saved as a variant in git and listed with what it changes. A second round saves another variant and draws the first again. The last steps show the name a save keeps, OpenSCAD's own keys, a draft kept over a reload and the editor's undo kept while another part is edited. Every step uses the page's own controls.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, with the OpenSCAD every test server runs and a temporary cache of variants. A variant is saved into a clone of the checkout the server was given, never the checkout's own refs, which the run checks are as it found them. It needs no network, and refuses one.
+**Runtime-bound.** It drives a real browser against a real server of its own, with the OpenSCAD every test server runs and a temporary cache of variants. A variant is saved into a clone of the checkout the server was given, never into the checkout's own refs. The run checks that those refs are as it found them. It needs no network, and refuses one.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 joe and alfred are the family's members that watch a job. Each is driven from a window of its own beside Members. The window shows what the member says and the choices it keeps. It hands the member a token from the hub, which is never shown. It starts and stops the member's following, and has the hub shut the member down and start it up. It shows what the hub keeps running for the member, and a preview of what the member made. The page asks this server, which asks the member. [docs/family.md](../docs/family.md#a-members-window) is the reference, and [page 22](22-the-irl-hub.md) runs the hub itself.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, whose table starts a joe and an alfred of the tests' own beside it (`tests/member_fakes.py`), answering at their routes as each does and keeping what they are sent while they run. Nothing opens a microphone, a camera or a serial port.
+**Runtime-bound.** It drives a real browser against a real server of its own. The server's table starts a joe and an alfred of the tests' own beside it, from `tests/member_fakes.py`. Each answers at its routes as the real one does, and keeps what it is sent while it runs. Nothing opens a microphone, a camera or a serial port.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

@@ -120,8 +120,8 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
         ),
         runtime=(
             "It drives a real browser against a real server of its own. The printer is "
-            "the simulated one, printing, its progress held at 42 %, pinned to "
-            "printer_1's board as the bench's real board is; the browser's three "
+            "the simulated one, printing with its progress held at 42 %. It is pinned "
+            "to printer_1's board as the bench's real board is. The browser's three "
             "cameras are Chromium's fake ones, each playing its moving test picture. It "
             "needs no network, opens no serial port, and refuses both."
         ),
@@ -377,6 +377,67 @@ def test_closed_it_keeps_no_frame_whoever_polls_the_printer(page, url):
     assert page.evaluate("() => window.framesAsked") == []
 
 
+def _poll(page, poll: str, stage: str) -> None:
+    """A poll of printer_1's port as boards.js sends it, the job at ``stage``."""
+    page.evaluate(
+        """([port, poll, stage]) => window.dispatchEvent(new CustomEvent("apothecary:board", {
+            detail: { port, what: "status", status: { state: "printing", poll,
+            polled_at: new Date().toISOString(), sd_progress: 0.42, job: { stage } } } }))""",
+        [PRINTER, poll, stage],
+    )
+
+
+@pytest.mark.e2e
+def test_each_park_for_the_camera_has_one_frame_however_close_to_the_last(page, url):
+    """A poll that finds the head parked for the camera (the job's stage ``parked``) has a
+    frame kept with it, inside the time that holds every other frame set back. A park has
+    one frame, and the next park has its own."""
+    with httpx.Client(base_url=url, timeout=15.0) as http:
+        if not http.get("/sites/garage/evidence/printers/printer_1").json()["cameras"]:
+            http.post("/sites/garage/cameras", json={"host": "printer_1"}).raise_for_status()
+    page.clock.install()
+    _on_printer_1(page, url)
+    page.locator(f"{WINDOW} .ws-choose").first.select_option(index=1)
+    said(page, "kept with the poll at", timeout=FRAMES_MS)
+    # The clock stands still from here: no poll but this test's, and no time passes, so
+    # every poll below is closer to the last frame set than KEEP_APART_MS.
+    page.clock.pause_at(page.evaluate("Date.now()") + 1000)
+    _settled(page)
+    # A frame is counted and stood in for: the camera's own waits on the clock.
+    page.evaluate(
+        """() => {
+            window.framesAsked = 0;
+            window.apothecaryPictureVerbs.frameOf = async () => {
+                window.framesAsked += 1;
+                return new Blob(["a frame"], { type: "image/jpeg" });
+            };
+        }"""
+    )
+    posted = []
+    page.on("request", lambda r: posted.append(r.url) if "/photos/pictures?" in r.url else None)
+    asked = "() => window.framesAsked"
+
+    def with_the_poll(poll: str):
+        return page.expect_response(
+            lambda r: "/photos/pictures?" in r.url and f"poll={poll}" in r.url
+        )
+
+    _poll(page, "printing-1", "printing")
+    assert page.evaluate(asked) == 0, "a poll this close to the last set keeps no frame"
+    with with_the_poll("park-1"):
+        _poll(page, "park-1", "parked")
+    assert page.evaluate(asked) == 1
+    _settled(page)
+    _poll(page, "park-1-still", "parked")
+    assert page.evaluate(asked) == 1, "a park has one frame, however many polls find it"
+    _poll(page, "printing-2", "printing")
+    assert page.evaluate(asked) == 1
+    with with_the_poll("park-2"):
+        _poll(page, "park-2", "parked")
+    assert page.evaluate(asked) == 2
+    assert [re.search(r"poll=([^&]+)", u).group(1) for u in posted] == ["park-1", "park-2"]
+
+
 @pytest.mark.e2e
 def test_before_its_first_read_it_says_it_is_reading_not_that_none_is_pinned(page, url):
     """Opened on the site, the window says it is reading the site's machines until it
@@ -461,13 +522,13 @@ def test_a_quiet_board_and_a_router_s_pins_as_the_site_reads_them(page, url, wal
             "[docs/working-space.md](../docs/working-space.md#the-window) is the reference."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, page 18's: the "
-            "simulated Ender, printing and answering every poll, and no router. So the "
-            "site's document, as the page reads it, is given what neither can say: a "
-            "printer_1 whose board last answered ten minutes ago and whose state last "
-            "changed two hours ago, and a cnc_router whose pins are X and Z, then none. "
-            "What the window makes of that document is its own. It needs no network and "
-            "opens no serial port."
+            "It drives a real browser against a real server of its own, the same as "
+            "page 18's. That server has the simulated Ender, printing and answering "
+            "every poll, and no router. So the site's document, as the page reads it, "
+            "is given what neither can say. In that document, printer_1's board last "
+            "answered ten minutes ago and its state last changed two hours ago. "
+            "cnc_router's pins are X and Z, then none. What the window makes of that "
+            "document is its own. It needs no network and opens no serial port."
         ),
         does_not_show=[
             "**A board going quiet at the bench.** The simulated printer answers every poll. "

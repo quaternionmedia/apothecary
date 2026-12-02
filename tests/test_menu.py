@@ -1940,7 +1940,23 @@ def test_view_layers_holds_the_window_the_worlds_layers_reset_and_the_sites_own(
         ("Buttons", 6),
         ("Measure", 2),
         ("Bed mesh", 4),
+        ("Pictures", 9),
     ]
+    # What a camera's pictures draw, a set of their own: each a ring of its acts.
+    pictures = layers.children[1].children[4]
+    assert [(c.label, c.id, c.cell) for c in pictures.children] == [
+        ("Laid", "layer:pictures", 8),
+        ("Shapes", "layer:picture-shapes", 6),
+        ("Cones", "layer:picture-cones", 2),
+        ("Video", "layer:video", 4),
+    ]
+    for ring in pictures.children:
+        layer = ring.id[len("layer:") :]
+        assert [(c.label, c.action) for c in ring.children] == [
+            ("Shown", f"layer:shown:{layer}"),
+            ("Only this", f"layer:only:{layer}"),
+            ("All", f"layer:all:{layer}"),
+        ]
     assert [c.id for c in layers.children[3].children] == [
         "layer:system:building",
         "layer:system:furniture",

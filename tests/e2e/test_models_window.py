@@ -107,8 +107,8 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
         ),
         runtime=(
             "It drives a real browser against a real server of its own, with the simulated "
-            "qmcp and its one model, and the stated picture pinned at the workbench, its "
-            "shapes found. No model runs; nothing reaches a network."
+            "qmcp and its one model. The stated picture is pinned at the workbench, and "
+            "its shapes are found. No model runs, and nothing reaches a network."
         ),
         does_not_show=[
             "**A real model.** The simulated qmcp answers the same each time. A model "

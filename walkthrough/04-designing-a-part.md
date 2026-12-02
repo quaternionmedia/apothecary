@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A part is chosen from its ring, and a size is moved, checked and applied. Apply draws the part in this tab with what it measures beside what it declares, and a reload draws it again. OpenSCAD's refusal is shown by line, then put back, undone and redone. A second round types the size, draws an earlier apply from the cache, keeps a staged size over a reload and applies in two tabs at once. The parameters and the part's SCAD are one draft. A control rewrites its line, and Apply renders the text. Every step uses the page's own controls.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, whose OpenSCAD is the one every test server runs, wrapped by the test so that it refuses a cube of 60 mm or more, as an assertion at the SCAD's size line would, so that the error met is OpenSCAD's own shape. Its cache of variants is a temporary folder. It needs no network, and refuses one.
+**Runtime-bound.** It drives a real browser against a real server of its own. The server's OpenSCAD is the one every test server runs, wrapped by the test. The wrapper refuses a cube of 60 mm or more, as an assertion at the SCAD's size line would. So the error met is OpenSCAD's own shape. The server's cache of variants is a temporary folder. It needs no network, and refuses one.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

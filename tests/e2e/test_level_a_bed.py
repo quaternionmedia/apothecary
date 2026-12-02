@@ -155,12 +155,13 @@ def test_a_bed_levelled_through_the_tour(page: Page, simulated, walkthrough):
             "[docs/bed-shims.md](../docs/bed-shims.md#in-the-page) is the reference."
         ),
         runtime=(
-            "It drives a real browser against `apothecary serve --simulated`, started as a "
-            "person starts it, with a script that answers as OrcaSlicer's command line does. "
-            "The readings are written into its state folder as a bench keeps them: a heated "
-            "pair made up from printer_1's recorded probe of 2026-09-26 with a probe's noise "
-            "of about a hundredth, seeded, and a pair after the shims, the shims' lift added "
-            "as a rigid plate would take it. The numbers are this page's and no bed's."
+            "It drives a real browser against `apothecary serve --simulated`, started as the "
+            "reader starts it. A script answers as OrcaSlicer's command line does. The "
+            "readings are written into the server's state folder as a bench keeps them. A "
+            "heated pair is made up from printer_1's recorded probe of 2026-09-26, plus a "
+            "probe's noise of about a hundredth from a fixed seed. A pair after the shims "
+            "adds the shims' lift as a rigid plate would take it. The numbers are this "
+            "page's and no bed's."
         ),
         does_not_show=[
             "**Heating, probing and fitting.** They are done at the printer. The tour "

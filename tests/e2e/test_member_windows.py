@@ -140,10 +140,11 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
             "[page 22](22-the-irl-hub.md) runs the hub itself."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, whose table starts "
-            "a joe and an alfred of the tests' own beside it (`tests/member_fakes.py`), "
-            "answering at their routes as each does and keeping what they are sent while "
-            "they run. Nothing opens a microphone, a camera or a serial port."
+            "It drives a real browser against a real server of its own. The server's table "
+            "starts a joe and an alfred of the tests' own beside it, from "
+            "`tests/member_fakes.py`. Each answers at its routes as the real one does, and "
+            "keeps what it is sent while it runs. Nothing opens a microphone, a camera or "
+            "a serial port."
         ),
         does_not_show=[
             "**The real joe and alfred.** What they do with what they are told is for "

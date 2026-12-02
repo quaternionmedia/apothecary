@@ -3,7 +3,7 @@
 A lobed disc that rolls round inside a ring of pins. The disc has one lobe
 fewer than there are pins; a crank carries its centre round a circle of
 radius `eccentricity`, and the lobes, running on the pins, turn the disc back
-one pin's pitch of a lobe each turn of the crank: `pins - 1` turns of the
+one lobe's pitch each turn of the crank: `pins - 1` turns of the
 crank turn it once. It is the [rolling rotor](../rolling_rotor/README.md)
 with teeth: the rolling rotor's turn back rests on its track not slipping,
 and here the count of lobes and pins sets it, since a disc turned any other

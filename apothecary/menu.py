@@ -42,7 +42,11 @@ from .layer_colours import (
     GRID,
     MACHINE_BUTTONS,
     MEASURE,
+    PICTURE_CONES,
+    PICTURE_SHAPES,
+    PICTURES,
     SHELL,
+    VIDEO,
     colour_of,
     shells_in,
 )
@@ -1367,6 +1371,15 @@ WORLD_LAYERS: Tuple[Tuple[str, str], ...] = (
     (BED_MESH, "Bed mesh"),
 )
 
+# What a camera's pictures draw, a set of their own under the world's: a picture laid on
+# its place, the shapes found in it, its cone, and live video.
+PICTURE_LAYERS: Tuple[Tuple[str, str], ...] = (
+    (PICTURES, "Laid"),
+    (PICTURE_SHAPES, "Shapes"),
+    (PICTURE_CONES, "Cones"),
+    (VIDEO, "Video"),
+)
+
 
 def _layer_ring(layer: str, label: str) -> Option:
     """One layer's ring, in its colour: Shown, then Selectable where a click can pick
@@ -1442,7 +1455,14 @@ def _layers(
         Option(
             id="layers:world",
             label="World",
-            children=[_layer_ring(layer, said) for layer, said in WORLD_LAYERS],
+            children=[
+                *[_layer_ring(layer, said) for layer, said in WORLD_LAYERS],
+                Option(
+                    id="layers:pictures",
+                    label="Pictures",
+                    children=[_layer_ring(layer, said) for layer, said in PICTURE_LAYERS],
+                ),
+            ],
         ),
         Option(id="layer:reset", label="Reset", action="layer:reset"),
     ]

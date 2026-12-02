@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The Tour box walks the page's journeys a stage at a time. Going to a stage takes the page there, and the stage is explored where it stands. One verdict is kept on the stage: ✓ Works, or ✗ Off with what is off. The box is the only place a journey is chosen and stepped. [docs/tour.md](../docs/tour.md) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, its printer a simulation pinned to printer_1's mainboard, its router's controller not pinned, and its slicer a script that answers as OrcaSlicer's command line does. Its state folder is this test's, so the feedback it keeps is its own.
+**Runtime-bound.** It drives a real browser against a real server of its own. The server's printer is a simulation pinned to printer_1's mainboard. The router's controller is not pinned. The slicer is a script that answers as OrcaSlicer's command line does. The server's state folder is this test's, so the feedback it keeps is the test's own.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The Procedure window takes a site's procedure step by step on the simulated bench. GO fires a step and opens the section its member works in. A step's node is a door to the window its work is in. A machine's step is refused in the member's words, the latch is armed through its door, and the step fires again. The Family view adds Members and Deliveries. [docs/family.md](../docs/family.md) is the reference, and [page 23](23-a-procedure.md) runs a procedure in this process.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, the family's own members hosted in it. The simulated Ender stands idle on a fake port, pinned to printer_1's mainboard; the simulated devkit is on another, flashed by the scripted arduino-cli. Nothing opens a real port.
+**Runtime-bound.** It drives a real browser against a real server of its own, the family's own members hosted in it. The simulated Ender stands idle on a fake port, pinned to printer_1's mainboard. The simulated devkit is on another, flashed by the scripted arduino-cli. Nothing opens a real port.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 
@@ -23,7 +23,7 @@ The garage has a procedure, so the Procedure stands unasked at the foot of the c
 
 ![The Procedure, beside the world: the steps](screenshots/25-01-the-procedure-beside-the-world-the-steps.png)
 
-## 2. GO on a person's own step: done, and the next stands by
+## 2. GO on a step of your own: done, and the next stands by
 
 The first step hands nothing to a member, so it is done by hand. Its GO says it was done, and the flash stands by.
 

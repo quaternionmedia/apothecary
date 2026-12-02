@@ -1,41 +1,46 @@
-"""The page's journeys: the paths a person takes through its windows.
+"""The page's journeys, the paths the reader takes through its windows.
 
-A journey's windows are laid out together as a view, as each focused system's are
-(systems.py), defined on the page from this registry by static/systems.js and laid
-out by the tour going to a stage of it: ⚙ View and the ring's Panels › Windows list
-the systems' views alone, so a journey is chosen in one place.
-docs/plans/journeys-2026-11-11.md plans them.
+A journey's windows are laid out together as a view, as each focused system's windows
+are (systems.py). static/systems.js defines the views on the page from this registry.
+The tour lays a journey's view out when it goes to one of the journey's stages. ⚙ View
+and the ring's Panels › Windows list only the systems' views, so a journey is chosen in
+one place. docs/plans/journeys-2026-11-11.md plans the journeys.
 
-A view is written as a system's is (systems.py's ``Layout``): window ids, a
-``stack`` of tabs, a ``row`` or ``column`` of them, the world's window as
-``{"world": True}``. A window the page has not got when the view is laid out --
-a board's Machine while none is open -- is left out of it.
+A view is written as a system's is, in systems.py's ``Layout``: window ids, a ``stack``
+of tabs, and a ``row`` or ``column`` of stacks. The world's window is
+``{"world": True}``. A window the page does not have when the view is laid out is left
+out of the view. A board's Machine is such a window while no Machine is open.
 
-A journey is chosen and stepped in the Tour box (static/widgets/tour_popover.js,
-tour.py), and nowhere else: its steps numbered there, the one a person is on marked,
-‹ and › going to the one before and after. A step brings its windows forward, the one
-it is about first; choosing a window it owns -- its tab, ⊞ Windows or a stack's + --
-moves the box to it. The box closed, the journey is left, its windows where they are.
+A journey is chosen and stepped in the Tour box, and nowhere else. The box's code is in
+static/widgets/tour_popover.js and tour.py. The box numbers the journey's stages and
+marks the one the reader is on. ‹ and › go to the stage before and after. Entering a
+stage brings its windows forward, the one it is about first. Choosing a window the
+stage owns moves the box to that stage. A window is chosen by its tab, by ⊞ Windows or
+by a stack's +. Closing the box leaves the journey, and its windows stay where they are.
 
-The journeys are in the order of the chain the page manages, each handing the next
-what it made: a part designed; the part made on a printer, or cut on a router; the
-router trued by a piece it cut, measured by hand; the board that runs a machine built,
-flashed and heard; a deck's knobs on the machines;
-the site brought up a step at a time through the family's hub, then watched; a print
-watched by the family's members, a camera and a microphone at the printer; a
-drawing photographed into pieces, which are parts to design; the shims that level a
-printer's bed, computed from its readings, a part to print; a badge composed in a
-window, a face or a word, to print or cut; and two ends joined by an adapter the server
-derives between them, a part to print.
+The journeys are in the order of the chain the page manages. Each hands the next what it
+made:
 
-The tour takes the page to a stage by its ``puts``: what the page does to stand where
-the stage is, each a verb the page already has and its subject, done only where it is
-not so already (the template's ``stagePut``). Each journey names the site its subjects
-stand in, which the tour opens first where another is open, so a stage is the same
-from wherever a person opens the tour. None arms, starts or sends anything, and
-none supplies what is a person's to bring -- a board plugged in, a photograph taken:
-where that is missing the rest is left, the stage is entered all the same, and the
-page says what the stage needs.
+1. A part is designed.
+2. The part is made on a printer, or cut on a router.
+3. The router is trued by a piece it cut, measured by hand.
+4. The board that runs a machine is built, flashed and heard.
+5. A deck's knobs move the machines.
+6. The site is brought up a step at a time through the family's hub, then watched.
+7. The family's members watch a print through a camera and a microphone at the printer.
+8. A photographed drawing is read into pieces, which are parts to design.
+9. The shims that level a printer's bed are computed from its readings, a part to print.
+10. A badge is composed in a window, a face or a word, to print or cut.
+11. Two ends are joined by an adapter the server derives between them, a part to print.
+
+The tour takes the page to a stage by the stage's ``puts``. A put is what the page does
+to stand where the stage is. Each put is a verb the page already has, with its subject.
+The template's ``stagePut`` does a put only where it is not already done. Each journey
+names the site its subjects stand in. The tour opens that site first if another is
+open, so a stage is the same wherever the tour was opened. No put arms, starts or sends
+anything. No put supplies what the reader brings: a board plugged in, a photograph
+taken. Where one is missing, the page leaves the rest and enters the stage all the
+same. The page then says what the stage needs.
 """
 
 from __future__ import annotations
@@ -50,54 +55,57 @@ from .systems import FAMILY, PART, Layout
 @dataclass(frozen=True)
 class Step:
     id: str
-    # Its name in the Tour box, after its number.
+    # The stage's name in the Tour box, after its number.
     label: str
-    # The tour's words for the stage, and the status line's as it is entered.
+    # The tour's words for the stage. The status line says them as the stage is entered.
     hint: str
-    # The windows entering it brings forward, the one it is about first: that one is
-    # in front where two share a stack. A closed one is opened again.
+    # The windows that entering the stage brings forward, the one it is about first.
+    # Where two share a stack, the first is in front. A closed window is opened again.
     forward: Tuple[str, ...]
-    # The windows that say a person is on it, when chosen. Each window is one step's.
+    # The windows that, when chosen, say the reader is on this stage. A window is one
+    # stage's at most.
     owns: Tuple[str, ...] = ()
-    # Whether entering it draws the path of the file the machine has chosen, as the
-    # Machine view does.
+    # Whether entering the stage draws the path of the file the machine has chosen, as
+    # the Machine view does.
     draws: bool = False
-    # The walkthrough steps that go through it, ``page.md#step``, and the pages that
-    # show it whole, ``page.md``: what the tour gives a person to try while on it
-    # (apothecary/tour.py).
+    # What the tour gives the reader to try on the stage, read by apothecary/tour.py. A
+    # walkthrough step that goes through the stage is ``page.md#step``. A page that shows
+    # the stage whole is ``page.md``.
     shown_by: Tuple[str, ...] = ()
-    # What the tour does to take the page to it, after its journey's ``staged_on``: (verb,
-    # subject) pairs, in order.
+    # What the tour does to take the page to the stage, after the journey's
+    # ``staged_on``. The puts are (verb, subject) pairs, done in order.
     puts: Tuple[Tuple[str, str], ...] = ()
-    # Whether it stands without what its journey is staged on: Flash a board's Bench
-    # builds a sketch with no board there, so a board missing is not its need, and its
-    # own puts are done all the same.
+    # Whether the stage stands without what its journey is staged on. Such a stage's own
+    # puts are done all the same. Flash a board's Bench is one. It builds a sketch with
+    # no board there, so a missing board is not its need.
     stands_alone: bool = False
 
 
-# What takes the page to a stage, each as a person would do it (the template's stagePut):
-#   pin       a board on a port pinned to a piece, ``piece:port``, as Pin in the
-#             piece's Device section does, where that port is listed: a piece with
-#             no board pinned and no such port says to pin one
-#   machine   a piece's Machine opened, the piece chosen first: with no board
-#             connected, as the site plans it
-#   part      a piece chosen
-#   makes     the open Machine's Print window naming a piece under makes, and the file kept
-#             made from it chosen where one is kept: nothing is sliced
-#   file      the open Machine keeping a file for a part: sliced, or its toolpath
-#             written, where none is kept
-#   feedback  a part's cabinet in Part › Feedback, the piece chosen first, as its
-#             Part › View › Feedback does; a part no piece of the site stands for -- one
-#             a machine makes, as the router's 😮 -- by its name, as the window's pieces
-#             reach it
-#   fit       a piece chosen and framed in the world, as f does
-#   edit      a part's editor opened, as Part › Edit does
-#   scad      a part's SCAD in its window, as Part › View › SCAD editor does
-#   bench     the Bench opened on a piece's sketch, as Device › Flash sketch does
-#   working   the Workspace opened on a machine, or on the site ("")
-#   picture   a picture of the folder pinned at a piece, ``piece:file``, and framed
-#             where it lies
-#   shapes    the shapes of the picture drawn at a piece found, ``piece:finder``
+# The verbs of a put. Each takes the page toward a stage as the reader would, and the
+# template's stagePut does it.
+#   pin       Pins a board on a port to a piece, as Pin in the piece's Device section
+#             does, where that port is listed. The subject is ``piece:port``. A piece
+#             with no board pinned and no such port says to pin one.
+#   machine   Chooses a piece, then opens its Machine. With no board connected, the
+#             Machine opens as the site plans it.
+#   part      Chooses a piece.
+#   makes     Names a piece under makes in the open Machine's Print window. Chooses the
+#             kept file made from the piece, where one is kept. Nothing is sliced.
+#   file      Has the open Machine keep a file for a part. Where none is kept, the
+#             part is sliced or its toolpath is written.
+#   feedback  Chooses a piece, then shows its part's cabinet in Part › Feedback, as the
+#             piece's Part › View › Feedback does. A part that no piece of the site
+#             stands for is shown by its name, as the window's pieces reach it. A part a
+#             machine makes is such a part, as the router's 😮 is.
+#   fit       Chooses a piece and frames it in the world, as f does.
+#   edit      Opens a part's editor, as Part › Edit does.
+#   scad      Shows a part's SCAD in its window, as Part › View › SCAD editor does.
+#   bench     Opens the Bench on a piece's sketch, as Device › Flash sketch does.
+#   working   Opens the Workspace on a machine, or on the site when the subject is "".
+#   picture   Pins a picture of the folder at a piece and frames it where it lies. The
+#             subject is ``piece:file``.
+#   shapes    Finds the shapes of the picture drawn at a piece. The subject is
+#             ``piece:finder``.
 PUTS = (
     "pin",
     "machine",
@@ -115,8 +123,8 @@ PUTS = (
 )
 
 
-# The site every journey is staged in: the bench's own, whose pieces and machines
-# their puts name.
+# The site a journey is staged in unless it names another. It is the bench's own site,
+# and the journeys' puts name its pieces and machines.
 SITE = "garage"
 
 
@@ -124,33 +132,37 @@ SITE = "garage"
 class Journey:
     id: str
     title: str
-    # The group of windows it is mostly in, whose colour its view's cell on the ring
-    # wears; a journey with no cell there is drawn in no colour.
+    # The group of windows the journey is mostly in. The cell of the journey's view on
+    # the ring wears that group's colour. A journey with no cell there is drawn in no
+    # colour.
     group: str
-    # The window its view needs open first, the page's own for a subject, and how
-    # that subject is opened: until it is, the view is greyed and says so.
+    # ``requires`` is the window the journey's view needs open first, the page's own
+    # window for a subject. ``opened_by`` says how that subject is opened. Until it is
+    # opened, the view is greyed and says so.
     requires: str
     opened_by: str
     view: Layout
-    # What the tour calls it: what a person does and to what, the title's verb and one
-    # thing (Design a part, Print a part).
+    # What the tour calls the journey. It is the title's verb and the one thing the
+    # reader does it to, as in Design a part and Print a part.
     name: str = ""
     steps: Tuple[Step, ...] = ()
-    # What the tour does for every stage of it, before the stage's own ``puts``: the
-    # machine whose window it opens and the piece it chooses.
+    # What the tour does for every stage of the journey, before the stage's own
+    # ``puts``. It names the machine whose window the tour opens and the piece the tour
+    # chooses.
     staged_on: Tuple[Tuple[str, str], ...] = ()
-    # The ids of the journeys it was made of, whose stages it keeps under their own
-    # ids: a word kept on one of theirs is this journey's stage's (tour.feedback).
+    # The ids of the journeys this one was made of. It keeps their stages under the
+    # stages' own ids. tour.feedback shows a verdict kept on one of their stages on this
+    # journey's stage.
     made_of: Tuple[str, ...] = ()
-    # The site its subjects stand in -- the pieces and machines its puts name -- which
-    # the tour opens first where another is open: the garage, or the universe, where
-    # every part stands.
+    # The site the journey's subjects stand in, the pieces and machines its puts name.
+    # The tour opens this site first if another is open. It is the garage, or the
+    # universe, where every part stands.
     site: str = SITE
 
 
 def _machine_view(*beside_the_machine: str, active: str) -> Layout:
-    """The world beside a column of Site, Selected, Parameters and the chosen machine's
-    windows in one stack at the column's foot."""
+    """A view of the world beside a column of Site, Selected and Parameters. The chosen
+    machine's windows share one stack at the column's foot."""
     return {
         "row": [
             {"world": True, "size": 62},
@@ -171,9 +183,10 @@ def _machine_view(*beside_the_machine: str, active: str) -> Layout:
     }
 
 
-# Design a part: chosen among the site's pieces, its numbers in Parameters, its text in
-# the SCAD editor, what was saved and applied, and whether it is ready. The Part
-# system's own view (systems.py). What it hands on is a part a machine can make.
+# Design a part. The part is chosen among the site's pieces. Its numbers are in
+# Parameters, and its text is in the SCAD editor. Variants and History list what was
+# saved and applied, and Readiness says whether the part is ready. The journey's view is
+# the Part system's own (systems.py). Design a part hands on a part a machine can make.
 DESIGN = Journey(
     id="design",
     title="Design",
@@ -255,13 +268,14 @@ DESIGN = Journey(
 )
 
 
-# Print a part on a machine: a part chosen in Site at the numbers Design a part gave it,
-# in Parameters, the machine's Print window to slice it and draw its path, the job in Jobs, and the piece
-# printed measured or looked at in its part's cabinet, Part › Feedback, either fed back
-# to the printer (docs/print-tuning.md). The machine's window, its Print window and the
-# part's Feedback share a stack at the column's foot, Print in front: the windows its
-# stages name and no other. Its stages that are Cut a part's too -- Choose, See, the one
-# that starts the job, Measure -- say the same things the same way.
+# Print a part on a machine. A part is chosen in Site, and Parameters shows the numbers
+# Design a part gave it. The machine's Print window slices the part and draws its path.
+# The job appears in Jobs. The printed piece is measured or looked at in its part's
+# cabinet in Part › Feedback, and either is fed back to the printer
+# (docs/print-tuning.md). The machine's window, its Print window and the part's Feedback
+# share a stack at the column's foot, with Print in front. Those are the windows the
+# stages name, and no other. The stages Print a part shares with Cut a part say the same
+# things the same way: Choose, See, the stage that starts the job, and Measure.
 MAKE = Journey(
     id="make",
     title="Print",
@@ -325,11 +339,11 @@ MAKE = Journey(
 )
 
 
-# Cut a part on the router: the same path as Print a part's through another machine. The part
-# says how it is cut, the router's Cut window writes its toolpath and draws it on the
-# table, the router says what it needs before it moves, the cut is a job, and the piece
-# cut is measured in its part's cabinet, Part › Feedback, its tool's allowance fed back
-# to the router.
+# Cut a part on the router. It is Print a part's path through another machine. The part
+# says how it is cut. The router's Cut window writes its toolpath and draws it on the
+# table. The router says what it needs before it moves. The cut is a job. The cut piece
+# is measured in its part's cabinet in Part › Feedback, and the tool's allowance is fed
+# back to the router.
 CUT = Journey(
     id="cut",
     title="Cut",
@@ -413,12 +427,13 @@ CUT = Journey(
 )
 
 
-# Calibrate a router: the piece made to be measured, cut, measured, and fed back. The 😮 of
-# parts/router_emoji is no piece of the site, a part the router makes: chosen under makes
-# in its Cut window, its toolpath written and drawn, saying what a person measures of the
-# piece; cut; its eye, mouth and face read across with calipers and typed in its cabinet,
-# Part › Feedback; and the tool's allowance they give kept for the router, which its next
-# toolpath takes (docs/cam.md, measured by hand, fed back).
+# Calibrate a router. A piece made to be measured is cut, measured and fed back. The 😮
+# of parts/router_emoji is no piece of the site. It is a part the router makes. The 😮 is
+# chosen under makes in the router's Cut window. Its toolpath is written and drawn, and
+# says what to measure of the piece. Then the piece is cut. Its eye, mouth and face are
+# read across with calipers and typed in its cabinet in Part › Feedback. The tool's
+# allowance they give is kept for the router, and the router's next toolpath takes it.
+# docs/cam.md says more under Measured by hand, fed back.
 CALIBRATE = Journey(
     id="calibrate",
     title="Calibrate",
@@ -483,10 +498,11 @@ CALIBRATE = Journey(
 )
 
 
-# Flash a board: the firmware a machine runs. The board on its port pinned to
-# its piece, the piece's sketch on the Bench with its builds, the devkit's Flashing
-# window where it is built and uploaded, and its Sketch and Log, where what it says is
-# heard. The port is the simulated devkit's (simulated.py's DEVKIT).
+# Flash a board. It is about the firmware a machine runs. The board on its port is
+# pinned to its piece. The piece's sketch is on the Bench with its builds. The devkit's
+# Flashing window builds the sketch and uploads it. What the board says is heard in the
+# devkit's Sketch and Log windows. The port is the simulated devkit's, DEVKIT in
+# simulated.py.
 BOARD = Journey(
     id="board",
     title="Flash",
@@ -560,9 +576,9 @@ BOARD = Journey(
 )
 
 
-# Drive a machine: the Stream Deck +, drawn by the server, whose knobs jog the
-# machine chosen on it once that machine's control is armed, and whose screens show what
-# each machine is doing.
+# Drive a machine. The server draws the Stream Deck +. Its knobs jog the machine chosen
+# on it once that machine's control is armed. Its screens show what each machine is
+# doing.
 HANDS = Journey(
     id="hands",
     title="Drive",
@@ -631,11 +647,12 @@ HANDS = Journey(
 )
 
 
-# Run a site: brought up, then watched. The procedure, each step a member's of the
-# family and fired through the hub on GO; the members, each with its door; the hub's
-# audit of what it delivered; then the Workspace, the site as its evidence has it, and
-# one machine's hour of it. The Family system's own view, as Design a part's is the
-# Part's: the Procedure tall beside the world, and the Workspace and Site behind Jobs.
+# Run a site. The site is brought up, then watched. Each step of the procedure is a
+# family member's, and GO fires it through the hub. The members are listed, each with
+# its door. The hub's audit lists what it delivered. Then the Workspace shows the site
+# as its evidence has it, and one machine's hour of it. The journey's view is the Family
+# system's own, as Design a part's is the Part system's. The Procedure stands tall
+# beside the world, and the Workspace and Site are behind Jobs.
 RUN = Journey(
     id="run",
     title="Run",
@@ -713,13 +730,13 @@ RUN = Journey(
 )
 
 
-# Watch a print: the site's members watching printer_1 while it prints, as the bench
-# runs it. joe and alfred driven from their windows here, each handed its token by the
-# hub; joe hears printer_1 through a microphone at it; the Workspace records a camera
-# over it while a job streamed from here runs, which alfred reads; printer_1 homed, a
-# square traced with nothing heated, then a part printed to the end; and what each
-# member said of the job in its piece's drawer. The microphone, the camera and every
-# press are the person's.
+# Watch a print. The site's members watch printer_1 while it prints, as the bench runs
+# it. joe and alfred are driven from their windows here, and the hub hands each its
+# token. joe hears printer_1 through a microphone at the printer. The Workspace records a
+# camera over printer_1 while a job streamed from here runs, and alfred reads the
+# recording. printer_1 is homed, traces a square with nothing heated, then prints a part
+# to the end. The piece's drawer holds what each member said of the job. The microphone,
+# the camera and every press are the reader's.
 WATCH = Journey(
     id="watching",
     title="Watch",
@@ -731,8 +748,9 @@ WATCH = Journey(
             {"world": True, "size": 62},
             {
                 "column": [
-                    # A member's window holds its state, its choices and its acts:
-                    # room for them whole, taken from the Workspace and the Machine.
+                    # A member's window holds its state, its choices and its acts. Its
+                    # stack has room for them whole, taken from the Workspace and the
+                    # Machine.
                     {
                         "stack": ["family-joe", "family-alfred", "family-members"],
                         "size": 34,
@@ -829,9 +847,9 @@ WATCH = Journey(
 )
 
 
-# Read a drawing: the whiteboard on the wall, a photograph of it pinned and
-# squared, its strokes found as shapes, its marks sorted, a model asked and never
-# trusted, and the shapes ready to stand up as pieces: parts, to design.
+# Read a drawing. A photograph of the whiteboard on the wall is pinned and squared. Its
+# strokes are found as shapes, and its marks are sorted. A model is asked and never
+# trusted. The shapes are then ready to stand up as pieces, which are parts to design.
 DRAWING = Journey(
     id="drawing",
     title="Read",
@@ -933,11 +951,12 @@ DRAWING = Journey(
 )
 
 
-# Compose a badge: a face drawn after its emoji, or a word in a font, engraved in a plate
-# (parts/badge), in the Badge window; its numbers in Parameters, drawn in the world; then
-# ⚒ Print or ⚒ Cut takes the badge drawn to the first printer or router that makes it, in
-# the garage, where Print a part or Cut a part goes on. It stands in the universe, where
-# every part stands.
+# Compose a badge. The badge is a face drawn after its emoji, or a word in a font,
+# engraved in a plate (parts/badge). It is composed in the Badge window. The badge's
+# numbers are in Parameters, and it is drawn in the world. ⚒ Print or ⚒ Cut then takes
+# the badge drawn to the first printer or router in the garage that makes it. Print a
+# part or Cut a part goes on from there. The journey stands in the universe, where every
+# part stands.
 COMPOSE = Journey(
     id="compose",
     title="Compose",
@@ -996,11 +1015,12 @@ COMPOSE = Journey(
 )
 
 
-# Join a hose: two ends, each one part at its numbers -- a preset chosen, what calipers
-# read typed over it -- and the adapter between them derived by the server, drawn, and
-# each end's fit said; its numbers adjusted, each fit said again. It stands in the
-# universe, where the port part and the adapter are. What it hands on is the adapter,
-# which ⚒ Make takes to a printer, where Print a part goes on.
+# Join a hose. Each of two ends is one part at its numbers. A preset is chosen, and what
+# calipers read is typed over it. The server derives the adapter between the ends and
+# draws it, and each end's fit is said. The adapter's numbers are adjusted, and each fit
+# is said again. The journey stands in the universe, where the port part and the
+# adapter are. It hands on the adapter, which ⚒ Make takes to a printer. Print a part
+# goes on from there.
 JOIN = Journey(
     id="join",
     title="Join",
@@ -1045,14 +1065,15 @@ JOIN = Journey(
 )
 
 
-# Level a bed: printer_1's bed heated and probed twice, the two runs set against each
-# other for the floor a shim must clear, what the shims fit measured at the bench and
-# kept for the printer, the shims that lift its low corners to the highest computed and
-# drawn at its screws, handed to Print a part, each shim's thickness read against its
-# design (Part › Feedback, the Measure layer), fitted, and the bed probed again and set
-# against what it was. Heating, probing, measuring and fitting are a person's: a stage
-# that needs one says so, and the tour does none of them. What it hands on is the shims,
-# a part to print, as Join a hose hands on its adapter.
+# Level a bed. printer_1's bed is heated and probed twice. The two runs are set against
+# each other for the floor a shim must clear. What the shims fit is measured at the bench
+# and kept for the printer. The shims that lift the bed's low corners to the highest are
+# computed and drawn at the bed's screws, then handed to Print a part. Each shim's
+# thickness is read against its design in Part › Feedback, with the Measure layer, and
+# the shim is fitted. The bed is probed again and set against what it was. Heating,
+# probing, measuring and fitting are the reader's. A stage that needs one says so, and
+# the tour does none of them. The journey hands on the shims, a part to print, as Join a
+# hose hands on its adapter.
 LEVEL = Journey(
     id="level",
     title="Level",
@@ -1154,13 +1175,15 @@ LEVEL = Journey(
 )
 
 
-# In the order of the chain, each handing the next what it made. Calibrate a router follows Cut a part: the router that cut
-# a part is trued by a piece made to be measured. Watch a print follows Run a site: a site
-# that is up is watched by its members while it prints. Level a bed, Compose a badge and Join a
-# hose come last, each a part made and handed back to a machine: the shims a printer's
-# readings compute, to Print a part; a badge composed in a window, to Print a part or Cut
-# a part; an adapter between two ends, designed by the server, to Print a part as Design
-# a part does. Join a hose is the last of all.
+# The journeys in the order of the chain, each handing the next what it made. Calibrate
+# a router follows Cut a part, and trues the router that cut a part by a piece made to be
+# measured. Watch a print follows Run a site. In Watch a print, a site that is up is
+# watched by its members while it prints. Level a bed, Compose a badge and Join a hose
+# come last. Each makes a part and hands it back to a machine. Level a bed hands the
+# shims a printer's readings compute to Print a part. Compose a badge hands a badge
+# composed in a window to Print a part or Cut a part. Join a hose hands an adapter the
+# server designs between two ends to Print a part, as Design a part does. Join a hose is
+# the last of all.
 JOURNEYS: Tuple[Journey, ...] = (
     DESIGN,
     MAKE,
@@ -1182,8 +1205,9 @@ def by_id(journey_id: str) -> Journey:
 
 
 def _now(site: str, put: Tuple[str, str]) -> List[str]:
-    """A put as the page reads it: its piece at the name it has now, however a person
-    renamed it (``apothecary/renames.py``); a part's name is no piece's and stays."""
+    """A put as the page reads it. Its piece is at the name the piece has now, however
+    the piece was renamed (``apothecary/renames.py``). A part's name is no piece's, and
+    it stays as it is."""
     from .renames import current
 
     verb, subject = put
@@ -1194,8 +1218,8 @@ def _now(site: str, put: Tuple[str, str]) -> List[str]:
 
 
 def manifest(journeys: Tuple[Journey, ...] = JOURNEYS) -> List[Dict[str, Any]]:
-    """Every journey (or those given: a test's own) as the page reads it: plain JSON,
-    each put at the names its site's pieces have now."""
+    """Every journey as the page reads it, in plain JSON. A test may give its own
+    journeys instead. Each put is at the names its site's pieces have now."""
     return [
         {
             "id": j.id,

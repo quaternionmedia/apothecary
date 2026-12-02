@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The tour's *Level a bed* runs on printer_1. Runs lists its bed readings. Differences shows the second of a heated pair less the first. What a shim fits is measured and kept. The shims are listed in Fixes, drawn at their screws in the world and sliced for the printer. A shim's thickness is read against its design. The pair taken after the shims is set against the pair before in Differences and History. [docs/bed-shims.md](../docs/bed-shims.md#in-the-page) is the reference.
 
-**Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as a person starts it, with a script that answers as OrcaSlicer's command line does. The readings are written into its state folder as a bench keeps them: a heated pair made up from printer_1's recorded probe of 2026-09-26 with a probe's noise of about a hundredth, seeded, and a pair after the shims, the shims' lift added as a rigid plate would take it. The numbers are this page's and no bed's.
+**Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as the reader starts it. A script answers as OrcaSlicer's command line does. The readings are written into the server's state folder as a bench keeps them. A heated pair is made up from printer_1's recorded probe of 2026-09-26, plus a probe's noise of about a hundredth from a fixed seed. A pair after the shims adds the shims' lift as a rigid plate would take it. The numbers are this page's and no bed's.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

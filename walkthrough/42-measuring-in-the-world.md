@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 Tick the Measure layer in the Layers window. The selection then reads its size along its own axes, each number with where it comes from. A click in the world drops a point to measure between and does not select. The click also reads the shape under it from the mesh drawn: a curved face reads a diameter and a flat face reads a wall. A reading is of the model and of the mesh drawn, not of a made part. [docs/viewer.md](../docs/viewer.md#layers) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, on the universe as the code has it. A measurement is kept nowhere: Measure is off after a reload.
+**Runtime-bound.** It drives a real browser against a real server of its own, on the universe as the code has it. A measurement is kept nowhere. Measure is off after a reload.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

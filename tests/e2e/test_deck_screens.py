@@ -169,7 +169,7 @@ def test_the_deck_shows_a_print_and_a_tap_walks_its_screens(page: Page, url: str
         ),
         runtime=(
             "It drives a real browser against a real server of its own, with one simulated "
-            "deck whose layout is started and the simulated printer pinned to its node. No "
+            "deck whose layout is started. The simulated printer is pinned to its node. No "
             "HID device or serial port is opened and nothing reaches the network."
         ),
         does_not_show=[

@@ -54,8 +54,8 @@ def test_windows_a_person_opened_are_open_after_a_reload_where_they_were(page, u
         ),
         runtime=(
             "It drives a real browser against a real server of its own, on the garage as "
-            "the code has it. The layout is remembered in the browser, as a person's is; "
-            "nothing is kept on the server."
+            "the code has it. The browser remembers the layout, as it remembers the "
+            "reader's. Nothing is kept on the server."
         ),
         does_not_show=[
             "**Another browser.** The layout is this browser's own. Another browser, or "

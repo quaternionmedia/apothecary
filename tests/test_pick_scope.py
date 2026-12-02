@@ -18,7 +18,7 @@ MODULE = ROOT / "apothecary" / "static" / "pick_scope.js"
 pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 SCRIPT = """
-import { makePickScope, WALL, GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, layersOf, setOf } from "%(module)s";
+import { makePickScope, WALL, GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURE_SET, layersOf, setOf } from "%(module)s";
 const store = () => { const m = new Map(); return {
     getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m }; };
 const out = {};
@@ -104,6 +104,14 @@ out.each = {
     off: k.setSelectableEach(cats, false, "kind:shop"), offAfter: cats.map((c) => [k.isShown(c), k.isSelectable(c)]),
     said: saidK,
 };
+// What a camera's pictures draw: four shown-only layers, a set of their own.
+const pp = makePickScope({ storage: store() });
+out.pictures = { set: PICTURE_SET, sets: PICTURE_SET.map((id) => setOf(id, site)), grid: setOf(GRID, site),
+    first: PICTURE_SET.map((id) => pp.isShown(id)), refused: PICTURE_SET.map((id) => pp.setSelectable(id, true)) };
+pp.showOnly("picture-cones", setOf("picture-cones", site));
+out.pictures.only = PICTURE_SET.map((id) => pp.isShown(id));
+out.pictures.others = [pp.isShown(GRID), pp.isShown(BED_MESH)];
+out.pictures.kept = pp.toJSON().hidden;
 console.log(JSON.stringify(out));
 """
 
@@ -185,6 +193,19 @@ def test_measure_is_off_at_first_shown_only_and_never_kept(result):
         "reset": False,
         "after": False,
     }
+
+
+def test_the_pictures_layers_are_shown_only_and_a_set_of_their_own(result):
+    """A laid picture, the shapes found in it, its cone and live video are four layers,
+    shown at first and never selectable. Only this acts among the four and leaves the
+    world's other layers as they were."""
+    four = ["pictures", "picture-shapes", "picture-cones", "video"]
+    got = result["pictures"]
+    assert got["set"] == four and got["sets"] == [four] * 4
+    assert got["grid"] == ["grid", "machine-buttons", "bed-mesh"]
+    assert got["first"] == [True] * 4 and got["refused"] == [False] * 4
+    assert got["only"] == [False, False, True, False] and got["others"] == [True, True]
+    assert got["kept"] == ["picture-shapes", "pictures", "video"]
 
 
 def test_only_this_and_all_act_among_a_layers_set(result):

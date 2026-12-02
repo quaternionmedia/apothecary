@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 A click in the world selects the nearest thing under it. The universe is a sphere of shells. Where the view lines a piece of an outer shell up in front of a piece of an inner shell, the click selects the outer one. The Layers window, beside the world, says which layers a click may select, which layers the world draws, and how many levels down a click reaches. [docs/viewer.md](../docs/viewer.md#layers) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, on the universe as the code has it. What is chosen is kept by the browser, as a person's settings are; nothing is kept on the server.
+**Runtime-bound.** It drives a real browser against a real server of its own, on the universe as the code has it. The browser keeps what is chosen, as it keeps the reader's settings. Nothing is kept on the server.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

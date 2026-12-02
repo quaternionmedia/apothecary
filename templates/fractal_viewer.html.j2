@@ -1416,6 +1416,7 @@
                     scope: this.pickScope,
                     meshes: () => this.meshByName, overlays: () => this.compoundOverlayByKey, volumes: () => this.buildVolumeMeshByName,
                     readings: () => Object.values(this.marks || {}).map((m) => m.marks).filter(Boolean),
+                    pictures: () => { if (this.pictureMarks) this.pictureMarks.sync(); },
                     nodeOf: (key) => this.renderNodeByKey[key], grid: () => this.gridHelper,
                     place: () => ({ site: this.siteName, focusPath: this.focusPath }), universe: UNIVERSE,
                     orbits: () => this.applyOrbits(), anchors: () => this.anchors.touch(), measure: () => this.measure.layersApplied(),
@@ -1765,6 +1766,8 @@
                     floorPoint: (made) => this.floorPoint(made),
                     onSelect: (path) => this.selectPlace(path),
                     isSelected: (path) => this.selectedName === (path === '' ? FLOOR_KEY : path),
+                    // The pictures' own layers: laid, shapes, cones and live video.
+                    shown: (layer) => this.pickScope.isShown(layer),
                     // A note's ✎ in the world: Marks opened on it, its box in front.
                     onNote: (view, mark) => { this.panels.open('marks'); if (this.marksWidget) this.marksWidget.focusNote(view, mark); },
                     onChange: () => {

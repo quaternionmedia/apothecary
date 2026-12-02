@@ -10,7 +10,7 @@ of a program: the next run puts it back.
 
 A mesh made in another program is brought in measured, not trusted. A part can be a folder with a sidecar and no Python. The garage's printer is an Ender 3 from published dimensions, and its boards are the boards. A camera placed at a piece is drawn at the level where that piece is, and nowhere else. Nothing here leaves the machine, by construction and not by anyone's care.
 
-**Runtime-bound.** The model half runs in this process. The browser half drives a real browser against a real server of its own, whose picture folder holds only the pictures this page puts there; the browser is launched with a fake camera so there is one to place. It needs no network, and it refuses one.
+**Runtime-bound.** The model half runs in this process. The browser half drives a real browser against a real server of its own. The server's picture folder holds only the pictures this page puts there. The browser is launched with a fake camera, so there is a camera to place. It needs no network, and it refuses one.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

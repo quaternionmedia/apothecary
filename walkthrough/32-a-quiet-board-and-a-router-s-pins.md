@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 Two values are read here as the Workspace's table reads them from the site's evidence. A board that has not answered lately is last heard at its last answer. Each of its values is last known then, not at the poll that last changed it, because every answer says a value again. A value that is a list, such as the pins a router's poll says are on, reads as its items, or none. [Page 18](18-the-working-space.md) is the window from each of its doors. [docs/working-space.md](../docs/working-space.md#the-window) is the reference.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, page 18's: the simulated Ender, printing and answering every poll, and no router. So the site's document, as the page reads it, is given what neither can say: a printer_1 whose board last answered ten minutes ago and whose state last changed two hours ago, and a cnc_router whose pins are X and Z, then none. What the window makes of that document is its own. It needs no network and opens no serial port.
+**Runtime-bound.** It drives a real browser against a real server of its own, the same as page 18's. That server has the simulated Ender, printing and answering every poll, and no router. So the site's document, as the page reads it, is given what neither can say. In that document, printer_1's board last answered ten minutes ago and its state last changed two hours ago. cnc_router's pins are X and Z, then none. What the window makes of that document is its own. It needs no network and opens no serial port.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

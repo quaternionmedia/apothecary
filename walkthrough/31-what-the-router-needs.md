@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The router's Machine, not its log, says what stops work. A controller in alarm says what clears it before anything moves. A line that did not go stays in the **Needs you** card until one goes. Each axis's home says beside its button which way it will seek and what the port must show first. A home not proved does not go. [docs/cnc.md](../docs/cnc.md#what-the-state-asks-of-a-person) is the reference. [Page 24](24-a-cut-from-the-card.md) is a cut from the same Machine once nothing is asked.
 
-**Runtime-bound.** It drives a real browser against a real server of its own. The router is the simulated GRBL controller on a fake port, pinned to cnc_router's controller, started in alarm and held to the homing proof as the real one is. Nothing opens a real port.
+**Runtime-bound.** It drives a real browser against a real server of its own. The router is the simulated GRBL controller on a fake port, pinned to cnc_router's controller. It starts in alarm and is held to the homing proof, as the real one is. Nothing opens a real port.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

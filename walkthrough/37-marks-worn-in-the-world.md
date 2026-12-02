@@ -11,7 +11,7 @@ of a program: the next run puts it back.
 
 The Marks window sorts a whiteboard's marks, and the world shows them over the whiteboard's picture. Each mark's box is in its kind's colour, and each note is a ✎ where it is written. A kind chosen for a mark in the window is read back by the picture's shapes. A note typed offers the size it states for its line. [docs/pictures.md](../docs/pictures.md#the-marks-window) is the reference. [Page 30](30-a-whiteboard-round-twice-through-the-page.md) is a whiteboard round twice.
 
-**Runtime-bound.** It drives a real browser against a real server of its own, a whiteboard drawn here -- a plate, a ring alone, a line and its size -- pinned at the workbench and read by the outline finder.
+**Runtime-bound.** It drives a real browser against a real server of its own. A whiteboard drawn here is pinned at the workbench and read by the outline finder. The whiteboard shows a plate, a ring alone, a line and its size.
 
 Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its server runs, can build from an STL it built; a part it cannot build is drawn from an STL already there, or as its box.
 

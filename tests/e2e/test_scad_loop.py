@@ -327,10 +327,11 @@ def test_editing_a_parts_scad_twice_round(
             "Every step uses the page's own controls."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, with the "
-            "OpenSCAD every test server runs and a temporary cache of variants. A variant is saved into "
-            "a clone of the checkout the server was given, never the checkout's own refs, "
-            "which the run checks are as it found them. It needs no network, and refuses one."
+            "It drives a real browser against a real server of its own, with the OpenSCAD "
+            "every test server runs and a temporary cache of variants. A variant is saved "
+            "into a clone of the checkout the server was given, never into the checkout's "
+            "own refs. The run checks that those refs are as it found them. It needs no "
+            "network, and refuses one."
         ),
         does_not_show=[
             "**Making a variant the part's source.** That is a merge done by hand "
