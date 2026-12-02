@@ -1,6 +1,6 @@
 # Serving it
 
-**Hermetic.** The API is exercised in-process; nothing binds a port.
+**Hermetic.** The API is exercised in-process, and nothing binds a port.
 
     >>> from fastapi.testclient import TestClient
     >>> from apothecary.api import app
@@ -8,18 +8,16 @@
     >>> client.get("/health").json()
     {'status': 'healthy', 'version': '0.1.0'}
 
-The registered sites: `apothecary` is the universe, `datum_core` the
-sub-assembly, `garage` the bench as it is, and `theatre` a theatre's shell
-with its lighting rig.
+Four sites are registered. `apothecary` is the universe, `datum_core` the sub-assembly,
+`garage` the bench as it is, and `theatre` a theatre's shell with its lighting rig.
 
     >>> client.get("/sites").json()
     ['apothecary', 'datum_core', 'garage', 'theatre']
 
-The universe is a sphere of nested shells. It holds every registered part as a
-leaf, on the shell its composition depth gives it (a part built from no other
-part innermost, facing outward), and every other site as one piece on the
-outermost, drawn in miniature from boxes its tree carries. A building is the
-site's that holds it, and no leaf:
+The universe is a sphere of nested shells. Every registered part is a leaf on the shell
+its composition depth gives it. A part built from no other part is innermost, facing
+outward. Every other site is one piece on the outermost shell, drawn in miniature from
+boxes its tree carries. A building belongs to the site that holds it and is not a leaf:
 
     >>> tree = client.get("/sites/apothecary").json()["tree"]
     >>> sorted(piece["site_ref"] for piece in tree["children"] if piece["site_ref"])
@@ -28,8 +26,8 @@ site's that holds it, and no leaf:
     >>> "datum_core" in parts, "theatre" in parts
     (True, False)
 
-Every site read carries its generated OpenSCAD, so the SCAD section of the
-viewer's Site panel fills on load:
+Every site read carries its generated OpenSCAD, so the SCAD section of the viewer's Site
+window fills on load:
 
     >>> body = client.get("/sites/datum_core").json()
     >>> body["is_valid"], "hull()" in body["scad"]
@@ -46,22 +44,20 @@ network:
     >>> '"three": "/static/vendor/three/three.module.js"' in page
     True
 
-The library is checked in under `apothecary/static/vendor/three/`, so a fresh
-clone serves it with no install step; the README beside it says how to update it.
+The library is checked in under `apothecary/static/vendor/three/`, so a fresh clone
+serves it with no install step. The README beside it says how to update it.
 
 ## One page
 
-The viewer is the only page. `/firmware` opens it with the Bench in front of
-the world, and `/firmware/monitor?port=…` with that board's Machine and the
-sections a link asks for -- a printer's Status and Log, a devkit's Sketch and
-Log:
+The viewer is the only page. `/firmware/monitor?port=…` opens it with that board's
+Machine and the sections a link asks for: a printer's Status and Log, or a devkit's
+Sketch and Log. `/firmware` opens it with the Bench in front of the world:
 
     >>> r = client.get("/firmware", follow_redirects=False)
     >>> r.status_code, r.headers["location"]
     (307, '/viewer/sites/garage?panel=bench')
 
-A part's address opens the universe, focused on the part, its Parameters
-open:
+A part's address opens the universe, focused on the part, with its Parameters open:
 
     >>> r = client.get("/viewer/parts/datum_core", follow_redirects=False)
     >>> r.status_code, r.headers["location"]

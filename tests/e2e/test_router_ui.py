@@ -141,13 +141,13 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
         slug="a-cut-from-the-card",
         title="A cut from the card",
         intro=(
-            "A cut from the router's Cut card, as a person goes round it: the coupon chosen "
-            "under makes, its toolpath written and drawn on the table, kept as the router's "
-            "plan, control armed and the work zeroed, the cut streamed, held, resumed and "
-            "cancelled. The card shows each control once what it needs holds, and nothing "
+            "This page goes once round the router's Cut card. The coupon is chosen under "
+            "makes, and its toolpath is written, drawn on the table and kept as the router's "
+            "plan. Control is armed and the work zeroed. The cut is streamed, held, resumed "
+            "and cancelled. The card shows each control once what it needs holds, and not "
             "before. [docs/cnc.md](../docs/cnc.md) is the router's reference and "
-            "[docs/cam.md](../docs/cam.md) the toolpath's; "
-            "[page 20](20-a-part-through-the-router.md) runs the same loop in this process, "
+            "[docs/cam.md](../docs/cam.md) the toolpath's. "
+            "[Page 20](20-a-part-through-the-router.md) runs the same loop in this process, "
             "and [page 21](21-a-toolpath-previewed.md) the preview's core."
         ),
         runtime=(
@@ -158,12 +158,12 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
             "[docs/bench-checklist.md](../docs/bench-checklist.md)."
         ),
         does_not_show=[
-            "**The real router.** Every line here goes to the simulated controller; the "
+            "**The real router.** Every line here goes to the simulated controller. The "
             "bench checklist's section I is the same cut on the AnoleX.",
-            "**The toolpath's numbers.** What Toolpath writes, pass by pass, and the holes "
-            "bored to the tool are [page 20](20-a-part-through-the-router.md)'s.",
+            "**The toolpath's numbers.** [Page 20](20-a-part-through-the-router.md) shows "
+            "what Toolpath writes, pass by pass, and the holes bored to the tool.",
             "**A cut run to its end.** The cut is held, resumed and cancelled, so the card's "
-            "three verbs are seen; a cut that ends is a job done, listed the same way.",
+            "three verbs are seen. A cut that ends is a job done, listed the same way.",
             "**What changes on every run.** Moments, the lines streamed and the tool's "
             "position are blanked in the pictures.",
         ],
@@ -193,10 +193,11 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     expect(page.locator("#status")).to_contain_text("No path is drawn: no file is kept yet")
     story.shows(
         "cnc_router's Cut, opened: makes, and Choose File",
-        "cnc_router selected in Site, Open in its Device line, then the canvas ring's "
-        "Panels › Windows › Machine view: the router's Machine and its windows laid out "
-        "together. Its Cut card offers the two ways in, a part under makes or a CAM "
-        "post's file from Choose File, and nothing else yet; the status line says so.",
+        "Choose cnc_router in Site, press Open in its Device line, then choose Panels › "
+        "Windows › Machine view on the canvas ring. The router's Machine and its windows "
+        "are laid out together. Its Cut card offers the two ways in and nothing else yet: "
+        "a part under makes, or a CAM post's file from Choose File. The status line says "
+        "so.",
         blank=CHANGING,
     )
 
@@ -208,9 +209,9 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     expect(card.locator("#print-verbs")).to_be_hidden()
     story.shows(
         "router_coupon under makes: Toolpath, and Keep as plan",
-        "The coupon on the router's table chosen under makes. Toolpath is there, since "
+        "Choose the coupon on the router's table under makes. Toolpath is there, since "
         "the part says how it is cut, and Keep as plan, since there is something to keep. "
-        "▶ Cut is not: there is no file yet.",
+        "▶ Cut is not, since there is no file yet.",
         blank=CHANGING,
     )
 
@@ -238,11 +239,12 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     expect(card.locator("#print-preview-said")).to_contain_text("all of it", timeout=10000)
     story.shows(
         "Toolpath writes the coupon's cut: kept, chosen, said, and drawn on the table",
-        "Toolpath writes the cut from what the coupon declares, in GRBL's dialect, keeps "
-        "it and chooses it: the file's row, its ✕, the preview and ▶ Cut are there now, "
-        "▶ Cut greyed until control is armed, and the card says each operation with its passes and what it bored to the tool. "
-        "The Machine view, pressed again, lands on the file: all of its path drawn on the "
-        "table from the router's work zero, and the world framed on it.",
+        "Toolpath writes the cut from what the coupon declares, in GRBL's dialect, then "
+        "keeps and chooses it. The file's row, its ✕, the preview and ▶ Cut are there now, "
+        "with ▶ Cut greyed until control is armed. The card says each operation with its "
+        "passes and what it bored to the tool. The Machine view, pressed again, lands on "
+        "the file. All of its path is drawn on the table from the router's work zero, and "
+        "the world is framed on it.",
         blank=CHANGING,
     )
 
@@ -291,9 +293,10 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     story.shows(
         "⚙ Control armed: the pad, Probe table offered, and the work zeroed",
         "⚙ Control arms the latch for five minutes of activity and opens the control pad, "
-        "a loud window beside the world. The Table map's Probe table goes now: it moves "
-        "the machine, so it was greyed until the latch was armed. The tool jogged over the stock's corner, the pad's XYZ zero "
-        "here makes that the work zero, and the path drawn moves with it.",
+        "a loud window beside the world. The Table map's Probe table goes now. It moves "
+        "the machine, so it was greyed until the latch was armed. With the tool jogged "
+        "over the stock's corner, the pad's XYZ zero here makes that the work zero, and "
+        "the drawn path moves with it.",
         blank=CHANGING,
     )
 
@@ -311,8 +314,8 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     story.shows(
         "▶ Cut streams it: Pause and Cancel while it runs, the operation named",
         "▶ Cut asks first, then streams the file one line per ok. The progress line names "
-        "the operation and the pass the cut is in, the badge in the world says the cut, "
-        "and Pause and Cancel are there while it runs; ▶ Cut waits, disabled, until it "
+        "the operation and the pass the cut is in, and the badge in the world says the "
+        "cut. Pause and Cancel are there while it runs. ▶ Cut waits, disabled, until it "
         "ends.",
         blank=(*CHANGING, *LIVE),
     )
@@ -325,8 +328,8 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     expect(card.locator("#print-pause")).to_be_hidden()
     story.shows(
         "Pause holds the controller: Resume takes Pause's place",
-        "Pause is GRBL's feed hold: the controller stops where it is and nothing more is "
-        "fed, the state card says Hold, and Resume stands where Pause did.",
+        "Pause is GRBL's feed hold. The controller stops where it is and nothing more is "
+        "fed. The state card says Hold, and Resume stands where Pause did.",
         blank=(*CHANGING, *LIVE),
     )
 
@@ -345,9 +348,9 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     expect(card.locator("#print-history")).to_contain_text("cut · router_coupon-cnc_router.nc")
     story.shows(
         "Cancel, pressed twice: the cut ends, and the card is at rest with its history",
-        "Cancel asks to be pressed again, then holds and resets the controller: the queue "
-        "empties and the spindle is off. The progress line says cancelled, the job is in "
-        "the card's history and in Site's Jobs, and ▶ Cut is offered again, the file "
+        "Cancel asks to be pressed again, then holds and resets the controller. The queue "
+        "empties and the spindle is off. The progress line says cancelled, and the job is "
+        "in the card's history and in Site's Jobs. ▶ Cut is offered again, with the file "
         "still chosen.",
         blank=(*CHANGING, *LIVE),
     )
@@ -378,13 +381,13 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
         slug="a-router-calibrated-by-a-face",
         title="A router calibrated by a face",
         intro=(
-            "The router's calibration piece, a 😮 (`parts/router_emoji`), from makes to the "
-            "allowance kept, as the tour's *Calibrate a router* goes: chosen in the Cut "
-            "window, its toolpath written and saying what a person measures of the piece, "
-            "cut, its drawer opened in its cabinet at the cut's end, its eye, mouth and "
-            "face measured across and kept, and the next toolpath taking the tool's "
+            "The router's calibration piece, a 😮 (`parts/router_emoji`), goes from makes to "
+            "the allowance kept, as the tour's *Calibrate a router* goes. It is chosen in "
+            "the Cut window, and its toolpath is written and says what to measure. It is "
+            "cut, and its drawer opens in its cabinet at the cut's end. Its eye, mouth and "
+            "face are measured across and kept, and the next toolpath takes the tool's "
             "allowance they give. [docs/cam.md](../docs/cam.md#measured-by-hand-fed-back) "
-            "is the reference; [page 20](20-a-part-through-the-router.md) measures the same "
+            "is the reference. [Page 20](20-a-part-through-the-router.md) measures the same "
             "piece in this process, and [page 24](24-a-cut-from-the-card.md) goes round the "
             "Cut card on the coupon."
         ),
@@ -399,12 +402,13 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
         ),
         does_not_show=[
             "**A real piece.** The simulated router cuts nothing, and the sizes typed are "
-            "made up: a tool cutting about 0.14 mm wider than its diameter. The bench "
+            "made up for a tool cutting about 0.14 mm wider than its diameter. The bench "
             "checklist's section I is the 😮 cut from stock and read with calipers.",
             "**The scale.** What the sizes say of the steps per millimetre is said and not "
-            "applied: it is the controller's `$100` and `$101`, which nothing here changes.",
+            "applied. The scale is the controller's `$100` and `$101`, which nothing here "
+            "changes.",
             "**A measurement refused.** A size more than 5% off what was designed is "
-            "refused and nothing is kept; [page 20](20-a-part-through-the-router.md) "
+            "refused and nothing is kept. [Page 20](20-a-part-through-the-router.md) "
             "shows it.",
             "**What changes on every run.** Moments, the lines streamed and the tool's "
             "position are blanked in the pictures.",
@@ -429,11 +433,11 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     expect(card.locator("#print-slice")).to_be_visible()
     story.shows(
         "router_emoji, the 😮, under makes in the router's Cut window",
-        "cnc_router's Machine opened from its Device line, and router_emoji chosen under "
-        "makes in its Cut window: a part the router makes, though no piece of the garage "
-        "stands for it. Its face is cut around from outside, its two eyes and its mouth "
-        "bored, each a circle calipers read across. Toolpath is there, since it says how "
-        "it is cut.",
+        "Open cnc_router's Machine from its Device line, and choose router_emoji under "
+        "makes in its Cut window. The router makes this part, though no piece of the "
+        "garage stands for it. Its face is cut around from outside, and its two eyes and "
+        "its mouth are bored, each a circle calipers read across. Toolpath is there, since "
+        "the part says how it is cut.",
         blank=blank,
     )
 
@@ -457,11 +461,11 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     to_measure.scroll_into_view_if_needed()
     story.shows(
         "Toolpath writes its cut, draws it, and says what to measure",
-        "Toolpath writes the 😮's cut from what it declares, keeps it and chooses it, and "
-        "the path is drawn on the table: the eyes and the mouth bored, then the face cut "
-        "around. The card's measure row says what a person measures of the piece once it "
-        "is cut, each as designed: an eye, the mouth and the face across, as the status "
-        "line said when the toolpath was kept. No tool_allowance is in the card: the "
+        "Toolpath writes the 😮's cut from what it declares, then keeps and chooses it. "
+        "The path is drawn on the table: the eyes and the mouth bored, then the face cut "
+        "around. The card's measure row says what to measure of the piece once it is cut, "
+        "each as designed: an eye, the mouth and the face across. The status line said "
+        "the same when the toolpath was kept. No tool_allowance is in the card, since the "
         "router keeps none yet.",
         blank=blank,
     )
@@ -502,10 +506,11 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     feedback.locator("#feedback-measure-row").scroll_into_view_if_needed()
     story.shows(
         "Armed, zeroed, ▶ Cut: at the cut's end its drawer opens in Part › Feedback",
-        "⚙ Control armed, the tool jogged over the stock's front-left corner and the pad's "
-        "XYZ zero here, then ▶ Cut, asked first, streams it to the end. The job is done "
-        "and in the card's history, and the piece's drawer opens in its cabinet, Part › "
-        "Feedback: its measured row names what to type, in order, and what was designed.",
+        "Arm ⚙ Control, jog the tool over the stock's front-left corner and press the "
+        "pad's XYZ zero here. ▶ Cut asks first, then streams the cut to the end. The job "
+        "is done and in the card's history. The piece's drawer opens in its cabinet in "
+        "Part › Feedback, and its measured row names what to type, in order, and what was "
+        "designed.",
         blank=still,
     )
 
@@ -524,11 +529,11 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     feedback.locator("#feedback-measure-row").scroll_into_view_if_needed()
     story.shows(
         "An eye, the mouth and the face measured, and kept",
-        "The three sizes typed under measured as calipers read them, and Keep. Each is "
-        "checked against what was designed: the holes came out big and the face small by "
-        "about the same, which is the tool's, and what is left the same way on both, in "
+        "Type the three sizes under measured as calipers read them, and press Keep. Each "
+        "is checked against what was designed. The holes came out big and the face small "
+        "by about the same, which is the tool's. What is left the same way on both, in "
         "proportion, is the scale, said and not applied. The tool's allowance is kept for "
-        "cnc_router and its 6 mm tool, and the measurement filed in the piece's drawer.",
+        "cnc_router and its 6 mm tool, and the measurement is filed in the piece's drawer.",
         blank=still,
     )
 
@@ -542,7 +547,7 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     said.locator("div", has_text=re.compile(r"^tool_allowance")).last.scroll_into_view_if_needed()
     story.shows(
         "Toolpath again takes the allowance: tool_allowance, measured",
-        "Toolpath pressed again writes the 😮 with the tool as wide as it cuts: the card "
+        "Toolpath, pressed again, writes the 😮 with the tool as wide as it cuts. The card "
         "says tool_allowance +0.136, its origin measured, and the face's path stands a "
         "little further out. Every later toolpath for cnc_router with a 6 mm tool takes it.",
         blank=still,

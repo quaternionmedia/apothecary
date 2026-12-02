@@ -405,11 +405,11 @@ def _a_round(
             page,
             lambda: story.shows(
                 "A size dragged is checked once the slider rests",
-                f"The size slider dragged through {len(values)} values without a pause: its "
-                "line in the part's SCAD, in the editor below, rewritten as it moved, its "
-                "comment kept -- the text and the controls are one draft. One check, once "
-                "it rests, against the part's own model, and the envelope it would produce. "
-                "Nothing is rendered yet; Apply is the next step.",
+                f"Drag the size slider through {len(values)} values without a pause. Its "
+                "line in the part's SCAD, in the editor below, is rewritten as it moves and "
+                "keeps its comment. The size is checked once, when the slider rests, against "
+                "the part's own model and the envelope it would produce. Nothing is rendered "
+                "yet.",
                 shown=said,
             ),
         )
@@ -441,13 +441,11 @@ def _a_round(
             page,
             lambda: story.shows(
                 "Apply draws the variant, marked as not saved",
-                "Apply: the text rendered, its size in it and nothing passed beside it, into "
-                "the cache of variants, and drawn in this tab at that "
-                "size, grown from where the part stood rather than "
-                "centred on the envelope it had, and measured beside the envelope the part "
-                "declares, Selected's Footprint following it. The editor's amber edge and "
-                "its words, and an amber dot over the part in the world, say it is an "
-                "applied variant and not the saved part; the status line says so too.",
+                "Press Apply. The text is rendered into the cache of variants and drawn in "
+                "this tab at that size, grown from where the part stood. What it measures is "
+                "beside the envelope the part declares, and Selected's Footprint follows it. "
+                "The editor's amber edge, an amber dot over the part in the world and the "
+                "status line say it is an applied variant and not the saved part.",
                 shown=said,
             ),
         )
@@ -678,11 +676,11 @@ def _two_tabs(page: Page, site: str, story) -> None:
         page,
         lambda: story.shows(
             "Two tabs apply at once, and each draws its own",
-            f"A second tab of the same page: this one stages {sides[0]:.2f} mm and the other "
-            f"{sides[1]:.2f} mm, and both Apply, neither waiting. Each renders into a file "
-            "of its own and draws its own variant, its address naming it; each, reloaded, "
-            "draws its own again. This is the first tab, reloaded, its editor open and the "
-            "view brought to the cube by hand.",
+            f"Open a second tab of the same page. This tab stages {sides[0]:.2f} mm and the "
+            f"other {sides[1]:.2f} mm, and both press Apply without waiting. Each renders "
+            "into a file of its own and draws its own variant, before and after a reload. "
+            "The picture is the first tab, reloaded, with its editor open and the view "
+            "brought to the cube by hand.",
         ),
     )
 
@@ -703,16 +701,15 @@ def test_designing_a_part_twice_round(
         title="Designing a part",
         browser_suite_only=True,
         intro=(
-            "A part chosen from its ring, a size moved and checked, its box beside the "
-            "slider in step, Apply drawing it in this tab where it stands, with what it "
-            "measures beside what it declares, a reload drawing it again, OpenSCAD's "
-            "refusal shown by line, put back, undone and redone, the saved part again for "
-            "nothing; then round again, the size typed, an earlier apply drawn again from "
-            "the cache, a size staged kept over a reload, and two tabs applying at once. "
-            "The parameters and the part's SCAD are one draft: a control rewrites its line, "
+            "A part is chosen from its ring, and a size is moved, checked and applied. "
+            "Apply draws the part in this tab with what it measures beside what it "
+            "declares, and a reload draws it again. OpenSCAD's refusal is shown by line, "
+            "then put back, undone and redone. A second round types the size, draws an "
+            "earlier apply from the cache, keeps a staged size over a reload and applies in "
+            "two tabs at once. "
+            "The parameters and the part's SCAD are one draft. A control rewrites its line, "
             "and Apply renders the text. "
-            "Every step is the page's own: a cell of a ring, a slider, a box, a key or a "
-            "button, and every step's words name the next one."
+            "Every step uses the page's own controls."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, whose OpenSCAD is "
@@ -723,16 +720,16 @@ def test_designing_a_part_twice_round(
         ),
         does_not_show=[
             "**Editing the SCAD.** The part's source is in the editor below its parameters, "
-            "its refused line marked there; editing it is walkthrough 06's.",
+            "with its refused line marked there. Walkthrough 06 edits it.",
             "**A variant kept for good.** An applied variant lives in its tab's address and "
-            "the cache, which keeps the most recently drawn of each part; saving one is a "
-            "variant in git, walkthrough 06's too.",
+            "in the cache, which keeps the most recently drawn of each part. Walkthrough 06 "
+            "saves one as a variant in git.",
             "**Which OpenSCAD measured.** The editor says whether the measured bounds are "
-            "OpenSCAD's own summary of the render or were read off the STL; which it is "
-            "depends on the machine's OpenSCAD, so the words here leave it out.",
+            "OpenSCAD's own summary of the render or were read off the STL. That depends on "
+            "the machine's OpenSCAD, so the words here leave it out.",
             "**What changes from machine to machine.** A variant's key is a hash of what "
-            "made it, its OpenSCAD among them; the address that carries it is not in the "
-            "pictures, nor in the words.",
+            "made it, its OpenSCAD included. The address that carries the key is in neither "
+            "the pictures nor the words.",
         ],
     )
     page.set_viewport_size({"width": 1280, "height": 800})
@@ -750,14 +747,12 @@ def test_designing_a_part_twice_round(
         page,
         lambda: story.shows(
             "Part › Edit opens the part's editor at what is drawn",
-            "The universe, /viewer/sites/apothecary, where every part is a leaf: "
-            f"{PART}'s row in Site, its ring, Part › Edit, then Panels › "
-            "Windows › Part view: its parameters in Parameters, under Selected. They "
-            "start from what is drawn, the part's own STL as its params sidecar records it, "
-            "and beside the envelope the part declares is what that STL measures. Nothing "
-            "marks it: it is the saved part. The view is brought to it by hand, Shift+drag "
-            "and the wheel, as the universe frames a whole shelf of parts. A slider is the "
-            "next step.",
+            "In the universe, /viewer/sites/apothecary, every part is a leaf. Choose "
+            f"{PART}'s row in Site, then Part › Edit on its ring, then Panels › "
+            "Windows › Part view. Parameters, under Selected, starts from what is drawn, "
+            "the part's own STL as its params sidecar records it. What that STL measures is "
+            "beside the envelope the part declares. Nothing marks the saved part. The view "
+            "is brought to the part by hand with Shift+drag and the wheel.",
             shown=_envelope(page),
         ),
     )
@@ -793,9 +788,9 @@ def test_designing_a_part_twice_round(
     story.shows(
         "A reload draws what the tab applied, marked at a glance",
         "The tab's address keeps the variant, so a reload, a bookmark or a link draws it "
-        "again, and no other tab is touched. At the universe's own framing, with nothing "
+        "again, and no other tab is touched. With nothing "
         f"selected, the amber dot over {PART} says it is drawn from a variant and not the "
-        "saved part; its words, on hover, say so.",
+        "saved part.",
     )
     _edit(page)
     _shows_variant(page)
@@ -805,8 +800,8 @@ def test_designing_a_part_twice_round(
     assert _measured(page) == pytest.approx(first, abs=0.05)
     story.says(
         "Reopened, the editor starts from the variant",
-        f"Part › Edit again: the size slider stands at {first:.2f} mm, the variant's, the "
-        "measured bounds are the variant's, and nothing is staged.",
+        f"Choose Part › Edit again. The size slider stands at {first:.2f} mm and the "
+        "measured bounds are the variant's. Nothing is staged.",
     )
 
     # OpenSCAD refuses a size: its error by line; what is drawn stays.
@@ -822,15 +817,15 @@ def test_designing_a_part_twice_round(
     marked.evaluate(MARKED_LINE_FIRST)
     story.shows(
         "OpenSCAD's refusal, by line, drawn greyed",
-        "A size of 70 mm, which this run's OpenSCAD refuses -- the test's stand-in, which "
-        f"refuses a cube of {TOO_BIG:.0f} mm or more where a real OpenSCAD renders it; "
-        "walkthrough 06 meets a refusal of the SCAD's own. Like a snapshot, it says the "
-        "error and still writes the geometry it built: a failed render, never a variant. "
-        "Apply answers with OpenSCAD's words, listed by file and line under the stage "
-        "bar, the line marked in the part's source below, and carried on the status "
-        "line; what it built is drawn greyed where the part stands, a red flag over it "
-        "naming the line, the variant drawn before hidden under it -- f frames it. Part › "
-        "Save refuses it in the same words. The refused size is still staged.",
+        "Stage a size of 70 mm. This run's OpenSCAD is the test's stand-in, which "
+        f"refuses a cube of {TOO_BIG:.0f} mm or more where a real OpenSCAD renders it. "
+        "Like a snapshot, it says the error and still writes the geometry it built, which "
+        "is a failed render and never a variant. Apply lists OpenSCAD's words by file and "
+        "line under the stage bar, marks the line in the part's source below and carries "
+        "them on the status line. What OpenSCAD built is drawn greyed where the part "
+        "stands, under a red flag naming the line. Part › Save refuses it in the same "
+        "words. The refused size is still staged. Walkthrough 06 meets a refusal of the "
+        "SCAD's own.",
         shown=refused,
     )
 
@@ -838,9 +833,9 @@ def test_designing_a_part_twice_round(
     reverted = _reverted_from_the_ring(page, first)
     story.says(
         "Part › Revert puts back what was staged",
-        f"{PART}'s ring, Part › Revert: the refused size is put back to what is drawn, "
-        f"{first:.2f} mm, the greyed failure gone and the variant shown again, and nothing "
-        "is staged. Part › Defaults is the way to the saved part.",
+        f"Choose Part › Revert on {PART}'s ring. The refused size is put back to what is "
+        f"drawn, {first:.2f} mm. The greyed failure is gone and nothing is staged. "
+        "Part › Defaults is the way to the saved part.",
         shown=reverted,
     )
 
@@ -848,10 +843,10 @@ def test_designing_a_part_twice_round(
     redone = _undone_and_redone(page, 70, first)
     story.says(
         "Ctrl+Z and Redo step the draft back and forward",
-        "Ctrl+Z, the slider holding the focus: the Revert undone, 70 mm staged again, "
-        "its box and its line saying so -- the SCAD editor's own history, the text and "
-        "the controls going back together. The editor's Redo, under Apply: the Revert "
-        "again, and nothing staged. Part › History holds the same two.",
+        "Press Ctrl+Z with the focus on the slider. The Revert is undone and 70 mm is "
+        "staged again, in its box and its line together, since this is the SCAD editor's "
+        "own history. Press the editor's Redo, under Apply. Nothing is staged again. "
+        "Part › History holds the same two.",
         shown=redone,
     )
 
@@ -862,11 +857,10 @@ def test_designing_a_part_twice_round(
     page.evaluate(STAGE_BAR_AT_THE_TOP)
     story.shows(
         "Part › Defaults, then Part › Apply: the saved part again, for nothing",
-        f"{PART}'s ring, Part › Defaults: the part's own SCAD back in its editor -- its "
-        "defaults are its SCAD as saved -- its numbers with it, and the status line names "
-        "Apply. Part › Apply renders nothing, since the cache "
-        "already holds the saved part, and draws it: the amber marks are gone, and the "
-        "address names no variant.",
+        f"Choose Part › Defaults on {PART}'s ring. The part's SCAD as saved is back in its "
+        "editor with its numbers, and the status line names Apply. Part › Apply renders "
+        "nothing, since the cache already holds the saved part, and draws it. The amber "
+        "marks are gone, and the address names no variant.",
         shown=back,
     )
 
@@ -876,11 +870,11 @@ def test_designing_a_part_twice_round(
     back = _back_to_the_defaults(page)
     story.says(
         "Round two, the size typed in its box",
-        f"A second size, {second:.2f} mm, typed a key at a time in the box beside the "
-        "slider, which follows it; checked once, and applied from the part's ring, Part › "
-        "Apply, as the editor's Apply applies it: rendered, drawn and marked. Then the "
-        "bar's Revert, which reads Defaults once nothing is staged, and Apply: the saved "
-        "part again, nothing rendered.",
+        f"Type a second size, {second:.2f} mm, a key at a time in the box beside the "
+        "slider. It is checked once. Choose Part › Apply on the part's ring, which renders, "
+        "draws and marks it as the editor's Apply does. Then press the bar's Revert, which "
+        "reads Defaults once nothing is staged, and Apply. The saved part is drawn again "
+        "and nothing is rendered.",
         shown=back,
     )
 
@@ -895,9 +889,8 @@ def test_designing_a_part_twice_round(
         lambda: story.shows(
             "Recent applies draws an earlier one again, from the cache",
             f"Recent applies, in History, a tab beside Parameters, lists this tab's applies of {PART}, "
-            f"newest first. The first round's, {first:.2f} mm, clicked: drawn again from "
-            "the cache of variants, nothing rendered, its text and its numbers what is "
-            "drawn; f frames it.",
+            f"newest first. Choose the first round's, {first:.2f} mm. It is drawn again from "
+            "the cache of variants, and nothing is rendered.",
             shown=again,
             blank=moments("#part-history-list"),
         ),
@@ -909,10 +902,10 @@ def test_designing_a_part_twice_round(
     kept = _kept_over_a_reload(page, 20, first)
     story.says(
         "A size staged and not applied is kept over a reload",
-        "A size of 20 mm staged and not applied, and the page reloaded: the browser asks "
-        "before leaving, the status line names the part with work kept -- its SCAD as "
-        "edited, the size in it -- and Part › Edit puts it back: staged again, its line "
-        "and its control both, not drawn. Revert lets it go.",
+        "Stage a size of 20 mm without applying it, then reload the page. The browser asks "
+        "before leaving. The status line names the part with work kept. Part › Edit puts "
+        "the size back, staged in its line and its control and not drawn. Revert lets it "
+        "go.",
         shown=kept,
     )
     page.locator("#revert-btn").click()

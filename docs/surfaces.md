@@ -2,11 +2,11 @@
 
 A surface is something the server keeps and a page shows: a machine's last poll, the
 jobs, a projector's picture, a site's lighting levels, the pictures, a whiteboard's
-marks, what carlos was last asked to hold. Each is declared by the module that owns it,
-in a few lines beside the code that keeps it (`apothecary/surfaces.py`'s `register`):
-its name, the frame its coordinates are in, how it is read now, and whether its owner
-says when it changes. One read, one stream of changes and one door for what the
-family's members found stand on every surface alike (`apothecary/routes/surfaces.py`).
+marks, what carlos was last asked to hold. The module that owns a surface declares it
+beside the code that keeps it (`apothecary/surfaces.py`'s `register`): its name, the
+frame its coordinates are in, how it is read now, and whether its owner says when it
+changes. Every surface has the same read, the same stream of changes and the same door
+for what the family's members found (`apothecary/routes/surfaces.py`).
 
 ## Frames
 
@@ -36,9 +36,9 @@ family's members found stand on every surface alike (`apothecary/routes/surfaces
 
 ## Reading
 
-`GET /surfaces` lists every surface as the table does -- `name`, `frame`, `about`,
-`takes`, `needs`, `tells`, `owner` -- and the frames. `GET /surfaces/{name}` reads one
-now, with the words of its query:
+`GET /surfaces` lists the frames and every surface as the table does: `name`, `frame`,
+`about`, `takes`, `needs`, `tells`, `owner`. `GET /surfaces/{name}` reads one now, with
+the words of its query:
 
 ```json
 {"surface": "projector", "frame": "bed_mm",
@@ -47,14 +47,15 @@ now, with the words of its query:
 ```
 
 A word the surface does not take, or one it needs and was not given, is 422 saying
-which; a name no owner declared is 404. A read asks no port anything: a machine's
+which. A name no owner declared is 404. A read asks no port anything: a machine's
 surfaces are its polls as kept.
 
 ## The stream
 
-`GET /surfaces/events` is server-sent events of every change an owner says, of the
-surfaces `names` names (commas between; every surface without it), as the owner says
-it. `seconds` ends it after that long. Each opening begins with the surfaces it follows:
+`GET /surfaces/events` is server-sent events of every change an owner says. `names`
+names the surfaces to follow, with commas between, and without it every surface is
+followed. `seconds` ends the stream after that long. Each opening begins with the
+surfaces it follows:
 
 ```text
 event: surfaces
@@ -67,46 +68,69 @@ data: {"format": "apothecary.surface-change/1", "seq": 42, "surface": "projector
        "body": {"key": "3f9c0a1b2c3d4e5f", "moving": {"tool": [60.0, 0.0], "...": "..."}}}
 ```
 
-(`data` is one line on the wire.) `key` says which of the surface changed -- a port, a
-job's id, a site, `site/path` of a machine, `site/view` of a view, the surface a
-contribution is about -- and `body` what it is now, as its owner made it. A reader that
-falls more than 256 changes behind is sent `event: missed` with how many were let go,
-and should read the surfaces again. A comment line keeps a quiet stream open every 15
-seconds.
+`data` is one line on the wire.
 
-The stream does not replay. A change carries an `id`, and a reader that reconnects is
-not sent what it missed: a `Last-Event-ID` it sends is not read. On every opening,
+- **`key`** says which of the surface changed: a port, a job's id, a site, `site/path`
+  of a machine, `site/view` of a view, or the surface a contribution is about.
+- **`body`** is what it is now, as its owner made it.
+- **A reader that falls behind** by more than 256 changes is sent `event: missed` with
+  how many were let go, and should read the surfaces again.
+- **A comment line** keeps a quiet stream open every 15 seconds.
+
+**The stream does not replay.** A change carries an `id`, but a reader that reconnects
+is not sent what it missed: a `Last-Event-ID` it sends is not read. On every opening,
 read the surfaces once and follow from there.
 
-The stream relays and asks nothing. It has no poller of its own: a poller of the
-server's would contend for a machine's serial link while it prints. A surface no owner
-says has changed is silent however long a reader follows it; a machine's polls are
-relayed only as someone makes them -- its Machine, the world, the projector's page.
+**The stream relays and asks nothing.** It has no poller, which would contend for a
+machine's serial link while it prints. A surface no owner says has changed is silent
+however long a reader follows it. A machine's polls are relayed only
+as someone makes them: its Machine, the world, the projector's page.
 `tests/test_surfaces.py` holds that a reader following every surface, with a link held
 and nobody polling, writes not a byte to the port, makes no poll and opens no port.
 
 ## A job's stages
 
-A job on the stream is a change of `jobs` keyed by the job's id, whose `body` is the job as
-`GET /jobs/{id}` has it, less its `log`. One is told when the job begins (`outcome`
-`running`, `detail.stage` `starting`), when its stage changes -- a print's stage is the
-line in flight's: `homing` for a G28, `heating` for an M109 or M190, `probing` for a G29,
-`first layer` for the lines of the first layer the slicer marks (`;LAYER_CHANGE`) and
-`printing` for any other after it (`PRINT_PHASES` in `apothecary/firmware/devices.py`).
-Before a marked file's first layer, a line that is none of these keeps the stage it is
-in -- `starting` until the start's first heating, homing or probing -- so a slice's start
-reads `homing`, `heating`, `probing`, `heating`, then `first layer`, with no `printing`
-between for setting a temperature, levelling on or the purge, and a pause holds it in
-`starting` as in any stage it runs in. A line marks a layer when it begins
-`;LAYER_CHANGE`, the slicer's way, and a file marks its layers when one of its lines
-does; a file that marks none is `printing` from its first line. Then
-`paused`, the stage it paused in again, `finishing` and `cancelling`; a router's cut says
-`running` throughout; a tune's `running`; and each is kept in `detail.stages`, every stage
-the job has been in with when it began (`{stage, from}`, the first the job's start), so a
-reader that joins late, or a record read after, has the times without following -- when its `progress` passes another whole percent, and when it ends (`outcome` `done`, `cancelled`
-or `failed`, `detail.stage` the same). Between those it is silent: not on every line, and
-no timer of its own, the job's own thread says it as it sends. Each stage holds for as
-long as it holds, so a reader that follows from the start hears them in order:
+A job on the stream is a change of `jobs` keyed by the job's id. Its `body` is the job as
+`GET /jobs/{id}` has it, less its `log`. One is told:
+
+- when the job begins (`outcome` `running`, `detail.stage` `starting`);
+- when its stage changes;
+- when its `progress` passes another whole percent;
+- when it ends (`outcome` `done`, `cancelled` or `failed`, `detail.stage` the same).
+
+Between those the stream is silent: not on every line, and on no timer. The job's own
+thread says a change as it sends.
+
+**A print's stage** is the stage of the line in flight (`PRINT_PHASES` in
+`apothecary/firmware/devices.py`):
+
+| Stage | The line in flight |
+|---|---|
+| `homing` | a G28 |
+| `heating` | an M109 or M190 |
+| `probing` | a G29 |
+| `first layer` | a line of the first layer the slicer marks (`;LAYER_CHANGE`) |
+| `printing` | any other line after the first layer |
+| `parked` | a line between `;CAMERA_PARKED` and `;CAMERA_PARK_END`, while the head stands clear for the camera ([slicer.md](slicer.md#a-printer-parked-for-the-camera)) |
+
+A line marks a layer when it begins `;LAYER_CHANGE`, the slicer's way. A file marks its
+layers when one of its lines does. A file that marks none is `printing` from its first
+line.
+
+Before a marked file's first layer, a line that is none of these keeps the stage the job
+is in. That is `starting` until the start's first heating, homing or probing. So a
+slice's start reads `homing`, `heating`, `probing`, `heating`, then `first layer`, with
+no `printing` between for setting a temperature, levelling on or the purge. A pause
+holds the job in `starting`, as in any stage it runs in.
+
+**The other stages** are `paused`, then the stage the job paused in again, `finishing`
+and `cancelling`. A router's cut says `running` throughout, and so does a tune.
+
+**`detail.stages`** keeps every stage the job has been in with when it began (`{stage,
+from}`, the first being the job's start). So a reader that joins late, or a record read
+afterwards, has the times without following.
+
+A reader that follows from the start hears the stages in order:
 
 ```text
 event: change
@@ -116,46 +140,47 @@ data: {"format": "apothecary.surface-change/1", "seq": 43, "surface": "jobs", "f
                 "progress": 0.31, "detail": {"stage": "paused", "sent": 1240, "total": 4000}}}
 ```
 
-The stream still polls nothing: what is told is what the job's thread already holds, and
-no job's state is built while no reader follows the jobs.
+What is told is what the job's thread already holds. No job's state is built while no
+reader follows the jobs.
 
-A tune's stage and progress are also on `jobs` (above); `tune` adds what the experiment
-reads. `control_loop` builds the document with the design's defaults (`simc`, `pi`) from the
-kept experiment alone and never reads the board's gains (`read_board`); an experiment with
-too little to identify a plant, or whose heater's power stood still while its targets
-moved, is told with `document` null and an `error`. The Loops window follows both
-([control-loops.md](control-loops.md#the-loops-window)).
+**A tune's** stage and progress are also on `jobs`, and `tune` adds what the experiment
+reads. `control_loop` builds the document with the design's defaults (`simc`, `pi`) from
+the kept experiment alone, and never reads the board's gains (`read_board`). An
+experiment with too little to identify a plant, or whose heater's power stood still
+while its targets moved, is told with `document` null and an `error`. The Loops window
+follows both ([control-loops.md](control-loops.md#the-loops-window)).
 
 ## What the family surface rests on
 
-`family` is told by wrapping four methods of the hearth library's `Coordinator`, the
-hub's coordinator: `fire`, which queues a cue's deliveries, `read`, which hands a pull
+`family` is told by wrapping four methods of the hub's coordinator, the hearth library's
+`Coordinator`: `fire`, which queues a cue's deliveries, `read`, which hands a pull
 member its action, and `_push` and `_call`, which end a delivery to a member over HTTP
 and to one hosted here. The last two are private to hearth, which is a pinned
-dependency, so a hearth update that renames one would leave the surface reading as ever
-and its stream silent for that change. The hub therefore checks them:
+dependency. A hearth update that
+renames one would leave the surface reading as ever and its stream silent for that
+change. So the hub checks them:
 
 - At the app's start, and again when the coordinator is made, a method of the four that
-  `Coordinator` lacks is an error in the server's log, naming it and saying the stream
-  will not tell it (`apothecary/family/hub.py`, `_TOLD_BY`).
-- The surface's own snapshot carries `told`: `by` the methods that tell it and `missing`
+  `Coordinator` lacks is an error in the server's log. The error names it and says the
+  stream will not tell it (`apothecary/family/hub.py`, `_TOLD_BY`).
+- The surface's snapshot carries `told`: `by` the methods that tell it and `missing`
   those that are not there, with a `warning` saying why when any is. A coordinator that
   has all four says `{"by": [...], "missing": []}`.
-- The methods that are there are wrapped as ever; the hub does not stop for one gone.
+- The methods that are there are still wrapped. The hub does not stop for one gone.
 
-Each telling follows the write it tells of: the wrapper runs after the method returns,
-the outcome kept under the coordinator's lock, and tellings are made one at a time, so
-a stream's snapshots are never older than the one it offered before. The order in which
-two deliveries tell is theirs, from their own threads, and a reader takes the stream's
-last snapshot and not the first. `tests/test_surfaces.py` holds each of these, with a
-stand-in coordinator lacking each method in turn.
+Each telling follows the write it tells of. The wrapper runs after the method returns,
+with the outcome kept under the coordinator's lock, and tellings are made one at a time.
+So a stream's snapshots are never older than the one it offered before. The order in
+which two deliveries tell is theirs, from their own threads, and a reader takes the
+stream's last snapshot and not the first. `tests/test_surfaces.py` holds each of these,
+with a stand-in coordinator lacking each method in turn.
 
 ## Contributed
 
 A member of the family's hub may say what it found about a surface: alfred watching a
-camera's frames, joe a performance, each reading the surfaces and the stream and driving
-nothing. An observation is posted to `POST /surfaces/contributed`, with the member's own token
-([A member's token](#a-members-token)):
+camera's frames, joe a performance. Each reads the surfaces and the stream and drives
+nothing. An observation is posted to `POST /surfaces/contributed`, with the member's own
+token ([A member's token](#a-members-token)):
 
 ```json
 {
@@ -177,32 +202,43 @@ nothing. An observation is posted to `POST /surfaces/contributed`, with the memb
 | `key` | which of the surface, as its changes key it; optional |
 | `body` | a JSON object of the member's own, at most 16 KB |
 
-It answers 201 with the observation as kept, `format` `apothecary.contributed/1` and the
-server's `recorded_at` added; it is relayed on the stream as a change of `contributed`
-keyed by the surface it is about. The newest 200 each member said of each surface are
-kept in the state folder's `surfaces/contributed.json`, so one member that says much
-cannot push out what another said once. Past them, the two newest jobs keep all theirs --
-the print running and the one just ended -- and an older job gives up its oldest down to
-its newest two, joe's summary of it and its last stage, the oldest job first; only then
-does an older job's last go, the oldest first (`KEPT`, `WHOLE_KEYS` and `KEY_FLOOR` in
-`apothecary/surfaces.py`). A member that tells twenty of each print keeps the last two
-prints whole and the summaries of some eighty before them. They are written whole under one lock, and read back by
-`GET /surfaces/contributed?surface=&by=&key=`, newest first (`key` a job's id, of `jobs`: what the members said of that job). A file that does not read whole is
-never read as fewer: a read of it answers 503 and leaves it, and a post moves it aside as
-`surfaces/contributed.unreadable-<time>.json`, answers 503 naming that file, and keeps
-nothing; the next post starts a file of its own.
+The post answers 201 with the observation as kept, with `format`
+`apothecary.contributed/1` and the server's `recorded_at` added. It is relayed on the
+stream as a change of `contributed`, keyed by the surface it is about.
 
-The route is under the app's guard as every route is (`apothecary/stays_local.py`): it
+**What is kept** is in the state folder's `surfaces/contributed.json` (`KEPT`,
+`WHOLE_KEYS` and `KEY_FLOOR` in `apothecary/surfaces.py`). The newest 200 each member
+said of each surface are kept, so one member that says much cannot push out what another
+said once. Past them:
+
+1. The two newest jobs keep all theirs: the print running and the one just ended.
+2. An older job gives up its oldest down to its newest two, joe's summary of it and its
+   last stage, the oldest job first.
+3. Only then does an older job's last go, the oldest first.
+
+A member that tells twenty of each print keeps the last two prints whole and the
+summaries of some eighty before them.
+
+The observations are written whole under one lock, and read back by `GET
+/surfaces/contributed?surface=&by=&key=`, newest first. `key` is a job's id, of `jobs`:
+what the members said of that job.
+
+**A file that does not read whole** is never read as fewer. A read of it answers 503 and
+leaves it. A post moves it aside as `surfaces/contributed.unreadable-<time>.json`,
+answers 503 naming that file, and keeps nothing. The next post starts a new file.
+
+The route is under the app's guard as every route is (`apothecary/stays_local.py`). It
 answers this machine alone, and no page of another origin may post to it.
 
 ### A member's token
 
-`by` is a claim; the token proves it against a name written into `by`, not against this
-machine ([who can make a member a token](#a-members-token), below). The hub makes each member a secret when the member
-is added (`apothecary family add NAME URL`, or `apothecary family token NAME` for a
-member already in the table), shows it once to the person who made it, and keeps only
-its SHA-256 in `family-tokens.json` in the state folder, readable by this account alone.
-The member sends it on every post, in the one header:
+`by` is a claim. The token proves it against a name written into `by`, not against this
+machine (below).
+
+The hub makes each member a secret when the member is added (`apothecary family add NAME
+URL`, or `apothecary family token NAME` for a member already in the table). It shows the
+secret once, and keeps only its SHA-256 in `family-tokens.json` in the state folder,
+readable by this account alone. The member sends it on every post, in the one header:
 
 ```text
 Authorization: Bearer <the member's token>
@@ -214,25 +250,28 @@ Authorization: Bearer <the member's token>
 | 401, `WWW-Authenticate: Bearer` | no `Authorization` header, a scheme other than `Bearer`, a token that is not `by`'s (another member's included), or a `by` the hub holds no token for |
 | 403 | `by` is no member the table names |
 
-A 401 never carries a token, and none is logged or returned by any route but the one
-that makes it: the list of members (`apothecary family members`) says only whether a
-member holds one.
+A 401 never carries a token. None is logged or returned by any route but the one that
+makes it. The list of members (`apothecary family members`) says only whether a member
+holds one.
 
-**Who can make a member a token.** `apothecary family token NAME`, run as this account,
-which writes the state folder; `POST /family/roster/{name}/token`, which answers the new
-token once; and a member's window, joe's or alfred's (**Hand joe a token**, `POST
-/family/plugins/{name}/token`), which hands it straight to the member and answers none.
+**Who can make a member a token.**
+
+- `apothecary family token NAME`, run as this account, which writes the state folder.
+- `POST /family/roster/{name}/token`, which answers the new token once.
+- A member's window, joe's or alfred's (**Hand joe a token**, `POST
+  /family/plugins/{name}/token`), which hands it straight to the member and answers
+  none.
+
 The hub answers those routes as it answers a print or a move: to anything on this
-machine's loopback that no other origin's page sent -- the browser on this machine,
-`curl`, or a process of another account on it. So a token proves a member against its
-name alone, not against this machine: whatever reaches the hub here can make a member a
-new token, and with the first route post as that member. Making one revokes the one the
-member held, so the member is locked out -- each post refused with 401, which it says --
-until it is handed the new token.
+machine's loopback that no other origin's page sent. That is the browser on this
+machine, `curl`, or a process of another account on it. So whatever reaches the hub here
+can make a member a new token, and with the roster's route, which answers the token,
+post as that member. Making one revokes
+the one the member held. The member is then locked out, with each post refused 401,
+which it says, until it is handed the new token.
 
-**A member in the table with no token is refused.** Before tokens the table's names were
-enough, so a table written earlier names members that hold none. They are refused until
-the owner makes them one, and nothing is let through on the old footing:
+**A member in the table with no token is refused.** A table may name members that hold
+none. They are refused until the owner makes them one:
 
 ```text
 apothecary family token alfred     # shown once: give it to alfred
@@ -241,10 +280,10 @@ apothecary family token joe
 
 ### The simulated server's members
 
-`apothecary serve --simulated` keeps a state folder of its own (`.cache/simulated/state`)
-whose table names `alfred` and `joe` and holds these tokens, so a sibling can be tried
-against it. They are published here because that folder is the simulated server's alone;
-a real hub makes its own and shows each once.
+`apothecary serve --simulated` keeps its own state folder (`.cache/simulated/state`).
+Its table names `alfred` and `joe` and holds these tokens, so a sibling can be tried
+against it. They are published here because that folder is the simulated server's alone.
+A real hub makes its own and shows each once.
 
 | Member | Token |
 |---|---|
@@ -258,25 +297,18 @@ curl -X POST http://127.0.0.1:6283/surfaces/contributed \
           "body": {"saw": "a performance"}}'
 ```
 
-A table or a token already in that folder is kept as it is.
+A table or a token already in that folder is kept.
 
 ## What would move to the stream
 
-The world page polls what the stream could carry; none of it is moved yet. Each would
+The world page polls what the stream could carry. None of it is moved yet. Each would
 move once its owner says its change:
 
-- `apothecary/static/lighting.js` asks for a site's levels every 200 ms; the `lighting`
-  surface says each put and each console feed's change, and a page could take them from
-  the stream.
-- `apothecary/static/boards.js` asks which ports are armed every two seconds; the
-  control latch is no surface yet.
-- A board's poller in `boards.js` is the poll itself and stays one; a page whose board
-  another client already polls could take that client's polls from `machine_status`
-  and poll less.
-- `apothecary/static/widgets/working_space.js` asks for the evidence document every five
-  seconds; a kept poll is said on `machine_status`, which could ask for it instead.
-- `apothecary/static/widgets/family.js` and `procedure.js` ask the hub every two seconds;
-  the `family` surface says each delivery, and hearth's `/family/members/<name>/events`
-  streams a pull member's own.
-- `apothecary/static/widgets/tasks.js` follows a firmware task every half second, and
-  the page's render queue every 700 ms; neither is a surface.
+| What polls | How often | What the stream has |
+|---|---|---|
+| `apothecary/static/lighting.js`, for a site's levels | 200 ms | `lighting` says each put and each console feed's change |
+| `apothecary/static/boards.js`, for which ports are armed | 2 s | nothing: the control latch is no surface yet |
+| A board's poller in `boards.js` | | the poller is the poll itself and stays one; a page whose board another client already polls could take that client's polls from `machine_status` and poll less |
+| `apothecary/static/widgets/working_space.js`, for the evidence document | 5 s | a kept poll is said on `machine_status`, which could ask for it instead |
+| `apothecary/static/widgets/family.js` and `procedure.js`, for the hub | 2 s | `family` says each delivery, and hearth's `/family/members/<name>/events` streams a pull member's own |
+| `apothecary/static/widgets/tasks.js`, for a firmware task, and the page's render queue | 0.5 s and 700 ms | nothing: neither is a surface |

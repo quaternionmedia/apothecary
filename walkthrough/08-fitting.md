@@ -2,17 +2,17 @@
 
 **Hermetic.**
 
-`datum_core` is sized around a board this repository does not own, and its
-numbers are of two kinds: the printer's, which carry house defaults, and the
-board's, which a consumer's fit sets.
+`datum_core` is sized around a board this repository does not own. Its numbers are of
+two kinds. The printer's carry house defaults. The board's are set by a consumer's fit.
 
-[`docs/fitting-a-part.md`](../docs/fitting-a-part.md) describes the seam as built. This page is how you drive it.
+[`docs/fitting-a-part.md`](../docs/fitting-a-part.md) describes the seam as built. This
+page drives it.
 
 ## Manufacturing facts carry house defaults
 
 `walls` and `tolerence` are the constants from `parts/footpedal/button.scad`,
-print-validated on QM hardware. They are the printer's facts, not the board's,
-so they are parameters with house defaults rather than numbers a consumer sets.
+print-validated on QM hardware. They are the printer's facts, so they are parameters
+with house defaults.
 
     >>> from apothecary.projects.parts.datum_core import Params
     >>> Params().walls, Params().tolerence
@@ -25,17 +25,17 @@ Change the printer, not the part:
 
 ## Interface facts are the consumer's
 
-The board footprint, the connector, the contact pitch. They live in the SCAD
-file as defaults — a part has to render for someone who has never heard of
-`datum` — but they are the numbers a fit profile will assert.
+The board footprint, the connector and the contact pitch are the board's. They live in
+the SCAD file as defaults, because a part has to render for someone who has never heard
+of `datum`. They are the numbers a fit profile asserts.
 
     >>> Params().board_x, Params().board_y
     (40.0, 40.0)
 
 ## Every number in the file is a control
 
-A dimension that lives only in the SCAD file cannot be staged or validated,
-so every top-level number in a part's SCAD has a parameter, and
+A dimension that lives only in the SCAD file cannot be staged or validated. So every
+top-level number in a part's SCAD has a parameter, and
 `tests/test_parameter_coverage.py` holds the two together in both directions:
 
     >>> import re
@@ -45,14 +45,14 @@ so every top-level number in a part's SCAD has a parameter, and
     >>> numbers == set(DEFAULT.params_model.model_fields)
     True
 
-Both directions matter. A number with no parameter is untunable; a parameter
-with no number renders nothing when moved.
+A number with no parameter cannot be tuned. A parameter with no number renders nothing
+when moved.
 
 ## Staging, then iterating
 
-A render runs OpenSCAD (`apothecary parts generate-stl <part> --force` says how
-long); validation is a Pydantic call. Moving a slider stages a value and
-validates the whole staged set, which costs nothing:
+A render runs OpenSCAD, and `apothecary parts generate-stl <part> --force` says how
+long. Validation is a Pydantic call. Moving a slider stages a value and validates the
+whole staged set, which costs nothing:
 
     >>> from fastapi.testclient import TestClient
     >>> from apothecary.api import app
@@ -63,8 +63,7 @@ validates the whole staged set, which costs nothing:
     >>> staged["valid"], round(staged["bounds"]["size"]["x"], 1)
     (True, 45.6)
 
-The envelope comes back before anything is rendered, so the consequence of a
-change is visible before it is paid for. A set that could never render is
+The envelope comes back before anything renders. A set that could never render is
 refused here:
 
     >>> client.post(
@@ -72,19 +71,18 @@ refused here:
     ... ).json()["valid"]
     False
 
-In the viewer a moved control stages a value, checked once the controls
-rest, and **Apply** renders it: a variant, kept by what made it
-(`apothecary/projects/parts/variants.py`) and drawn in that tab alone, marked
-amber. The part's own STL stays the saved part: **Defaults**, then **Apply**,
-draws it again without rendering anything. [The part
-editor](../docs/viewer.md#the-part-editor) says the rest, and
-[page 04](04-designing-a-part.md) walks it.
+In the viewer a moved control stages a value, which is checked once the controls rest.
+**Apply** renders it as a variant, kept by what made it
+(`apothecary/projects/parts/variants.py`), drawn in that tab alone and marked amber. The
+part's own STL stays the saved part. **Defaults**, then **Apply**, draws it again
+without rendering anything. [The part editor](../docs/viewer.md#the-part-editor) says
+the rest, and [page 04](04-designing-a-part.md) walks it.
 
 ## Overrides reach OpenSCAD
 
-Validated against the part's own model *before* anything renders, because
-OpenSCAD accepts any `-D` name whether the file defines it or not: an unchecked
-typo renders the defaults and exits 0.
+Overrides are validated against the part's own model before anything renders. OpenSCAD
+accepts any `-D` name whether the file defines it or not, so an unchecked typo renders
+the defaults and exits 0.
 
     >>> from apothecary.projects.parts.stl_renderer import scad_definitions
     >>> scad_definitions({"tag": "draft", "walls": 2})
@@ -105,7 +103,7 @@ bare word is an identifier:
 | A different printer | `apothecary parts generate-stl datum_core -p walls=2 -p tolerence=0.3` |
 | Check a variant's envelope | `apothecary parts verify datum_core -p headroom=12` |
 | What produced the STL on disk | `apothecary parts info datum_core --json-out` → `stl_params` |
-| See the change | `apothecary serve`, then the part's ring, Part › Edit — page 04 |
+| See the change | `apothecary serve`, then the part's ring, Part › Edit (page 04) |
 
 The whole loop, from a cold checkout:
 
@@ -116,5 +114,5 @@ uv run apothecary parts generate-stl datum_core        # render
 uv run apothecary parts verify datum_core              # bounds vs real geometry
 ```
 
-A consuming project checks its own agreement separately — `datum` does it with
-`uv run datum hil`, against the apothecary commit it pins.
+A consuming project checks its own agreement separately. `datum` does it with `uv run
+datum hil`, against the apothecary commit it pins.

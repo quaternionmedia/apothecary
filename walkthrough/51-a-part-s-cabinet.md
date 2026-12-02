@@ -1,18 +1,18 @@
 # A part's cabinet
 
-**Hermetic.** Nothing is printed, sliced or sent here; `apothecary.cabinet` keeps what
+**Hermetic.** Nothing is printed, sliced or sent here. `apothecary.cabinet` keeps what
 was made of a part and what is said of each piece, and `apothecary.slicer.tuning` keeps
 what the printer learns from it.
 
-A print is a piece of a part. What it measures, what it shows and what a person says of
-it belong to that piece, and so to the part, whichever printer made it and with whatever
+A print is a piece of a part. What it measures, what it shows and what is said of it
+belong to that piece, and so to the part, whichever printer made it with whatever
 filament. The cabinet keeps a drawer for each piece, and files there what is said of it.
-In the page it is the Part's Feedback window. [docs/cabinet.md](../docs/cabinet.md) is
-the reference.
+In the page the cabinet is the Part's Feedback window.
+[docs/cabinet.md](../docs/cabinet.md) is the reference.
 
 ## A print opens a drawer
 
-A cube sliced for printer_1, as its slice recorded it:
+A cube sliced for printer_1 has this slice record:
 
     >>> import os, tempfile
     >>> from datetime import datetime, timezone
@@ -30,8 +30,8 @@ A cube sliced for printer_1, as its slice recorded it:
     ...     settings=[Setting(name=k, value=v, origin="printer", source="this page") for k, v in used.items()],
     ...     size=[10.0, 10.0, 10.0], stl_sha256="5" * 64)
 
-Its print begins. The job that runs it opens the piece's drawer, keeping the slice's
-record whole, and its end says how it ended:
+When its print begins, the job that runs it opens the piece's drawer and keeps the
+slice's record whole. The job's end says how it ended:
 
     >>> def printed(at, outcome="running"):
     ...     started = datetime(2026, 11, 20, at, 0, tzinfo=timezone.utc)
@@ -45,8 +45,8 @@ record whole, and its end says how it ended:
     >>> cabinet.get("calibration_cube", drawer.id).said()
     'print on printer_1 (Creality Generic PLA): done'
 
-The drawer names what was made and on what, the part's parameters and the hash of the
-STL sliced among them, so the piece is known whatever happens to the file it came from:
+The drawer names what was made and on what, with the part's parameters and the hash of
+the STL sliced. So the piece is known whatever happens to the file it came from:
 
     >>> drawer.params, drawer.stl_sha256[:8], drawer.machine.path, drawer.process
     ({'size': 10}, '55555555', 'printer_1', '0.20mm Standard @Creality Ender3')
@@ -62,7 +62,7 @@ it is filed in the piece's drawer, naming it:
     >>> print(drawer.filed[0].said)
     calibration_cube looked at: stringing clear (between the X and Y); proposed: filament_retraction_length 4 mm -> 4.5 mm
 
-A note changes no machine's settings; it is kept with the piece all the same:
+A note changes no machine's settings, but it is kept with the piece all the same:
 
     >>> drawer = cabinet.noted(drawer, "the top face is a little rough")
     >>> [(f.id, f.kind, f.said) for f in drawer.filed][-1]
@@ -76,7 +76,8 @@ A note changes no machine's settings; it is kept with the piece all the same:
 
 ## An undone look says so where it was filed
 
-The printer's look undone, the filing that made it says when; it stays in the drawer:
+When the printer's look is undone, the filing that made it says when, and stays in the
+drawer:
 
     >>> doc, gone = tuning.undo("garage", "printer_1", doc.applies_to)
     >>> cabinet.undone("calibration_cube", "garage", "printer_1", doc.applies_to, gone.id)

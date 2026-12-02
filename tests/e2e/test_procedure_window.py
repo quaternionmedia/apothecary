@@ -129,12 +129,11 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
         slug="a-procedure-through-the-window",
         title="A procedure through the window",
         intro=(
-            "A site's procedure through the Procedure window, as a person goes through it on "
-            "the simulated bench: GO on a step, a step's node as a door to "
-            "the window its work is in, a fire opening the section its member works in, a "
-            "machine's step refused in the member's words with its door after them, the "
-            "latch armed through that door, the step fired again, and the Family view's Members "
-            "and Deliveries. "
+            "The Procedure window takes a site's procedure step by step on the simulated "
+            "bench. GO fires a step and opens the section its member works in. A step's node "
+            "is a door to the window its work is in. A machine's step is refused in the "
+            "member's words, the latch is armed through its door, and the step fires again. "
+            "The Family view adds Members and Deliveries. "
             "[docs/family.md](../docs/family.md) is the reference, and "
             "[page 23](23-a-procedure.md) runs a procedure in this process."
         ),
@@ -145,12 +144,12 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
             "scripted arduino-cli. Nothing opens a real port."
         ),
         does_not_show=[
-            "**Members beside the hub.** carlos and joe are not started here, so no member's "
-            "name opens a page in a new tab: the family is the hub's own three.",
-            "**The camera's work.** A camera is a pull member, a page's to read, and no step "
-            "here fires one.",
+            "**Members beside the hub.** carlos and joe are not started here, so the family is "
+            "the hub's own three. No member's name opens a page in a new tab.",
+            "**The camera's work.** A camera is a pull member that a page reads. No step here "
+            "fires one.",
             "**What each member answered, beyond the audit's recent deliveries.** The hub keeps "
-            "a few of them; a step shows the outcome of its own last fire.",
+            "a few of them. A step shows the outcome of its own last fire.",
             "**What changes on every run.** Moments, how long a member took to answer, the "
             "devkit's log and the flash's output are blanked in the pictures.",
         ],
@@ -170,10 +169,10 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     expect(second.locator(".procedure-go")).to_have_count(0)
     story.shows(
         "The Procedure, beside the world: the steps",
-        "The garage has a procedure, so the Procedure stands in the column beside the world "
-        "without being asked for, at its foot under Pictures, the world keeping its room. "
-        "Each step has its number, its discipline and its node, a door to the "
-        "window its work is in; the first stands by with its GO, the rest wait.",
+        "The garage has a procedure, so the Procedure stands unasked at the foot of the "
+        "column beside the world, under Pictures. The world keeps its room. Each step has "
+        "its number, its discipline and its node, a door to the window its work is in. The "
+        "first stands by with its GO, and the rest wait.",
         blank=CHANGING,
     )
 
@@ -183,8 +182,8 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     _stands(second, "standing by")
     story.says(
         "GO on a person's own step: done, and the next stands by",
-        "The first step is a person's own, with nothing handed to a member: its GO says the "
-        "person did it, and the flash stands by.",
+        "The first step hands nothing to a member, so it is done by hand. Its GO says it "
+        "was done, and the flash stands by.",
         shown=(
             f"1 {first.locator('.procedure-status').inner_text()} · "
             f"2 {second.locator('.procedure-status').inner_text()}"
@@ -197,7 +196,7 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     expect(page.locator(windows.MACHINE)).to_have_count(0)
     story.says(
         "A node's door with its board not connected: why not, said",
-        "esp32_blink's board is pinned but not connected until a port runs its sketch: its "
+        "esp32_blink's board is pinned but not connected until a port runs its sketch. Its "
         "door opens no window, and the status line says so.",
         shown=page.locator("#status").inner_text(),
     )
@@ -213,8 +212,8 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     story.shows(
         "GO flashes the devkit through the board member, and its door opens its Machine",
         "GO hands the flash to the board member, which builds the sketch and uploads it to "
-        "the devkit's port; the step is done once that work ends, and the outcome says what "
-        "the member answered. The devkit's port runs the sketch now, so the node's door "
+        "the devkit's port. The step is done once that work ends, and the outcome says what "
+        "the member answered. The devkit's port now runs the sketch, so the node's door "
         "opens its Machine, a tab beside Pictures. No Machine was open when the step fired, "
         "so the fire opened nothing.",
         blank=CHANGING,
@@ -228,7 +227,7 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     story.shows(
         "GO hears its hello: the Log opens, where the Machine is open",
         "The board member listens on the port for the sketch's hello, and the step is done "
-        "once it is heard. The devkit's Machine being open, the fire opens its Log, the "
+        "once it is heard. The devkit's Machine is open, so the fire opens its Log, the "
         "section the member works in.",
         blank=CHANGING,
     )
@@ -245,9 +244,9 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     _stands(fifth, "waiting")
     story.shows(
         "The printer's step, refused: the member's words, and the node's door after them",
-        "GO on the printer's step with its control down is refused in the machine member's "
-        "own words, and the node's door stands right after them: the latch is one press "
-        "away. The step may be fired again.",
+        "Press GO on the printer's step with its control down. The machine member refuses "
+        "it in its own words, and the node's door stands right after them, one press from "
+        "the latch. The step may be fired again.",
         blank=CHANGING,
     )
 
@@ -259,9 +258,9 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     expect(windows.panel(page, "control").locator("#control")).to_be_visible(timeout=5000)
     story.shows(
         "The door opens the printer's Machine; ⚙ Control armed there",
-        "The printer's Machine comes in front, the devkit's kept open beside it. ⚙ Control "
-        "arms the latch for five minutes of activity and opens the control pad: GO never "
-        "does.",
+        "The printer's Machine comes to the front, and the devkit's stays open beside it. "
+        "⚙ Control arms the latch for five minutes of activity and opens the control pad. "
+        "GO never does.",
         blank=CHANGING,
     )
 
@@ -273,9 +272,9 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     _stands(fifth, "standing by")
     story.shows(
         "GO again: homed through the member, its Status open, and the next step stands by",
-        "Armed, the step goes through: the machine member homes the printer, and the fire "
-        "opens the Machine's Status. The next step waits for evidence, the printer idle in "
-        "the log, which the homing's poll writes; it stands by.",
+        "Armed, the step goes through. The machine member homes the printer, and the fire "
+        "opens the Machine's Status. The next step waits for the printer idle in the log, "
+        "which the homing's poll writes, so it stands by.",
         blank=CHANGING,
     )
 
@@ -293,11 +292,11 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
         )
     story.shows(
         "The Family view: Members and Deliveries",
-        "Panels › Windows › Family view lays the Procedure tall beside the world, Members and "
-        "Deliveries under it. Members is the hub's own three: machine and board, hosted here, "
-        "are doors, and camera, a pull member a page reads, is a name. Deliveries is the hub's "
-        "audit, newest first: each step's delivery with the member that took it and how it was "
-        "answered.",
+        "Panels › Windows › Family view lays the Procedure tall beside the world, with "
+        "Members and Deliveries under it. Members lists the hub's own three. machine and "
+        "board, hosted here, are doors, and camera, a pull member, is a name. Deliveries "
+        "is the hub's audit, newest first. It lists each step's delivery, the member that "
+        "took it and how it was answered.",
         blank=CHANGING,
     )
 
@@ -307,10 +306,10 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     expect(windows.tab(page, "kept-machine-1")).to_have_text(re.compile("🔓 printer_1"))
     story.says(
         "A member's name is a door: board's opens the devkit's Machine",
-        "A member hosted here leads to the window of the node its next step names, the last "
-        "it worked on when none is left: board's name opens esp32_blink's Machine. The "
-        "printer's Machine is kept open beside it, a red tab of its own with the pad of the "
-        "printer armed since step 7, which stays armed.",
+        "A member hosted here leads to the window of the node its next step names, or the "
+        "last it worked on when none is left. Press board's name to open esp32_blink's "
+        "Machine. The printer's Machine stays open beside it as a red tab of its own. Its "
+        "pad, armed since step 7, stays armed.",
         shown=page.locator("#status").inner_text(),
     )
 
@@ -324,9 +323,9 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
     _stands(first, "standing by")
     story.says(
         "Start over counts what came before no more; the ring's GO and Start over do the same",
-        "Start over puts every step back, what came before staying in the log. The canvas "
-        "ring's Panels › Family › Procedure › GO fires the step the window offers it on, and "
-        "its Start over is the window's.",
+        "Start over puts every step back, and what came before stays in the log. On the "
+        "canvas ring, Panels › Family › Procedure › GO fires the step the window offers it "
+        "on, and its Start over is the window's.",
         shown=f"1 {first.locator('.procedure-status').inner_text()}",
     )
     assert errors == []

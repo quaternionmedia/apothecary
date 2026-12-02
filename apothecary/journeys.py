@@ -187,7 +187,7 @@ DESIGN = Journey(
         Step(
             "choose",
             "Choose",
-            "the part, among the site's pieces: what it is drawn from, and its envelope",
+            "Choose the part in Site. Selected shows what it is drawn from and its envelope.",
             forward=("site", "selected"),
             owns=("site",),
             puts=(("fit", "footpedal"),),
@@ -195,7 +195,8 @@ DESIGN = Journey(
         Step(
             "numbers",
             "Numbers",
-            "its numbers as controls in Parameters: staged, checked, then Apply in Selected",
+            "Change its numbers in Parameters. Changes are staged and checked. Apply in Selected "
+            "applies them.",
             forward=("part-parameters", "selected"),
             owns=("selected", "part-parameters"),
             puts=(("edit", "footpedal"),),
@@ -210,7 +211,8 @@ DESIGN = Journey(
         Step(
             "text",
             "Text",
-            "its SCAD in the editor: checked as typing stops, rendered once it reads",
+            "Edit its SCAD in the editor. The text is checked when typing stops and rendered once"
+            " it reads.",
             forward=("part-scad",),
             owns=("part-scad", "scad"),
             puts=(("scad", "footpedal"),),
@@ -224,8 +226,8 @@ DESIGN = Journey(
         Step(
             "kept",
             "Kept",
-            "every variant saved of it, in Variants, and what this tab applied, in History: "
-            "each drawn again from its row",
+            "Variants lists every saved variant, and History what this tab applied. A row draws "
+            "its entry again.",
             forward=("part-variants", "part-history"),
             owns=("part-variants", "part-history"),
             puts=(("edit", "footpedal"),),
@@ -238,8 +240,8 @@ DESIGN = Journey(
         Step(
             "ready",
             "Ready",
-            "whether the part is ready to make, in its Readiness; the header's Layout valid "
-            "and Problems speak of the site's layout, not of the part",
+            "Readiness says whether the part is ready to make. Layout valid and Problems are "
+            "about the site's layout, not the part.",
             forward=("part-readiness", "problems"),
             owns=("part-readiness", "problems"),
             puts=(("edit", "footpedal"),),
@@ -273,14 +275,14 @@ MAKE = Journey(
         Step(
             "choose",
             "Choose",
-            "a part, among the site's pieces, at the numbers Design a part gave it in Parameters",
+            "Choose a part in Site. Parameters shows the numbers Design a part gave it.",
             forward=("site", "selected"),
             owns=("site", "problems", "pinned", "scad", "selected", "part-parameters"),
         ),
         Step(
             "slice",
             "Slice",
-            "the machine's Print window: the part under makes, then Slice",
+            "Open the machine's Print window. Choose the part under makes, then press Slice.",
             forward=("machine-print",),
             owns=("machine-print",),
             shown_by=("03-a-picture-to-a-print.md#7",),
@@ -288,7 +290,8 @@ MAKE = Journey(
         Step(
             "see",
             "See",
-            "the slice's path drawn on the bed, a layer at a time under the preview's slider",
+            "The slice's path is drawn on the bed. The preview's slider steps through it a layer "
+            "at a time.",
             forward=("machine-print",),
             draws=True,
             puts=(("file", "footpedal"),),
@@ -297,7 +300,7 @@ MAKE = Journey(
         Step(
             "print",
             "Print",
-            "control armed in the Machine, ▶ Print, the job in Jobs",
+            "Arm control in the Machine, then press ▶ Print. The job appears in Jobs.",
             forward=("machine-print", "jobs"),
             owns=("machine", "jobs"),
             shown_by=("03-a-picture-to-a-print.md#8", "03-a-picture-to-a-print.md#9"),
@@ -305,10 +308,9 @@ MAKE = Journey(
         Step(
             "measure",
             "Measure",
-            "the piece printed, in its part's cabinet, Part › Feedback: each feature it names "
-            "typed under measured -- or its label clicked on the part, Measure shown in "
-            "Layers -- and checked against its design, or each fault marked under seen, "
-            "filed; Take turn takes either into the printer's next slices",
+            "Measure the printed piece in Part › Feedback. Type each feature under measured, or "
+            "mark each fault under seen. Each is checked against the design and filed. Take turn "
+            "carries it into the printer's next slices.",
             forward=("part-feedback",),
             owns=("part-feedback",),
             shown_by=(
@@ -347,7 +349,7 @@ CUT = Journey(
         Step(
             "choose",
             "Choose",
-            "a part that says how it is cut, among the site's pieces",
+            "Choose a part in Site that says how it is cut.",
             forward=("site", "selected"),
             owns=("site", "problems", "pinned", "scad"),
             shown_by=("20-a-part-through-the-router.md",),
@@ -355,7 +357,7 @@ CUT = Journey(
         Step(
             "toolpath",
             "Toolpath",
-            "the router's Cut window: the part under makes, then Toolpath",
+            "Open the router's Cut window. Choose the part under makes, then press Toolpath.",
             forward=("machine-print",),
             owns=("machine-print",),
             shown_by=("24-a-cut-from-the-card.md#1", "24-a-cut-from-the-card.md#2"),
@@ -363,7 +365,8 @@ CUT = Journey(
         Step(
             "see",
             "See",
-            "the toolpath drawn on the table, a pass at a time under the preview's slider",
+            "The toolpath is drawn on the table. The preview's slider steps through it a pass at "
+            "a time.",
             forward=("machine-print",),
             draws=True,
             puts=(("file", "router_coupon"),),
@@ -372,7 +375,8 @@ CUT = Journey(
         Step(
             "needs",
             "Needs",
-            "what the router needs before it moves: its state, its pins, each axis's home",
+            "The router says what it needs before it moves: its state, its pins and each axis's "
+            "home.",
             forward=("machine-status", "machine"),
             owns=("machine-status", "machine-level"),
             shown_by=(
@@ -385,7 +389,7 @@ CUT = Journey(
         Step(
             "cut",
             "Cut",
-            "control armed in the Machine, the work zeroed, ▶ Cut, the job in Jobs",
+            "Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs.",
             forward=("machine-print", "jobs"),
             owns=("machine", "jobs"),
             shown_by=(
@@ -397,9 +401,9 @@ CUT = Journey(
         Step(
             "measure",
             "Measure",
-            "the piece cut, in its part's cabinet, Part › Feedback: each size it names "
-            "typed under measured, checked against what was designed, filed, and the "
-            "tool's allowance kept for the router's next toolpaths",
+            "Measure the cut piece in Part › Feedback. Type each size under measured. Each is "
+            "checked against the design and filed, and the tool's allowance is kept for the "
+            "router's next toolpaths.",
             forward=("part-feedback",),
             owns=("part-feedback",),
             puts=(("file", "router_coupon"), ("feedback", "router_coupon")),
@@ -428,8 +432,8 @@ CALIBRATE = Journey(
         Step(
             "choose",
             "Choose",
-            "the 😮 under makes in the router's Cut window: a face cut around, two eyes and a "
-            "mouth bored, each a circle calipers read across",
+            "Choose the 😮 under makes in the router's Cut window. Its face, eyes and mouth are "
+            "circles calipers read across.",
             forward=("machine-print",),
             owns=("machine-print",),
             shown_by=("56-a-router-calibrated-by-a-face.md#1",),
@@ -437,8 +441,8 @@ CALIBRATE = Journey(
         Step(
             "toolpath",
             "Toolpath",
-            "Toolpath writes its cut and draws it on the table, and says what to measure of "
-            "the piece: an eye, the mouth, the face",
+            "Press Toolpath. It writes the cut, draws it on the table and says what to measure: "
+            "an eye, the mouth, the face.",
             forward=("machine-print",),
             draws=True,
             puts=(("file", "router_emoji"),),
@@ -447,8 +451,8 @@ CALIBRATE = Journey(
         Step(
             "cut",
             "Cut",
-            "control armed in the Machine, the work zeroed, ▶ Cut, the job in Jobs; at its end "
-            "the piece's drawer opens in Part › Feedback",
+            "Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in "
+            "Jobs. When it ends, the piece's drawer opens in Part › Feedback.",
             forward=("machine-print", "jobs"),
             owns=("machine", "jobs"),
             shown_by=("56-a-router-calibrated-by-a-face.md#3",),
@@ -456,8 +460,8 @@ CALIBRATE = Journey(
         Step(
             "measure",
             "Measure",
-            "the 😮 cut, in its cabinet, Part › Feedback: an eye, the mouth and the face "
-            "across, typed under measured, Keep: each checked against what was designed, filed",
+            "Measure the cut 😮 in Part › Feedback. Type an eye, the mouth and the face under "
+            "measured, then press Keep. Each is checked against the design and filed.",
             forward=("part-feedback",),
             owns=("part-feedback",),
             puts=(("file", "router_emoji"), ("feedback", "router_emoji")),
@@ -469,8 +473,8 @@ CALIBRATE = Journey(
         Step(
             "kept",
             "Kept",
-            "the tool's allowance kept for this router and its tool: Toolpath again takes it, "
-            "tool_allowance measured, the face's path a little further out",
+            "The tool's allowance is kept for this router and its tool. Press Toolpath again: it "
+            "says tool_allowance measured, and the face's path sits a little further out.",
             forward=("machine-print", "part-feedback"),
             puts=(("file", "router_emoji"),),
             shown_by=("56-a-router-calibrated-by-a-face.md#5",),
@@ -519,7 +523,7 @@ BOARD = Journey(
         Step(
             "pin",
             "Pin",
-            "the board on its port pinned to its piece, in Selected: which device is which",
+            "Pin the board on its port to its piece, in Selected. That says which device is which.",
             forward=("selected", "site"),
             owns=("selected", "site"),
             puts=(("fit", "esp32_blink"),),
@@ -527,7 +531,8 @@ BOARD = Journey(
         Step(
             "bench",
             "Bench",
-            "the part's sketch on the Bench: each build of it with its toolchain, and Compile",
+            "Open the part's sketch on the Bench. Each build is listed with its toolchain, and "
+            "Compile builds it.",
             forward=("bench",),
             owns=("bench",),
             puts=(("bench", "esp32_blink"),),
@@ -537,7 +542,8 @@ BOARD = Journey(
         Step(
             "flash",
             "Flash",
-            "the board's Flashing window: the sketch built and uploaded to its port, after asking",
+            "Open the board's Flashing window. It builds the sketch and uploads it to the port, "
+            "after asking.",
             forward=("machine-flashing", "machine"),
             owns=("machine-flashing", "machine"),
             shown_by=("05-firmware.md#3", "05-firmware.md#5", "05-firmware.md#7"),
@@ -545,7 +551,7 @@ BOARD = Journey(
         Step(
             "hear",
             "Hear",
-            "its Sketch and its Log: what it should run, and what it was heard saying",
+            "Sketch shows what the board should run. Log shows what it was heard saying.",
             forward=("machine-sketch", "machine-log"),
             owns=("machine-sketch", "machine-log"),
             shown_by=("05-firmware.md#4", "05-firmware.md#8"),
@@ -582,7 +588,8 @@ HANDS = Journey(
         Step(
             "deck",
             "Deck",
-            "the Stream Deck + as the server draws it: its keys, its strip, and what it heard",
+            "The Stream Deck + is shown as the server draws it: its keys, its strip and what it "
+            "heard.",
             forward=("deck", "selected"),
             owns=("deck", "selected"),
             puts=(("fit", "stream_deck"),),
@@ -595,7 +602,8 @@ HANDS = Journey(
         Step(
             "knobs",
             "Knobs",
-            "its knobs jog the machine chosen on it, once armed: the printer's Machine beside it",
+            "Once armed, its knobs jog the machine chosen on it. The printer's Machine is open "
+            "beside it.",
             forward=("deck", "machine"),
             owns=("machine", "machine-status"),
             puts=(("machine", "printer_1"),),
@@ -609,8 +617,8 @@ HANDS = Journey(
         Step(
             "screens",
             "Screens",
-            "its six screens, named along its strip: a tap on a name shows one, a knob pressed "
-            "the next; Temps draws the printer's heaters, the Bench both machines",
+            "Its six screens are named along its strip. Tap a name to show one, or press a knob "
+            "for the next. Temps draws the printer's heaters, and Bench shows both machines.",
             forward=("deck",),
             shown_by=(
                 "41-the-deck-while-a-print-streams.md#1",
@@ -641,7 +649,8 @@ RUN = Journey(
         Step(
             "steps",
             "Steps",
-            "the site's procedure: each step a member's, fired through the family's hub on GO",
+            "The site's procedure lists its steps. Each step is a member's, and GO fires it "
+            "through the family's hub.",
             forward=("procedure",),
             owns=("procedure",),
             shown_by=(
@@ -654,8 +663,8 @@ RUN = Journey(
         Step(
             "members",
             "Members",
-            "each member of the family: how it is reached, and its door to where its step "
-            "works; joe and alfred each a window of its own beside it, driven from here",
+            "Members lists each member, how it is reached and its door to where its step works. "
+            "joe and alfred each have a window of their own beside it.",
             forward=("family-members", "procedure"),
             owns=("family-members", "family-joe", "family-alfred"),
             shown_by=(
@@ -667,7 +676,8 @@ RUN = Journey(
         Step(
             "audit",
             "Audit",
-            "the hub's deliveries, newest first: each step, its member, and how it answered",
+            "The hub's deliveries are listed newest first: each step, its member and how it "
+            "answered.",
             forward=("family-deliveries", "jobs"),
             owns=("family-deliveries", "jobs"),
             shown_by=("25-a-procedure-through-the-window.md#4",),
@@ -675,7 +685,8 @@ RUN = Journey(
         Step(
             "space",
             "Space",
-            "the site as its evidence has it: each machine's state, heard or quiet, and its pins",
+            "The Workspace shows the site as its evidence has it: each machine's state, heard or "
+            "quiet, and its pins.",
             forward=("working", "site"),
             owns=("working",),
             puts=(("working", ""),),
@@ -688,7 +699,7 @@ RUN = Journey(
         Step(
             "hour",
             "Hour",
-            "one machine's hour: its state and heaters poll by poll, and the cameras over it",
+            "One machine's hour shows its state and heaters poll by poll, and the cameras over it.",
             forward=("working", "selected"),
             owns=("selected",),
             puts=(("fit", "printer_1"), ("working", "printer_1")),
@@ -744,28 +755,27 @@ WATCH = Journey(
         Step(
             "tokens",
             "Tokens",
-            "the members watching, each in a window of its own beside Members: Hand alfred a "
-            "token in Family › alfred, then Start following, and Hand joe a token in Family › "
-            "joe -- the hub gives each its own, shown nowhere -- and Members says both hold one",
+            "In Family › alfred, press Hand alfred a token, then Start following. In Family › "
+            "joe, press Hand joe a token. The hub shows a token nowhere. Members says both hold "
+            "one.",
             forward=("family-alfred", "family-members"),
             owns=("family-alfred", "family-members"),
         ),
         Step(
             "mic",
             "Mic",
-            "joe's window: At the machine printer_1.frame_system.mainboard, the microphone at "
-            "the printer chosen by its name, not the camera's own, and Test the microphone "
-            "saying how loud it hears the printer; Listens when joe starts yes, then Start "
-            "listening, and the preview under it says what joe heard last",
+            "In joe's window, set At the machine to printer_1.frame_system.mainboard and choose "
+            "the microphone at the printer. Test the microphone says how loud it hears the "
+            "printer. Set Listens when joe starts to yes, then press Start listening.",
             forward=("family-joe",),
             owns=("family-joe",),
         ),
         Step(
             "camera",
             "Camera",
-            "printer_1's hour in the Workspace: Add a camera above printer_1, and camera_1's "
-            "device chosen in its row; kept open, the window records it while a job "
-            "streamed from here runs",
+            "Open printer_1's hour in the Workspace. Press Add a camera above printer_1 and "
+            "choose camera_1's device. Keep the window open: it records while a job streamed from"
+            " here runs.",
             forward=("working",),
             owns=("working",),
             puts=(("fit", "printer_1"), ("working", "printer_1")),
@@ -774,8 +784,8 @@ WATCH = Journey(
         Step(
             "home",
             "Home",
-            "control armed in printer_1's Machine, then Home all: the server started again "
-            "forgets that it was homed",
+            "Arm control in printer_1's Machine, then press Home all. A restarted server forgets "
+            "that the printer was homed.",
             forward=("machine",),
             owns=("machine",),
             shown_by=("25-a-procedure-through-the-window.md#7",),
@@ -783,19 +793,18 @@ WATCH = Journey(
         Step(
             "square",
             "Square",
-            "nothing heated: Print from here › Choose File › docs/validation/"
-            "dry-run-square.gcode, then ▶ Print, and the head traces a square 10 mm over the "
-            "bed; joe's window counts the job heard of, the Workspace says it records",
+            "This stage heats nothing. Under Print from here, choose docs/validation/dry-run-"
+            "square.gcode, then press ▶ Print. The head traces a square 10 mm over the bed. joe's"
+            " window counts the job, and the Workspace says it is recording.",
             forward=("machine-print", "jobs"),
             owns=("machine-print",),
         ),
         Step(
             "print",
             "Print",
-            "a part under makes, Slice, then ▶ Print, to the end: the Machine says each "
-            "stage as it comes -- homing, heating, first layer, printing, parked for the "
-            "camera every 10 layers as the Print window's camera row keeps it, done -- and "
-            "the job is in Jobs",
+            "Choose a part under makes, press Slice, then ▶ Print. The Machine names each stage: "
+            "homing, heating, first layer, printing, parked for the camera every 10 layers, done."
+            " The Print window's camera row sets the parking.",
             forward=("machine-print", "jobs"),
             owns=("jobs",),
             puts=(("makes", "footpedal"),),
@@ -808,9 +817,9 @@ WATCH = Journey(
         Step(
             "heard",
             "Heard",
-            "the piece's drawer in Part › Feedback, once its job ends: under how it was made, "
-            "what the members said of the job, joe what it heard of each stage, alfred what "
-            "camera_1 recorded of each and what it missed",
+            "When the job ends, open the piece's drawer in Part › Feedback. It lists what the "
+            "members said of the job: what joe heard at each stage, and what alfred's camera_1 "
+            "recorded and missed.",
             forward=("part-feedback",),
             owns=("part-feedback",),
             puts=(("feedback", "footpedal"),),
@@ -851,7 +860,7 @@ DRAWING = Journey(
         Step(
             "board",
             "Board",
-            "the whiteboard on the garage's wall: a place a picture can lie",
+            "The whiteboard on the garage's wall is a place a picture can lie.",
             forward=("selected", "site"),
             owns=("site",),
             puts=(("fit", "whiteboard"),),
@@ -860,7 +869,8 @@ DRAWING = Journey(
         Step(
             "picture",
             "Picture",
-            "a photograph of it pinned there: squared to it, sized by it, laid in front",
+            "A photograph of the whiteboard is pinned there: squared to it, sized by it and laid "
+            "in front.",
             forward=("pictures", "selected"),
             owns=("pictures",),
             puts=(("picture", "whiteboard:whiteboard.png"),),
@@ -872,7 +882,8 @@ DRAWING = Journey(
         Step(
             "shapes",
             "Shapes",
-            "each closed stroke outlined as a shape, with a word for it and how sure it is",
+            "Each closed stroke is outlined as a shape, with a word for it and how sure that word"
+            " is.",
             forward=("selected",),
             owns=("selected",),
             puts=(("picture", "whiteboard:whiteboard.png"), ("shapes", "whiteboard:outline")),
@@ -881,7 +892,8 @@ DRAWING = Journey(
         Step(
             "marks",
             "Marks",
-            "each mark sorted, a diagram's or writing; the corners it was squared from",
+            "Each mark is sorted as a diagram's or as writing. The corners the picture was "
+            "squared from are shown.",
             forward=("marks",),
             owns=("marks",),
             puts=(("picture", "whiteboard:whiteboard.png"), ("shapes", "whiteboard:outline")),
@@ -894,7 +906,8 @@ DRAWING = Journey(
         Step(
             "models",
             "Models",
-            "an image model asked about a shape chosen on the picture, and never trusted",
+            "Choose a shape on the picture and ask an image model about it. Its answer is shown "
+            "and never trusted.",
             forward=("models",),
             owns=("models",),
             puts=(("picture", "whiteboard:whiteboard.png"), ("shapes", "whiteboard:outline")),
@@ -908,7 +921,7 @@ DRAWING = Journey(
         Step(
             "pieces",
             "Pieces",
-            "Picture › Make stands each shape up as a piece: a part, to design and to make",
+            "Picture › Make stands each shape up as a piece: a part to design and to make.",
             forward=("selected", "site"),
             puts=(("picture", "whiteboard:whiteboard.png"), ("shapes", "whiteboard:outline")),
             shown_by=(
@@ -955,8 +968,8 @@ COMPOSE = Journey(
         Step(
             "pick",
             "Pick",
-            "a face drawn after its emoji, or the word, in the Badge window: each a cell of "
-            "the badge's ring, Part › View › Badge, staged and drawn",
+            "In the Badge window, choose a face or the word. Each is a cell of the badge's ring, "
+            "Part › View › Badge.",
             forward=("badge", "selected"),
             owns=("badge", "selected"),
             shown_by=("57-a-badge-composed.md",),
@@ -964,8 +977,8 @@ COMPOSE = Journey(
         Step(
             "shape",
             "Shape",
-            "the word typed and its font chosen, or the face's size, in the Badge window; "
-            "its depth and plate in Parameters; drawn once the controls rest",
+            "Type the word and choose its font, or set the face's size, in the Badge window. Set "
+            "depth and plate in Parameters. The badge is drawn once the controls rest.",
             forward=("badge", "part-parameters"),
             owns=("part-parameters", "part-readiness"),
             shown_by=("57-a-badge-composed.md",),
@@ -973,8 +986,8 @@ COMPOSE = Journey(
         Step(
             "make",
             "Make",
-            "⚒ Print takes the badge drawn to the first printer that makes it, ⚒ Cut a face "
-            "to the router: there Print a part or Cut a part goes on",
+            "⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face "
+            "to the router. From there, Print a part or Cut a part goes on.",
             forward=("badge",),
             owns=("site",),
             shown_by=("57-a-badge-composed.md",),
@@ -1001,8 +1014,8 @@ JOIN = Journey(
         Step(
             "ends",
             "Ends",
-            "each end one part at its numbers: a preset chosen in Parameters, what calipers "
-            "read typed over it; ⇄ Adapter in Selected keeps the first",
+            "Each end is one part at its own numbers. Choose a preset in Parameters, or type what"
+            " calipers read. ⇄ Adapter in Selected keeps the first end.",
             forward=("part-parameters", "selected"),
             owns=("part-parameters",),
             puts=(("edit", "dust_port"),),
@@ -1011,8 +1024,8 @@ JOIN = Journey(
         Step(
             "adapter",
             "Adapter",
-            "⇄ Adapter again at the other end's numbers: the adapter between them derived, "
-            "drawn, and each end's fit said in Selected",
+            "Set the other end's numbers and press ⇄ Adapter again. The adapter between the two "
+            "is derived and drawn, and Selected says how each end fits.",
             forward=("selected",),
             owns=("selected",),
             puts=(("edit", "dust_port"),),
@@ -1021,8 +1034,8 @@ JOIN = Journey(
         Step(
             "ready",
             "Ready",
-            "its numbers adjusted and each fit said again after Apply; whether it is ready "
-            "to print; ⚒ Make takes it to a printer, where Print a part goes on",
+            "Adjust the adapter's numbers. After Apply, each fit is said again, and whether it is"
+            " ready to print. ⚒ Make takes it to a printer, where Print a part goes on.",
             forward=("part-readiness", "selected"),
             owns=("part-readiness", "problems"),
             puts=(("edit", "hose_adapter"),),
@@ -1060,8 +1073,9 @@ LEVEL = Journey(
         Step(
             "heat",
             "Heat",
-            "the bed on at the loaded filament's printing temperature, control armed in the "
-            "Machine, then about ten minutes' soak: the plate and the probe move as they warm",
+            "Arm control in the Machine and heat the bed to the loaded filament's printing "
+            "temperature. Let it soak about ten minutes: the plate and the probe move as they "
+            "warm.",
             forward=("machine",),
             owns=("machine",),
             shown_by=("52-shims-that-level-a-bed.md",),
@@ -1069,8 +1083,8 @@ LEVEL = Journey(
         Step(
             "probe",
             "Probe",
-            "▤ Probe hot in Runs: the bed heated, held and probed twice; each run in Runs, "
-            "heated or cold, the one chosen drawn over the bed",
+            "Press ▤ Probe hot in Runs. The bed is heated, held and probed twice. Runs lists each"
+            " run, and the one chosen is drawn over the bed.",
             forward=("bed-runs", "machine"),
             owns=("bed-runs",),
             puts=(("fit", "printer_1"),),
@@ -1079,8 +1093,8 @@ LEVEL = Journey(
         Step(
             "compare",
             "Compare",
-            "the second run less the first in Differences: the floor a shim must clear, and the "
-            "bow, which no shim fixes",
+            "Differences shows the second run less the first. That gives the floor a shim must "
+            "clear, and the bow, which no shim fixes.",
             forward=("bed-differences",),
             owns=("bed-differences",),
             shown_by=("53-a-bed-levelled-in-the-page.md#2",),
@@ -1088,10 +1102,9 @@ LEVEL = Journey(
         Step(
             "measure",
             "Measure",
-            "what a shim fits, measured at the bench and typed in bed_shims' Parameters: the "
-            "bed screw chosen, M3 or M4, and the hole typed over where it needs another; the "
-            "mount's outer diameter where it meets the bed, read with calipers, as the ring; "
-            "then ⇩ Keep mount in Fixes keeps both as printer_1's",
+            "In bed_shims' Parameters, choose the bed screw, M3 or M4, and type the mount's outer"
+            " diameter where it meets the bed as the ring. ⇩ Keep mount in Fixes keeps both as "
+            "printer_1's.",
             forward=("part-parameters", "bed-fixes"),
             owns=("part-parameters", "selected"),
             puts=(("part", "bed_shims"),),
@@ -1100,10 +1113,9 @@ LEVEL = Journey(
         Step(
             "shims",
             "Shims",
-            "where each screw is, first: Home all in printer_1's Machine, the nozzle jogged "
-            "over the screw, and ⌖ Here in Fixes keeps it; then each corner's shim in Fixes, "
-            "drawn at its screw in the world as wide as the mount: the highest none, one "
-            "under a layer or under the floor skipped",
+            "Press Home all in printer_1's Machine, jog the nozzle over each screw and press ⌖ "
+            "Here in Fixes. Fixes lists each corner's shim, drawn at its screw. The highest "
+            "corner gets none, and a shim thinner than a layer is skipped.",
             forward=("bed-fixes",),
             owns=("bed-fixes",),
             puts=(("fit", "printer_1"),),
@@ -1112,9 +1124,9 @@ LEVEL = Journey(
         Step(
             "print",
             "Print",
-            "Make these in Fixes: the shims rendered at their thicknesses and the mount kept, "
-            "and sliced for the printer in its Print window to probe first, the bed not yet "
-            "level; ▶ Print is a person's",
+            "Press Make these in Fixes. The shims are rendered and sliced in the printer's Print "
+            "window. The slice probes first, because the bed is not yet level. The tour does not "
+            "press ▶ Print.",
             forward=("machine-print", "bed-fixes"),
             owns=("machine-print",),
             shown_by=("53-a-bed-levelled-in-the-page.md#5",),
@@ -1122,10 +1134,9 @@ LEVEL = Journey(
         Step(
             "fit",
             "Fit",
-            "each shim's thickness clicked on bed_shims, Measure shown in Layers, what "
-            "calipers read typed in its row in Part › Feedback and checked against its design; "
-            "each on the mount its label names, slot first, its tab out past the mount; then "
-            "the bed heated, soaked and probed twice again",
+            "With Measure shown in Layers, click each shim's thickness on bed_shims and type what"
+            " calipers read in Part › Feedback. Fit each shim on the mount its label names, slot "
+            "first, tab out. Then heat, soak and probe twice again.",
             forward=("bed-runs",),
             puts=(("feedback", "bed_shims"),),
             shown_by=("53-a-bed-levelled-in-the-page.md#6", "52-shims-that-level-a-bed.md"),
@@ -1133,8 +1144,8 @@ LEVEL = Journey(
         Step(
             "after",
             "After",
-            "after less before in Differences, and each reading's range in History against "
-            "the bound for a stored mesh",
+            "Differences shows after less before. History shows each reading's range against the "
+            "bound for a stored mesh.",
             forward=("bed-history", "bed-differences"),
             owns=("bed-history",),
             shown_by=("53-a-bed-levelled-in-the-page.md#7",),

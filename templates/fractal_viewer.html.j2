@@ -1842,7 +1842,7 @@
                 });
                 this.panels.register('gather', {
                     title: 'Gather', group: 'Pictures',
-                    hint: 'Which of the ticked pictures are of one thing, and what the machine would ask a person',
+                    hint: 'Which ticked pictures show one thing, and what the machine would ask about them',
                     body: gatherEl, home: 'pictures', open: false,
                     onOpen: () => this.pictureList(),
                 });
@@ -1854,7 +1854,7 @@
                 this.modelsWidget = null;
                 this.panels.register('models', {
                     title: 'Models', group: 'Pictures',
-                    hint: 'Ask a model about the shape chosen on a mat, beside the colour read off its pixels; switch a model off',
+                    hint: 'Ask a model about the shape chosen on a mat, beside the colour read off its pixels. A model can be switched off.',
                     home: 'beside', open: false,
                     body: (slot) => {
                         this.modelsWidget = mountModels(slot, {
@@ -1883,7 +1883,7 @@
                 this.marksWidget = null;
                 this.panels.register('marks', {
                     title: 'Marks', group: 'Pictures',
-                    hint: "A whiteboard's marks, each a diagram's, writing or unsure, and a person's word on any; what its writing says; its history",
+                    hint: "A whiteboard's marks, sorted as diagram, writing or unsure, with any correction. Also what its writing says, and its history.",
                     home: 'beside', open: false,
                     body: (slot) => {
                         this.marksWidget = mountMarks(slot, {
@@ -2080,19 +2080,19 @@
                 const bedLoad = () => this.bedShims.load();
                 this.panels.register('bed-runs', {
                     title: 'Runs', group: 'Machine', home: 'beside', open: false, body: bedBodies.runs, onOpen: bedLoad,
-                    hint: "The bed readings of the printer whose Machine is open, newest first: each heated or cold, its range and note; one chosen is drawn over the bed",
+                    hint: "The open printer's bed readings, newest first, each heated or cold, with its range and note. The one chosen is drawn over the bed.",
                 });
                 this.panels.register('bed-differences', {
                     title: 'Differences', group: 'Machine', home: 'bed-runs', open: false, body: bedBodies.differences, onOpen: bedLoad,
-                    hint: 'Two runs one after the other, the floor a shim must clear; the newest pair less the pair before; the bow no shim fixes',
+                    hint: 'Two runs compared: the floor a shim must clear, the newest pair less the pair before, and the bow no shim fixes',
                 });
                 this.panels.register('bed-fixes', {
                     title: 'Fixes', group: 'Machine', home: 'bed-runs', open: false, body: bedBodies.fixes, onOpen: bedLoad,
-                    hint: 'The shims that level the bed, each at its screw, and what they fit: Keep takes the screw and the mount from Parameters, Make these slices them',
+                    hint: 'The shims that level the bed, each at its screw. Keep takes the screw and the mount from Parameters. Make these slices them.',
                 });
                 this.panels.register('bed-history', {
                     title: 'History', group: 'Machine', home: 'bed-runs', open: false, body: bedBodies.history, onOpen: bedLoad,
-                    hint: "Each reading's range over the readings, cold and heated told apart, against the bound for a stored mesh",
+                    hint: "Each reading's range, cold and heated apart, against the bound for a stored mesh",
                 });
                 // Workspace: the site as every kind of evidence has it, and a
                 // printer's hour in it (widgets/working_space.js) -- a tab of Site's ring,
@@ -2104,7 +2104,7 @@
                 this.workingOn = null;
                 this.panels.register('working', {
                     title: 'Workspace', group: 'Site', open: false,
-                    hint: 'The site as every kind of evidence has it, and a printer\'s hour in it',
+                    hint: 'The site as its evidence has it, and one printer\'s hour',
                     body: (slot) => {
                         this.workingSpace = mountWorkingSpace(slot, {
                             base: BASE_URL, boards: this.boards, pictures: this.pictures,
@@ -2126,7 +2126,7 @@
                 this.procedure = null;
                 this.panels.register('procedure', {
                     title: 'Procedure', group: 'Family', home: 'beside', open: false,
-                    hint: 'The steps that bring this site into working order, each fired through the family\'s hub on GO',
+                    hint: 'The steps that bring this site into working order. GO fires each through the family\'s hub.',
                     body: (slot) => {
                         this.procedure = mountProcedure(slot, {
                             base: BASE_URL, siteName: () => this.siteName,
@@ -2154,7 +2154,7 @@
                 this.deck = null;
                 this.panels.register('deck', {
                     title: 'Deck', group: 'Tools', home: 'beside', open: false,
-                    hint: 'The Stream Deck + as drawn from here: its keys and strip as last sent, and what it has heard',
+                    hint: 'The Stream Deck + as the server draws it: its keys, its strip and what it heard',
                     body: (slot) => {
                         this.deck = mountDeck(slot, {
                             base: BASE_URL,
@@ -2173,7 +2173,7 @@
                 this.motion = null;
                 this.panels.register('motion', {
                     title: 'Motion', group: 'Part', home: 'column', after: 'selected', open: false,
-                    hint: "The selected part's pieces moved through its motion, each gap where it is least, measured on the server",
+                    hint: "The selected part's pieces moved through its motion, with each gap at its least, measured on the server",
                     body: (slot) => {
                         this.motion = mountMotion(slot, {
                             base: BASE_URL,
@@ -2222,7 +2222,7 @@
                 };
                 this.panels.register('badge', {
                     title: 'Badge', group: 'Part', home: 'column', after: 'selected', open: false,
-                    hint: 'The badge selected composed: a face drawn after its emoji, or a word in a font, and made on a printer or the router',
+                    hint: 'Compose the selected badge as a face or a word, then make it on a printer or the router',
                     body: (slot) => {
                         this.badge = mountBadge(slot, {
                             selected: () => {
@@ -2320,7 +2320,7 @@
                         show: (box) => {
                             this.panels.register('tour', {
                                 title: 'Tour', body: box, home: 'under',
-                                hint: 'The tour, docked under the world: its ⇱ floats it over the page again, its ✕ closes it and leaves its journey',
+                                hint: 'The tour, docked under the world. ⇱ floats it over the page again. ✕ closes it and leaves its journey.',
                                 onClose: () => this.tourPop.windowClosed(),
                             });
                             this.panels.open('tour');

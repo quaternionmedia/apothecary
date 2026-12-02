@@ -55,135 +55,140 @@ PICTURED = {
     "design": (
         "numbers",
         "Design a part: its numbers, its text, what is kept of it, whether it is ready",
-        "The chain starts at a part. The footpedal is chosen among the garage's pieces; "
-        "its editor is opened as Part › Edit opens it, its numbers controls in Parameters; "
-        "its SCAD is opened in the editor beside the world; Variants and History hold "
-        "what was saved and applied; Readiness and Problems say whether it can be made. "
-        "The picture is Numbers. What this journey hands on is a part a machine can make.",
+        "The chain starts at a part. The footpedal is chosen among the garage's pieces. "
+        "Its editor is opened as Part › Edit opens it, with its numbers as controls in "
+        "Parameters. Its SCAD is opened in the editor beside the world. Variants and "
+        "History hold what was saved and applied. Readiness and Problems say whether the "
+        "part can be made. The picture is Numbers. This journey hands on a part a "
+        "machine can make.",
     ),
     "make": (
         "print",
         "Print a part: the part sliced for the printer, its path drawn, the job ready",
         "The part goes to a machine. printer_1's Machine is opened and the footpedal "
-        "chosen; Slice's stage is the Machine's Print window with the part under makes; "
-        "See needs a file, so the page slices the footpedal for printer_1 where none is "
-        "kept, and its path is drawn on the bed; Print's stage is the Print window and Jobs. "
-        "The picture is Print: the tour arms nothing and starts nothing.",
+        "chosen. Slice's stage is the Machine's Print window, with the part under makes. "
+        "See needs a file, so where none is kept the page slices the footpedal for "
+        "printer_1 and draws its path on the bed. Print's stage is the Print window and "
+        "Jobs. The picture is Print. The tour arms nothing and starts nothing.",
     ),
     "cut": (
         "see",
         "Cut a part: its toolpath written for the router, drawn on the table",
-        "The same path through another machine. cnc_router's Machine is opened in front, "
-        "printer_1's kept open beside it, and the router_coupon chosen, a part that says how it is "
-        "cut; Toolpath's stage is the router's Cut window; See writes the coupon's "
-        "toolpath where none is kept and draws it on the table; Needs is the router's "
-        "Status, where it says what it needs before it moves; Cut is the Machine and "
-        "Jobs; Measure is the coupon's cabinet in Part › Feedback, its toolpath among its "
-        "pieces and what it names to measure under measured. The picture is See.",
+        "The same path runs through another machine. cnc_router's Machine is opened in "
+        "front, with printer_1's kept open beside it. The router_coupon is chosen, a "
+        "part that says how it is cut. Toolpath's stage is the router's Cut window. See "
+        "writes the coupon's toolpath where none is kept and draws it on the table. "
+        "Needs is the router's Status, which says what the router needs before it moves. "
+        "Cut is the Machine and Jobs. Measure is the coupon's cabinet in Part › "
+        "Feedback, with its toolpath among its pieces and what it names to measure under "
+        "measured. The picture is See.",
     ),
     "calibrate": (
         "toolpath",
         "Calibrate a router: its 😮's toolpath, saying what to measure",
-        "The router that cut a part is trued by a piece made to be measured. cnc_router's "
-        "Machine stays open and its Cut window names router_emoji under makes, a part no "
-        "piece of the garage stands for; Toolpath writes its cut where none is kept, draws "
-        "it on the table and says what a person measures of the piece: an eye, the mouth "
-        "and the face. Cut is the Machine and Jobs; Measure is the 😮's cabinet in Part › "
-        "Feedback, opened by its name, under measured what to type; Kept is the Cut window "
-        "again, where the next Toolpath takes the allowance. The picture is Toolpath: the "
-        "cut and the calipers are the person's.",
+        "The router that cut a part is trued by a piece made to be measured. "
+        "cnc_router's Machine stays open, and its Cut window names router_emoji under "
+        "makes, a part no piece of the garage stands for. Toolpath writes its cut where "
+        "none is kept, draws it on the table and says what to measure of the piece: an "
+        "eye, the mouth and the face. Cut is the Machine and Jobs. Measure is the 😮's "
+        "cabinet in Part › Feedback, opened by its name, with what to type under "
+        "measured. Kept is the Cut window again, where the next Toolpath takes the "
+        "allowance. The picture is Toolpath. The tour does not cut or measure.",
     ),
     "board": (
         "hear",
         "Flash a board: its sketch on the Bench, its Flashing, what it says",
-        "A machine runs on a board, and a board on firmware. The simulated devkit stands "
-        "on its port unpinned, so the page pins it to esp32_blink, as Pin in the piece's "
-        "Device section does, and opens its Machine: Pin's stage is Selected, where the "
-        "site says which device is which. The Bench is opened on esp32_blink's sketch, "
-        "as its ring's Device › Flash sketch does: each build of it with its toolchain. Flash's stage is the "
-        "board's Flashing window, Hear's its Sketch and its Log. The picture is Hear. "
-        "Compile, upload and Listen are left to the person.",
+        "A machine runs on a board, and a board runs on firmware. The simulated devkit "
+        "stands on its port unpinned. The page pins it to esp32_blink, as Pin in the "
+        "piece's Device section does, and opens its Machine. Pin's stage is Selected, "
+        "where the site says which device is which. The Bench is opened on esp32_blink's "
+        "sketch, as its ring's Device › Flash sketch opens it, and lists each build of "
+        "the sketch with its toolchain. Flash's stage is the board's Flashing window. "
+        "Hear's stage is its Sketch and its Log. The picture is Hear. The tour leaves "
+        "Compile, upload and Listen undone.",
     ),
     "hands": (
         "knobs",
         "Drive a machine: the Stream Deck, and the printer beside it",
-        "Hands on what was made to move. The stream_deck piece is chosen and the Deck "
-        "window brought forward: its keys and strip as the server draws them. Knobs "
-        "opens printer_1's Machine beside it, the machine the deck has chosen, where its "
-        "control is armed before a knob moves anything. The picture is Knobs, the "
-        "printer disarmed.",
+        "Hands go on what was made to move. The stream_deck piece is chosen and the Deck "
+        "window brought forward, with its keys and strip as the server draws them. Knobs "
+        "opens printer_1's Machine beside it. That is the machine the deck has chosen, "
+        "and its control is armed there before a knob moves anything. The picture is "
+        "Knobs, with the printer disarmed.",
     ),
     "run": (
         "steps",
         "Run a site: its procedure, the family's members, the hub's audit, then its Workspace",
-        "The machines one at a time become a site brought up in order, then watched. No "
-        "machine's window is in this journey, so each one open is closed. Steps is the "
-        "Procedure, each step a member's of the family and fired through the hub on GO; "
-        "Members is each member and its door; Audit is the hub's deliveries. A site that "
-        "is up is watched: Space is the Workspace on the garage, in front of the "
-        "Procedure; Hour chooses printer_1 and opens its hour there: its state poll by "
-        "poll, and where a camera over it would keep its frames. The picture is Steps: "
-        "GO is a person's.",
+        "The machines become a site, brought up in order and then watched. No machine's "
+        "window is in this journey, so each open one is closed. Steps is the Procedure. "
+        "Each step belongs to a member of the family and is fired through the hub on GO. "
+        "Members is each member and its door. Audit is the hub's deliveries. A site that "
+        "is up is watched. Space is the Workspace on the garage, in front of the "
+        "Procedure. Hour chooses printer_1 and opens its hour there, which shows its "
+        "state poll by poll and where a camera over it would keep its frames. The "
+        "picture is Steps. The tour does not press GO.",
     ),
     "watching": (
         "camera",
         "Watch a print: the members, a camera and a microphone at printer_1, and its drawer",
         "A site that is up is watched while it prints. printer_1's Machine is opened "
-        "again. Members is where joe's token is made, shown once, to copy into joe's "
-        "Workshop on joe's own page, where Mic chooses the microphone at the printer and "
-        "the printer's node; Camera opens printer_1's hour in the Workspace, where a camera "
-        "over it is added and its device chosen, recorded while a job streamed from here "
-        "runs; Home is the Machine; Square is Print from here, a square traced with "
-        "nothing heated; Print is the footpedal under makes, printed to the end; Heard is "
-        "its drawer in Part › Feedback, where what joe and alfred said of the job is. The "
-        "picture is Camera: the microphone, the camera and every press are the person's.",
+        "again. Members is where joe's token is made and shown once. The token is copied "
+        "into joe's Workshop on joe's own page, where Mic chooses the microphone at the "
+        "printer and the printer's node. Camera opens printer_1's hour in the Workspace. "
+        "A camera over the printer is added there and its device chosen, and it records "
+        "while a job streamed from here runs. Home is the Machine. Square is Print from "
+        "here, a square traced with nothing heated. Print is the footpedal under makes, "
+        "printed to the end. Heard is the footpedal's drawer in Part › Feedback, which "
+        "holds what joe and alfred said of the job. The picture is Camera. The tour sets "
+        "no microphone or camera and presses nothing.",
     ),
     "drawing": (
         "marks",
         "Read a drawing: the whiteboard photographed, squared, read",
         "Last, what is seen becomes parts, and the chain closes. The whiteboard is "
-        "chosen on the garage's wall; Picture pins the folder's photograph of it there, "
-        "as its ring's Picture › Folder does, squared and laid in front; Shapes finds "
-        "its closed strokes; Marks sorts each mark; Models is where an image model is "
-        "asked and never trusted; Pieces is where Picture › Make stands each shape up, "
-        "which is left to the person: a piece made is a part, to design. The picture "
-        "is Marks.",
+        "chosen on the garage's wall. Picture pins the folder's photograph of it there, "
+        "as its ring's Picture › Folder does, squared and laid in front. Shapes finds "
+        "its closed strokes. Marks sorts each mark. Models is where an image model is "
+        "asked and never trusted. Pieces is where Picture › Make stands each shape up, "
+        "which the tour does not do. A piece made is a part to design. The picture is "
+        "Marks.",
     ),
     "level": (
         "measure",
         "Level a bed: its readings, what a shim fits, and the shims that level it",
-        "A printer's bed is levelled on its mounts. printer_1's Machine is opened; Heat and "
-        "Probe are the person's, and Runs lists what the bench kept, the printer framed; "
-        "Compare is the second "
-        "run less the first, the floor a shim must clear. Measure chooses bed_shims, the "
-        "piece on printer_1's bed, its numbers in Parameters: the bed screw chosen, a "
-        "mount's outer "
-        "diameter typed from calipers, and Keep mount in Fixes keeps both as printer_1's. "
-        "Shims draws each at its screw; Print slices them for the printer, where Print a part "
-        "goes on. The picture is Measure: what is measured is the person's.",
+        "A printer's bed is levelled on its mounts. printer_1's Machine is opened. Heat "
+        "and Probe are left to the reader. Runs lists what the bench kept, with the "
+        "printer framed. Compare is the second run less the first, the floor a shim must "
+        "clear. Measure chooses bed_shims, the piece on printer_1's bed, with its "
+        "numbers in Parameters. The bed screw is chosen there and a mount's outer "
+        "diameter typed from calipers, and Keep mount in Fixes keeps both as "
+        "printer_1's. Shims draws each shim at its screw. Print slices them for the "
+        "printer, where Print a part goes on. The picture is Measure. The measuring is "
+        "left to the reader.",
     ),
     "compose": (
         "pick",
         "Compose a badge: a face or a word, in the Badge window",
-        "A part composed in a window of its own. The universe opens, where every part "
-        "stands, and the badge's editor is opened, as Part › Edit opens it. Pick is the "
-        "Badge window: six faces, each drawn after its emoji, and the word, each staged in "
-        "the badge's editor and drawn; Shape is its word and font, or its face's size, "
-        "there, and its other numbers in Parameters; Make is ⚒ Print or ⚒ Cut, which takes "
-        "the badge drawn to the garage, where Print a part or Cut a part goes on. The "
-        "picture is Pick: a face chosen is the person's.",
+        "A part is composed in a window of its own. The universe opens, where every part "
+        "stands, and the badge's editor is opened as Part › Edit opens it. Pick is the "
+        "Badge window, which holds six faces, each drawn after its emoji, and the word. "
+        "Each is staged in the badge's editor and drawn. Shape is the badge's word and "
+        "font, or its face's size, there, with its other numbers in Parameters. Make is "
+        "⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part "
+        "or Cut a part goes on. The picture is Pick. Choosing a face is left to the "
+        "reader.",
     ),
     "join": (
         "ends",
         "Join a hose: two ends, each one part at its numbers, and the adapter between them",
         "A part can be made between two others. In the universe, where every part "
-        "stands, the dust port is chosen and its editor opened, its presets above its "
-        "numbers in Parameters: a hose's end, a port, a tool's stub, each typed over with "
-        "what calipers read. ⇄ Adapter in Selected keeps one end; at the other end's "
-        "numbers it asks the server for the adapter between them. Adapter is the "
-        "adapter's editor, where each end's fit is said; Ready is whether it can be "
-        "printed, and ⚒ Make takes it on. The picture is Ends: keeping an end, and the "
-        "numbers measured, are the person's.",
+        "stands, the dust port is chosen and its editor opened. Its presets stand above "
+        "its numbers in Parameters: a hose's end, a port, a tool's stub. Each is typed "
+        "over with what calipers read. ⇄ Adapter in Selected keeps one end. At the other "
+        "end's numbers it asks the server for the adapter between them. Adapter is the "
+        "adapter's editor, which says each end's fit. Ready is whether the adapter can "
+        "be printed, and ⚒ Make takes it on. The picture is Ends. Keeping an end and "
+        "measuring the numbers are left to the reader.",
     ),
 }
 
@@ -455,18 +460,18 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
         slug="the-chain-a-stage-at-a-time",
         title="The chain, a stage at a time",
         intro=(
-            "Every journey the page has, in the order of the chain it manages, the page "
-            "taken to each stage by the [tour](34-the-tour.md): a part designed, made "
-            "on the printer, cut on the router; the router calibrated by a piece it cut, "
-            "measured by hand; the board a machine runs on; a deck's "
-            "knobs on the machines; the site brought up and watched; a print watched by "
-            "the family's members, a camera and a microphone at the printer; a drawing "
-            "photographed into shapes, which stand up as parts to design; a printer's bed "
-            "levelled by shims computed from its readings; a badge composed in a window, a "
-            "face or a word; and two ends joined by an adapter the server derives between "
-            "them. Each journey "
-            "hands the next what it made. Under each is what the tour's box said the "
-            "page did to stand on each stage, then what the page said of it. "
+            "The [tour](34-the-tour.md) takes the page to every stage of every journey, "
+            "in the order of the chain the page manages. A part is designed, then made "
+            "on the printer or cut on the router. The router is calibrated by a piece it "
+            "cut, measured by hand. The board a machine runs on is flashed. A deck's "
+            "knobs move the machines. The site is brought up and watched. A print is "
+            "watched by the family's members through a camera and a microphone at the "
+            "printer. A photographed drawing is read into shapes, which stand up as "
+            "parts to design. A printer's bed is levelled by shims computed from its "
+            "readings. A badge is composed in a window, as a face or a word. Two ends "
+            "are joined by an adapter the server derives between them. Each journey "
+            "hands the next what it made. Under each journey is what the Tour box said "
+            "the page did to stand on each stage, then what the page said of it. "
             "[docs/tour.md](../docs/tour.md) is the reference."
         ),
         runtime=(
@@ -476,13 +481,13 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
             "line does. Every Python process of that server refuses a real serial port."
         ),
         does_not_show=[
-            "**Anything armed, started, sent or made.** A stage is where a person does "
-            "those: ▶ Print, ▶ Cut, Upload, GO, a knob turned, Picture › Make. Each is "
-            "its own page's, named at its stage in the tour's box.",
-            "**A machine that is not there.** Where a stage's board is not pinned or "
-            "not connected the page stops short and says what the stage needs; "
-            "[page 34](34-the-tour.md) shows it.",
-            "**A camera's picture.** A browser's camera is a person's to point; pages "
+            "**Anything armed, started, sent or made.** Those are done at a stage and "
+            "not by the tour: ▶ Print, ▶ Cut, Upload, GO, a knob turned, Picture › Make. "
+            "Each has its own page, named at its stage in the Tour box.",
+            "**A machine that is not there.** Where a stage's board is not pinned or not "
+            "connected, the page stops short and says what the stage needs. [Page "
+            "34](34-the-tour.md) shows it.",
+            "**A camera's picture.** The tour does not point a browser's camera. Pages "
             "01 to 03 go through it.",
             "**What changes on every run.** Moments are blanked in the pictures and "
             "left out of the words.",

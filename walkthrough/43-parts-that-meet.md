@@ -2,18 +2,18 @@
 
 **Hermetic.**
 
-A dust hose with a 40 mm bore, and two ports to put it on: one with a 32 mm bore,
-one with a 25 mm bore. `parts/dust/` holds one part for a round end of a dust
-system, whose parameters say which end it is, and an adapter whose parameters are
-its two ends. Each part says where another meets it, its **interfaces**; two
-interfaces say whether and where they **fit**; and parts standing side by side
-are placed where their interfaces meet by their **connections**.
+A dust hose with a 40 mm bore goes onto a port with a 32 mm bore or one with a 25 mm
+bore. `parts/dust/` holds a part for a round end of a dust system, whose parameters say
+which end it is, and an adapter whose parameters are its two ends. Each part says where
+another meets it, its **interfaces**. Two
+interfaces say whether and where they **fit**. Parts standing side by side are placed
+where their interfaces meet by their **connections**.
 [docs/connections.md](../docs/connections.md) is the reference.
 
 ## One part for every end
 
-A hose's end and a port are one part, `dust_port`, at two sets of its parameters.
-The sizes met here are its presets, every number in them a guess:
+A hose's end and a port are one part, `dust_port`, at two sets of its parameters. The
+sizes on this page are its presets, and every number in them is a guess:
 
     >>> from apothecary.projects.registry import part_named
     >>> from apothecary.projects.parts.skeleton import ROOT
@@ -25,8 +25,8 @@ The sizes met here are its presets, every number in them a guess:
     port_25 -- a rigid port with a 25 mm bore
     outlet_35 -- a tool's outlet stub, 35 mm across, that a hose's cuff goes over
 
-Its one interface, `end`, is what its parameters say: at `hose_40` a socket that
-opens 5% when pushed, its numbers a stub's until `measured` is ticked:
+Its one interface, `end`, is what its parameters say. At `hose_40` it is a socket that
+opens 5% when pushed, and its numbers are a stub's until `measured` is ticked:
 
     >>> hose = port.interface("end", port.preset("hose_40"))
     >>> hose.type, hose.diameter, hose.stretch, hose.source
@@ -40,10 +40,9 @@ A port measured with calipers is the preset with the reading over it:
 
 ## Where another part meets the adapter
 
-The adapter is built in Python from one profile, a stack of round sections with
-its end `a` on the bed, and its interfaces come from the same numbers as its
-solid. At its defaults it is the stepped adapter: a 40 hose onto a 32 or a 25
-port:
+The adapter is built in Python from one profile, a stack of round sections with its end
+`a` on the bed. Its interfaces come from the same numbers as its solid. At its defaults
+it is the stepped adapter, a 40 hose onto a 32 or a 25 port:
 
     >>> adapter = part_named("hose_adapter", ROOT)
     >>> for i in adapter.interfaces():
@@ -52,14 +51,13 @@ port:
     step spigot drawn 32.6 31.4 25.0 1.0 ['b']
     b spigot drawn 25.6 24.4 20.0 1.0 ['step']
 
-Each is a spigot: round, tapered, going into something. End `a` points down, out
-of the face on the bed; the step and end `b` point up, and one of them is in use
-at a time.
+Each is a spigot: round, tapered, going into something. End `a` points down, out of the
+face on the bed. The step and end `b` point up, and one of them is in use at a time.
 
 ## Whether two fit
 
-A spigot goes in tip first, touches the bore where it is as wide as it, and goes
-on until it is as wide as the bore opens to or its shoulder reaches the mouth.
+A spigot goes in tip first, touching the bore where the two are as wide. It stops when
+it is as wide as the bore opens to, or when its shoulder reaches the mouth.
 The hose opens 5% when pushed, so it takes the whole of end `a`:
 
     >>> from apothecary.models.interfaces import fit
@@ -67,8 +65,8 @@ The hose opens 5% when pushed, so it takes the whole of end `a`:
     >>> f.verdict, f.seat, f.gap, f.stretch
     ('seats', 40.0, 0.0, 0.025)
 
-A rigid 32.0 bore takes the step halfway, where the step is as wide as the bore;
-a 25.0 bore takes end `b` the same way:
+A rigid 32.0 bore takes the step halfway, where the step is as wide as the bore. A 25.0
+bore takes end `b` the same way:
 
     >>> port_32 = port.interface("end", port.preset("port_32"))
     >>> port_25 = port.interface("end", port.preset("port_25"))
@@ -83,7 +81,7 @@ The wrong end for a port says why:
     its tip is 31.4 across and the bore opens to 25
 
 `apothecary parts fit hose_adapter dust_port@port_32` tries each of the adapter's
-interfaces against the port's at that preset, those that seat first:
+interfaces against the port's at that preset. Those that seat come first:
 
     >>> from click.testing import CliRunner
     >>> from apothecary.cli.main import cli
@@ -99,11 +97,11 @@ interfaces against the port's at that preset, those that seat first:
 
 ## Placed where they meet
 
-The hose, the adapter and the 32 port stand side by side; none is built from
-another. The hose and the port are two nodes of the one port part, each at its
-preset's parameters. Two connections say how they meet, and `place` stands each
-where its interfaces meet: the hose stays where it is, its end up; the adapter
-stands on it, pushed all the way in; the port is turned over onto the step.
+The hose, the adapter and the 32 port stand side by side, none built from another. The
+hose and the port are two nodes of the port part, each at its preset. Two connections
+say how they meet, and `place` stands each where its interfaces meet. The hose stays
+put, its end up. The adapter stands on it, pushed all the way in. The port is turned
+over onto the step.
 
     >>> from apothecary.projects.assemblies.dust_hose import build
     >>> placed, report = build("32")
@@ -119,9 +117,8 @@ stands on it, pushed all the way in; the port is turned over onto the step.
     adapter.step ↔ port.end: seats, 12.5 in (it goes 12.5 in and stops: its diameter reaches the bore's 32)
     stub numbers: hose.end, port.end
 
-The report ends with the interfaces whose numbers are still a stub's: a fit is as
-good as the numbers behind it. Using the step and end `b` at once is refused,
-since one is in use at a time:
+The report ends with the interfaces whose numbers are a stub's, since a fit is as good
+as the numbers behind it. Using the step and end `b` at once is refused:
 
     >>> from apothecary.connections import place
     >>> from apothecary.hierarchy import Assembly, Connection
@@ -142,11 +139,11 @@ since one is in use at a time:
 
 ## An adapter between two ends
 
-Two ends that do not meet are joined by an adapter generated between them. Each
-end's interface is read, and the adapter's parameters are derived from them by
-the nominal rule: a spigot end straddles the bore it meets, a socket end takes
-the outside it meets, and no clearance is added. The hose and the 32 port make
-the plain 40 to 32, the wider end on the bed:
+Two ends that do not meet are joined by an adapter generated between them. Each end's
+interface is read, and the adapter's parameters are derived from them by the nominal
+rule. A spigot end straddles the bore it meets, a socket end takes the outside it meets,
+and no clearance is added. The hose and the 32 port make the plain 40 to 32, with the
+wider end on the bed:
 
     >>> from apothecary.adapters import between, end
     >>> made = between(end(port, "hose_40"), end(port, "port_32"))
@@ -202,18 +199,18 @@ The three stand where they meet, each at its own parameters:
     >>> [(c.name, c.position.z, c.turn and c.turn.x) for c in placed.children]
     [('end_a', 0.0, None), ('adapter', 60.0, None), ('end_b', 155.5, 180.0)]
 
-The fit is as good as the numbers: no clearance is added, so the first print says
-whether this printer draws the bore and the outside to size, and how the fit
-feels. [docs/connections.md](../docs/connections.md#the-adapter-between-two-ends)
-says what is checked and what only a print shows.
+No clearance is added, so the first print says whether this printer draws the bore and
+the outside to size, and how the fit feels.
+[docs/connections.md](../docs/connections.md#the-adapter-between-two-ends) says what is
+checked and what only a print shows.
 
 ## Held to the render
 
-The interfaces are declared numbers; `apothecary parts verify hose_adapter` reads
-each round one across the rendered STL, near each end and about its declared axis,
-and fails on a diameter 0.05 mm off or a part drawn off its axis. That needs
-OpenSCAD, so it is not run on this page; `tests/test_dust_parts.py` runs it with
-`--slow`, the port at each of its presets.
+The interfaces are declared numbers. `apothecary parts verify hose_adapter` reads each
+round one across the rendered STL, near each end and about its declared axis. It fails
+on a diameter 0.05 mm off or a part drawn off its axis. It needs OpenSCAD, so
+`tests/test_dust_parts.py` runs it with `--slow`, the port at each of its presets, and
+this page does not.
 
 | Step | Command |
 |---|---|

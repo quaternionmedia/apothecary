@@ -184,7 +184,7 @@ export function mountTourPopover({ base = '', stage, onShown = () => {}, settled
         }));
 
         $('.tour-pop-title').textContent = `${journey.name} · ${journey.stages.indexOf(at) + 1}. ${at.title}`;
-        $('.tour-pop-said').textContent = `${at.words[0].toUpperCase()}${at.words.slice(1)}.`;
+        $('.tour-pop-said').textContent = at.words;
         $('.tour-pop-put').disabled = state.busy;
         const page = $('.tour-pop-page');
         page.hidden = !at.tries.length;

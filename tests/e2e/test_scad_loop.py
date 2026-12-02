@@ -317,16 +317,14 @@ def test_editing_a_parts_scad_twice_round(
         title="Editing a part's SCAD",
         browser_suite_only=True,
         intro=(
-            "A part's SCAD edited in the page: the part laid out by the Part view, its SCAD "
-            "in a window beside the world, a failing line checked once typing stops and "
-            "marked where it is, a change rendered soon after its check passes and drawn as "
-            "an applied variant, kept as a variant in git and listed with what it changes, "
-            "the editor's window maximised; then round again, and the first variant drawn "
-            "once more; then the name a save keeps, "
-            "OpenSCAD's own keys, a draft kept over a reload "
-            "and the editor's undo kept while another part is edited. Every step is the "
-            "page's own: a cell of a ring, a key or a button, and every step's words name "
-            "the next one."
+            "A part's SCAD is edited in the page. The Part view lays the part out with its "
+            "SCAD in a window beside the world. A failing line is checked once typing stops "
+            "and marked where it is. A change is rendered soon after its check passes and "
+            "drawn as an applied variant, then saved as a variant in git and listed with "
+            "what it changes. A second round saves another variant and draws the first "
+            "again. The last steps show the name a save keeps, OpenSCAD's own keys, a draft "
+            "kept over a reload and the editor's undo kept while another part is edited. "
+            "Every step uses the page's own controls."
         ),
         runtime=(
             "It drives a real browser against a real server of its own, with the "
@@ -335,15 +333,15 @@ def test_editing_a_parts_scad_twice_round(
             "which the run checks are as it found them. It needs no network, and refuses one."
         ),
         does_not_show=[
-            "**Making a variant the part's source.** That is a merge you do "
-            "(`git merge refs/apothecary/variants/<part>/<name>`); no control in the page "
+            "**Making a variant the part's source.** That is a merge done by hand "
+            "(`git merge refs/apothecary/variants/<part>/<name>`). No control in the page "
             "writes the checkout.",
             "**A part without a model.** Its controls come from what its SCAD declares, "
-            "where the OpenSCAD in use lists them; calibration_cube has a model.",
+            "where the OpenSCAD in use lists them. calibration_cube has a model.",
             "**When a variant was saved, and where the server keeps it.** Both differ on "
-            "every run: the lists' times are blanked in the pictures, and the server's clone "
-            "of the checkout is named as the test server's variants repository in the "
-            "words and blanked where the status line shows it.",
+            "every run. The lists' times are blanked in the pictures. The server's clone of "
+            "the checkout is named as the test server's variants repository in the words, "
+            "and blanked where the status line shows it.",
             "**The way back to the saved part.** Part › Defaults, then Apply, draws the "
             "part's own SCAD and numbers again, as walkthrough 04 does for its numbers.",
         ],
@@ -367,10 +365,10 @@ def test_editing_a_parts_scad_twice_round(
     assert own == CUBE.source_file.read_text()
     story.shows(
         "Part › Edit, and the Part view lays the part out",
-        f"{PART}'s ring, Part › Edit, then Panels › Windows › Part view: Selected with the "
-        "staged changes' bar, its Parameters under it with Variants, History and "
-        "Readiness as tabs behind them, and its SCAD in an editor in a window of its own "
-        "beside the world. Typing in it is the next step.",
+        f"Choose Part › Edit on {PART}'s ring, then Panels › Windows › Part view. Selected "
+        "has the staged changes' bar. Parameters is under it, with Variants, History and "
+        "Readiness as tabs behind. The part's SCAD is in an editor in a window of its own "
+        "beside the world.",
     )
 
     # Round one: a line OpenSCAD refuses, checked once typing stops, marked, not rendered.
@@ -398,11 +396,10 @@ def test_editing_a_parts_scad_twice_round(
     marked.evaluate(MARKED_LINE_FIRST)
     story.shows(
         "A failing line is checked once typing stops, and marked where it is",
-        f"An assertion typed at the end that this part fails. One check, once typing "
-        f"stops: OpenSCAD evaluates the edited SCAD beside the part and renders nothing, "
-        f"and its error is marked on line {refused_line}, listed under the stage bar in "
-        "Selected and said above the code. Nothing is rendered while it does not read; "
-        "changing the line is the next step.",
+        f"Type an assertion at the end that this part fails. The SCAD is checked once, "
+        f"when typing stops. OpenSCAD evaluates the edited SCAD beside the part and "
+        f"renders nothing. Its error is marked on line {refused_line}, listed under the "
+        "stage bar in Selected and said above the code.",
         blank=BLANK,
     )
 
@@ -420,14 +417,12 @@ def test_editing_a_parts_scad_twice_round(
     by_hand(page, PART, distance=110)
     story.shows(
         "A change that reads is rendered soon after its check",
-        "The line replaced with a smaller cube on top. Checked once typing stops, and "
-        f"{RENDER_AFTER_CHECK_MS} ms after the check passes rendered as Apply renders, "
-        "from the edited SCAD "
-        "written beside the part, and drawn in this tab, 15 mm tall now: an applied "
-        "variant, not saved, the view brought to it by hand, Shift+drag and the wheel. "
-        "Taller than the envelope its numbers declare, the envelope's line turns amber and "
-        "says by how much. The part's own SCAD is not touched. Part › Save is the next "
-        "step.",
+        "Replace the line with a smaller cube on top. It is checked once typing stops, and "
+        f"rendered {RENDER_AFTER_CHECK_MS} ms after the check passes, as Apply renders, "
+        "from the edited SCAD written beside the part. It is drawn in this tab 15 mm tall, "
+        "as an applied variant that is not saved. The part is taller than the envelope its "
+        "numbers declare, so the envelope's line turns amber and says by how much. The "
+        "part's own SCAD is not touched.",
         shown=_said_on_the_page(page),
         blank=BLANK,
     )
@@ -441,12 +436,12 @@ def test_editing_a_parts_scad_twice_round(
     expect(diff.locator("pre")).to_contain_text(f"+{SMALL_TOP}")
     story.shows(
         "Part › Save keeps it as a variant in git",
-        f"{PART}'s ring, Part › Save: the edited SCAD, its values in it, committed "
-        f"to refs/apothecary/variants/{PART}/variant-1, the name the editor offered. "
-        "Nothing in the checkout changes; a merge would bring it, its values with it, and "
-        "merging is yours to do. It is listed in the part's Variants, its tab pressed to "
-        "bring it in front of Parameters, with what it changes against the part's SCAD and "
-        "that HEAD does not hold it. Its window maximised is the next step.",
+        f"Choose Part › Save on {PART}'s ring. The edited SCAD, with its values in it, is "
+        f"committed to refs/apothecary/variants/{PART}/variant-1, the name the editor "
+        "offered. Nothing in the checkout changes. A merge, done by hand, would bring it. "
+        "Press the Variants tab to bring it in front of Parameters. Variants lists the "
+        "variant with what it changes against the part's SCAD, and says that HEAD does "
+        "not hold it.",
         shown=_said_on_the_page(page),
         blank=BLANK,
     )
@@ -470,9 +465,9 @@ def test_editing_a_parts_scad_twice_round(
     settled(page)
     story.shows(
         "Fullscreen maximises the SCAD editor",
-        "Part › View › Fullscreen: the SCAD editor's window maximised over the windows, as "
-        "its stack's own button or a double-click on its tab would, the code as tall as it "
-        "can be. Esc in it, the window's restore or the same cell puts it back.",
+        "Choose Part › View › Fullscreen. The SCAD editor's window is maximised over the "
+        "windows, as its stack's own button or a double-click on its tab would do. Esc in "
+        "the editor, the window's restore or the same cell puts it back.",
         blank=BLANK,
     )
     _into_code(page)
@@ -492,11 +487,10 @@ def test_editing_a_parts_scad_twice_round(
     assert rows.evaluate_all("(rs) => rs.map((r) => r.dataset.variant)") == ["taller", "variant-1"]
     story.shows(
         "Round two: a name, a change and Save",
-        "In the SCAD editor: a name typed, taller, and the top made as big as the cube, "
-        "rendered once it reads, 20 mm tall; then Ctrl+S in the editor, OpenSCAD's key, "
-        "which saves as its Save does. Both variants are listed in Variants, still in "
-        "front of Parameters, newest first, the list following each Save. Drawing the "
-        "first again is the next step.",
+        "In the SCAD editor, type a name, taller, and make the top as big as the cube. It "
+        "is rendered once it reads, 20 mm tall. Press Ctrl+S in the editor, OpenSCAD's "
+        "key, which saves as the editor's Save does. Variants lists both variants, newest "
+        "first, and follows each Save.",
         shown=_said_on_the_page(page),
         blank=BLANK,
     )
@@ -511,9 +505,9 @@ def test_editing_a_parts_scad_twice_round(
     by_hand(page, PART, distance=110)
     story.shows(
         "Part › Variants draws the first again",
-        f"{PART}'s ring, Part › Variants › variant-1 › Draw: its SCAD back in the editor, its "
-        "values in it and the controls on them, drawn, 15 mm tall again, the name it saves "
-        "under its own.",
+        f"Choose Part › Variants › variant-1 › Draw on {PART}'s ring. Its SCAD is back in "
+        "the editor, with the controls on its values. It is drawn 15 mm tall again, and "
+        "the name it saves under is its own.",
         blank=BLANK,
     )
 
@@ -531,10 +525,10 @@ def test_editing_a_parts_scad_twice_round(
     _settled_render(page)
     story.says(
         "The name box lets go of a variant once the text moves on",
-        "A comment typed after variant-1's last line: the name box clears, variant-2 "
-        "greyed in it, so Save would keep the edit under a name of its own and never "
-        "over variant-1 unasked. Ctrl+Z in the editor: variant-1's text, and its name, "
-        "back.",
+        "Type a comment after variant-1's last line. The name box clears and shows "
+        "variant-2 greyed, so Save would keep the edit under a name of its own and never "
+        "over variant-1 unasked. Press Ctrl+Z in the editor. variant-1's text and its name "
+        "are back.",
     )
 
     # A name already saved: Save asks first, and another name keeps both.
@@ -552,9 +546,9 @@ def test_editing_a_parts_scad_twice_round(
     _saved(page, "short-top")
     story.says(
         "Save asks before it replaces a variant",
-        "taller typed in the name box, the text variant-1's, and Ctrl+S: the name is "
-        "taken, so Save asks first -- Save again would replace it. Another name, "
-        "short-top, and Ctrl+S keeps it beside the others.",
+        "Type taller in the name box, with the text still variant-1's, and press Ctrl+S. "
+        "The name is taken, so Save asks first, and Save again would replace it. Type "
+        "another name, short-top, and press Ctrl+S. It is saved beside the others.",
         shown=asked_first,
     )
 
@@ -571,11 +565,11 @@ def test_editing_a_parts_scad_twice_round(
     by_hand(page, PART, distance=140)
     story.shows(
         "F5 checks and draws at once, and a part under the floor is flagged",
-        "The last line made a small cube 12 mm under the part, and F5 in the editor, "
-        "OpenSCAD's key: checked at once and drawn as soon as it reads, the page not "
-        "reloaded. Drawn where it stands, it reaches under the floor, and the envelope's "
-        "line says by how far beside what it measures against what it declares. F6 or "
-        "Ctrl+Enter would render it as Apply does.",
+        "Make the last line a small cube 12 mm under the part, and press F5 in the editor, "
+        "OpenSCAD's key. The SCAD is checked at once and drawn as soon as it reads, with "
+        "no reload. Drawn where it stands, the part reaches under the floor. The "
+        "envelope's line says by how far, beside what it measures against what it "
+        "declares. F6 or Ctrl+Enter would render it as Apply does.",
         shown=_said_on_the_page(page),
         blank=BLANK,
     )
@@ -610,10 +604,10 @@ def test_editing_a_parts_scad_twice_round(
     expect(_scad_said(page)).to_contain_text("Not rendered until it reads", timeout=15000)
     story.shows(
         "A draft is kept over a reload, and put back",
-        "A line that does not read typed at the end, and the page reloaded: the browser "
-        "asks before leaving, the status line names the part with work kept in this tab, "
-        "and Part › Edit draws what the address names and puts the draft back in the "
-        "editor, the note under the bar saying so; Revert would let it go.",
+        "Type a line that does not read at the end, then reload the page. The browser "
+        "asks before leaving. The status line names the part with work kept in this tab. "
+        "Part › Edit draws what the address names and puts the draft back in the editor, "
+        "as the note under the bar says. Revert would let it go.",
         shown=note.inner_text(),
         blank=BLANK,
     )
@@ -634,9 +628,9 @@ def test_editing_a_parts_scad_twice_round(
     assert _text(page) == drawn
     story.says(
         "The draft put back is checked, and the editor keeps its undo while another part is edited",
-        "The draft back in the editor, checked, its refusal marked. Then v_slot's editor, "
-        "and calibration_cube's again: its text as it was left, and Ctrl+Z undoes putting "
-        "it back, as it would have before v_slot was opened.",
+        "The draft put back in the editor is checked, and its refusal is marked. Open "
+        "v_slot's editor, then calibration_cube's again. Its text is as it was left, and "
+        "Ctrl+Z undoes putting it back, as it would have before v_slot was opened.",
     )
     _settled_render(page)
 

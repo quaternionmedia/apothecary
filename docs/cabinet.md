@@ -1,51 +1,23 @@
 # The cabinet
 
-A part's cabinet holds a **drawer** for each piece made of it, a print or a cut, and
-what is said of that piece afterwards, **filed** in its drawer. It is
-`apothecary/cabinet.py`; `/cabinet` reads and files; `apothecary cabinet` reads it from
-the shell; the page's **Feedback** window is it.
+A part's cabinet holds a **drawer** for each piece made of the part, a print or a cut.
+What is said of the piece afterwards is **filed** in its drawer. The cabinet is
+`apothecary/cabinet.py`. `/cabinet` reads and files, `apothecary cabinet` reads it from
+the shell, and the page's **Feedback** window shows it.
 
 ## A drawer
 
-A drawer is opened when a job begins on a kept file whose slice or cut names a part
-(a listener on `apothecary.jobs`), and the job's end says how it ended there. A kept
-slice or toolpath no job here ran -- printed from a card, cut before -- gets its drawer
-when something is first filed of it. Filed by its file, a piece goes into the newest
-drawer of that file; the same file printed again is another piece, in a drawer of its
-own. A piece made from a picture is no part's, and has none.
+A drawer opens when a job begins on a kept file whose slice or cut names a part (a
+listener on `apothecary.jobs`). The job's end says there how it ended.
 
-## A print that stopped
+- A kept slice or toolpath that no job here ran, printed from a card or cut before,
+  gets its drawer when something is first filed of it.
+- A piece filed by its file goes into the newest drawer of that file.
+- The same file printed again is another piece, with another drawer.
+- A piece made from a picture belongs to no part, and has no drawer.
 
-A print cancelled or failed says where it stopped: the layer its last line sent was
-in, of its file's layers, and that layer's height (`cabinet.stopped_at`, counting lines
-as a print sends them and layers by OrcaSlicer's `;LAYER_CHANGE`). It is worked out
-from the kept file when the job ends, and for a drawer kept before, when it is read
-while its job and file are kept. Its end opens the drawer in Part › Feedback, as a
-finished print's does, and the drawer says where it stopped. A fault seen on it and
-placed nowhere is filed on that layer. **Probe first**, **Brim** and **Raft** (Part ›
-View › Feedback › Try again) each slice the piece again for the printer that made it,
-in its Print window, with the levelling or the adhesion chosen there
-([docs/slicer.md](slicer.md)); ▶ Print stays a person's. A try the part declares
-against is greyed, saying so: Brim on a part that declares no brim (`bed_shims`, whose
-slots a brim fills). So is a try the piece was made with already, which would slice it
-again as it was: Probe first on a piece that probed first (`bed_shims` declares it), Brim
-on one with a 5 mm brim, Raft on one on a raft of 3 layers. Site's Jobs opens a job's
-Machine and, where the job made a part's piece, its drawer beside it.
-
-A drawer's **made** row (Part › Feedback) says how the piece was made: its values -- a
-variant's, those drawn, or the part's own -- and, for a print, how its start levelled
-(probe first, the stored mesh, or home only) and the printer's first-layer offset where
-it was not 0 (*the nozzle 0.05 mm lower*), its skirt, brim and raft, and what
-the board said of its levelling as the print began: levelling on or off, the probe's
-offset, the mesh's range and where the probe said the grid lies (`job.levelled`, which
-keeps the mesh itself too, as a bed reading keeps one). A
-start that probes or turns the stored mesh on has the board say them (`M420 S1 V`,
-`M851`); the print keeps its answers from before its first layer
-(`devices.levelled_by`). The drawer's answer also carries what the part declares of its
-print (`declared`, only what it set). The tries, their tips and the made row say a
-levelling and an adhesion in the Print window's words, from one module
-(`apothecary/static/first_layer.js`): the row's *probe first: G29 once the bed is hot*
-is the made row's too.
+Drawers are kept in the state folder's `cabinet/<part>/`, a JSON file per drawer
+(`part/cabinet/1`), written whole under a lock.
 
 | Field | What it holds |
 |---|---|
@@ -57,47 +29,93 @@ is the made row's too.
 | `stl_sha256` | The sha256 of the STL sliced (every slice record carries it) |
 | `machine` | The printer or router: its name, site, node, port, and a printer's part |
 | `filament`, `process` | The profiles a print used |
-| `slice`, `cut` | The slice's record or the cut's, whole: the piece is measured from its drawer after its file is forgotten |
-| `job` | The job that made it: its id, how it ended and why, when; a print cancelled or failed, where it stopped (`stopped`); what its start had the board say of its levelling (`levelled`) |
+| `slice`, `cut` | The slice's record or the cut's, whole, so the piece can be measured from its drawer after its file is forgotten |
+| `job` | The job that made it: its id, how it ended and why, and when. A print cancelled or failed also says where it stopped (`stopped`). `levelled` is what its start had the board say of its levelling |
 | `filed` | What was said of the piece, in order |
 
-A **filing** is what calipers read (`measured`), what is seen by eye (`look`), or a note.
-A printed piece's reading is its printer's next turn of its tuning
-([print-tuning.md](print-tuning.md)) and its look the next look; a cut piece's reading is
-its router's tool allowance ([cam.md](cam.md)). Each filing names what it made
-(`turn-3`, `look-2`, `tool_allowance`) and, when that was undone, says when. The tuning
-and the allowance stay their machine's: the drawer is the part's own account of what was
-made of it and what was said of each piece.
+### Filings
 
-A **measured** filing also keeps each dimension read, **checked** against its design
+A **filing** is what calipers read (`measured`), what is seen by eye (`look`), or a
+note. A printed piece's reading is its printer's next turn of its tuning
+([print-tuning.md](print-tuning.md)), and its look is the next look. A cut piece's
+reading is its router's tool allowance ([cam.md](cam.md)).
+
+Each filing names what it made (`turn-3`, `look-2`, `tool_allowance`), and says when
+that was undone. The tuning and the allowance stay their machine's.
+
+A **measured** filing also keeps each dimension read, checked against its design
 (`checked`): its name, the size it was designed at, the mean of what was read, the
-deviation, and the tolerance it was checked with and whose that is. A printed piece the
-printer's last turn already reads is read again as a check alone: it is filed, makes no
-turn, and says which turn reads the piece; Undo turn, then Keep, reads it into a turn.
+deviation, the tolerance it was checked with, and whose tolerance that is.
 
-Kept in the state folder's `cabinet/<part>/`, a JSON file per drawer (`part/cabinet/1`),
-written whole under a lock.
+A printed piece that the printer's last turn already reads is read again as a check
+alone. The reading is filed, makes no turn, and says which turn reads the piece. Undo
+turn, then Keep, reads it into a turn.
+
+## A print that stopped
+
+A print cancelled or failed says where it stopped (`cabinet.stopped_at`): the layer its
+last line sent was in, out of its file's layers, and that layer's height. Lines are
+counted as a print sends them, and layers by OrcaSlicer's `;LAYER_CHANGE`. The place is
+worked out from the kept file when the job ends. For a drawer kept before, it is worked
+out when the drawer is read, while its job and file are kept.
+
+The print's end opens the drawer in Part › Feedback, as a finished print's does. A
+fault seen on the piece and placed nowhere is filed on that layer.
+
+**Try again.** **Probe first**, **Brim** and **Raft** (Part › View › Feedback › Try
+again) each slice the piece again for the printer that made it, in its Print window,
+with the levelling or the adhesion chosen there ([docs/slicer.md](slicer.md)). None of
+them presses ▶ Print. A try is greyed, and says why, in two cases:
+
+- The part declares against it. Brim is greyed on a part that declares no brim
+  (`bed_shims`, whose slots a brim fills).
+- The piece was made with it already, so the try would slice it again as it was. That
+  is Probe first on a piece that probed first (`bed_shims` declares it), Brim on a
+  piece with a 5 mm brim, and Raft on a piece on a raft of 3 layers.
+
+**The made row.** A drawer's **made** row says how the piece was made. It gives
+its values, which are a variant's, those drawn, or the part's own. For a print it also
+gives:
+
+- how its start levelled: probe first, the stored mesh, or home only
+- the printer's first-layer offset where it was not 0 (*the nozzle 0.05 mm lower*)
+- its skirt, brim and raft
+- what the board said of its levelling as the print began (`job.levelled`): levelling
+  on or off, the probe's offset, the mesh's range, and where the probe said the grid
+  lies. `job.levelled` keeps the mesh too, as a bed reading keeps one.
+
+A start that probes, or turns the stored mesh on, has the board say them (`M420 S1 V`,
+`M851`). The print keeps the board's answers from before its first layer
+(`devices.levelled_by`). The drawer's answer also carries what the part declares of its
+print (`declared`, only what it set).
+
+The tries, their tips and the made row say a levelling and an adhesion in the Print
+window's words, from one module (`apothecary/static/first_layer.js`): *probe first: G29
+once the bed is hot*.
 
 ## Dimensions
 
-A piece's **dimensions** are what a person reads of it with calipers, each as designed and
-with its newest reading in its drawer (`cabinet.dimensions`): a print's are the features
-its slice's plan names, each with the line its jaws close on in the part's own frame
-(`part`), or, for a part that names none, the box it sliced, x and y across at the base
-and its height (`box`); a cut's are the sizes its toolpath names (`none`: no line). A
-reading in a filing that was undone is no dimension's newest. A print's answer also says
-the box it sliced (`size`), the way up it prints, which the world compares with the part
-as it draws it. Part › Feedback's rows and
-the marks the world's Measure layer draws on the part
-([viewer.md](viewer.md#measure)) both read them, from the one route.
+A piece's **dimensions** are what calipers read of it. Each is given as designed, with
+its newest reading in its drawer (`cabinet.dimensions`).
 
-**The tolerance** a reading is checked with, either way:
+| The piece | Its dimensions | `frame` |
+|---|---|---|
+| a print whose slice's plan names features | those features, each with the line the jaws close on, in the part's own frame | `part` |
+| a print of a part that names none | the box it sliced: x and y across at the base, and its height | `box` |
+| a cut | the sizes its toolpath names, with no line | `none` |
+
+A reading in a filing that was undone is no dimension's newest. A print's answer also
+says the box it sliced (`size`), the way up it prints. The world compares that with the
+part as it draws it. Part › Feedback's rows and the marks of the world's Measure layer
+([viewer.md](viewer.md#measure)) both read the dimensions from the one route.
+
+**The tolerance** a reading is checked with is the first of these that exists:
 
 | Whose | When |
 |---|---|
-| `part` | its print settings declare one (`PrintSettings.tolerance`); a slice records it as the setting `tolerance`, declared: what the part's design allows, so what a piece of it must hold |
-| `printer` | else, the printer's slicer profile holds one under `measured`, `tolerance`, in mm: what that printer holds, as its bench measured it |
-| `default` | else `PrintSettings`' own, 0.2 mm, said as a default; a cut piece's is always the default |
+| `part` | The part's print settings declare one (`PrintSettings.tolerance`). A slice records it as the setting `tolerance`, declared. It is what the part's design allows, so what a piece of it must hold |
+| `printer` | The printer's slicer profile holds one under `measured`, `tolerance`, in mm. It is what that printer holds, as its bench measured it |
+| `default` | `PrintSettings`' own, 0.2 mm, said as a default. A cut piece's is always the default |
 
 printer_1's profile holds none.
 
@@ -105,18 +123,18 @@ printer_1's profile holds none.
 
 | Route | |
 |---|---|
-| `GET /cabinet` | The parts with a drawer; `?job=` the drawer that job's piece is in |
+| `GET /cabinet` | The parts with a drawer. `?job=` gives the drawer that job's piece is in |
 | `GET /cabinet/{part}` | Its drawers, the newest first, each with its `line` and without its record |
-| `GET /cabinet/{part}/variants` | Its drawers by the saved variant each piece was made of (`variants`, by name) and those of none (`unsaved`); each piece says `how` |
+| `GET /cabinet/{part}/variants` | Its drawers by the saved variant each piece was made of (`variants`, by name) and those of none (`unsaved`). Each piece says `how` |
 | `GET /cabinet/{part}/drawers/{id}` | One drawer whole, with its machine's `tuning` (a printer's, for the filament and process the piece used) or `allowance` (a router's), its `dimensions`, and what its part declares of its print (`declared`) |
-| `GET /cabinet/{part}/dimensions` | A piece's dimensions and its tolerance: `?drawer=` that drawer's; `?file=` the newest drawer of that kept file, or the file's as designed where none holds it; else the part's newest drawer, else its newest kept file |
+| `GET /cabinet/{part}/dimensions` | A piece's dimensions and its tolerance. `?drawer=` gives that drawer's. `?file=` gives the newest drawer of that kept file, or the file's as designed where none holds it. With neither, it gives the part's newest drawer, else its newest kept file |
 | `POST /cabinet/{part}/drawers` | `{file_id}`: the drawer of a kept slice or cut of the part, opened if need be |
-| `POST /cabinet/{part}/drawers/{id}/measured` | `{readings}`: a print's features in mm (repeats as a list), a cut's sizes (null where not measured); each checked against its design; `turn` is null for a check alone |
+| `POST /cabinet/{part}/drawers/{id}/measured` | `{readings}`: a print's features in mm (repeats as a list), or a cut's sizes (null where not measured). Each is checked against its design. `turn` is null for a check alone |
 | `POST /cabinet/{part}/drawers/{id}/seen` | `{seen, where, note}`: a print's faults, 0 none to 3 bad |
 | `POST /cabinet/{part}/drawers/{id}/note` | `{note}` |
 | `POST /cabinet/{part}/drawers/{id}/tune/apply`, `/tune/undo` | Take turn, Undo turn, for the printer that made the piece |
 
-A filing answers with the drawer whole and what it made said (`said`). What cannot be
+A filing answers with the drawer whole and says what it made (`said`). What cannot be
 filed is a 422 saying why, and nothing is kept. The slicer's
 `POST /slicer/slices/{id}/measured` and `/seen` and the cam's
 `POST /cam/cuts/{id}/measured` file into the piece's drawer too, and say which.
@@ -124,43 +142,57 @@ filed is a 422 saying why, and nothing is kept. The slicer's
 ## In the page
 
 **Feedback** is a window of the Part, beside Parameters, Variants, History and
-Readiness (`widgets/feedback.js`). It opens:
+Readiness (`widgets/feedback.js`). It opens in three ways:
 
-- from a part's piece's ring, **Part › View › Feedback**, on that part, whose other cells
-  are the window's acts -- Measure, Note, Take turn, Undo turn, and Try again's Probe
-  first, Brim and Raft;
-- on its own when a print or a cut ends, on the drawer of the piece it made;
-- from ⊞ Windows › Feedback, on the selected piece's part.
+- From the ring of a part's piece, choose **Part › View › Feedback**. The other cells
+  there are the window's acts: Measure, Note, Take turn, Undo turn, and Try again's
+  Probe first, Brim and Raft.
+- It opens by itself when a print or a cut ends, on the drawer of the piece made.
+  Site's Jobs opens a job's Machine and, where the job made a part's piece, its drawer
+  beside it.
+- Choose ⊞ Windows › Feedback to open it on the selected piece's part.
 
-Its **piece** drop-down holds the part's pieces first -- its drawers, the newest first,
-then each kept slice or toolpath of it no drawer holds yet, which says it was not
-printed or cut from here, for a piece made from it elsewhere -- then every other part's,
-a group each; a piece of another part chosen there shows that part's cabinet, which is how a
-part standing in no site is reached. Under the piece chosen: **made**, how it was made;
-for a print that stopped, **stopped**, where, and the tries
-([above](#a-print-that-stopped)); **measured**, a row for each
-of a print's dimensions, its designed size, a field, and its newest reading with how far
-it is from the design, within its tolerance or outside it (the tolerance and whose it is
-said after the rows), or one field of a cut's sizes; a dimension clicked on the part in
-the world, with Measure shown, marks its row and gives it the caret; **seen**, each fault
-none to bad; **note**; then one **Keep** (Enter in any of their fields keeps too), which
-files whichever of them is typed or chosen, each a filing of its own -- a turn, a look, a
-note -- with Take turn and Undo turn beside it, the status line naming the step after
-each: Take turn once a turn or a look is filed, a Slice in the printer's Print window
-once a turn is taken; the tuning's history; and what the drawer holds, an undone filing
-struck through, a measured filing's checks under it. Machine › Print and Cut print and
-cut: they measure nothing.
+**The piece drop-down** lists the part's pieces first, then every other part's, a group
+each. The part's pieces are its drawers, the newest first, then each kept slice or
+toolpath of it that no drawer holds yet. Such a file says it was not printed or cut
+from here, and stands for a piece made from it elsewhere. Choosing a piece of another
+part shows that part's cabinet, which is how a part standing in no site is reached.
 
-**Variants**, the part's saved variants, lists what was made of each, folded under its
-row, and the pieces made of none in their own fold; a piece chosen there opens its
-drawer here. A piece is a saved variant's when it was rendered from that variant's text
--- `saved`, as the variant is now, `earlier`, one of its saves before -- or made with the
-values the variant's text sets now (`values`): the part's numbers applied, or an overlay's.
-An earlier save counts for a piece whose draft is no variant's text now, and each piece
-is sorted by itself, whatever else was made.
-One made of none is the part's own text (`own`), an edit never saved (`draft`), numbers
-never saved (`values`), or of variants now in the trash (`deleted`). A piece is listed
-under each variant it is one of: a duplicate's pieces are its original's.
+Under the piece chosen are **made**, **stopped** for a print that stopped
+([above](#a-print-that-stopped)), **measured**, **seen** (each fault, none to bad) and
+**note**. For a print, **measured** has a row for each dimension: its designed size, a
+field, and its newest reading with how far it is from the design, within its tolerance
+or outside it. The tolerance and whose it is are said after the rows. For a cut it is
+one field of the cut's sizes. With Measure shown, clicking a dimension on the part in
+the world marks its row and gives it the caret.
+
+**Keep** files whichever of measured, seen and note is typed or chosen, each as its own
+filing: a turn, a look, a note. Enter in any of their fields keeps too. Take turn and
+Undo turn are beside Keep. The status line names the next step after each: Take turn
+once a turn or a look is filed, and a Slice in the printer's Print window once a turn
+is taken.
+
+Below are the tuning's history and what the drawer holds. An undone filing is struck
+through, and a measured filing's checks are under it. Machine › Print and Cut print and
+cut. They measure nothing.
+
+**Variants** lists the pieces made of each saved variant, folded under its row, and the
+pieces made of none in their own fold. Choosing a piece there opens its drawer in
+Feedback.
+
+A piece is a saved variant's when it is:
+
+- `saved`: rendered from the variant's text as it is now
+- `earlier`: rendered from one of the variant's saves before. An earlier save counts
+  only for a piece whose draft is no variant's text now
+- `values`: made with the values the variant's text sets now, by the part's numbers
+  applied or an overlay's
+
+A piece made of none is `own` (the part's own text), `draft` (an edit never saved),
+`values` (numbers never saved), or `deleted` (of variants now in the trash).
+
+Each piece is sorted by itself, whatever else was made. A piece is listed under each
+variant it is one of, so a duplicate's pieces are its original's.
 
 ## The command line
 

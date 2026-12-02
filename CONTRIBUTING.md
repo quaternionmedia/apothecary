@@ -1,7 +1,7 @@
 # Contributing
 
-Read [AGENTS.md](AGENTS.md) first, person or agent: it holds the governance rules every
-commit here follows, and the project's own commands.
+Read [AGENTS.md](AGENTS.md) first, whether person or agent. It holds the governance rules
+every commit here follows, and the project's own commands.
 
 ## Set up
 
@@ -13,8 +13,8 @@ uv run playwright install chromium   # once per machine, for the browser tests
 uv run apothecary openscad install   # an OpenSCAD with Manifold, for the renders
 ```
 
-[Walkthrough page 00](walkthrough/00-getting-started.md) says each step, and the installs
-only some loops want: the slicer and each firmware toolchain. With the OpenSCAD snapshot
+[Walkthrough page 00](walkthrough/00-getting-started.md) explains each step, and the
+installs only some loops want: the slicer and each firmware toolchain. With the OpenSCAD snapshot
 installed, the `--slow` suite also renders the parts that need an OpenSCAD newer than
 2021.01.
 
@@ -43,76 +43,104 @@ uv run ruff check apothecary tests              # kept clean; format only the fi
 uv run --group preflight apothecary preflight   # the CI workflows, run here, before a push
 ```
 
-`apothecary test changed` is the loop while working and before each commit: the
-walkthrough's pages, the unit files of the groups the change reaches
-([tests/groups.py](tests/groups.py)) and the browser files of the areas it reaches
-([tests/e2e/areas.py](tests/e2e/areas.py)), every file of a part when the change touches
-its shared ground; `--list` names them and runs nothing. Of those, a unit file or the
-walkthrough unchanged since a run in which it passed is not run: it is said apart, a group
-to a line (`not run: unchanged since green at` a time), and counted apart from the groups
-that ran, and `--even-unchanged` runs it too. Unchanged means that every file a change to
-which reaches it, by the groups' own rules, holds what it held when it passed. That record
-([apothecary/cli/green.py](apothecary/cli/green.py)) is kept under `.cache/test-changed/`,
-written only by a unit part that passed with no argument that could narrow it -- `test
-changed`, `test run`, `test all` and `test group` each keep what theirs passed -- and is
-not trusted, the run saying why, once Python, the lockfile, a conftest, `tests/groups.py`,
-the OpenSCAD the renders use, the tools folder or node is not what it was written with, or
-once it does not match its seal. `test run`, `test all` and `test group` run everything
-they name. `test run`, `test changed` and `test group` run the unit part on a core fewer
-than the machine has, one to four workers (pytest-xdist, a file's tests on one worker),
-the core left to what shares the machine; `--workers N` names another number, and
-`--workers 1` runs it in one process. `test all`, the gate, runs the unit part in one
-process too, whatever the cores: the whole suite in one order finds what parallel runs do
-not, state an earlier test leaves in the same process (a module imported first, a universe
-already built), and two faults of that kind were found by that run alone; the price is a
-unit part twice as long as `test run`'s (about 700 s against 350 s, measured on a four-core machine
-under load, [docs/dev-loop.md](docs/dev-loop.md#the-gate-keeps-one-process)), once per stack.
-`test all --workers N` gives that evidence up for time. A browser part runs on one worker
-unless `--workers` names more. `apothecary test group NAME` runs one group. `apothecary test run` is the
-ordinary command, and runs the window manager's browser tests too. Those need no server,
-only Chromium, so `uv run pytest` runs them as well wherever Playwright has installed it.
+**`apothecary test changed` is the loop while working and before each commit.** It runs:
+
+- the walkthrough's pages;
+- the unit files of the groups the change reaches ([tests/groups.py](tests/groups.py));
+- the browser files of the areas the change reaches
+  ([tests/e2e/areas.py](tests/e2e/areas.py)).
+
+It runs every file of a part when the change touches the part's shared ground. `--list`
+names the files and runs nothing. `test changed` is never the gate.
+
+**What is unchanged since it passed is not run.** This holds for a unit file and for the
+walkthrough. The run says it apart, a group to a line (`not run: unchanged since green at`
+a time), and counts it apart from the groups that ran. `--even-unchanged` runs it too.
+Unchanged means that every file whose change reaches it, by the groups' own rules, holds
+what it held when it passed.
+
+The record of what passed ([apothecary/cli/green.py](apothecary/cli/green.py)) is kept
+under `.cache/test-changed/`. It is written only by a unit part that passed with no
+argument that could narrow it. `test changed`, `test run`, `test all` and `test group`
+each keep what theirs passed. The record is not trusted, and the run says why, in two
+cases:
+
+- Python, the lockfile, a conftest, `tests/groups.py`, the OpenSCAD the renders use, the
+  tools folder or node is not what the record was written with;
+- the record does not match its seal.
+
+`test run`, `test all` and `test group` run everything they name.
+
+**Workers.** `test run`, `test changed` and `test group` run the unit part on a core fewer
+than the machine has, one to four workers (pytest-xdist, a file's tests on one worker).
+The core left is for what shares the machine. `--workers N` names another number, and
+`--workers 1` runs the unit part in one process. A browser part runs on one worker unless
+`--workers` names more.
+
+**The gate keeps one process.** `test all`, the gate, runs the unit part in one process,
+whatever the cores. The whole suite in one order finds what parallel runs do not: state an
+earlier test leaves in the same process, such as a module imported first or a universe
+already built. The price is a unit part about twice as long as `test run`'s, once per
+stack ([docs/dev-loop.md](docs/dev-loop.md#the-gate-keeps-one-process) has the measure).
+`test all --workers N` gives that evidence up for time.
+
+**The other commands.** `apothecary test group NAME` runs one group. `apothecary test run`
+is the ordinary command, and runs the window manager's browser tests too. Those need no
+server, only Chromium, so `uv run pytest` runs them as well wherever Playwright has
+installed it. Every other browser test needs a server of its own (`--start-server`) or one
+named for it (`--base-url`). With neither it skips, and it never uses a server that
+happens to be listening.
 
 **A stack is tested at its head.** The whole suite runs here before a merge, once, on the
-head of the stack being pulled merged onto its target's tip: `apothecary test all`, then
+head of the stack being pulled, merged onto its target's tip: `apothecary test all`, then
 `apothecary preflight`. The head carries every level beneath it, so no level is tested
 alone ([the integrated-whole record](governance/qm/adr/DRAFT-review-the-integrated-whole.md),
-its second decision); a pull request on its own is its own head.
+its second decision). A pull request on its own is its own head.
 [The integration checklist](docs/integration-checklist.md) is that run box by box, with
-what it leaves for a person and how the stack lands. CI follows the same rule. A pull
-request into `main` -- a stack's bottom when it opens, its head when it is retargeted there and
-marked ready -- runs the governance checks, lint and the walkthrough's hermetic pages. A
-level stacked on another runs only the stack's own checks (`one-pr-check.yml`,
-`integrates.yml`) and the walkthrough, which the corpus's walkthrough record runs on every
-pull request. The rest of the tests run in CI at a version tag. A merge skips no CI: its push to `main` runs those
-checks again, and that run is the default branch's evidence the corpus's walkthrough record
-counts. Cloud CI's runner time is spend (the corpus's spending record), so a push is priced
-before it is made -- the jobs its workflows start and their recorded minutes -- and made
-once a person has authorised that number; the workflows run here first (`apothecary
-preflight`). A run here spends nothing the record counts, and is bounded in time.
-`apothecary test changed` is for while working and is never the gate. With `--coverage`,
-`test all` measures each part, the server the browser tests drive included, and says what
-of the package's statements ran and, of those the pull request adds or changes since
-`--since` (`origin/main`), how many ran, naming the lines that did not; `apothecary test
-coverage --markdown` puts it as a line for the body. It informs the pull request's reader:
-nothing fails on a number.
-Every other browser test needs a server of its own (`--start-server`) or one named for it
-(`--base-url`); with neither it skips, and it never uses a server that happens to be
-listening. No limit is chosen by hand, and every test has one, in CI and here: each phase
-of a test -- its setup, its call, its teardown -- ends at twice the longest test the suite
-records (`conftest.py`), and the process with it, every thread's stack written, so a hang
-no signal reaches still ends; and a worker that crashes ends a parallel run, naming its
-test. In CI a browser test's cap is also twice the time recorded for it, so a hung wait
-fails that test and names it, and a job's is twice its recorded median.
+what it leaves to be done by hand and how the stack lands.
 
-`walkthrough/` is executable: its pages are doctests, or the output of the browser test
-that walks them. A page's opening says which, and a written page names its test and the
-command that rewrites it: change its words in that test, not in the page, and commit the
-words a run rewrites.
+**CI follows the same rule.**
 
-**A picture is committed with the page change it shows**, and a run's noise is put back;
-**the docs a stack's levels each touch are read together on its head**, since levels
+- A pull request into `main` runs the governance checks, lint and the walkthrough's
+  hermetic pages. That pull request is a stack's bottom when it opens, and its head when
+  it is retargeted there and marked ready.
+- A level stacked on another runs only the stack's own checks (`one-pr-check.yml`,
+  `integrates.yml`) and the walkthrough, which the corpus's walkthrough record runs on
+  every pull request.
+- The rest of the tests run in CI at a version tag.
+- A merge skips no CI. Its push to `main` runs those checks again, and that run is the
+  default branch's evidence the corpus's walkthrough record counts.
+
+**A push is priced before it is made.** Cloud CI's runner time is spend (the corpus's
+spending record). The price is the jobs the push's workflows start and their recorded
+minutes, and the push is made once a person has authorised that number. The workflows run
+here first (`apothecary preflight`). A run here spends nothing the record counts, and is
+bounded in time.
+
+**Coverage.** With `--coverage`, `test all` measures each part, the server the browser
+tests drive included. It says what of the package's statements ran. Of the statements the
+pull request adds or changes since `--since` (`origin/main`), it says how many ran and
+names the lines that did not. `apothecary test coverage --markdown` puts it as a line for
+the body. It informs the pull request's reader, and nothing fails on a number.
+
+**Limits.** No limit is chosen by hand, and every test has one, in CI and here:
+
+- Each phase of a test (its setup, its call, its teardown) ends at twice the longest test
+  the suite records (`conftest.py`). The process ends with it, with every thread's stack
+  written, so a hang no signal reaches still ends.
+- A worker that crashes ends a parallel run, naming its test.
+- In CI a browser test's cap is also twice the time recorded for it, so a hung wait fails
+  that test and names it. A job's cap is twice its recorded median.
+
+**The walkthrough is executable.** The pages of `walkthrough/` are doctests, or the output
+of the browser test that walks them. A page's opening says which, and a written page names
+its test and the command that rewrites it. Change its words in that test, not in the page,
+and commit the words a run rewrites.
+
+**A picture is committed with the page change it shows**, and a run's noise is put back.
+**The docs a stack's levels each touch are read together on its head**, since levels
 written apart can each be true alone and contradict one another once stacked. Both are
-boxes of the integration checklist, which says how: `tests/e2e/picture_drift.py --sheets`
+boxes of the integration checklist, which says how. `tests/e2e/picture_drift.py --sheets`
 draws each rewritten picture beside its commit, its change marked.
 [tests/e2e/README.md](tests/e2e/README.md) has the browser suite's flags and recorders, and
 [walkthrough/15-preflight.md](walkthrough/15-preflight.md) says what `preflight` reproduces
@@ -120,11 +148,11 @@ and what it cannot.
 
 ### The Rust workspace
 
-`Cargo.toml` at the root is a Cargo workspace of the crates under `crates/`: two stubs,
-`apothecary-core` and `apothecary-service`, each with a README saying what it is for. No
-Python suite builds them, CI does not, and the wheel carries neither. Check them locally
-with `cargo check --workspace` when you change them. A Rust firmware sketch under `parts/`
-is not a member: it is its own Cargo project, built by its own toolchain
+`Cargo.toml` at the root is a Cargo workspace of the crates under `crates/`. They are two
+stubs, `apothecary-core` and `apothecary-service`, each with a README saying what it is
+for. No Python suite builds them, CI does not, and the wheel carries neither. Check them
+locally with `cargo check --workspace` after changing them. A Rust firmware sketch under
+`parts/` is not a member. It is its own Cargo project, built by its own toolchain
 (`apothecary firmware install --rust-esp32`).
 
 ## What CI gates
@@ -147,24 +175,29 @@ is not a member: it is its own Cargo project, built by its own toolchain
 | `tag-claims.yml` | A pushed `v*` tag that is lightweight, or whose annotation does not name the review, the manual test against the real runtime and what the automated gate did not cover (the corpus's seed check) |
 
 Nothing else is a gate. Formatting is not checked in CI.
-`.github/dependabot.yml` keeps Dependabot to security updates, each ecosystem's in one pull
-request, and opens no version updates. A job a bot's push or pull request would start is
-skipped until a person re-runs it (`github.triggering_actor`), so a Dependabot pull request
-spends nothing until someone asks: re-run its checks, and run the whole suite here, before
-merging one.
-`docs-generate.yml` runs at a `v*` tag and on demand, and gates nothing: `apothecary docs
-generate` runs the doc-capture tests, which nothing else runs, and keeps `docs/generated/`
-as the run's artifact. `steps.yml` runs at a `v*` tag and on demand too, and gates nothing:
-the step-through tests (`tests/e2e/test_steps_*.py`), whole, under `--steps`; every other
-run skips them, since each walks a loop another browser test holds end to end. A job's cap
-is twice its median over the runs GitHub records for it; one with no record has GitHub's
-own. `tests/test_ci_workflows.py` holds what runs when.
+
+**Dependabot.** `.github/dependabot.yml` keeps Dependabot to security updates, each
+ecosystem's in one pull request, and opens no version updates. A job a bot's push or pull
+request would start is skipped until a person re-runs it (`github.triggering_actor`), so a
+Dependabot pull request spends nothing until someone asks. Before merging one, re-run its
+checks and run the whole suite here.
+
+**Workflows that gate nothing.** Two run at a `v*` tag and on demand:
+
+- `docs-generate.yml` runs `apothecary docs generate`. That runs the doc-capture tests,
+  which nothing else runs, and keeps `docs/generated/` as the run's artifact.
+- `steps.yml` runs the step-through tests (`tests/e2e/test_steps_*.py`), whole, under
+  `--steps`. Every other run skips them, since each walks a loop another browser test
+  holds end to end.
+
+A job's cap is twice its median over the runs GitHub records for it. A job with no record
+has GitHub's own. `tests/test_ci_workflows.py` holds what runs when.
 
 ## Commits and pull requests
 
 The rules are in [AGENTS.md](AGENTS.md). In short:
 
-- The subject is one plain sentence saying what is now true; the body says why, with
+- The subject is one plain sentence saying what is now true. The body says why, with
   evidence. `git log --oneline` shows the style.
 - No `Co-Authored-By:` trailer, and no tool or model named as an author. A tool's part is
   disclosed in a `Tools:` line in the body.
@@ -172,22 +205,27 @@ The rules are in [AGENTS.md](AGENTS.md). In short:
 
 ## Numbers in prose
 
-Prose never states a number a command computes; it names the command. The viewer's
-controls: `apothecary census` ([docs/census.md](docs/census.md) says what it counts, and
-what a change to the page keeps). What is open: `apothecary problems`. The tests:
-`uv run pytest --co -q`. Only pages a run writes (a walkthrough page written by its test,
-and `docs/generated/`) print such numbers.
+Prose never states a number a command computes. It names the command:
+
+| The number | Its command |
+|---|---|
+| The viewer's controls | `apothecary census` ([docs/census.md](docs/census.md) says what it counts, and what a change to the page keeps) |
+| What is open | `apothecary problems` |
+| The tests | `uv run pytest --co -q` |
+
+Only pages a run writes print such numbers: a walkthrough page written by its test, and
+`docs/generated/`.
 
 ## Words on the page
 
-Every verb says in the status line what it did and what comes next, with the
-ring address of the cell that does it ([docs/viewer.md](docs/viewer.md#the-header));
-a message that ends a step names the next one.
+Every verb says in the status line what it did and what comes next, with the ring address
+of the cell that does it ([docs/viewer.md](docs/viewer.md#the-header)). A message that
+ends a step names the next one.
 
 ## Where things go
 
 - A part: [docs/parts-authoring.md](docs/parts-authoring.md).
-- A command: a module under `apothecary/cli/`, added to `cli` in `apothecary/cli/main.py`;
+- A command: a module under `apothecary/cli/`, added to `cli` in `apothecary/cli/main.py`.
   `tests/test_every_command.py` asks every command for its `--help`, and a test of its own
   runs it.
 - A scene primitive: `apothecary/primitives.py`, exported from `apothecary/__init__.py`,
@@ -204,8 +242,8 @@ a message that ends a step names the next one.
   `apothecary/slicer/modules/`, registered in `_registry` there
   ([docs/slicer.md](docs/slicer.md#another-slicer)), tested in `tests/test_slicer.py`.
 - A window of the page, or a focused system of windows (a subject with its sections):
-  [docs/windows-and-systems.md](docs/windows-and-systems.md) says what to write and the tests
-  that hold it.
+  [docs/windows-and-systems.md](docs/windows-and-systems.md) says what to write and the
+  tests that hold it.
 - A decision: a `DRAFT-*.md` in `governance/qm/adr/`, following
   `governance/qm/adr/README.md`. A human ratifies it.
 - A change a user would notice: one line in [CHANGELOG.md](CHANGELOG.md).

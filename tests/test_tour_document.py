@@ -50,7 +50,7 @@ def test_every_page_a_module_writes_is_its_steps_with_the_pictures_kept_with_the
 def test_a_step_is_its_heading_words_picture_and_what_it_showed():
     first = tour.page(ROUTER).steps[0]
     assert first.heading == "In alarm, Needs you says what clears it"
-    assert first.words.startswith("cnc_router selected in Site, Open in its Device line")
+    assert first.words.startswith("Choose cnc_router in Site, press Open in its Device line")
     assert first.picture == "screenshots/31-01-in-alarm-needs-you-says-what-clears-it.png"
     pins = tour.page("32-a-quiet-board-and-a-router-s-pins.md").steps[1]
     assert pins.picture is None and pins.shown == "pins\tX · Z\tmeasured by its poll\tnow"
@@ -88,7 +88,7 @@ def test_a_stage_carries_what_it_names_to_try():
     with its heading and its picture, then the pages that show it whole."""
     design = next(j for j in tour.document()["journeys"] if j["id"] == "design")
     numbers = next(s for s in design["stages"] if s["id"] == "design/numbers")
-    assert numbers["words"].startswith("its numbers as controls in Parameters")
+    assert numbers["words"].startswith("Change its numbers in Parameters")
     assert [(t["page"], t["index"]) for t in numbers["tries"]][:3] == [
         ("04-designing-a-part.md", 1),
         ("04-designing-a-part.md", 2),

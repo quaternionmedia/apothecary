@@ -65,14 +65,16 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
         slug="a-whiteboard-round-twice-through-the-page",
         title="A whiteboard, round twice through the page",
         intro=(
-            "A drawing on the garage's whiteboard to pieces on its floor, and round again "
-            "when the drawing changes, as a person goes through it in the page: a "
-            "photograph pinned at the whiteboard from its ring, squared to it and laid in "
-            "front of it; its shapes found, its writing typed in Marks and its shapes made; "
-            "then a second photograph of the changed drawing, the whiteboard's history, a "
-            "change taken, and a moment of it placed on the bench. "
-            "[docs/pictures.md](../docs/pictures.md#a-whiteboards-history) is the reference, "
-            "and [page 29](29-a-whiteboard-round-twice.md) goes round by the commands."
+            "A drawing on the garage's whiteboard becomes pieces on its floor, and goes "
+            "round again when the drawing changes. This page goes through both rounds in "
+            "the page. A photograph is pinned at the whiteboard from its ring, squared "
+            "to it and laid in front of it. Its shapes are found, its writing typed in "
+            "Marks and its shapes made. Then a second photograph of the changed drawing "
+            "is pinned, the whiteboard's history is shown, a change is taken, and a "
+            "moment of the history is placed on the bench. "
+            "[docs/pictures.md](../docs/pictures.md#a-whiteboards-history) is the "
+            "reference, and [page 29](29-a-whiteboard-round-twice.md) goes round by the "
+            "commands."
         ),
         runtime=(
             "It drives a real browser against a real server of its own. The two "
@@ -80,8 +82,8 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
             "the server's picture folder. It needs no network."
         ),
         does_not_show=[
-            "**A real photograph.** Both are drawn to order; a whiteboard seen from one "
-            "side is squared in tests/test_whiteboard.py, and its corners moved in "
+            "**A real photograph.** Both are drawn to order. A whiteboard seen from one "
+            "side is squared in tests/test_whiteboard.py, and its corners are moved in "
             "tests/e2e/test_marks_window.py.",
             "**Anything kept across a restart.** The photographs' views, their words and "
             "the pieces made are kept in the server's memory.",
@@ -100,9 +102,10 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     expect(page.locator("#selected-body")).to_contain_text("whiteboard")
     story.shows(
         "The whiteboard, on the garage's south wall",
-        "The garage's whiteboard hangs on its south wall beside the door, facing the room: "
-        "a part, its width and height its writing surface's. Selected, its ring holds "
-        "Picture, as any place a picture can lie does.",
+        "The garage's whiteboard hangs on its south wall beside the door, facing the "
+        "room. It is a part, and its width and height are its writing surface's. "
+        "Selected, its ring holds Picture, as the ring of any place a picture can lie "
+        "does.",
         blank=CHANGING,
     )
 
@@ -116,9 +119,10 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     _settled(page)
     story.shows(
         "Picture › Folder pins a photograph: squared, sized and laid in front",
-        "The whiteboard's ring, Picture › Folder › monday: the photograph's corners are "
-        "found and it is redrawn square on, as wide as the whiteboard's surface with no "
-        "width typed, and laid flat on the floor in front of it, its top towards the wall.",
+        "Choose Picture › Folder › monday on the whiteboard's ring. The photograph's "
+        "corners are found and it is redrawn square on. It is as wide as the "
+        "whiteboard's surface with no width typed. It is laid flat on the floor in front "
+        "of the whiteboard, with its top towards the wall.",
         blank=CHANGING,
     )
 
@@ -131,8 +135,8 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     _settled(page)
     story.shows(
         "Find shapes › outline outlines each closed stroke",
-        "Picture › Find shapes › outline: the plate, the disc and the wedge, outlined where "
-        "they lie in front of the whiteboard. The writing is not a shape.",
+        "Choose Picture › Find shapes › outline. The plate, the disc and the wedge are "
+        "outlined where they lie in front of the whiteboard. The writing is not a shape.",
         blank=CHANGING,
     )
 
@@ -151,9 +155,10 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     _settled(page)
     story.shows(
         "Marks: each mark sorted, and the writing typed",
-        "⊞ Windows › Marks lists the photograph's marks, each a diagram's or writing, and "
-        "its one note; what it says is typed and said with Enter. Over the picture in the "
-        "world, each mark's box in its kind's colour, and the note's ✎ where it is written.",
+        "⊞ Windows › Marks lists the photograph's marks, each a diagram's or writing, "
+        "and its one note. Type what the note says and press Enter. Over the picture in "
+        "the world, each mark's box is in its kind's colour, and the note's ✎ is where "
+        "it is written.",
         blank=CHANGING,
     )
 
@@ -166,8 +171,9 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     _settled(page)
     story.shows(
         "Make all stands each shape up as a piece, at full size",
-        "Picture › Make › Make all: the plate, the disc and the wedge stand on the floor in "
-        "front of the whiteboard where they were drawn, as big as they are drawn on it.",
+        "Choose Picture › Make › Make all. The plate, the disc and the wedge stand on "
+        "the floor in front of the whiteboard where they were drawn, as big as they are "
+        "drawn on it.",
         blank=CHANGING,
     )
     # The pieces hold the photograph's corners: each handle greyed as every control of
@@ -205,10 +211,11 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     _settled(page)
     story.shows(
         "Tuesday's photograph, and what changed since Monday",
-        "The drawing changed: the plate wider, the disc moved, the wedge rubbed out. "
-        "Pinned and searched as the first was, it is the whiteboard now, and Marks shows "
-        "its history under When -- a tick for each photograph, word and piece -- and what "
-        "changed since Monday, a row each. Nothing has changed yet: Monday's pieces stand.",
+        "The drawing changed: the plate is wider, the disc has moved and the wedge is "
+        "rubbed out. The second photograph is pinned and searched as the first was, and "
+        "it is the whiteboard now. Marks shows the whiteboard's history under When, with "
+        "a tick for each photograph, word and piece. It also lists what changed since "
+        "Monday, a row each. Nothing has changed yet, and Monday's pieces stand.",
         shown="\n".join(
             r.inner_text().replace("\n", " ").replace("Take", "").strip() for r in rows.all()
         ),
@@ -223,9 +230,9 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     assert sum(1 for r in made.values() if r["view"] != monday["id"]) == 1
     story.says(
         "Take on one row changes that piece and no other",
-        "The disc's row taken: its piece is dropped and made again from Tuesday's "
-        "photograph, where the disc is now. The plate and the wedge, their rows left, "
-        "stand as Monday made them.",
+        "Press Take on the disc's row. Its piece is dropped and made again from "
+        "Tuesday's photograph, where the disc is now. The plate's and the wedge's rows "
+        "are left, and their pieces stand as Monday made them.",
         shown=status(page).inner_text(),
     )
 
@@ -247,10 +254,10 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     _settled(page)
     story.shows(
         "Earlier, the whiteboard as it stood on Monday",
-        "The canvas ring's Panels › Pictures › Marks › Earlier steps the slider to the event "
-        "before, twice: to Tuesday's photograph, then to Monday's pieces being made. "
-        "Monday's photograph is drawn in front of the whiteboard again, its note's words "
-        "as they were then.",
+        "On the canvas ring, Panels › Pictures › Marks › Earlier steps the slider to the "
+        "event before. Pressed twice, it goes to Tuesday's photograph, then to Monday's "
+        "pieces being made. Monday's photograph is drawn in front of the whiteboard "
+        "again, with its note's words as they were then.",
         blank=CHANGING,
     )
 
@@ -265,9 +272,9 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     )
     story.shows(
         "A moment placed on the bench",
-        "The bench selected in the world, Place: Monday's drawing is pinned on the bench, as "
-        "wide as it was on the whiteboard and searched by the same finder, with its words, "
-        "its shapes there to make beside the pieces.",
+        "Select the bench in the world and press Place. Monday's drawing is pinned on "
+        "the bench, as wide as it was on the whiteboard and searched by the same finder, "
+        "with its words. Its shapes are there to make beside the pieces.",
         blank=CHANGING,
     )
     assert errors == []

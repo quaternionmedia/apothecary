@@ -2,10 +2,10 @@
 
 <!-- Each example block ends in a blank line; without it doctest reads the closing fence as output. -->
 
-`apothecary.models` holds the few value types that parts, assemblies and the
-photo path share: vectors, bounding boxes, colour, print settings, hardware
-sizes and black boxes. The examples on this page run as doctests
-(`tests/test_models.py` runs them), so they say what the code does.
+`apothecary.models` holds the few value types that parts, assemblies and the photo path
+share: vectors, bounding boxes, colour, print settings, hardware sizes, black boxes and
+interfaces. `tests/test_models.py` runs the examples on this page as doctests, so they
+say what the code does.
 
 ```pycon
 >>> from apothecary.models import (
@@ -16,10 +16,10 @@ sizes and black boxes. The examples on this page run as doctests
 
 ## Units
 
-Every length is in millimetres, and nothing in `apothecary.models` converts.
-OpenSCAD and STL carry no units. A mesh drawn in other units is scaled once, on
-the way in: `apothecary parts import --units in` (see
-[geometry-from-elsewhere.md](geometry-from-elsewhere.md)).
+Every length is in millimetres, and nothing in `apothecary.models` converts. OpenSCAD
+and STL carry no units. A mesh drawn in other units is scaled once, on the way in, by
+`apothecary parts import --units in`
+([geometry-from-elsewhere.md](geometry-from-elsewhere.md)).
 
 ## Vectors
 
@@ -37,8 +37,7 @@ scales, and `to_list()` is the form OpenSCAD takes.
 
 ```
 
-`Vector2D` is the same in a plane; the photo path uses it for positions in a
-picture.
+`Vector2D` is the same in a plane. The photo path uses it for positions in a picture.
 
 ```pycon
 >>> (Vector2D(x=3, y=4) - Vector2D(x=1, y=1)).to_list()
@@ -66,8 +65,8 @@ unless centred, and a cylinder stands on the XY plane centred on Z.
 
 ```
 
-`from_points` is the smallest box around a set of points; with none, it is the
-empty box at the origin.
+`from_points` is the smallest box around a set of points. With none, it is the empty
+box at the origin.
 
 ```pycon
 >>> box = BoundingBox3D.from_points([Vector3D(x=10, y=0, z=30), Vector3D(x=0, y=20, z=0)])
@@ -93,10 +92,9 @@ and `surface_area`, are computed fields, so they are part of the box's JSON.
 
 ```
 
-`intersects` counts touching as overlapping: two boxes that share a face
-intersect. A layout that must leave a gap between two things checks
-`not a.intersects(b)`, as `tests/test_garage_workbench.py` does for the
-printer and the boards on the bench.
+`intersects` counts touching as overlapping, so two boxes that share a face intersect.
+A layout that must leave a gap between two things checks `not a.intersects(b)`, as
+`tests/test_garage_workbench.py` does for the printer and the boards on the bench.
 
 ```pycon
 >>> side_by_side = BoundingBox3D(
@@ -111,8 +109,8 @@ False
 
 ## Colour
 
-`Color` holds red, green, blue and alpha from 0 to 1. A part's `preview_color`
-is one; `GRAY` is the default.
+`Color` holds red, green, blue and alpha from 0 to 1. A part's `preview_color` is one,
+and `GRAY` is the default.
 
 ```pycon
 >>> blue = Color.from_hex("#3366CC")
@@ -127,7 +125,7 @@ is one; `GRAY` is the default.
 
 ```
 
-`to_hex` truncates rather than rounds, so a component of 0.5 is `7f`, not `80`.
+`to_hex` truncates and does not round, so a component of 0.5 is `7f`, not `80`.
 
 ## Print settings
 
@@ -144,10 +142,10 @@ tolerance.
 
 ```
 
-A clearance hole is the nominal diameter plus the tolerance on each side; a
-press-fit hole is the nominal minus one tolerance. `Feature.clearance_hole` in
-`apothecary/hierarchy.py` sizes its cylinder this way; a site that prints
-tighter passes its own `print_settings`:
+A clearance hole is the nominal diameter plus the tolerance on each side. A press-fit
+hole is the nominal minus one tolerance. `Feature.clearance_hole` in
+`apothecary/hierarchy.py` sizes its cylinder this way. A site that prints tighter
+passes its own `print_settings`:
 
 ```pycon
 >>> PrintSettings(tolerance=HardwareSizes.FDM_TIGHT).clearance_hole(HardwareSizes.M3)
@@ -169,19 +167,16 @@ thicknesses, nozzle and layer sizes, and FDM tolerances.
 
 ## Black boxes
 
-`BlackBox`, `MountPoint`, `Keepout`, `BlackBoxProvider` and `StubProvider`
-describe things apothecary places but does not author: a board, a connector, a
-module. Their module docstring, `apothecary/models/blackbox.py`, says how a
-provider is swapped; `apothecary/projects/parts/datum_core.py` derives a tray
-from one.
+`BlackBox`, `MountPoint`, `Keepout`, `BlackBoxProvider` and `StubProvider` describe
+things apothecary places but does not author: a board, a connector, a module. The
+module docstring of `apothecary/models/blackbox.py` says how a provider is swapped.
+`apothecary/projects/parts/datum_core.py` derives a tray from one.
 
 ## Interfaces
 
-`Spigot`, `Socket`, `BoltHole` and `Slot` are the places where one part meets
-another, each named and given in the part's own frame by a position and a
-normal pointing out of the part; `fit(a, b)` says whether two meet and where,
-by the rule for their pair of types. docs/connections.md is their reference,
-and `apothecary/models/interfaces.py` holds the rule.
+`Spigot`, `Socket`, `BoltHole` and `Slot` are the places where one part meets another.
+`fit(a, b)` says whether two meet and where. [connections.md](connections.md) is their
+reference, and `apothecary/models/interfaces.py` holds the rule.
 
 ```pycon
 >>> from apothecary.models import Socket, Spigot, fit

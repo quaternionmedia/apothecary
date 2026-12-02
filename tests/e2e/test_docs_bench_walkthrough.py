@@ -93,12 +93,12 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
         slug="the-bench-as-it-is",
         title="The bench as it is, and a camera looking at it",
         intro=(
-            "A mesh made in another program is brought in measured, not trusted; a "
-            "part can be a folder with a sidecar and no Python; the garage's printer "
-            "is an Ender 3 from published dimensions and its boards are the boards. A "
-            "camera placed at a piece is drawn there, at the level where that piece "
-            "is, and nowhere else. And nothing here leaves the machine, by "
-            "construction rather than by anyone's care."
+            "A mesh made in another program is brought in measured, not trusted. A "
+            "part can be a folder with a sidecar and no Python. The garage's printer "
+            "is an Ender 3 from published dimensions, and its boards are the boards. A "
+            "camera placed at a piece is drawn at the level where that piece is, and "
+            "nowhere else. Nothing here leaves the machine, by construction and not by "
+            "anyone's care."
         ),
         runtime=(
             "The model half runs in this process. The browser half drives a real "
@@ -111,13 +111,13 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
             "**A real camera.** The camera placed here is Chromium's test pattern. "
             "Nothing of anyone's room is in these pictures.",
             "**A printer or board that is connected.** The Ender 3 and the boards "
-            "are drawn as what they are; none is pinned to a port, and the status "
+            "are drawn as what they are. None is pinned to a port, and the status "
             "each shows is the site's own.",
             "**The import command writing into the repository.** `apothecary parts "
-            "import` is what brings a file in for keeps; this run measures the file "
-            "in a temporary folder and leaves `parts/` as it found it.",
+            "import` brings a file in for keeps. This run measures the file in a "
+            "temporary folder and leaves `parts/` as it found it.",
             "**The pieces without OpenSCAD.** A part is drawn from an STL OpenSCAD "
-            "builds, and a server builds the missing ones as it starts; on a machine "
+            "builds, and a server builds the missing ones as it starts. On a machine "
             "without OpenSCAD the pieces are their footprint boxes.",
         ],
         page=page,
@@ -135,10 +135,10 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     assert placed[1][0] == 25.4 and placed[1][2] == 50.8
     story.says(
         "A file made elsewhere is measured, not trusted",
-        "The file says nothing about its units or which way is up, so the person "
-        "bringing it in says both, and the mesh is turned into millimetres, Z-up, "
-        "before anything reads its size. `apothecary parts import` does exactly this "
-        "and keeps the answer beside the file, with where it came from.",
+        "The file says nothing about its units or which way is up, so whoever brings "
+        "it in says both. The mesh is turned into millimetres, Z-up, before anything "
+        "reads its size. `apothecary parts import` does this and keeps the answer "
+        "beside the file, with where it came from.",
         shown=(
             f"in the file: {as_drawn[1][0]} x {as_drawn[1][1]} x {as_drawn[1][2]} (inches, Y up)\n"
             # The quarter turn lands the far edge on -0.0; a zero has no sign worth printing.
@@ -154,8 +154,8 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     assert round(box.max_point.z, 6) == 50.8
     story.says(
         "Or moved in the model rather than in the file",
-        "The same turns as OpenSCAD transforms, so a file that is not in the "
-        "scene's frame can be left as it is; `bounds()` reads the file and says "
+        "The same turns are written as OpenSCAD transforms, so a file that is not in "
+        "the scene's frame can be left as it is. `bounds()` reads the file and says "
         "where the transformed mesh ends up, which is the footprint that places it.",
         shown=(
             f"{imported.render().split(' import(')[0]} import(...)\n"
@@ -194,7 +194,7 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
         "A printer piece names the part it is, and its children live inside it: the "
         "Creality mainboard in the electronics box, the gantry at the uprights. "
         "`build_origin` puts the bed where it is, so a job's build volume and a "
-        "board's marks stand on the real bed rather than on the floor.",
+        "board's marks stand on the real bed and not on the floor.",
         shown=(
             f"printer_1: part {printer.part_ref}, "
             f"{ender3.OVERALL.x:g} x {ender3.OVERALL.y:g} x {ender3.OVERALL.z:g} mm overall\n"
@@ -215,10 +215,9 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     by_hand(page, "workbench", distance=3000)
     story.shows(
         "The bench at the garage's root: an Ender 3 at one end, the boards at the other",
-        "The root shows the whole building; here the view is brought to the bench by "
-        "hand, Shift+drag to the middle and the wheel nearer. Every machine and board is "
-        "the part it names, drawn from its own STL, and the site places each by its "
-        "footprint.",
+        "The root shows the whole building. The view is brought to the bench by hand, "
+        "with Shift+drag and the wheel. Every machine and board is the part it names, "
+        "drawn from its own STL, and the site places each by its footprint.",
     )
 
     page.locator("#contents-list .contents-item[data-path='printer_1']").click()
@@ -230,10 +229,9 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     by_hand(page, "printer_1", distance=1400)
     story.shows(
         "A printer is the part it names",
-        "Selecting printer_1 shows its rows and, below them, the part its body is; the "
-        "view brought to it by hand. The power supply stands on the right behind the "
-        "upright, the spool on its bracket over the top bar, the electronics box under "
-        "the bed at the front.",
+        "Choose printer_1. Selected shows its rows and, below them, the part its body "
+        "is. The power supply stands on the right behind the upright, the spool on its "
+        "bracket over the top bar, and the electronics box under the bed at the front.",
     )
 
     page.locator("#contents-list .contents-item[data-path='printer_1']").dblclick()
@@ -245,10 +243,10 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     settled(page)
     story.shows(
         "Inside it, the mainboard is the Creality V4.2.2",
-        "Stepped into the printer, then its frame, by a double-click on their rows in Site: "
-        "what the frame holds is drawn and the printer is not -- the board in its box, with "
-        "the pins that would be pinned to a port. Its outline, holes, headers and jacks "
-        "are from the maker's drawing.",
+        "Step into the printer, then its frame, by a double-click on their rows in Site. "
+        "What the frame holds is drawn and the printer is not. The board is in its box, "
+        "with the pins that would be pinned to a port. Its outline, holes, headers and "
+        "jacks are from the maker's drawing.",
     )
 
     page.locator("#viewer-canvas").focus()
@@ -275,9 +273,9 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     settled(page)
     story.shows(
         "The DevKitC standing on its pins",
-        "Backspace twice, stepping out to the root, and a double-click stepping into esp32_blink: a sketch and "
-        "the board it runs on, drawn as the board -- the described part from the model "
-        "half of this page, in the world.",
+        "Press Backspace twice to step out to the root, then double-click to step into "
+        "esp32_blink. It is a sketch and the board it runs on, drawn as the board. This "
+        "is the described part from the model half of this page, in the world.",
     )
 
     # A camera, added above the bench from the bench's own ring, and told which of
@@ -327,12 +325,12 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     assert camera["name"] == "camera_1" and camera["lands"]["host"] == "workbench"
     story.shows(
         "A camera added above the bench is drawn there",
-        "Added from the bench's own ring -- Camera, Add here -- a camera part stands "
-        "above the bench looking straight down: its body, its 📷 badge and, while it "
+        "Choose Camera › Add here on the bench's own ring. A camera part stands above "
+        "the bench looking straight down. It has its body, its 📷 badge and, while it "
         "is selected, its pyramid from the lens to the bench's top, with a ring to "
-        "turn it and an arc to tilt it beside the move arrows. Its own ring's Device "
-        "says which of this browser's cameras it is. It is kept on the server, so "
-        "every browser looking at this site sees it standing there. The status bar "
+        "turn it and an arc to tilt it beside the move arrows. Device, on its own "
+        "ring, says which of this browser's cameras it is. The server keeps the "
+        "camera, so every browser looking at this site sees it. The status line "
         "names the next step, Take picture (P), which keeps a frame where it looks.",
     )
 
@@ -342,9 +340,9 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     settled(page)
     story.shows(
         "Looking into a printer, the camera stays in the garage",
-        "A camera is a piece of the site, drawn at the level its site is. Stepped into "
-        "the printer, the printer is its part, whole, with its frame and its gantry "
-        "drawn inside it and listed in Site; neither the camera's badge nor its pyramid "
+        "A camera is a piece of the site, drawn at the level its site is. Stepped "
+        "into, the printer is its part, whole, with its frame and its gantry drawn "
+        "inside it and listed in Site. Neither the camera's badge nor its pyramid "
         "follows, and stepping back out brings them back.",
     )
 
@@ -364,7 +362,7 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     story.says(
         "Removed, it leaves the world",
         "A camera is a piece of the site and a record on this machine, and nothing "
-        "more; removing it takes it out of the site for every browser. The pictures "
+        "more. Removing it takes it out of the site for every browser. The pictures "
         "it took stay.",
         shown="GET /sites/garage/attached -> cameras: []",
     )
@@ -470,18 +468,18 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     settled(page)
     story.shows(
         "What the browser put here, it can take back",
-        "Site's Pinned lists what a page pinned -- cameras, views, boards -- every "
-        "site's, each row naming its site and carrying the button that takes it back, "
-        "from here, without switching to that site; a pin whose site or piece is gone "
-        "is shown as such, and this is the one place it can be seen. Pictures lists "
-        "every picture in the picture folder as thumbnails, grouped by the camera that "
-        "took them -- here none did -- the folder's own and the ones the browser kept "
-        "(those added from its file picker kept as they were named under uploads/), "
-        "each with where it is pinned as a view, and Forget on a kept one. A picture "
-        "kept and pinned nowhere waits to be chosen: one clicked is chosen, as "
-        "shelf.png is here, and the ring's Picture › Folder pins it where the ring "
-        "stands, as the status bar says. Folder holds the "
-        f"{NEWEST} newest by modification time; with more in the folder, its last cell "
+        "Site's Pinned lists what a page pinned in every site: cameras, views and "
+        "boards. Each row names its site and carries the button that takes it back, "
+        "without switching to that site. A pin whose site or piece is gone is shown "
+        "as such, and this is the one place it can be seen. Pictures lists every "
+        "picture in the picture folder as thumbnails, grouped by the camera that took "
+        "them. Here none did. The list holds the folder's own pictures and the ones "
+        "the browser kept. Those added from its file picker are kept as they were "
+        "named under uploads/. Each picture says where it is pinned as a view, and a "
+        "kept one has Forget. A picture kept and pinned nowhere waits to be chosen. "
+        "Choose one, as shelf.png is here, and the ring's Picture › Folder pins it "
+        "where the ring stands, as the status line says. Folder holds the "
+        f"{NEWEST} newest by modification time. With more in the folder, its last cell "
         "pins the one chosen when that one is older.",
     )
 
@@ -549,9 +547,9 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     assert page.request.get(f"{base_url}/firmware/pins").json()["pins"] == []
     story.says(
         "And a purge forgets only what the browser put here",
-        "The pictures a person put in the folder by hand are theirs; the tool "
-        "never deletes one from a page. What it kept -- a camera's frames, the "
-        "pictures added here -- it forgets on request, after asking once.",
+        "A picture put in the folder by hand is not the tool's, and the tool never "
+        "deletes one from a page. What the tool kept, a camera's frames and the "
+        "pictures added here, it forgets on request, after asking once.",
         shown=(
             f"forgotten: {', '.join(sorted(added))}\n"
             "left where it was: a_person_put_this_here.png\n"
@@ -569,11 +567,11 @@ def test_the_bench_as_it_is(bench, walkthrough, tmp_path):
     story.says(
         "And none of it leaves the machine",
         "The guard is on every apothecary process, installed before anything else in "
-        "the server or the command line runs: a connection past this machine is refused "
+        "the server or the command line runs. A connection past this machine is refused "
         "before any name is looked up. The "
-        "server answers this machine alone; a page from anywhere else asking it "
+        "server answers this machine alone. A page from anywhere else asking it "
         "for a site's cameras and pictures gets a refusal, not the list. Neither is "
-        "a setting. Backups are the person's, not the program's: apothecary keeps no "
+        "a setting. Backups are the reader's, not the program's. apothecary keeps no "
         "copy of anything anywhere else.",
         shown=(
             f"{refused.value}\n\n"

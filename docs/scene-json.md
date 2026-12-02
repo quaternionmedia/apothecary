@@ -1,16 +1,16 @@
 # Scene JSON format
 
-This document describes the JSON shape accepted by Apothecary for scenes, both on the CLI (`render`, `render-jscad`, `templategenerate`, `validate`) and via the FastAPI `/render` endpoint. `render` writes the scene as OpenSCAD, and `render-jscad` the same scene as a JSCAD module.
+Apothecary accepts a scene as JSON in one shape, on the CLI (`render`, `render-jscad`, `templategenerate`, `validate`) and at the FastAPI `/render` endpoint. `render` writes the scene as OpenSCAD, and `render-jscad` writes the same scene as a JSCAD module.
 
 ## Top-level `Scene`
 
-A scene corresponds to the `apothecary.scene.Scene` model:
+A scene is the `apothecary.scene.Scene` model:
 
-- `name` (string, optional) – human-friendly name for the scene. Defaults to `"untitled"`.
-- `version` (string, optional) – version tag; if omitted, defaults to the library version.
-- `objects` (array, required) – list of OpenSCAD objects, encoded as JSON objects.
-
-Example:
+| Field | Type | |
+|---|---|---|
+| `name` | string, optional | A name for the scene. Defaults to `"untitled"` |
+| `version` | string, optional | A version tag. Defaults to the library version |
+| `objects` | array, required | The OpenSCAD objects, each a JSON object |
 
 ```json
 {
@@ -28,7 +28,7 @@ Example:
 
 ## Primitive objects
 
-Every object says what it is with `type` -- one of `cube`, `sphere`, `cylinder`, `import`, `union`, `difference`, `intersection`, `hull`, `translate`, `rotate`, `scale` -- plus the fields of that type. An object with no `type`, an unknown one, or a field of the wrong kind is refused (`/render` answers 422, the CLI exits with the validation error); nothing is guessed. A scene dumped from Python (`Scene.model_dump_json()`) carries every `type` and loads back as itself.
+Every object says what it is with `type`, plus the fields of that type. `type` is one of `cube`, `sphere`, `cylinder`, `import`, `union`, `difference`, `intersection`, `hull`, `translate`, `rotate`, `scale`. An object with no `type`, an unknown one, or a field of the wrong kind is refused: `/render` answers 422, and the CLI exits with the validation error. A scene dumped from Python (`Scene.model_dump_json()`) carries every `type` and loads back as itself.
 
 ### Cube
 
@@ -41,8 +41,8 @@ Every object says what it is with `type` -- one of `cube`, `sphere`, `cylinder`,
 }
 ```
 
-- `size` – either a `{x, y, z}` vector or a scalar.
-- `center` – boolean (default `false`).
+- `size`: a `{x, y, z}` vector or a scalar.
+- `center`: boolean (default `false`).
 
 ### Sphere
 
@@ -68,11 +68,11 @@ Every object says what it is with `type` -- one of `cube`, `sphere`, `cylinder`,
 }
 ```
 
-You may also supply `r1`/`r2` instead of `r` for tapered cylinders.
+`r1` and `r2` in place of `r` give a tapered cylinder.
 
 ### Import
 
-A mesh file, rather than a shape described here:
+A mesh file, in place of a shape described here:
 
 ```json
 {
@@ -86,17 +86,17 @@ A mesh file, rather than a shape described here:
 }
 ```
 
-- `file` – the mesh: as given when absolute, else under the repository.
-- `convexity` – OpenSCAD's preview hint, a positive integer (default `10`).
-- `scale` – a positive number turning the file's units into millimetres (`25.4` for a
-  file in inches; default `1.0`).
-- `rotate`, `translate` – vectors (default zero): `rotate` stands a Y-up file up
-  (`{"x": 90}`), `translate` moves its origin to where it should sit. They render as
-  `translate() rotate() scale() import()`.
+- `file`: the mesh, as given when absolute, else under the repository.
+- `convexity`: OpenSCAD's preview hint, a positive integer (default `10`).
+- `scale`: a positive number turning the file's units into millimetres (`25.4` for a
+  file in inches, default `1.0`).
+- `rotate`, `translate`: vectors (default zero). `rotate` stands a Y-up file up
+  (`{"x": 90}`), and `translate` moves its origin to where it should sit. They render
+  as `translate() rotate() scale() import()`.
 
 ## Boolean operations
 
-Boolean nodes wrap other objects via a `children` array:
+Boolean nodes wrap other objects in a `children` array.
 
 ### Union
 
@@ -130,7 +130,7 @@ Boolean nodes wrap other objects via a `children` array:
 
 ### Hull
 
-The convex hull of its children: four corner cylinders hulled together are a rounded
+The convex hull of its children. Four corner cylinders hulled together are a rounded
 rectangular prism.
 
 ```json
@@ -167,7 +167,7 @@ Transforms also use a `children` array.
 }
 ```
 
-`a` may also be a scalar; `v` is optional and may be a vector if provided.
+`a` may also be a scalar. `v` is optional, and may be a vector.
 
 ### Scale
 
@@ -184,10 +184,8 @@ Transforms also use a `children` array.
 
 On the CLI (`render`, `render-jscad`, `templategenerate`, `validate`):
 
-- Invalid JSON results in a non-zero exit code and a message starting with `"Failed to parse scene JSON"`.
-- Schema/validation errors surface as `"Scene validation failed: ..."`.
+- Invalid JSON gives a non-zero exit code and a message starting with `"Failed to parse scene JSON"`.
+- A schema or validation error gives `"Scene validation failed: ..."`.
 - `validate` requires explicit input (`--scene-file` or `--scene-json`) and exits with `"No scene input provided."` if neither is supplied.
 
-On the API (`POST /render`):
-
-- Invalid payloads are rejected by FastAPI/Pydantic with a 422 status and a validation error body, an object with no `type` or an unknown one among them.
+On the API (`POST /render`), FastAPI and Pydantic reject an invalid payload with a 422 status and a validation error body. An object with no `type`, or an unknown one, is among them.

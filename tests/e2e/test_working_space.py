@@ -111,12 +111,12 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
         slug="the-working-space",
         title="The workspace",
         intro=(
-            "A site as its evidence has it, and a printer's hour in it: its state, its "
-            "heaters, a frame from each camera that looks at it, kept with its polls, and "
-            "what each value rests on. Three doors open it -- ⊞ Windows, a printer's "
-            "ring and the canvas ring -- and whichever opens it, its first line, under "
-            "the title, names the next step and carries the button that takes it. Every "
-            "step is the page's own: a button, a menu, a box or a cell of a ring."
+            "The Workspace shows a site as its evidence has it, and a printer's hour in it: "
+            "its state, its heaters, a frame from each camera that looks at it, kept with its "
+            "polls, and what each value rests on. Three doors open the window: ⊞ Windows, a "
+            "printer's ring and the canvas ring. Whichever opens it, its first line names the "
+            "next step and carries the button that takes it. Every step uses the page's own "
+            "controls."
         ),
         runtime=(
             "It drives a real browser against a real server of its own. The printer is "
@@ -126,17 +126,17 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
             "needs no network, opens no serial port, and refuses both."
         ),
         does_not_show=[
-            "**A real camera or a real printer.** The bench's three cameras -- the bed, "
-            "the head, the room -- and where each stands are the working-space plan's "
-            "slice 1 (docs/plans/working-space-view-2026-10-30.md); the frames here are "
-            "the fake cameras' test picture, blanked, since it moves.",
+            "**A real camera or a real printer.** The bench's three cameras, at the bed, "
+            "the head and the room, and where each stands are the working-space plan's "
+            "slice 1 (docs/plans/working-space-view-2026-10-30.md). The frames here are "
+            "the fake cameras' test picture, blanked because it moves.",
             "**A print going by.** The progress is held still, so the frames kept at "
-            "every 5 % of a job, and with each change of its state, are not shown; "
-            "this page keeps a set when a camera is newly chosen and when asked.",
+            "every 5 % of a job and at each change of its state are not shown. This page "
+            "keeps a set when a camera is newly chosen and when asked.",
             "**What changes on every run.** The moments, how many observations the hour "
             "holds, where each poll fell in it, a temperature to its tenth and how much "
             "the frames take are blanked in the pictures and left out of the words.",
-            "**Looking back past the hour.** The window shows the last hour; an earlier "
+            "**Looking back past the hour.** The window shows the last hour. An earlier "
             "one is `apothecary evidence changed --since` and the evidence document's "
             "`at` and `since` (docs/working-space.md).",
         ],
@@ -159,12 +159,12 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     windows.tab(page, "working").dblclick()
     story.shows(
         "⊞ Windows › Workspace opens it on the site",
-        "The header's ⊞ Windows, Workspace under Site: the window opens on the "
+        "Choose Workspace under Site in the header's ⊞ Windows. The window opens on the "
         "garage, maximised here by a double-click on its tab. Its first line names the "
         "next step: choose a printer. printer_1's row says what it is doing, that it is "
-        "answering now and that no camera looks at it, and its button opens its hour. "
-        "Under it, every subject the log has said of, named as a person names it, each "
-        "value with how it is known and when.",
+        "answering now and that no camera looks at it. Its button opens its hour. Under "
+        "it is every subject the log speaks of, named in plain words, each value with "
+        "how it is known and when.",
         shown=said_first.inner_text(),
         blank=CHANGING,
     )
@@ -179,10 +179,10 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     expect(add).to_be_visible()
     story.shows(
         "printer_1's hour ›: its state, its heaters, and no camera yet",
-        "Its row's button: the window is printer_1's last hour, the strip its state, "
-        "printing all along, and the lines its hotend and bed, a dot at each poll, with "
-        "a key under them. ‹ garage goes back. No camera looks at printer_1, so the "
-        "first line offers to add one above it.",
+        "Press its row's button. The window shows printer_1's last hour. The strip is its "
+        "state, printing all along, and the lines are its hotend and bed, with a dot at "
+        "each poll and a key under them. ‹ garage goes back. No camera looks at "
+        "printer_1, so the first line offers to add one above it.",
         shown=_words(status(page).inner_text()),
         blank=CHANGING,
     )
@@ -204,11 +204,11 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     story.shows(
         "Add a camera above printer_1, and two more",
         f"The first line's button stands {names[0]} above printer_1, looking straight "
-        "down, and Add another camera two more, each a step beside the last so none "
-        "overlaps another and the header still says the layout is valid. Each is a "
-        "row, saying it has no device in this browser yet, with a box to choose one, "
-        "and the first line names them. On the bench each would then be moved where "
-        "it looks -- the bed, the head, the room -- with its own ring's Move.",
+        "down. Add another camera stands two more, each a step beside the last, so none "
+        "overlaps another and the header still says the layout is valid. Each camera is "
+        "a row that says it has no device in this browser yet, with a box to choose one. "
+        "On the bench, each would then be moved with its own ring's Move to where it "
+        "looks: the bed, the head, the room.",
         shown=said_first.inner_text(),
         blank=CHANGING,
     )
@@ -228,12 +228,11 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     expect(window.locator(".ws-budget")).to_contain_text(re.compile(r"\d+ frames kept"))
     story.shows(
         "Each camera's device, chosen in its row, keeps a frame with the next poll",
-        "Each row's box, one of this browser's three cameras: the row names it, and a "
-        "camera newly this browser's has a frame kept with the next poll, ten seconds "
-        "apart at the least, laid where it fell in the hour, and the line under the rows "
-        "counts them against their budget. The first line says when frames are kept -- "
-        "when printer_1's state changes and at every 5 % of a job, while the window "
-        "is open -- and offers Keep a set now.",
+        "Choose one of this browser's three cameras in each row's box, and the row names "
+        "it. A camera newly this browser's has a frame kept with the next poll, at least "
+        "ten seconds apart, laid where it fell in the hour. The line under the rows counts "
+        "the frames against their budget. The first line says when frames are kept, and "
+        "offers Keep a set now.",
         shown=said_first.inner_text(),
         blank=CHANGING,
     )
@@ -247,8 +246,8 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     assert len({f["poll"] for f in newest}) == 1  # one set, one poll
     story.says(
         "Keep a set now keeps one from every camera, with one poll",
-        "The first line's Keep a set now: a frame from each camera, all three kept with "
-        "the same poll, and the status line names the next step.",
+        "Press the first line's Keep a set now. A frame from each camera is kept, all "
+        "three with the same poll, and the status line names the next step.",
         shown=_words(status(page).inner_text()),
     )
 
@@ -263,8 +262,8 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     expect(opened.locator("pre")).to_contain_text("SD printing byte")
     story.shows(
         "A frame opens under the timeline, and the poll it rests on",
-        f"A frame of {names[0]}'s row, clicked: it opens large under the timeline, with "
-        "a link to the poll it was kept with; the link shows that poll, every line the "
+        f"Choose a frame of {names[0]}'s row. It opens large under the timeline, with "
+        "a link to the poll it was kept with. The link shows that poll: every line the "
         "printer sent, its temperatures and its place in the print. A dot on a line, or "
         "a row of the table, opens its poll the same way, and × closes it.",
         shown=_words(status(page).inner_text()),
@@ -280,9 +279,9 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     expect(window.locator(".ws-budget")).to_contain_text("of a 1.0 GB budget")
     story.says(
         "Budget, set under the camera rows",
-        "Under the camera rows, how much printer_1's kept frames take of their budget, "
-        "5 GB until set; past it, the oldest are forgotten first as the next are kept. "
-        "1 typed in its box and Set: the line says 1.0 GB.",
+        "Under the camera rows, a line says how much printer_1's kept frames take of "
+        "their budget, 5 GB until set. Past it, the oldest are forgotten first as the next "
+        "are kept. Type 1 in its box and press Set. The line says 1.0 GB.",
         shown=_words(status(page).inner_text()),
     )
 
@@ -293,9 +292,9 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     expect(window.locator(".ws-subject", has_text="printer_1 › bed heater")).to_be_visible()
     story.shows(
         "‹ garage goes back to the site",
-        "‹ garage: the site again, printer_1's row now saying it has three cameras, "
-        "and the subjects named as a person names them -- printer_1 › bed heater, "
-        "printer_1 › x min endstop -- each id in its row's title.",
+        "Press ‹ garage for the site again. printer_1's row now says it has three "
+        "cameras. The subjects are named in plain words, such as printer_1 › bed heater "
+        "and printer_1 › x min endstop, with each id in its row's title.",
         shown=_words(status(page).inner_text()),
         blank=CHANGING,
     )
@@ -311,10 +310,10 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     expect(window.locator(".ws-title")).to_have_text("garage")
     story.says(
         "Camera › Workspace on printer_1's ring, and Panels › Site › Workspace",
-        "The window restored to its place by a double-click on its tab. printer_1's "
-        "ring, Camera › Workspace, opens the same hour, its cameras still this "
-        "browser's; the canvas ring's Panels › Site › Workspace opens the site. The "
-        "status line says the window's next step whichever door opened it.",
+        "A double-click on its tab puts the window back in its place. Camera › Workspace "
+        "on printer_1's ring opens the same hour, its cameras still this browser's. "
+        "Panels › Site › Workspace on the canvas ring opens the site. Whichever door "
+        "opened the window, the status line says its next step.",
         shown=f"{hour}\n{_words(status(page).inner_text())}",
     )
     assert errors == []
@@ -453,12 +452,12 @@ def test_a_quiet_board_and_a_router_s_pins_as_the_site_reads_them(page, url, wal
         slug="a-quiet-board-and-a-router-s-pins",
         title="A quiet board, and a router's pins",
         intro=(
-            "Two values as the Workspace's table reads them from the site's evidence. "
-            "A board that has not answered lately is last heard at its last answer, and "
-            "each of its values is last known then, not at the poll that last changed it: "
-            "every answer says a value again. A value that is a list -- the pins a "
-            "router's poll says are on, its `Pn:` -- reads as its items, or none. "
-            "[Page 18](18-the-working-space.md) is the window from each of its doors; "
+            "Two values are read here as the Workspace's table reads them from the site's "
+            "evidence. A board that has not answered lately is last heard at its last "
+            "answer. Each of its values is last known then, not at the poll that last "
+            "changed it, because every answer says a value again. A value that is a list, "
+            "such as the pins a router's poll says are on, reads as its items, or none. "
+            "[Page 18](18-the-working-space.md) is the window from each of its doors. "
             "[docs/working-space.md](../docs/working-space.md#the-window) is the reference."
         ),
         runtime=(
@@ -471,11 +470,11 @@ def test_a_quiet_board_and_a_router_s_pins_as_the_site_reads_them(page, url, wal
             "opens no serial port."
         ),
         does_not_show=[
-            "**A board going quiet at the bench.** The simulated printer answers every poll; "
-            "a board unplugged is the bench's ([docs/bench-checklist.md](../docs/bench-checklist.md)).",
+            "**A board going quiet at the bench.** The simulated printer answers every poll. "
+            "A board unplugged is the bench's ([docs/bench-checklist.md](../docs/bench-checklist.md)).",
             "**A switch held.** The pins a real router reports are its switches and its "
-            "probe; pressing each is section I of "
-            "[docs/bench-checklist.md](../docs/bench-checklist.md).",
+            "probe. Section I of [docs/bench-checklist.md](../docs/bench-checklist.md) "
+            "presses each.",
             "**What changes on every run.** The moments and a temperature to its tenth are "
             "blanked in the pictures and left out of the words.",
         ],
@@ -543,11 +542,11 @@ def test_a_quiet_board_and_a_router_s_pins_as_the_site_reads_them(page, url, wal
     expect(row.locator("td").nth(3)).to_have_text(f"last known {answered}")
     story.shows(
         "printer_1 not heard for ten minutes: last heard, and its state last known, then",
-        "⊞ Windows › Workspace, maximised by a double-click on its tab. printer_1's "
-        "board last answered ten minutes ago: its row says last heard then, and its "
-        "state's row under it says last known at that same moment, not two hours ago "
-        "when a poll last changed the state, since each answer says the state again. "
-        "Its other rows were heard now.",
+        "Choose ⊞ Windows › Workspace, maximised by a double-click on its tab. printer_1's "
+        "board last answered ten minutes ago, and its row says last heard then. Its "
+        "state's row says last known at that same moment, not two hours ago when a poll "
+        "last changed the state, because each answer says the state again. Its other "
+        "rows were heard now.",
         shown=re.sub(
             r"\d+(?:\.\d)? °C", "… °C", _words(f"{printer.inner_text()}\n{row.inner_text()}")
         ),
@@ -558,9 +557,9 @@ def test_a_quiet_board_and_a_router_s_pins_as_the_site_reads_them(page, url, wal
     expect(pins_row.locator("td").nth(1)).to_have_text("X · Z")
     story.says(
         "A router's pins read as their items",
-        "Under cnc_router, at the foot of the table in the picture above, its pins row: "
-        "the pins its poll's `Pn:` says are on, X and Z, read as their items, as its "
-        "Machine's Status card reads them.",
+        "cnc_router's pins row is at the foot of the table in the picture above. The pins "
+        "its poll's `Pn:` says are on, X and Z, read as their items, as its Machine's "
+        "Status card reads them.",
         shown=pins_row.inner_text(),
     )
 
@@ -570,7 +569,7 @@ def test_a_quiet_board_and_a_router_s_pins_as_the_site_reads_them(page, url, wal
     story.shows(
         "No pin on reads as none",
         "The window asks for the site's document again every five seconds, and the next "
-        "says no pin is on: the row reads none, as the Status card does, and not a blank "
+        "says no pin is on. The row reads none, as the Status card does, and not a blank "
         "cell.",
         shown=pins_row.inner_text(),
         blank=CHANGING,

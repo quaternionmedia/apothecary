@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-A part chosen from its ring, a size moved and checked, its box beside the slider in step, Apply drawing it in this tab where it stands, with what it measures beside what it declares, a reload drawing it again, OpenSCAD's refusal shown by line, put back, undone and redone, the saved part again for nothing; then round again, the size typed, an earlier apply drawn again from the cache, a size staged kept over a reload, and two tabs applying at once. The parameters and the part's SCAD are one draft: a control rewrites its line, and Apply renders the text. Every step is the page's own: a cell of a ring, a slider, a box, a key or a button, and every step's words name the next one.
+A part is chosen from its ring, and a size is moved, checked and applied. Apply draws the part in this tab with what it measures beside what it declares, and a reload draws it again. OpenSCAD's refusal is shown by line, then put back, undone and redone. A second round types the size, draws an earlier apply from the cache, keeps a staged size over a reload and applies in two tabs at once. The parameters and the part's SCAD are one draft. A control rewrites its line, and Apply renders the text. Every step uses the page's own controls.
 
 **Runtime-bound.** It drives a real browser against a real server of its own, whose OpenSCAD is the one every test server runs, wrapped by the test so that it refuses a cube of 60 mm or more, as an assertion at the SCAD's size line would, so that the error met is OpenSCAD's own shape. Its cache of variants is a temporary folder. It needs no network, and refuses one.
 
@@ -19,7 +19,7 @@ Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its ser
 
 ## 1. Part › Edit opens the part's editor at what is drawn
 
-The universe, /viewer/sites/apothecary, where every part is a leaf: calibration_cube's row in Site, its ring, Part › Edit, then Panels › Windows › Part view: its parameters in Parameters, under Selected. They start from what is drawn, the part's own STL as its params sidecar records it, and beside the envelope the part declares is what that STL measures. Nothing marks it: it is the saved part. The view is brought to it by hand, Shift+drag and the wheel, as the universe frames a whole shelf of parts. A slider is the next step.
+In the universe, /viewer/sites/apothecary, every part is a leaf. Choose calibration_cube's row in Site, then Part › Edit on its ring, then Panels › Windows › Part view. Parameters, under Selected, starts from what is drawn, the part's own STL as its params sidecar records it. What that STL measures is beside the envelope the part declares. Nothing marks the saved part. The view is brought to the part by hand with Shift+drag and the wheel.
 
 ![Part › Edit opens the part's editor at what is drawn](screenshots/04-01-part-edit-opens-the-part-s-editor-at-what-is-drawn.png)
 
@@ -29,7 +29,7 @@ envelope 10 × 10 × 10 mm · measured 10 × 10 × 10 mm
 
 ## 2. A size dragged is checked once the slider rests
 
-The size slider dragged through 5 values without a pause: its line in the part's SCAD, in the editor below, rewritten as it moved, its comment kept -- the text and the controls are one draft. One check, once it rests, against the part's own model, and the envelope it would produce. Nothing is rendered yet; Apply is the next step.
+Drag the size slider through 5 values without a pause. Its line in the part's SCAD, in the editor below, is rewritten as it moves and keeps its comment. The size is checked once, when the slider rests, against the part's own model and the envelope it would produce. Nothing is rendered yet.
 
 ![A size dragged is checked once the slider rests](screenshots/04-02-a-size-dragged-is-checked-once-the-slider-rests.png)
 
@@ -40,7 +40,7 @@ size = 30;              // [10:1:50] Cube size in mm
 
 ## 3. Apply draws the variant, marked as not saved
 
-Apply: the text rendered, its size in it and nothing passed beside it, into the cache of variants, and drawn in this tab at that size, grown from where the part stood rather than centred on the envelope it had, and measured beside the envelope the part declares, Selected's Footprint following it. The editor's amber edge and its words, and an amber dot over the part in the world, say it is an applied variant and not the saved part; the status line says so too.
+Press Apply. The text is rendered into the cache of variants and drawn in this tab at that size, grown from where the part stood. What it measures is beside the envelope the part declares, and Selected's Footprint follows it. The editor's amber edge, an amber dot over the part in the world and the status line say it is an applied variant and not the saved part.
 
 ![Apply draws the variant, marked as not saved](screenshots/04-03-apply-draws-the-variant-marked-as-not-saved.png)
 
@@ -51,17 +51,17 @@ envelope 30 × 30 × 30 mm · measured 30 × 30 × 30 mm
 
 ## 4. A reload draws what the tab applied, marked at a glance
 
-The tab's address keeps the variant, so a reload, a bookmark or a link draws it again, and no other tab is touched. At the universe's own framing, with nothing selected, the amber dot over calibration_cube says it is drawn from a variant and not the saved part; its words, on hover, say so.
+The tab's address keeps the variant, so a reload, a bookmark or a link draws it again, and no other tab is touched. With nothing selected, the amber dot over calibration_cube says it is drawn from a variant and not the saved part.
 
 ![A reload draws what the tab applied, marked at a glance](screenshots/04-04-a-reload-draws-what-the-tab-applied-marked-at-a-gl.png)
 
 ## 5. Reopened, the editor starts from the variant
 
-Part › Edit again: the size slider stands at 30.00 mm, the variant's, the measured bounds are the variant's, and nothing is staged.
+Choose Part › Edit again. The size slider stands at 30.00 mm and the measured bounds are the variant's. Nothing is staged.
 
 ## 6. OpenSCAD's refusal, by line, drawn greyed
 
-A size of 70 mm, which this run's OpenSCAD refuses -- the test's stand-in, which refuses a cube of 60 mm or more where a real OpenSCAD renders it; walkthrough 06 meets a refusal of the SCAD's own. Like a snapshot, it says the error and still writes the geometry it built: a failed render, never a variant. Apply answers with OpenSCAD's words, listed by file and line under the stage bar, the line marked in the part's source below, and carried on the status line; what it built is drawn greyed where the part stands, a red flag over it naming the line, the variant drawn before hidden under it -- f frames it. Part › Save refuses it in the same words. The refused size is still staged.
+Stage a size of 70 mm. This run's OpenSCAD is the test's stand-in, which refuses a cube of 60 mm or more where a real OpenSCAD renders it. Like a snapshot, it says the error and still writes the geometry it built, which is a failed render and never a variant. Apply lists OpenSCAD's words by file and line under the stage bar, marks the line in the part's source below and carries them on the status line. What OpenSCAD built is drawn greyed where the part stands, under a red flag naming the line. Part › Save refuses it in the same words. The refused size is still staged. Walkthrough 06 meets a refusal of the SCAD's own.
 
 ![OpenSCAD's refusal, by line, drawn greyed](screenshots/04-06-openscad-s-refusal-by-line-drawn-greyed.png)
 
@@ -71,7 +71,7 @@ Error: STL generation failed: OpenSCAD said an error after writing part of it (c
 
 ## 7. Part › Revert puts back what was staged
 
-calibration_cube's ring, Part › Revert: the refused size is put back to what is drawn, 30.00 mm, the greyed failure gone and the variant shown again, and nothing is staged. Part › Defaults is the way to the saved part.
+Choose Part › Revert on calibration_cube's ring. The refused size is put back to what is drawn, 30.00 mm. The greyed failure is gone and nothing is staged. Part › Defaults is the way to the saved part.
 
 ```
 calibration_cube: what was staged is put back to what is drawn; nothing is staged (⌗34)
@@ -79,7 +79,7 @@ calibration_cube: what was staged is put back to what is drawn; nothing is stage
 
 ## 8. Ctrl+Z and Redo step the draft back and forward
 
-Ctrl+Z, the slider holding the focus: the Revert undone, 70 mm staged again, its box and its line saying so -- the SCAD editor's own history, the text and the controls going back together. The editor's Redo, under Apply: the Revert again, and nothing staged. Part › History holds the same two.
+Press Ctrl+Z with the focus on the slider. The Revert is undone and 70 mm is staged again, in its box and its line together, since this is the SCAD editor's own history. Press the editor's Redo, under Apply. Nothing is staged again. Part › History holds the same two.
 
 ```
 calibration_cube: its draft one step forward again, nothing staged against what is drawn
@@ -87,7 +87,7 @@ calibration_cube: its draft one step forward again, nothing staged against what 
 
 ## 9. Part › Defaults, then Part › Apply: the saved part again, for nothing
 
-calibration_cube's ring, Part › Defaults: the part's own SCAD back in its editor -- its defaults are its SCAD as saved -- its numbers with it, and the status line names Apply. Part › Apply renders nothing, since the cache already holds the saved part, and draws it: the amber marks are gone, and the address names no variant.
+Choose Part › Defaults on calibration_cube's ring. The part's SCAD as saved is back in its editor with its numbers, and the status line names Apply. Part › Apply renders nothing, since the cache already holds the saved part, and draws it. The amber marks are gone, and the address names no variant.
 
 ![Part › Defaults, then Part › Apply: the saved part again, for nothing](screenshots/04-09-part-defaults-then-part-apply-the-saved-part-again.png)
 
@@ -97,7 +97,7 @@ calibration_cube from the cache, nothing rendered: drawn as saved
 
 ## 10. Round two, the size typed in its box
 
-A second size, 47.50 mm, typed a key at a time in the box beside the slider, which follows it; checked once, and applied from the part's ring, Part › Apply, as the editor's Apply applies it: rendered, drawn and marked. Then the bar's Revert, which reads Defaults once nothing is staged, and Apply: the saved part again, nothing rendered.
+Type a second size, 47.50 mm, a key at a time in the box beside the slider. It is checked once. Choose Part › Apply on the part's ring, which renders, draws and marks it as the editor's Apply does. Then press the bar's Revert, which reads Defaults once nothing is staged, and Apply. The saved part is drawn again and nothing is rendered.
 
 ```
 calibration_cube from the cache, nothing rendered: drawn as saved
@@ -105,7 +105,7 @@ calibration_cube from the cache, nothing rendered: drawn as saved
 
 ## 11. Recent applies draws an earlier one again, from the cache
 
-Recent applies, in History, a tab beside Parameters, lists this tab's applies of calibration_cube, newest first. The first round's, 30.00 mm, clicked: drawn again from the cache of variants, nothing rendered, its text and its numbers what is drawn; f frames it.
+Recent applies, in History, a tab beside Parameters, lists this tab's applies of calibration_cube, newest first. Choose the first round's, 30.00 mm. It is drawn again from the cache of variants, and nothing is rendered.
 
 ![Recent applies draws an earlier one again, from the cache](screenshots/04-11-recent-applies-draws-an-earlier-one-again-from-the.png)
 
@@ -116,7 +116,7 @@ envelope 30 × 30 × 30 mm · measured 30 × 30 × 30 mm
 
 ## 12. A size staged and not applied is kept over a reload
 
-A size of 20 mm staged and not applied, and the page reloaded: the browser asks before leaving, the status line names the part with work kept -- its SCAD as edited, the size in it -- and Part › Edit puts it back: staged again, its line and its control both, not drawn. Revert lets it go.
+Stage a size of 20 mm without applying it, then reload the page. The browser asks before leaving. The status line names the part with work kept. Part › Edit puts the size back, staged in its line and its control and not drawn. Revert lets it go.
 
 ```
 Put back from before the reload: its SCAD edited, size 20. Apply draws it; Revert lets it go.
@@ -124,16 +124,16 @@ Put back from before the reload: its SCAD edited, size 20. Apply draws it; Rever
 
 ## 13. Two tabs apply at once, and each draws its own
 
-A second tab of the same page: this one stages 24.00 mm and the other 36.00 mm, and both Apply, neither waiting. Each renders into a file of its own and draws its own variant, its address naming it; each, reloaded, draws its own again. This is the first tab, reloaded, its editor open and the view brought to the cube by hand.
+Open a second tab of the same page. This tab stages 24.00 mm and the other 36.00 mm, and both press Apply without waiting. Each renders into a file of its own and draws its own variant, before and after a reload. The picture is the first tab, reloaded, with its editor open and the view brought to the cube by hand.
 
 ![Two tabs apply at once, and each draws its own](screenshots/04-13-two-tabs-apply-at-once-and-each-draws-its-own.png)
 
 ## What this page does not show
 
-- **Editing the SCAD.** The part's source is in the editor below its parameters, its refused line marked there; editing it is walkthrough 06's.
-- **A variant kept for good.** An applied variant lives in its tab's address and the cache, which keeps the most recently drawn of each part; saving one is a variant in git, walkthrough 06's too.
-- **Which OpenSCAD measured.** The editor says whether the measured bounds are OpenSCAD's own summary of the render or were read off the STL; which it is depends on the machine's OpenSCAD, so the words here leave it out.
-- **What changes from machine to machine.** A variant's key is a hash of what made it, its OpenSCAD among them; the address that carries it is not in the pictures, nor in the words.
+- **Editing the SCAD.** The part's source is in the editor below its parameters, with its refused line marked there. Walkthrough 06 edits it.
+- **A variant kept for good.** An applied variant lives in its tab's address and in the cache, which keeps the most recently drawn of each part. Walkthrough 06 saves one as a variant in git.
+- **Which OpenSCAD measured.** The editor says whether the measured bounds are OpenSCAD's own summary of the render or were read off the STL. That depends on the machine's OpenSCAD, so the words here leave it out.
+- **What changes from machine to machine.** A variant's key is a hash of what made it, its OpenSCAD included. The address that carries the key is in neither the pictures nor the words.
 
 Run it yourself:
 

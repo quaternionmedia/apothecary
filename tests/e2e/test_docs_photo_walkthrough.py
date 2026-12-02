@@ -94,9 +94,9 @@ def test_photographs_into_pieces(
         title="Photographs into pieces you could print",
         intro=(
             "Point the tool at a photograph. It finds the flat shapes in it, matches "
-            "each one to a named, reusable word, places them in space, sorts a folder "
-            "of them into what belongs with what, asks you the questions it cannot "
-            "settle, and shows the result in the viewer. Nothing claims "
+            "each one to a named, reusable word and places them in space. It sorts a "
+            "folder of photographs into what belongs with what, asks the questions it "
+            "cannot settle, and shows the result in the viewer. Nothing claims "
             "to be measured unless somebody said how wide the picture is."
         ),
         runtime=(
@@ -108,8 +108,8 @@ def test_photographs_into_pieces(
             "**A real photograph.** Everything here is drawn to order, which is how "
             "the answers are known. Shadow, texture, blur and clutter are all "
             "absent, so a good showing here means it handles the easy case.",
-            "**A printable model.** These pieces stay an arrangement here; a piece "
-            "made from a camera's picture is sliced and printed in walkthrough 03.",
+            "**A printable model.** These pieces stay an arrangement here. Walkthrough "
+            "03 slices and prints a piece made from a camera's picture.",
             "**Anything about how long it takes.** No timing is asserted anywhere in this run.",
             "**Anything surviving a restart.** Nothing here is stored. The run "
             "builds what it needs and forgets it.",
@@ -129,9 +129,9 @@ def test_photographs_into_pieces(
     assert len(picture.shapes) >= 3
     story.says(
         "A photograph becomes shapes",
-        "The finder is deliberately plain: it shrinks the picture, splits light from "
+        "The finder is deliberately plain. It shrinks the picture, splits light from "
         "dark, gathers touching pixels, and guesses each blob from how much of its "
-        "box it fills. This one was drawn to order, so the answer is known.",
+        "box it fills. This picture was drawn to order, so the answer is known.",
         shown=f"{len(picture.shapes)} shapes found in {picture.name}",
     )
 
@@ -153,10 +153,10 @@ def test_photographs_into_pieces(
     assert 0.0 < first.confidence <= 0.8
     story.says(
         "Each shape gets a name, and says how sure it is",
-        "A word is a recipe that builds an ordinary piece, so a named shape is "
-        "something the rest of the tool already knows how to handle. The confidence "
-        "is the finder's own, and the plain finder never gives more than 0.8: how much "
-        "of its box a blob fills is a guess at its shape, never a certainty.",
+        "A word is a recipe that builds an ordinary piece, so the rest of the tool "
+        "already handles a named shape. The confidence is the finder's own, and the "
+        "plain finder never gives more than 0.8. How much of its box a blob fills is "
+        "a guess at its shape, never a certainty.",
         shown=f"{choice.word}, {first.confidence:.2f} sure",
     )
 
@@ -169,9 +169,8 @@ def test_photographs_into_pieces(
     assert about.thickness_guessed is True
     story.says(
         "Placed, and honest about not being measured",
-        "Give it no real-world size and the pieces are still placed, marked as "
-        "having no size rather than quietly given one. Every piece carries where it "
-        "came from.",
+        "Given no real-world size, the pieces are still placed, and marked as having "
+        "no size. Every piece carries where it came from.",
         shown=(
             f"{len(made.site.children)} pieces, sized={made.album.sized}\n"
             f"first piece seen by the '{about.finder}' finder, "
@@ -188,7 +187,7 @@ def test_photographs_into_pieces(
         "Several photographs at once, and which are of the same thing",
         "Some of these are of one thing, some are neighbouring parts of something "
         "bigger, and some are of nothing in particular. A photograph with nothing in "
-        "it is set aside with a reason rather than quietly dropped.",
+        "it is set aside with a reason, not dropped.",
         shown=(
             f"{len(found.readings)} photographs read\n"
             f"blankset_empty set aside: {found.set_aside['blankset_empty']}"
@@ -204,9 +203,9 @@ def test_photographs_into_pieces(
     assert all(k.verdict == "cannot tell" for k in undecided)
     story.says(
         "Every answer says why, and 'cannot tell' is an answer",
-        "The sorting is conservative on purpose: it would rather decline a pair than "
-        "guess at it. A pair it cannot decide comes back as a real answer with a "
-        "reason attached, not as a gap in the output.",
+        "The sorting is conservative on purpose, and declines a pair before it guesses "
+        "at it. A pair it cannot decide comes back as an answer with a reason "
+        "attached, not as a gap in the output.",
         shown=(
             f"{len(groups)} group(s) built, {len(undecided)} pair(s) declined\n"
             f"same0_a and same0_b: {said.verdict}, because {said.because[0]}"
@@ -221,7 +220,7 @@ def test_photographs_into_pieces(
     story.says(
         "You are better at this than it is, so it asks",
         "It works out which questions are worth a minute, best first, by how many "
-        "other pairs an answer would settle. A person answers in plain sentences, each "
+        "other pairs an answer would settle. Answers are plain sentences, each "
         "ending in one of the verdicts: "
         + ", ".join(f"'{verdict}'" for verdict in (*ABOUT_A_PAIR, *ABOUT_ONE))
         + ".",
@@ -240,9 +239,9 @@ def test_photographs_into_pieces(
     assert card["agreed"] + card["overruled"] + card["silent"] == card["about a pair"]
     story.says(
         "Their word wins, carries, and marks the machine",
-        "A person's answer beats the machine's outright, builds the group that "
-        "follows from it, and says who decided. It also scores the machine, because "
-        "an answered pair is a pair where the answer is known.",
+        "An answer beats the machine's outright, builds the group that follows from "
+        "it, and says who decided. It also scores the machine, because the answer to "
+        "an answered pair is known.",
         shown=(
             f"parts0_left and parts0_right: {joined.verdict}, said by {joined.said_by}\n"
             f"the group it makes: {sorted(holding.pictures)}\n"
@@ -255,8 +254,8 @@ def test_photographs_into_pieces(
     assert str(refused.value).count("line ") >= 2
     story.says(
         "Two answers that contradict each other are refused",
-        "Not averaged, and not last-one-wins. The refusal names both lines, because "
-        "the person who wrote them is the only one who can settle it.",
+        "The answers are not averaged, and the last one does not win. The refusal "
+        "names both lines, because only whoever wrote them can settle it.",
         shown=str(refused.value),
     )
 
@@ -286,10 +285,9 @@ def test_photographs_into_pieces(
     assert album["share_a_machine_guessed"] == 1.0
     story.says(
         "Told how wide it is, the pieces get real sizes",
-        "Nine hundred millimetres across, so the pieces have sizes rather than "
-        "fractions. That a machine picked every one of these shapes is recorded "
-        "separately from whether they have a size, because they are different "
-        "claims.",
+        "The picture is nine hundred millimetres across, so the pieces have sizes and "
+        "not fractions. That a machine picked every one of these shapes is recorded "
+        "apart from whether they have a size, because they are different claims.",
         shown=f"words: {', '.join(words)}\nsized: {album['sized']}",
     )
 
@@ -308,8 +306,8 @@ def test_photographs_into_pieces(
     story.shows(
         "The arrangement opens in the viewer",
         "An arrangement built from a photograph is an ordinary arrangement, drawn as "
-        "any site is, each piece as its word builds it: a wedge is a triangle in the "
-        "world, as the picture's was.",
+        "any site is. Each piece is drawn as its word builds it. A wedge is a triangle "
+        "in the world, as the picture's was.",
     )
 
     contents = page.locator("#contents-list")
@@ -333,9 +331,9 @@ def test_photographs_into_pieces(
     expect(contents.locator(".contents-item")).to_have_count(listed)
     story.shows(
         f"Each word is a chip above the list, and '{first_word}' is chosen",
-        "The chips are the viewer's own, one per word the pieces carry. A chip "
-        "expands every piece of its word, at any depth; these pieces are flat shapes "
-        "with nothing inside, so choosing one marks the chip and leaves the list "
+        "The chips are the viewer's own, one for each word the pieces carry. A chip "
+        "expands every piece of its word, at any depth. These pieces are flat shapes "
+        "with nothing inside, so choosing a chip marks it and leaves the list "
         "and the world as they were.",
     )
 
@@ -352,9 +350,9 @@ def test_photographs_into_pieces(
     expect(provenance).to_be_in_viewport(ratio=0.99)  # whole, but for a fraction of a pixel
     story.shows(
         "Choosing a piece shows where it came from",
-        f"Its word and why, the finder that saw it ('{album['finder']}'), how sure "
-        f"it was ({piece['confidence']:.2f}), and that its thickness is a guess: the "
-        "same provenance the model half printed, in Selected, beside its place.",
+        f"Selected shows its word and why, the finder that saw it ('{album['finder']}'), "
+        f"how sure it was ({piece['confidence']:.2f}), and that its thickness is a "
+        "guess. This is the provenance the model half printed, beside the piece's place.",
     )
 
     picture_response = page.request.get(f"{base_url}/photos/{SITE}/picture")

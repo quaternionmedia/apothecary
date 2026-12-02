@@ -2,19 +2,19 @@
 
 **Hermetic.**
 
-A part is a folder, a SCAD file named after it, and a wrapper that says what
-it is and how big: a Python module, or a `part.json` beside the SCAD for a
-part that needs no Python.
+A part is a folder, a SCAD file named after it, and a wrapper that says what it is and
+how big. The wrapper is a Python module, or a `part.json` beside the SCAD for a part
+that needs no Python.
 
     parts/<name>/<name>.scad              the geometry
     apothecary/projects/parts/<name>.py   the wrapper, underscored
     parts/<name>/part.json                or a sidecar, read instead of a wrapper
 
 A folder whose subfolders hold parts is a category, searched the same way:
-`parts/boards/arduino_uno/arduino_uno.scad` is the part `arduino_uno`.
-Nothing registers a part but that naming. `scan_projects` finds the folder;
-`load_part` reads a `part.json` beside the SCAD when there is one, and
-otherwise the wrapper found by sanitising the name.
+`parts/boards/arduino_uno/arduino_uno.scad` is the part `arduino_uno`. Only that naming
+registers a part. `scan_projects` finds the folder. `load_part` reads a `part.json`
+beside the SCAD when there is one, and otherwise the wrapper found by sanitising the
+name.
 
     >>> from apothecary.projects.registry import part_named
     >>> from apothecary.projects.parts.skeleton import ROOT
@@ -25,8 +25,8 @@ otherwise the wrapper found by sanitising the name.
     >>> sanitize_module_name("datum_core")
     'datum_core'
 
-The wrapper is what gives a part a description, a category and an envelope,
-the box anything assembled around it relies on.
+The wrapper gives a part a description, a category and an envelope, the box anything
+assembled around it relies on.
 
     >>> from apothecary.projects.parts.datum_core import DEFAULT
     >>> DEFAULT.name
@@ -36,8 +36,8 @@ the box anything assembled around it relies on.
 
 ## Bounds are declared, then checked
 
-`get_bounds` is hand-written Python beside hand-written OpenSCAD, so it is
-capable of lying. It reports the tray at its default parameters:
+`get_bounds` is hand-written Python beside hand-written OpenSCAD, so it can be wrong. It
+reports the tray at its default parameters:
 
     >>> size = DEFAULT.get_bounds().size
     >>> round(size.x, 1), round(size.y, 1), round(size.z, 1)
