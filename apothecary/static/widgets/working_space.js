@@ -89,7 +89,7 @@ const LEAD_BUTTONS = {
     keep: () => `<button type="button" class="ws-keep" data-do="keep">Keep a set now</button>`,
 };
 
-export function mountWorkingSpace(root, { base = "", boards, pictures, siteName, applySite = null, log = null } = {}) {
+export function mountWorkingSpace(root, { base = "", boards, pictures, siteName, applySite = null, log = null, world = null } = {}) {
     root.innerHTML = MARKUP;
     const q = (sel) => root.querySelector(sel);
     const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -103,6 +103,10 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         // recorder, and how many segments were kept; null while none is.
         recording: null, following: Promise.resolve(),
         turn: 0, closed: false,
+        // The frame set shown in the world, by its poll; null follows the newest. `read`
+        // is the turn the document was last read in: a document read for another
+        // machine, or before this opening, puts nothing in the world.
+        scrub: null, read: -1, inWorld: "",
     };
 
     async function api(path, opts = {}) {
@@ -392,7 +396,50 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
             const none = before ? "no frame kept this hour" : "no frame kept yet";
             return `<div class="ws-camera-row" data-camera="${esc(cam)}"><span class="ws-camera-name">${esc(cam)}${device(watched.find((c) => c.name === cam))}</span><div class="ws-frames">${thumbs || `<span class="muted">${none}</span>`}</div></div>`;
         }).join("");
-        return `${svg}<div class="ws-axis muted"><span>${hhmm(doc.since)}</span><span>the last hour</span><span>${hhmm(doc.at)}</span></div>${legend}${rows}${budget()}`;
+        return `${svg}<div class="ws-axis muted"><span>${hhmm(doc.since)}</span><span>the last hour</span><span>${hhmm(doc.at)}</span></div>${legend}${rows}${scrubber(doc)}${budget()}`;
+    }
+
+    // --- the hour's frames in the world -------------------------------------------------
+    // The frame sets of the machine in view, oldest first: the frames kept with one poll,
+    // a frame from each camera that looked at it then.
+    function sets(doc) {
+        const s = subject();
+        if (!doc || !s) return [];
+        const by = new Map();
+        for (const f of doc.frames) {
+            if (!f.subjects.includes(s)) continue;
+            if (!by.has(f.poll)) by.set(f.poll, { poll: f.poll, at: f.at, frames: [] });
+            by.get(f.poll).frames.push(f);
+        }
+        return [...by.values()].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    }
+    const hhmmss = (at) => clock(at);
+    // Which set is shown: the one scrubbed to while the hour still holds it, else the newest.
+    function chosen(all) {
+        const at = state.scrub === null ? -1 : all.findIndex((set) => set.poll === state.scrub);
+        if (at < 0) state.scrub = null;
+        return at < 0 ? all.length - 1 : at;
+    }
+    const scrubSaid = (all, at) => `${hhmmss(all[at].at)} · ${at + 1} of ${all.length}${state.scrub === null ? " · the newest" : ""}`;
+    function scrubber(doc) {
+        const all = sets(doc);
+        if (!all.length) return "";
+        const at = chosen(all);
+        return `<div class="ws-scrub-row"><label class="ws-scrub-label" for="ws-scrub">in the world</label><input type="range" id="ws-scrub" class="ws-scrub" min="0" max="${all.length - 1}" step="1" value="${at}" title="The frame set drawn in the world, each frame in its cone from where its camera stood: drag to another of the hour's; at the right end it follows the newest. Layers › Pictures and Picture cones show or hide it"><output class="ws-scrub-at" for="ws-scrub">${esc(scrubSaid(all, at))}</output></div>`;
+    }
+    // The chosen set put in the world, and its thumbnails marked.
+    function showInWorld() {
+        const all = sets(state.doc);
+        const at = all.length ? chosen(all) : -1;
+        const shown = at < 0 || state.read !== state.turn ? [] : all[at].frames;
+        // Put again only when the set changed: a refresh draws nothing twice.
+        const key = shown.map((f) => f.id).join("|");
+        if (world && key !== state.inWorld) { state.inWorld = key; world.showFrames(shown); }
+        const ids = new Set(shown.map((f) => f.id));
+        for (const img of root.querySelectorAll(".ws-frame")) img.classList.toggle("ws-in-world", ids.has(img.dataset.frame));
+        const out = q(".ws-scrub-at");
+        if (out && at >= 0) out.textContent = scrubSaid(all, at);
+        return at < 0 ? null : { set: all[at], at, of: all.length };
     }
     // What a camera is in this browser: its device, or the control that chooses one.
     function device(cam) {
@@ -436,6 +483,7 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         const busy = root.contains(document.activeElement) && document.activeElement.matches("select, input");
         if (!busy) q(".ws-timeline").innerHTML = timeline(doc);
         q(".ws-subjects tbody").innerHTML = table(doc);
+        showInWorld();
     }
 
     // --- evidence, opened from a mark, a frame or a row -----------------------------------------
@@ -498,7 +546,24 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         const poll = ev.target.closest("[data-poll]");
         if (poll && poll.dataset.poll) { ev.preventDefault(); openPoll(poll.dataset.poll).catch((e) => say(`poll ${poll.dataset.poll}: ${e.message}`, "bad")); }
     });
+    // The scrubber: dragged, the set under it is in the world at once; let go, the status
+    // line says which.
+    root.addEventListener("input", (ev) => {
+        const scrub = ev.target.closest(".ws-scrub");
+        if (!scrub) return;
+        const all = sets(state.doc), at = Number(scrub.value);
+        if (!all[at]) return;
+        state.scrub = at === all.length - 1 ? null : all[at].poll;
+        showInWorld();
+    });
     root.addEventListener("change", (ev) => {
+        const scrub = ev.target.closest(".ws-scrub");
+        if (scrub) {
+            const now = showInWorld();
+            if (now) say(`${state.path}'s frames of ${hhmmss(now.set.at)} in the world, ${now.at + 1} of ${now.of}: ${now.set.frames.map((f) => f.camera).join(", ")}, each in its cone from where it stood${state.scrub === null ? "; the newest, followed as more are kept" : ""}`);
+            scrub.blur();
+            return;
+        }
         const choose = ev.target.closest(".ws-choose");
         if (!choose || !choose.value) return;
         const name = choose.dataset.camera, id = choose.value;
@@ -514,7 +579,9 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
     async function refresh() {
         try {
             if (!state.path) state.printers = (await api(`${siteUrl()}/evidence/printers`)).printers;
+            const turn = state.turn;
             state.doc = await api(`${siteUrl()}/evidence`);
+            state.read = turn;
             // What the printer's kept frames take, as the document has it now.
             const taken = state.watch && state.doc.frame_sizes[subject()];
             if (taken) state.watch.frames = { frames: taken.frames, bytes: taken.bytes, budget: taken.budget };
@@ -537,6 +604,9 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         clearInterval(state.timer); state.timer = null;
         if (state.unwatch) { state.unwatch(); state.unwatch = null; }
         state.watch = null;
+        state.scrub = null;
+        // No machine in view: none of its frames in the world.
+        if (world && state.inWorld) { state.inWorld = ""; world.showFrames([]); }
     }
     async function open(path = null) {
         stop();
@@ -562,9 +632,21 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         return state.watch;
     }
     function close() { stop(); state.closed = true; }
+    // The slider moved a set earlier or later (a printer's Camera › Frame before, Later
+    // frame): what the status line says of it.
+    function step(by) {
+        const all = sets(state.doc);
+        if (!state.path || !all.length) return `${state.path || site()} has no frame kept this hour to show in the world`;
+        const at = Math.max(0, Math.min(all.length - 1, chosen(all) + by));
+        state.scrub = at === all.length - 1 ? null : all[at].poll;
+        const scrub = q(".ws-scrub");
+        if (scrub) scrub.value = String(at);
+        const now = showInWorld();
+        return `${state.path}'s frames of ${hhmmss(now.set.at)} in the world, ${now.at + 1} of ${now.of}${state.scrub === null ? ": the newest" : ""}`;
+    }
 
     return {
-        open, close, refresh,
+        open, close, refresh, step,
         shown: () => (state.closed ? open(null) : refresh()),
         subject: () => state.path,
         next: () => state.next,

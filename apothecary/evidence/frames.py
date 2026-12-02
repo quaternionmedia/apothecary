@@ -48,9 +48,18 @@ def holds(site: str, poll: str) -> bool:
 
 
 def keep(
-    site: str, camera: str, path: str, size: int, poll: str, at: Optional[datetime] = None
+    site: str,
+    camera: str,
+    path: str,
+    size: int,
+    poll: str,
+    at: Optional[datetime] = None,
+    taken: Optional[dict] = None,
 ) -> dict:
-    """``path`` (under the picture root) recorded as kept with ``poll``; the record."""
+    """``path`` (under the picture root) recorded as kept with ``poll``; the record.
+    ``taken`` is where its camera stood, in the site's frame: its lens (``at``), its
+    ``turn``, ``tilt`` and ``fov``, where its centre ray landed (``lands``, or None) and
+    the picture's height for its width (``tallness``). The page draws the frame from it."""
     held = _collector().held(poll)
     if held is None or site not in held["spaces"]:
         raise NotHeld(f"poll {poll} is not one of {site}'s this server still holds")
@@ -64,6 +73,8 @@ def keep(
         "size": size,
         "subjects": [s for s in held["subjects"] if s.startswith(f"{site}:")],
     }
+    if taken is not None:
+        record["taken"] = taken
     log.append(site, log.FRAMES, record, at)
     return record
 

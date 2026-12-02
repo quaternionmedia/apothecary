@@ -170,7 +170,7 @@ def document(
         "series": series,
         "polls": in_span,
         "frames": [
-            {k: f.get(k) for k in ("id", "camera", "poll", "at", "size", "subjects")}
+            {k: f.get(k) for k in ("id", "camera", "poll", "at", "size", "subjects", "taken")}
             for f in frames or []
             if since <= datetime.fromisoformat(f["at"]) <= at
         ],

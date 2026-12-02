@@ -438,6 +438,110 @@ def test_each_park_for_the_camera_has_one_frame_however_close_to_the_last(page, 
     assert [re.search(r"poll=([^&]+)", u).group(1) for u in posted] == ["park-1", "park-2"]
 
 
+FRAMES = "() => window.apothecaryPictures.frames()"
+
+
+@pytest.mark.e2e
+def test_the_hour_s_frames_stand_in_the_world_and_the_scrubber_chooses_among_them(page, url):
+    """A frame kept with a poll is drawn in the world while the Workspace shows its
+    printer: laid where its camera looked, in its cone from where the camera stood then.
+    The scrubber under the camera rows holds the hour's frame sets, the newest at its
+    right end. Dragged back, an older set stands in the world and its thumbnail is
+    marked. The cone is its own layer, and closing the window takes the frames away."""
+    with httpx.Client(base_url=url, timeout=15.0) as http:
+        if not http.get("/sites/garage/evidence/printers/printer_1").json()["cameras"]:
+            http.post("/sites/garage/cameras", json={"host": "printer_1"}).raise_for_status()
+        names = [
+            c["name"]
+            for c in http.get("/sites/garage/evidence/printers/printer_1").json()["cameras"]
+        ]
+        name = names[0]
+        stood = http.get(f"/sites/garage/cameras/{name}").json()
+    _on_printer_1(page, url)
+    window = page.locator(WINDOW)
+    # Each camera that looks at it is one of this browser's, chosen now if it is not yet:
+    # Keep a set now is offered once every one is.
+    expect(window.locator(".ws-keep, .ws-choose").first).to_be_visible(timeout=FRAMES_MS)
+    for i, each in enumerate(names):
+        choose = window.locator(f".ws-choose[data-camera='{each}']")
+        if choose.count():
+            choose.select_option(index=i + 1)
+            said(page, f"{each} is ")
+    expect(window.locator(".ws-keep")).to_be_visible(timeout=FRAMES_MS)
+    scrub = window.locator(".ws-scrub")
+    expect(scrub).to_be_visible(timeout=FRAMES_MS)
+    before = int(scrub.get_attribute("max"))
+    # Another set, with the next poll.
+    with page.expect_response(lambda r: "/firmware/printers/status" in r.url, timeout=FRAMES_MS):
+        pass
+    window.locator(".ws-keep").click()
+    expect(scrub).to_have_attribute("max", str(before + 1), timeout=FRAMES_MS)
+    last = before + 1
+    expect(scrub).to_have_value(str(last))  # the newest, followed
+
+    # The camera's frames, oldest first, as its row holds them.
+    ids = window.locator(f".ws-camera-row[data-camera='{name}'] .ws-frame").evaluate_all(
+        "(fs) => fs.map((f) => f.dataset.frame)"
+    )
+
+    def of_the_camera() -> dict:
+        (frame,) = [f for f in page.evaluate(FRAMES) if f["camera"] == name]
+        return frame
+
+    drawn = of_the_camera()
+    assert drawn["id"] == ids[-1]
+    assert drawn["lens"] == pytest.approx(stood["position"])
+    assert drawn["lands"] == pytest.approx(stood["lands"]["point"])
+    assert drawn["visible"] and drawn["drawn"] == {"picture": True, "cone": True}
+    marked = window.locator(f".ws-camera-row[data-camera='{name}'] .ws-frame.ws-in-world")
+    expect(marked).to_have_count(1)
+    expect(marked).to_have_attribute("data-frame", drawn["id"])
+    expect(window.locator(".ws-scrub-at")).to_contain_text(f"{last + 1} of {last + 1} · the newest")
+
+    # Dragged back one: the set before it, where the camera stood then, though it has moved.
+    with httpx.Client(base_url=url, timeout=15.0) as http:
+        away = [stood["position"][0], stood["position"][1], stood["position"][2] + 120.0]
+        http.put(f"/sites/garage/cameras/{name}/pose", json={"position": away}).raise_for_status()
+    page.evaluate("() => window.apothecaryPictures.refresh()")
+    page.wait_for_function(
+        "([n, z]) => (window.apothecaryPictures.camera(n) || {}).position?.[2] === z",
+        arg=[name, away[2]],
+    )
+    scrub.fill(str(last - 1))
+    said(page, f"in the world, {last} of {last + 1}")
+    older = of_the_camera()
+    assert older["id"] == ids[-2]
+    assert older["lens"] == pytest.approx(stood["position"])
+    expect(marked).to_have_attribute("data-frame", older["id"])
+    expect(window.locator(".ws-scrub-at")).to_contain_text(f"{last} of {last + 1}")
+    expect(window.locator(".ws-scrub-at")).not_to_contain_text("the newest")
+
+    # The printer's ring steps the slider: Camera › Frame after, the newest again.
+    on_row(page, "printer_1", "Camera", "Frame after")
+    said(page, f"in the world, {last + 1} of {last + 1}: the newest")
+    expect(scrub).to_have_value(str(last))
+    assert of_the_camera()["id"] == ids[-1]
+    on_row(page, "printer_1", "Camera", "Frame before")
+    said(page, f"in the world, {last} of {last + 1}")
+    assert of_the_camera()["id"] == ids[-2]
+
+    # Its cone and its picture are the pictures' layers.
+    page.evaluate("() => window.fractalViewer.pickScope.setShown('picture-cones', false)")
+    assert of_the_camera()["drawn"] == {"picture": True, "cone": False}
+    page.evaluate("() => window.fractalViewer.pickScope.setShown('pictures', false)")
+    assert of_the_camera()["visible"] is False
+    page.evaluate("() => window.fractalViewer.pickScope.reset()")
+    assert of_the_camera()["drawn"] == {"picture": True, "cone": True}
+
+    windows.close(page, "working")
+    expect(window).to_have_count(0)
+    assert page.evaluate(FRAMES) == []
+    with httpx.Client(base_url=url, timeout=15.0) as http:
+        http.put(
+            f"/sites/garage/cameras/{name}/pose", json={"position": stood["position"]}
+        ).raise_for_status()
+
+
 @pytest.mark.e2e
 def test_before_its_first_read_it_says_it_is_reading_not_that_none_is_pinned(page, url):
     """Opened on the site, the window says it is reading the site's machines until it

@@ -80,6 +80,15 @@ site's name go back.
   keeps one at each park for the camera (the job's stage `parked`), however close to the
   last ([a printer parked for the camera](slicer.md#a-printer-parked-for-the-camera)).
   Closed, the window keeps none, even while the printer's Machine polls it.
+- **In the world.** One frame set stands in the world while the window shows its
+  printer. Each frame is laid where its camera looked, in its cone from where the camera
+  stood when the frame was kept ([pictures.md](pictures.md)). A frame's record carries
+  that spot as `taken`. The **in the world** slider under the camera rows holds the
+  hour's sets, oldest at the left. At its right end it follows the newest. Dragged
+  back, it shows an older set, and the frames it shows are outlined in their rows.
+  **Camera › Frame before** and **Frame after** on the printer's ring step it. The
+  Pictures and Picture cones layers show or hide them, and a click passes through
+  them. Going back to the site, or closing the window, takes them out of the world.
 - **The budget.** Under the rows is how much the kept frames take of their budget, with
   a box to set it.
 - **A recording.** While a job streamed from here runs on the printer, the window

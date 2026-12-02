@@ -2685,11 +2685,14 @@ def test_a_printer_a_board_drives_opens_its_working_space_under_its_camera():
             ("Add here", "camera:add-here"),
             ("Workspace", "working:open"),
             ("Projector", "projector:open"),
+            ("Frame before", "working:earlier"),
+            ("Frame after", "working:later"),
         ]
         assert [o.label for o in ring.options] == [
             o.label for o in on("printer_1", [], device).options
         ]
     assert carried_by("working:open").name == "VIEWER"
+    assert carried_by("working:earlier").name == carried_by("working:later").name == "VIEWER"
     for path in ("workbench", "printer_1"):
         bare = _group(on(path, []), "Camera")
         assert [c.label for c in bare.children] == ["Add here"], path

@@ -2055,7 +2055,8 @@ def _camera_group(floor: bool, printer: bool = False, machine: bool = False) -> 
     """Camera at a host or the floor: Add here, a camera part standing above the
     middle of this place, looking straight down. The server adds it. On a printer a
     board drives, Workspace too: the Workspace opened on it, where the frames its
-    cameras keep with its polls are (widgets/working_space.js). On a machine -- a printer
+    cameras keep with its polls are (widgets/working_space.js), and Frame before and
+    Frame after, which step the frame set it draws in the world. On a machine -- a printer
     a board drives, or a router, planned or driven -- Projector last: the light that goes
     the other way from a camera's, the projector's page for this machine opened in a
     window of its own for a second display (routes/projector.py)."""
@@ -2067,6 +2068,13 @@ def _camera_group(floor: bool, printer: bool = False, machine: bool = False) -> 
         children.append(Option(id="working", label="Workspace", action="working:open"))
     if machine:
         children.append(Option(id="projector", label="Projector", action="projector:open"))
+    if printer:
+        # The Workspace's slider, stepped: the frame set before or after the one that
+        # stands in the world. Last, so the cells before them keep theirs.
+        children += [
+            Option(id="working:earlier", label="Frame before", action="working:earlier"),
+            Option(id="working:later", label="Frame after", action="working:later"),
+        ]
     return Option(id=f"camera{tail}", label="Camera", group="Pictures", children=children)
 
 
