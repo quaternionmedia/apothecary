@@ -53,29 +53,14 @@ def _refused(exc: bed_shims.ShimError) -> HTTPException:
     )
 
 
-def _nozzle(site: str, printer: str) -> Dict[str, float]:
-    """Where the nozzle of the board pinned at ``printer`` stands now: 409 for a board not
-    connected, a job holding its port, or X and Y not homed since it started."""
-    from ..firmware import devices
-    from ..firmware.toolchains import ToolchainError
-
-    board = bed_shims.pinned_board(site, printer)
-    port = devices.port_of_board(board)
-    if port is None:
-        raise HTTPException(
-            status_code=409, detail=f"{printer}'s board, {board}, is not connected: plug it in"
-        )
+def nozzle_now(site: str, printer: str) -> Dict[str, float]:
+    """Where the nozzle of the board pinned at ``printer`` stands now
+    (``bed_shims.nozzle_now``): 409 for a board not connected, a job holding its port,
+    or X and Y not homed since it started."""
     try:
-        at = devices.nozzle_at(port)
-    except (ToolchainError, ValueError) as exc:  # PortHeld is one: a job holds the port
+        return bed_shims.nozzle_now(site, printer)
+    except bed_shims.NotHere as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
-    if not {"X", "Y"} <= set(at["homed"]):
-        raise HTTPException(
-            status_code=409,
-            detail=f"{printer} has not homed X and Y since its board started, so its position "
-            "measures nothing yet: Home all in its Machine, then jog over the place and keep it",
-        )
-    return at
 
 
 @router.get("/bed/{site}/{printer}")
@@ -106,7 +91,7 @@ def bed_where(site: str, printer: str, what: str, body: WhereRequest) -> Dict[st
     """Keep where the nozzle stands over one of the printer's screws or its plate's
     corners: given, or read from its board (``here``)."""
     if body.here:
-        at = _nozzle(site, printer)
+        at = nozzle_now(site, printer)
         x, y = at["x"], at["y"]
     elif body.x is not None and body.y is not None:
         x, y = body.x, body.y

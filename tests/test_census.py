@@ -14,7 +14,7 @@ STATIC = census.TEMPLATES.parent / "apothecary" / "static"
 # The viewer's controls of its own: a change that adds one raises this; one that removes
 # one may lower it. `uv run apothecary census` lists them, and docs/census.md says what
 # is counted, how each is classified and how the ceiling and the share's floor move.
-VIEWER_CEILING = 287
+VIEWER_CEILING = 291
 
 
 def test_the_viewer_stays_under_its_ceiling():
@@ -382,7 +382,7 @@ def test_the_viewers_ring_backed_share_is_at_least_its_floor():
     `apothecary census` gives the share."""
     taken = census.take()
     own, backed = len(taken.controls_of_its_own()), len(taken.ring_backed())
-    assert backed / own >= 187 / 292, f"{backed} of {own} ring-backed"
+    assert backed / own >= 189 / 291, f"{backed} of {own} ring-backed"
 
 
 def test_motions_controls_are_each_a_cell_a_moving_parts_ring_really_produces():
@@ -779,7 +779,11 @@ def test_a_member_s_acts_are_cells_of_its_ring_and_members_shows_no_token():
 
     taken = census.take()
     mine = [f for f in taken.found if f.source == "member.js"]
-    assert sorted(f.name for f in mine if f.how == "markup") == ["member-act", "member-choice"]
+    assert sorted(f.name for f in mine if f.how == "markup") == [
+        "member-act",
+        "member-choice",
+        "member-timeline-at",
+    ]
     for gone in ("family-token-new", "family-token-copy"):
         assert gone not in {f.name for f in taken.found}
         assert gone not in census.CONTROLS and gone not in census.RING_BACKED
@@ -790,6 +794,10 @@ def test_a_member_s_acts_are_cells_of_its_ring_and_members_shows_no_token():
             assert f"member:{act}:{name}" in produced
     # A member's own verbs are its alone: joe's Test is on joe's cell, not alfred's.
     assert "member:test:joe" in produced and "member:test:alfred" not in produced
+    # alfred's timeline is stepped by its own Earlier and Later.
+    assert {"member:earlier:alfred", "member:later:alfred"} <= produced
+    assert "member:later:joe" not in produced
+    assert census.RING_BACKED["member-timeline-at"] in produced
     assert census.RING_BACKED["member-act"] in produced
     # Every act the window draws, by the name it gives it, is one of those cells.
     source = (STATIC / "widgets" / "member.js").read_text(encoding="utf-8")

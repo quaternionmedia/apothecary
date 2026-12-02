@@ -75,11 +75,11 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 
-from .. import cabinet
+from .. import bed_shims, cabinet
 from .. import print_faults as pf
 from ..firmware.models import Port
 from ..firmware.tasks import Running, TaskBusy, TaskRunner
-from . import compose, filaments, first_layer_offset, service, tuning
+from . import compose, filaments, first_layer_offset, parking, print_area, service, tuning
 from .models import SliceRecord, SlicerStatus
 from .modules import NotInstalled, SlicerError, chosen_id, get_module, modules, reset_modules
 from .profiles import printers
@@ -185,6 +185,21 @@ class OffsetRequest(BaseModel):
     printer: str = Field(..., pattern=NODE_PATH)
     offset: float  # mm, negative lower: first_layer_offset.keep bounds it
     note: str = Field("", max_length=first_layer_offset.NOTE_MOST)  # what the square showed
+
+
+class ParkingRequest(BaseModel):
+    """What is kept of a printer's parking for the camera; each left out stays as it was."""
+
+    site: str = Field(..., pattern=SITE_NAME)
+    printer: str = Field(..., pattern=NODE_PATH)
+    every: Optional[int] = None  # layers between parks, 0 for the end alone
+    at_end: Optional[bool] = None
+    here: bool = False  # the spot where the printer's nozzle stands now (Park here)
+    default_spot: bool = False  # the spot forgotten: the plate's front-left
+    x: Optional[float] = None
+    y: Optional[float] = None
+    lift: Optional[float] = None
+    hold: Optional[float] = None
 
 
 class Piece(BaseModel):
@@ -298,8 +313,10 @@ def slicer_first_layer(
     holds with neither asked: the part's own, else the printer's (service.first_layer);
     and the first-layer offset its slices take (``offset``, first_layer_offset.answer)."""
     target, at = service.resolve(part, port=port, site=site, printer=printer, variant=variant)
+    on_its_plate = print_area.applied(at.profile, at.at.site, at.at.path, parking.MODULE)
     return service.first_layer(target, at.profile) | {
-        "offset": first_layer_offset.answer(at.profile, at.at.site, at.at.path)
+        "offset": first_layer_offset.answer(at.profile, at.at.site, at.at.path),
+        "parking": parking.answer(on_its_plate, at.at.site, at.at.path),
     }
 
 
@@ -312,6 +329,41 @@ def slicer_first_layer_offset(body: OffsetRequest):
     except first_layer_offset.Refused as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return first_layer_offset.answer(profile, body.site, body.printer)
+
+
+@router.post("/parking")
+def slicer_parking(body: ParkingRequest):
+    """The printer's parking for the camera kept: its next slices are parked with it.
+    ``here`` keeps where its nozzle stands now as the spot, refused (409) until its board
+    is connected, free and homed in X and Y, as Fixes' Here is."""
+    profile = print_area.applied(
+        _printer_profile(body.site, body.printer), body.site, body.printer, parking.MODULE
+    )
+    x, y = body.x, body.y
+    if body.here:
+        try:
+            at = bed_shims.nozzle_now(body.site, body.printer)
+        except bed_shims.NotHere as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except bed_shims.ShimError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        x, y = at["x"], at["y"]
+    try:
+        parking.keep(
+            profile,
+            body.site,
+            body.printer,
+            every=body.every,
+            at_end=body.at_end,
+            x=x,
+            y=y,
+            default_spot=body.default_spot,
+            lift=body.lift,
+            hold=body.hold,
+        )
+    except parking.Refused as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return parking.answer(profile, body.site, body.printer)
 
 
 @router.get("/tasks")

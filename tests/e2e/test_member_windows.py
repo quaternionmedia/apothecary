@@ -260,6 +260,47 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
         shown=_without_ports(joe.locator(".member-lines li").first.inner_text()),
     )
 
+    # 4b. What joe tells the hub, in its window as it is told: the hub keeps joe's word on
+    # a job and its stream says so, and the window is drawn again at once.
+    ui = joe.locator(".member-ui")
+    before = ui.get_attribute("data-pushed")
+    made = httpx.post(f"{url}/family/roster/joe/token", timeout=10).json()["token"]
+    word = {
+        "by": "joe",
+        "at": "2026-11-29T20:30:00+00:00",
+        "surface": "jobs",
+        "frame": "none",
+        "key": "20261129T203000.000-dev_ttyFAKE1",
+        "body": {
+            "kind": "window",
+            "stage": "printing",
+            "said": "level within 6 dB of the job's baseline",
+        },
+    }
+    kept = httpx.post(
+        f"{url}/surfaces/contributed",
+        json=word,
+        headers={"Authorization": f"Bearer {made}"},
+        timeout=10,
+    )
+    assert kept.status_code == 201, kept.text
+    page.wait_for_function(
+        "(was) => (document.querySelector('.member-ui[data-member=joe]').dataset.pushed ?? '')"
+        " !== (was ?? '')",
+        arg=before,
+        timeout=WITHIN,
+    )
+    told = joe.locator(".member-told-items li").first
+    expect(told).to_contain_text("printing level within 6 dB of the job's baseline", timeout=WITHIN)
+    expect(joe.locator(".member-told-title")).to_have_text("What joe told the hub")
+    story.says(
+        "What joe tells the hub, as it is told",
+        "joe's word on a job, kept by the hub, is in joe's window the moment the hub's "
+        "stream says it was kept, newest first, with the job it is about and its stage: "
+        "the window is not asked again on a timer for it.",
+        shown=told.inner_text().split(" ", 1)[1],
+    )
+
     # 5. alfred: its latest job and the hub's pictures along it, and its service up.
     windows.from_the_windows_menu(page, "family-alfred")
     alfred = page.locator(ALFRED)
@@ -268,24 +309,46 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     )
     expect(alfred.locator(".member-lines")).to_contain_text("its alfred-db: up")
     expect(alfred.locator(".member-preview-title")).to_have_text("alfred's latest job, job-0")
-    thumbs = alfred.locator(".member-preview-picture img")
-    expect(thumbs).to_have_count(3)
+    # The job as a timeline: scrubbed to its last picture, the one after it ended.
+    said = alfred.locator(".member-timeline-said")
+    expect(said).to_contain_text("25:00 into the job · after", timeout=WITHIN)
+    expect(alfred.locator(".member-timeline-marks span")).to_have_count(3)
+    expect(alfred.locator(".member-timeline-stages span")).to_have_text(["heating", "printing"])
+    picture = alfred.locator(".member-timeline-picture")
     page.wait_for_function(
-        "() => [...document.querySelectorAll('.member-preview-picture img')]"
-        ".every((img) => img.complete && img.naturalWidth > 0)",
+        "() => { const img = document.querySelector('.member-ui[data-member=alfred] "
+        ".member-timeline-picture'); return img && img.complete && img.naturalWidth > 0; }",
         timeout=WITHIN,
     )
     _whole(page, "family-alfred")
     story.shows(
-        "alfred's window: its latest job and the pictures along it",
+        "alfred's window: its latest job as a timeline",
         "alfred's window has the same shape as joe's, with alfred's own words: it follows "
         "the hub, and the stand-in for its database, a service the hub keeps for it, is up. "
-        "Its preview is its latest job: what alfred's report counts of it, and the hub's "
-        "pictures along it, those taken during the job first, drawn small from this "
-        "server's own pictures.",
-        blank=CHANGING,
+        "Its preview is its latest job: what alfred's report counts of it, and the job as a "
+        "timeline -- a slider along it, a mark at each of the hub's pictures, the job's "
+        "stages under it -- showing the picture at or before where it is scrubbed, here the "
+        "last, taken after the job ended.",
+        blank=CHANGING + ((".member-timeline-said", r"^[^·]+"),),
     )
     _restored(page)
+
+    # 5a. Scrubbed: Earlier, from the ring, then the slider to its start.
+    rings.on_world(page, "Panels", "Family", "alfred", "Earlier")
+    expect(said).to_contain_text("2:00 into the job · printing · during", timeout=WITHIN)
+    alfred.locator(".member-timeline-at").focus()
+    page.keyboard.press("Home")
+    expect(said).to_contain_text("1:00 into the job · printing · during", timeout=WITHIN)
+    expect(picture).to_have_attribute(
+        "data-full", re.compile(r"/photos/pictures/file\?path=captures/a\.jpg$")
+    )
+    story.says(
+        "Scrubbed along the job",
+        "Earlier, a cell of Panels › Family › alfred, steps to the picture before; the "
+        "slider moved to the job's start shows its first picture. Each is a picture the "
+        "hub keeps apart, opened whole by a click on it for a closer look.",
+        shown=said.inner_text().split(" · ", 1)[1],
+    )
 
     # 5b. Following stopped, then alfred shut down and started up by the hub.
     alfred.locator("button.member-act[data-act='stop']").click()

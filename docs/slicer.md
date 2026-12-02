@@ -150,6 +150,47 @@ offset further out is the probe's own to measure again; the state folder's
 `first-layer-offset/<site>/<printer>.json` holds it with every offset kept
 before.
 
+## A printer parked for the camera
+
+A camera looking down on a printer sees the head over the part while it prints,
+and the gantry over the plate once a print ends. A printer whose profile names the
+start piece `parking`, as printer_1's does, is parked clear of the part instead
+(`apothecary/slicer/parking.py`):
+
+- **At the end**, its slices end (OrcaSlicer's `machine_end_gcode`) by lifting the
+  head a few mm over the part's top -- not to the top of the frame, where the gantry
+  stands under the camera -- moving it to the park spot and holding it there, then
+  turning the heaters, the fan and the motors off as Creality's own end does.
+- **Every so many layers**, the slice is parked as OrcaSlicer wrote it: before each
+  such layer's change the filament is drawn back (the slice's own retraction), the
+  head lifted and moved to the spot, held, and returned to exactly where it left, the
+  filament pushed back, so the slicer's own moves after it are untouched. A park
+  needs relative extrusion (`M83`) and a known position; where either is not so it
+  is left out, and the slice's log says which layer and why. A slice's `parking`
+  setting says how many parks it holds and about how long they add.
+
+Each park says itself in the file: `;CAMERA_PARKED` once the head stands at its
+spot, after `M400`, which the board answers only when the moves are done, and
+`;CAMERA_PARK_END` once it is back. The job's stage is `parked` between the two,
+which the Workspace takes a frame at ([a job's
+recording](working-space.md#a-jobs-recording)) and alfred lines its pictures
+against.
+
+The park spot is the plate's front-left, 5 mm in from its left edge, with the head
+over its back edge -- on a printer whose bed carries Y, the bed brought forward, the
+part clear of the gantry -- unless one is kept. The Print window's **camera** row
+holds when (never, at the end, or every 5, 10 or 20 layers and at the end; every
+10 and at the end until one is kept), how long the head holds (1, 2, 3 or 5 s; 3
+until one is kept, longer than the Workspace's two seconds between polls) and
+⌖ **Park here**, which keeps where the nozzle stands now as the spot -- jog it
+where the camera sees the part clear first; it is refused until the printer has
+homed X and Y, as Fixes' Here is. Choosing keeps at once, and the ring's Print ›
+Next slice › Parking, Hold and Park here do as the row does. `POST
+/slicer/parking` `{site, printer, every, at_end, here, default_spot, x, y, lift,
+hold}` keeps any of them, each refused outside its bounds (every 0 to 100 layers,
+the spot on the plate, lift 1 to 30 mm, hold 0.5 to 10 s); the state folder's
+`parking/<site>/<printer>.json` holds it.
+
 ## Print settings from the part
 
 A part's print settings are what its wrapper declares as `print_settings` --

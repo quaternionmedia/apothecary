@@ -226,6 +226,15 @@ PIECES: Tuple[Piece, ...] = (
         "OrcaSlicer's z_offset, added to every Z the slicer writes, on top of the probe's "
         "own offset; 0 until one is kept (slicer/first_layer_offset.py)",
     ),
+    Piece(
+        START,
+        "parking",
+        "park the head clear of the part for a camera over the bed: at the end of a print, "
+        "lifted a little over the part rather than to the top of the frame, and every so "
+        "many layers, the head moved to the park spot, held and returned to where it was; "
+        "as kept for the printer in its Print window, every 10 layers and at the end, at "
+        "the plate's front-left, until one is (slicer/parking.py)",
+    ),
     Piece(FILAMENT, "printer", "the printer's one filament, named in its profile"),
     Piece(
         FILAMENT,

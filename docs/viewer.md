@@ -687,7 +687,8 @@ site, a target no longer in it or nothing at its level, Site with no site regist
   [stream-deck.md](stream-deck.md)) and Docs (the documentation in a new tab, as the
   header's Docs); Family › Procedure (the window, GO and Start over), Members,
   Deliveries, and joe and alfred (each the member's window, then Token, Start, Stop, Shut
-  down and Start up, and joe's Test: [a member's window](family.md#a-members-window)); and Airgap › Airgap (show it), Play, Sweep, To
+  down and Start up, joe's Test, alfred's Earlier and Later: [a member's
+  window](family.md#a-members-window)); and Airgap › Airgap (show it), Play, Sweep, To
   editor, From editor, Copy SCAD, Copy metrics, Reset ([the Airgap](airgap.md)).
 - **Pictures** › Add (a picture pinned at the floor), Floor (the floor's
   Fit, Camera and Picture), Purge and Gather.

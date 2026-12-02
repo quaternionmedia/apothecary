@@ -73,7 +73,10 @@ pinned. The status line says the same.
   - While open, it watches the printer's board and keeps a frame set with its
     polls: a frame from each of those cameras whose device is this browser's,
     when the printer's state changes, at every 5 % of its progress and when a
-    camera is newly this browser's, never closer together than ten seconds.
+    camera is newly this browser's, never closer together than ten seconds; and
+    once at each park for the camera, the job's stage `parked`, however close to
+    the last, the frame the park is for ([a printer parked for the
+    camera](slicer.md#a-printer-parked-for-the-camera)).
     Closed, it keeps none, even while the printer's Machine polls it.
   - Under the rows, how much its kept frames take of their budget, and a box
     to set it.

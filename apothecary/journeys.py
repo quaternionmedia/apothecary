@@ -793,8 +793,9 @@ WATCH = Journey(
             "print",
             "Print",
             "a part under makes, Slice, then ▶ Print, to the end: the Machine says each "
-            "stage as it comes -- homing, heating, probing, heating, first layer, printing, "
-            "done -- and the job is in Jobs",
+            "stage as it comes -- homing, heating, first layer, printing, parked for the "
+            "camera every 10 layers as the Print window's camera row keeps it, done -- and "
+            "the job is in Jobs",
             forward=("machine-print", "jobs"),
             owns=("jobs",),
             puts=(("makes", "footpedal"),),

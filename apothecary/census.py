@@ -706,6 +706,22 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a drop-down of how the next slice levels the bed at its start: the part's own,"
         " probe first, or home only",
     ),
+    "print-parking": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a drop-down of when the printer's head parks clear of the part for the camera --"
+        " never, at the end, or every so many layers and at the end -- kept for the printer",
+    ),
+    "print-park-hold": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a drop-down of how long the head holds at the park spot, kept for the printer",
+    ),
+    "print-park-here": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps where the printer's nozzle stands now as its park spot",
+    ),
     "print-offset": (
         WIDGET,
         WHAT_IS_THERE,
@@ -826,6 +842,12 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a drop-down of what a member offers for one of its choices -- the machine its "
         "microphone is at, the microphone, whether it listens or follows when it starts -- "
         "kept by the member as soon as one is chosen",
+    ),
+    "member-timeline-at": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a slider along a member's job, alfred's, the picture at or before where it is "
+        "scrubbed shown with its time and stage",
     ),
     "member-act": (
         WIDGET,
@@ -1051,6 +1073,9 @@ RING_BACKED: Dict[str, str] = {
     # Stop, Shut down, Start up); its one listener of clicks serves them all
     "member-act": "member:token:joe",
     "memberWindow:click:closest": "member:token:joe",
+    # alfred's timeline is Earlier and Later, the cells of Panels › Family › alfred
+    "member-timeline-at": "member:later:alfred",
+    "memberWindow:input:closest": "member:later:alfred",
     # the Airgap's verbs are the cells of Panels › Airgap
     "airgap-play": "airgap:play",
     "playEl:click:setPlaying": "airgap:play",
@@ -1198,6 +1223,10 @@ RING_BACKED: Dict[str, str] = {
     "print-adhesion": "print:adhesion",
     # The printer's first-layer offset: the Print cell's First layer steps it and keeps it.
     "print-offset": "print:offset",
+    # Its parking for the camera: Parking and Hold step the rows, Park here keeps the spot.
+    "print-parking": "print:parking",
+    "print-park-hold": "print:park-hold",
+    "print-park-here": "print:park-here",
     # A part's piece's Feedback › Measure is Keep: what is typed and chosen under measured,
     # seen and note filed, or a person taken to the first field when nothing is. Note files
     # the note alone, or takes a person to its field; Take turn and Undo turn are the buttons'.
@@ -1420,6 +1449,12 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         AUTOMATIC,
         WHAT_YOU_SEE,
         "leaving the first layer drop-down draws it again as the offset kept",
+    ),
+    # the Print window's parking row, left without a choice: drawn again as kept
+    "print-parking:blur:renderParking": (
+        AUTOMATIC,
+        WHAT_YOU_SEE,
+        "leaving the parking drop-down draws it again as the parking kept",
     ),
     # the Print window's filament row, left without a choice: drawn again as loaded
     "print-filament:blur:renderFilament": (
@@ -1753,6 +1788,24 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_IS_THERE,
         "a member's choice made in its window, kept by the member",
+    ),
+    # the hub's stream telling of a member's word kept or a job moved: its window asked
+    # again at once
+    "told:change:clearTimeout": (
+        AUTOMATIC,
+        WHAT_YOU_SEE,
+        "the hub's stream saying a member's word was kept or a job moved: the member's "
+        "window drawn again at once",
+    ),
+    "memberWindow:input:closest": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a member's job scrubbed along its timeline, the picture there shown",
+    ),
+    "picture:click:openWhole": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "the picture a member's timeline shows, opened whole in a new tab",
     ),
     "models:click:closest": (WIDGET, WHAT_IS_THERE, "Ask, about the shape chosen on a mat"),
     "models:change:closest": (WIDGET, WHAT_IS_THERE, "an origin's tick-box, switching it"),
