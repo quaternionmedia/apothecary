@@ -1015,6 +1015,11 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
     "ws-back": (WIDGET, WHAT_YOU_SEE, "a button that goes back from a printer's hour to the site"),
     "ws-hour": (WIDGET, WHAT_YOU_SEE, "a button that opens a printer's hour"),
     "ws-add-camera": (WIDGET, WHAT_IS_THERE, "a button that adds a camera above the printer"),
+    "ws-scrub": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a slider that chooses which of the hour's frame sets stands in the world",
+    ),
     "ws-keep": (
         WIDGET,
         WHAT_IS_THERE,
@@ -1042,6 +1047,9 @@ RING_BACKED: Dict[str, str] = {
     "docs-link": "panel:docs",
     # The Tour's box and its buttons are the cells of Panels › Windows › Tour
     "tour-pop-open": "tour:toggle",
+    # The Workspace's slider is stepped by a printer's Camera › Frame before and Frame after
+    "ws-scrub": "working:earlier",
+    "root:input:closest": "working:earlier",
     "tour-pop-close": "tour:toggle",
     "tour-pop-dock": "tour:dock",
     "tour-pop-back": "tour:back",
@@ -2041,6 +2049,11 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_YOU_SEE,
         "a layer's Shown or Selectable tick, applied at once",
+    ),
+    "root:input:closest": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "the Workspace's slider dragged, the frame set under it stood in the world",
     ),
     "root:click:onClick": (
         WIDGET,

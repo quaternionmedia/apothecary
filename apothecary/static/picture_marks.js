@@ -28,6 +28,11 @@
  * taken when its camera is moved, turned or removed. Live video has a cone too,
  * from its camera as it stands.
  *
+ * A frame kept with a machine's poll (the Workspace's, `showFrames`) is no view, and is
+ * drawn the same way while the Workspace shows it: laid where its camera's centre ray
+ * landed, in its cone from where the camera stood (`taken`, kept with the frame; a
+ * frame kept without one is drawn from its camera as it stands). It is not picked.
+ *
  * Four layers say what of this is drawn (`shown(layer)`, pick_scope.js): Pictures
  * (a mat, its border and hatch, and a picture drawn on its camera), Picture shapes
  * (the outlines, their pick meshes and the marks), Picture cones, and Live video.
@@ -165,6 +170,9 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
     const groups = new Map();      // host -> { mats: Group, view, lay }
     const overlays = new Map();    // view -> { marks, notes }: what the page read of its marks
     const cameraMarks = new Map(); // camera -> { pyramid, onCamera, live }
+    let framesShown = [];          // the frames the Workspace shows in the world, as it gave them
+    const frameGroups = new Map(); // frame id -> Group
+    const frameTextures = new Map(); // frame id -> THREE.Texture, while the frame is shown
     const pickables = [];
 
     // --- what is known ------------------------------------------------------------------
@@ -564,6 +572,58 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         return group;
     }
 
+    // A frame kept with a poll, drawn from where its camera stood: laid where the centre
+    // ray landed, in its cone; one that landed nowhere stands in front of the lens.
+    function frameTexture(frame) {
+        let tex = frameTextures.get(frame.id);
+        if (tex) return tex;
+        tex = new THREE.TextureLoader().load(`${base}/photos/pictures/file?path=${encodeURIComponent(frame.id)}&px=${TEXTURE_PX}`);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        frameTextures.set(frame.id, tex);
+        return tex;
+    }
+    function drawFrame(frame) {
+        const cam = cameraNamed(frame.camera);
+        const t = frame.taken || (cam ? { at: cam.position, turn: cam.turn, tilt: cam.tilt, fov: cam.fov, lands: cam.lands ? cam.lands.point : null, tallness: 0.75 } : null);
+        if (!t || !t.at) return null;
+        const stood = { position: t.at, turn: t.turn, tilt: t.tilt, fov: t.fov };
+        const map = frameTexture(frame);
+        const group = new THREE.Group();
+        group.name = `frame:${frame.id}`;
+        group.userData.frame = { id: frame.id, camera: frame.camera, lens: t.at, lands: t.lands || null };
+        if (!t.lands) {
+            const picture = drawOnCamera(stood, map, t.tallness, `frame-picture:${frame.id}`);
+            picture.userData.framePicture = true;
+            group.add(picture);
+            return group;
+        }
+        const lay = { H: pinhole([t.at[0], t.at[1], t.at[2] - t.lands[2]], t.turn, t.tilt, t.fov, t.tallness), z: t.lands[2], sized: true, tall: t.tallness };
+        const laid = surface(lay, MAT_LIFT);
+        if (!laid) return null;
+        const picture = new THREE.Mesh(laid.geometry, new THREE.MeshBasicMaterial({
+            map, side: THREE.DoubleSide, transparent: true, opacity: MAT_OPACITY, depthWrite: false,
+            polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+        }));
+        picture.userData.framePicture = true;
+        group.add(picture);
+        group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(laid.border), new THREE.LineBasicMaterial({ color: 0xdddddd, transparent: true, opacity: 0.6 })));
+        const cone = drawCone(stood, map, `frame:${frame.id}`, lay, laid.corners);
+        if (cone) group.add(cone);
+        return group;
+    }
+    function drawFrames() {
+        for (const g of frameGroups.values()) dispose(g);
+        frameGroups.clear();
+        const wanted = new Set(framesShown.map((f) => f.id));
+        for (const [id, tex] of frameTextures) if (!wanted.has(id)) { tex.dispose(); frameTextures.delete(id); }
+        for (const frame of framesShown) {
+            const group = drawFrame(frame);
+            if (!group) continue;
+            frameGroups.set(frame.id, group);
+            scene.add(group);
+        }
+    }
+
     // --- one redraw ---------------------------------------------------------------------
     function dispose(o) {
         if (!o) return;
@@ -575,6 +635,8 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         groups.clear();
         for (const m of cameraMarks.values()) { dispose(m.pyramid); dispose(m.onCamera); dispose(m.live); }
         cameraMarks.clear();
+        for (const g of frameGroups.values()) dispose(g);
+        frameGroups.clear();
         pickables.length = 0;
     }
     const tallOf = (name) => {
@@ -610,6 +672,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
 
     function redraw() {
         clearDrawn();
+        drawFrames();
         const wanted = new Set();
         for (const host of hosts()) {
             const view = drawnAt(host);
@@ -716,6 +779,7 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
             return any;
         };
         for (const [host, g] of groups) if (g.mats) g.mats.visible = within(g.mats, PICTURES) && top && host !== liveOn;
+        for (const g of frameGroups.values()) g.visible = within(g, PICTURES) && top;
         for (const [name, m] of cameraMarks) {
             const here = hostInView(name);
             if (m.pyramid) m.pyramid.visible = here && (isSelected(name) || !!(live && live.camera === name));
@@ -920,6 +984,25 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
                 outlines: g.mats ? g.mats.children.filter((o) => o.userData.shape).map((o) => ({ ...o.userData.shape, colour: o.material.color.getHex() })) : [],
                 marks: g.mats ? g.mats.children.filter((o) => o.userData.mark).map((o) => ({ ...o.userData.mark, colour: o.material.color.getHex() })) : [],
                 texture: g.view && textures.get(g.view.id) ? { ...textures.get(g.view.id).userData } : null,
+            }));
+        },
+        /* The frames kept with a machine's polls to draw in the world, each
+         * { id, camera, taken } as the Workspace's document has it; none clears them. */
+        showFrames(list) {
+            framesShown = (list || []).map((f) => ({ id: f.id, camera: f.camera, taken: f.taken || null }));
+            drawFrames();
+            sync();
+        },
+        /* The frames drawn, for tests: where each one's lens stood and its centre ray
+         * landed, and what of it its layers leave drawn. */
+        frames() {
+            return [...frameGroups.values()].map((g) => ({
+                ...g.userData.frame,
+                visible: g.visible,
+                drawn: {
+                    picture: g.children.find((o) => o.userData.framePicture)?.visible ?? false,
+                    cone: g.children.find((o) => o.userData.cone)?.visible ?? false,
+                },
             }));
         },
         /* What each camera wears, for tests: its pyramid (shown or not, and where its

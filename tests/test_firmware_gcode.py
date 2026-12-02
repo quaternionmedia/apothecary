@@ -682,6 +682,17 @@ def test_frames_kept_with_a_poll_are_its_evidence_under_the_printers_budget(
     seen = c.get("/sites/garage/evidence").json()
     assert [f["id"] for f in seen["frames"]] == [first["path"]]
     assert seen["frame_sizes"]["garage:printer_1"]["frames"] == 1
+    # It keeps where its camera stood, in the site's frame: what the page draws it from.
+    stood = c.get(f"/sites/garage/cameras/{camera}").json()
+    taken = seen["frames"][0]["taken"]
+    assert taken == first["evidence"]["taken"]
+    assert taken["at"] == stood["position"] and taken["lands"] == stood["lands"]["point"]
+    assert (taken["turn"], taken["tilt"], taken["fov"]) == (
+        stood["turn"],
+        stood["tilt"],
+        stood["fov"],
+    )
+    assert taken["tallness"] > 0
 
     # A frame names a poll it was kept with, its site and its camera, or nothing is kept.
     before = sorted(p.name for p in (world / "captures").iterdir())

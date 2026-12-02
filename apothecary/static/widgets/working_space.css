@@ -61,3 +61,9 @@ circle.ws-spindle { fill: var(--tx); cursor: pointer; }
 .ws-opened a { color: #4a9eff; }
 .ws-opened pre { max-height: 14rem; overflow: auto; background: #161816; border: 1px solid var(--line); padding: 0.4rem; font-size: 11px; }
 .ws-frame-large { display: block; max-width: 100%; margin-top: 0.4rem; border: 1px solid var(--line); }
+
+/* The hour's frames in the world: the scrubber under the camera rows, and the frames it shows. */
+.ws-scrub-row { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
+.ws-scrub { flex: 1; min-width: 6rem; }
+.ws-scrub-at { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ws-frame.ws-in-world { outline: 2px solid var(--accent, #ffcc66); outline-offset: 1px; }

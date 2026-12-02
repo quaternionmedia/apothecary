@@ -87,6 +87,35 @@ def _camera_of(path: Path, kept: Optional[str]) -> Optional[dict]:
     return {"site": taken["site"], "name": taken["camera"]} if taken else None
 
 
+def _taken(site: str, camera: str, path: Path) -> Optional[dict]:
+    """Where a camera part stands as it keeps a frame, in the site's frame: its lens, its
+    aim and its field of view, where its centre ray lands, and the frame's height for its
+    width. None when the camera's site cannot be read."""
+    from PIL import Image
+
+    from ..vision import cameras
+
+    try:
+        stood = cameras.answer(cameras.record(site, camera), sites.store.get(site))
+    except (cameras.CameraNotFound, UnknownSiteError):
+        return None
+    try:
+        with Image.open(path) as picture:
+            wide, tall = picture.size
+        tallness = tall / wide if wide else 0.75
+    except OSError:
+        tallness = 0.75
+    landing = stood["lands"]
+    return {
+        "at": stood["position"],
+        "turn": stood["turn"],
+        "tilt": stood["tilt"],
+        "fov": stood["fov"],
+        "lands": landing["point"] if landing else None,
+        "tallness": round(tallness, 6),
+    }
+
+
 def _entry(path: Path, root: Path) -> dict:
     stat = path.stat()
     kept = _kept_as(path, root)
@@ -279,7 +308,7 @@ def keep_picture(
     if poll is not None:
         try:
             entry["evidence"] = evidence_frames.keep(
-                site, camera, entry["path"], entry["size"], poll
+                site, camera, entry["path"], entry["size"], poll, taken=_taken(site, camera, path)
             )
         except evidence_frames.NotHeld:
             path.unlink(missing_ok=True)  # let go of while the frame was written

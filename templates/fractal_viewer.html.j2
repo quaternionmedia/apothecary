@@ -2111,6 +2111,8 @@
                     body: (slot) => {
                         this.workingSpace = mountWorkingSpace(slot, {
                             base: BASE_URL, boards: this.boards, pictures: this.pictures,
+                            // The frame set the Workspace shows, drawn in the world.
+                            world: { showFrames: (frames) => this.pictureMarks.showFrames(frames) },
                             siteName: () => this.siteName,
                             applySite: (site) => this.applySite(site),
                             log: (t, kind) => this.setStatus(t, kind === 'bad' ? 'error' : 'success'),
@@ -12013,6 +12015,13 @@
                 if (action === 'working:open') {
                     const said = await viewer.openWorkingSpace(path);
                     viewer.setStatus(`${said}${tail}`, 'success');
+                    return;
+                }
+                // The Workspace's slider stepped: the frame set before or after the one
+                // in the world, the Workspace opened on the printer first if it is not.
+                if (action === 'working:earlier' || action === 'working:later') {
+                    if (!viewer.workingSpace || viewer.workingSpace.subject() !== path) await viewer.openWorkingSpace(path);
+                    viewer.setStatus(`${viewer.workingSpace.step(action === 'working:earlier' ? -1 : 1)}${tail}`, 'success');
                     return;
                 }
                 // Part › View › Feedback on a part's piece: the part's cabinet in Part ›

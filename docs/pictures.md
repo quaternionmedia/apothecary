@@ -53,6 +53,8 @@ the library's webcam (`parts/cameras/webcam`), standing where it is put
   was taken when the camera is moved, turned or removed. `GET /sites/{s}/attached`
   gives the spot as the view's `taken.at`, in the site's frame. Live video has a cone
   too, from the camera as it stands.
+- **A frame kept with a job** is drawn the same way while the Workspace shows its
+  printer, chosen by the Workspace's slider ([working-space.md](working-space.md#the-window)).
 - **Four layers** say what of this the world draws, each with a Shown tick in the
   [Layers](viewer.md#layers) window and a ring under View › Layers › World › Pictures:
   Pictures (the laid picture), Picture shapes (the shapes found in it), Picture cones, and
