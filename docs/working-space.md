@@ -89,6 +89,7 @@ site's name go back.
   **Camera › Frame before** and **Frame after** on the printer's ring step it. The
   Pictures and Picture cones layers show or hide them, and a click passes through
   them. Going back to the site, or closing the window, takes them out of the world.
+  [Walkthrough 60](../walkthrough/60-a-picture-in-its-cone.md) drags the slider.
 - **The budget.** Under the rows is how much the kept frames take of their budget, with
   a box to set it.
 - **A recording.** While a job streamed from here runs on the printer, the window

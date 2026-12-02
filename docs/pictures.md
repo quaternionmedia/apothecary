@@ -62,6 +62,10 @@ the library's webcam (`parts/cameras/webcam`), standing where it is put
   Live video. Each hides its own and leaves the others, so a cone can stand with its
   picture hidden.
 
+[Walkthrough 60](../walkthrough/60-a-picture-in-its-cone.md) goes through a picture's
+cone, its layers and a printer's frames in the world, written by the browser test that
+does it.
+
 A camera's record is its pose, its lens, and its device by the id and label the browser
 gave it. It is kept in the state folder. Nothing about the device goes into the site.
 

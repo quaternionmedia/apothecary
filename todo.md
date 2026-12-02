@@ -424,3 +424,16 @@ Decided, not started. Each waits on what its line names.
 - The planning documents' move into the corpus (`governance/qm/project/`) is written and
   not landed: it waits on the corpus's own stack, and until then `todo.md`, the roadmap
   and the checklists stay where they are here.
+- The Workspace's camera rows, seen while page 60 was written
+  ([docs/working-space.md](docs/working-space.md#the-window)): frames kept within a few
+  minutes of each other are drawn at one place in the row, the newest over the others,
+  so the outline of the set in the world rings the pile and an older frame cannot be
+  clicked, and at the row's right edge half of it is cut off; a device chosen in a row
+  that another camera had is taken off that camera without the status line saying so,
+  as the camera's own ring says it; the slider's label wraps in a narrow column while
+  its readout says the newest, so the row's height changes as the slider moves.
+- A camera added above a printer looks at the top of the printer's box, so its frame is
+  laid flat at that height, over the printer and not on its bed.
+- Page 18's pictures show the heaters' lines and dots at the chart's right edge, which
+  move from run to run: its blanks name the chart's paths and circles, and a blank does
+  not cover a drawn shape. Page 60 blanks the chart whole.

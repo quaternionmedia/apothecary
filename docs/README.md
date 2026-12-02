@@ -78,6 +78,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [57 — A badge composed](../walkthrough/57-a-badge-composed.md) | parts/badge at the command line: its presets, a face cut, a word printed, and what the router refuses |
 | [58 — A ring searched by typing](../walkthrough/58-a-ring-searched-by-typing.md) | The garage's canvas ring searched by typing: each result's path and keys, Tab and Enter, and `POST /menu/search` |
 | [59 — Members driven from their windows](../walkthrough/59-members-driven-from-their-windows.md) | joe and alfred driven from their windows: a microphone and a machine kept, a token handed by the hub, and alfred shut down and started up |
+| [60 — A picture in its cone](../walkthrough/60-a-picture-in-its-cone.md) | A camera's picture standing in its cone over the bench, the cone left where the picture was taken, its layers, and printer_1's kept frames chosen by the Workspace's slider |
 
 ## The checklists
 

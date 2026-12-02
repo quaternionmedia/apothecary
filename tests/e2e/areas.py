@@ -124,9 +124,12 @@ AREAS = {
             "walkthrough/screenshots/01-*",
             "walkthrough/03-*",
             "walkthrough/screenshots/03-*",
+            "walkthrough/60-*",
+            "walkthrough/screenshots/60-*",
         ),
         "tests": (
             "test_camera.py",
+            "test_a_picture_in_its_cone.py",
             "test_first_camera.py",
             "test_the_loop.py",
             "test_picture_in_the_world.py",
