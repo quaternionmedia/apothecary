@@ -81,6 +81,8 @@ AREAS = {
             "apothecary/journeys.py",
             "apothecary/menu.py",
             "apothecary/routes/menu.py",
+            "apothecary/layer_settings.py",
+            "apothecary/routes/layer_settings.py",
             "apothecary/docs_site.py",
             "apothecary/universe.py",
         ),

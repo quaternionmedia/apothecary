@@ -22,14 +22,26 @@
  * tick, the stepper and Reset each say in their title the address of the ring's cell that
  * does what they do (addressOf, given the action), as the page's buttons do.
  *
- * mountLayers(root, { scope, groups, colourOf, addressOf }) draws the rows into root from
- * the pick scope (pick_scope.js) and keeps them as it changes; refresh() reads the groups,
- * colours and addresses again, as the page calls it when a level is drawn or its ring is
- * resolved. The rows are this window's own, drawn afresh each
- * time, so one listener of each kind on the root serves them all.
+ * A layer's row also holds its look, which the server keeps for the site
+ * (apothecary/layer_settings.py), so every browser on the site draws it alike. Its colour
+ * box stands where a heading's swatch stands, and chooses the layer's colour. A line
+ * beneath the row holds its opacity slider and Own (↺). The slider says how much of what
+ * the layer draws is seen, from OPACITY_FLOOR to 100 % in fives, and the percent beside
+ * it follows the slider while it is dragged. Own puts both back to the table's own, and is
+ * greyed while nothing is set. Each is handed to the page (setLook), which keeps it and
+ * draws the rows again from the server's answer. A Kind's heading has none of these: it is
+ * no layer.
+ *
+ * mountLayers(root, { scope, groups, colourOf, opacityOf, isSet, setLook, addressOf })
+ * draws the rows into root from the pick scope (pick_scope.js) and keeps them as it
+ * changes; refresh() reads the groups, colours, opacities and addresses again, as the page
+ * calls it when a level is drawn, a layer's look changes or its ring is resolved. The rows
+ * are this window's own, drawn afresh each time, so one listener of each kind on the root
+ * serves them all.
  */
 
 import { setReason } from "/static/can.js";
+import { OPACITY_FLOOR } from "/static/layer_colours.js";
 import { GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO, WALL, DEPTH_MAX, shellLayer } from "/static/pick_scope.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -58,11 +70,14 @@ const NONE = { shells: [], systems: [], kinds: [], words: [] };
 
 // `shellLabel(n)`, where given, is what the world's sphere calls shell n (orbits.js
 // shellLabel): a row says it in the same words.
-export function mountLayers(root, { scope, groups = () => NONE, readings = () => [], colourOf = () => null, addressOf = () => null, shellLabel = null }) {
+export function mountLayers(root, { scope, groups = () => NONE, readings = () => [], colourOf = () => null, opacityOf = () => 1, isSet = () => false, setLook = async () => {}, addressOf = () => null, shellLabel = null }) {
     root.classList.add("layers-window");
 
     // " · ⌗NN" for the cell that does what `action` does, or nothing.
     const taught = (action) => { const at = addressOf(action); return at ? ` · ⌗${at}` : ""; };
+    // The same for the ring that holds the cell: a layer's Opacity, whose steps are its cells.
+    const taughtRing = (action) => { const at = addressOf(action); return at ? ` · ⌗${at.slice(0, -1)}` : ""; };
+    const percentOf = (opacity) => Math.round(opacity * 100);
 
     // A layer's Shown or Selectable tick, or a Kind heading's over its categories
     // (`heading`): `on` true, false or "some", half set (data-mixed, made indeterminate
@@ -72,20 +87,42 @@ export function mountLayers(root, { scope, groups = () => NONE, readings = () =>
         return `<input type="checkbox" class="layers-tick" data-layer="${esc(id)}" data-kind="${kind}"${heading ? ' data-heading="1"' : ""}${on === true ? " checked" : ""}${on === "some" ? ' data-mixed="1"' : ""} aria-label="${esc(said)}" title="${esc(`${said}${taught(`layer:${kind}:${id}`)}`)}">`;
     }
 
+    // A layer's colour box, where its row's swatch stands: the colour the world draws the
+    // layer in, chosen here.
+    function colourBox(id, label) {
+        const colour = colourOf(id) || "#ffffff";
+        return `<input type="color" class="layers-colour" data-layer="${esc(id)}" data-kind="colour" value="${esc(colour)}" aria-label="${esc(`${label}: colour`)}" title="${esc(`${label}: its colour, ${colour}${taught(`layer:colour:${id}`)}`)}">`;
+    }
+
+    // A layer's opacity slider, with the percent it stands at beside it.
+    function opacitySlider(id, label) {
+        const percent = percentOf(opacityOf(id));
+        return `<input type="range" class="layers-opacity" data-layer="${esc(id)}" data-kind="opacity" min="${percentOf(OPACITY_FLOOR)}" max="100" step="5" value="${percent}" aria-label="${esc(`${label}: opacity`)}" aria-valuetext="${percent} %" title="${esc(`${label}: drawn at ${percent} %${taughtRing(`layer:opacity:100:${id}`)}`)}">`
+            + `<output class="layers-opacity-said">${percent} %</output>`;
+    }
+
+    // Own, ↺: a layer's colour and opacity back to the table's own.
+    function ownButton(id, label) {
+        return `<button type="button" class="layers-own" data-act="own" data-layer="${esc(id)}" data-kind="own" aria-label="${esc(`${label}: its own colour, drawn whole`)}">↺</button>`;
+    }
+
     // A row: a layer's, or (`heading`, a Kind) a heading over its categories' rows, which
-    // are set in beneath it (`under`).
-    function line(id, label, hint, ticks, { under = false, heading = false } = {}) {
+    // are set in beneath it (`under`). A layer's row has its colour box where a heading
+    // has its swatch, and a line beneath it with its opacity and Own (`look`).
+    function line(id, label, hint, ticks, { under = false, heading = false, look = false } = {}) {
         const colour = colourOf(id);
-        const swatch = colour ? `<span class="layers-swatch" style="background: ${esc(colour)}"></span>` : "";
+        const swatch = look ? colourBox(id, label) : colour ? `<span class="layers-swatch" style="background: ${esc(colour)}"></span>` : "";
         const cls = heading ? "layers-heading" : under ? "layers-under" : "";
-        return `<tr data-row="${esc(id)}"${cls ? ` class="${cls}"` : ""}${colour ? ` data-colour="${esc(colour)}"` : ""}><th scope="row" title="${esc(hint)}">${swatch}${esc(label)}</th>`
+        const row = `<tr data-row="${esc(id)}"${cls ? ` class="${cls}"` : ""}${colour ? ` data-colour="${esc(colour)}"` : ""}><th scope="row" title="${esc(hint)}">${swatch}${esc(label)}</th>`
             + `<td>${ticks[0]}</td><td>${ticks[1] ?? ""}</td></tr>`;
+        if (!look) return row;
+        return `${row}<tr class="layers-look-row${under ? " layers-under" : ""}" data-look="${esc(id)}"><td colspan="3"><div class="layers-look">${opacitySlider(id, label)}${ownButton(id, label)}</div></td></tr>`;
     }
 
     function row(id, label, hint, selectable, under = false) {
         const ticks = [tick(id, label, "shown", scope.isShown(id))];
         if (selectable) ticks.push(tick(id, label, "selectable", scope.isSelectable(id)));
-        return line(id, label, hint, ticks, { under });
+        return line(id, label, hint, ticks, { under, look: true });
     }
 
     // A Kind's heading: its ticks set when every one of its categories is so, half set
@@ -156,13 +193,18 @@ ${section("Parts, by shell", shellRows)}${section("Systems", systemRows)}${secti
 <div class="layers-reset"><button type="button" class="layers-reset-all" data-act="reset" title="Depth 1, every layer shown, every layer selectable but walls${taught("layer:reset")}">Reset</button></div>
 ${reading()}`;
         for (const box of root.querySelectorAll("input[data-mixed]")) box.indeterminate = true;
+        // Own is greyed while the layer wears the table's own colour and is drawn whole.
+        for (const own of root.querySelectorAll(".layers-own")) {
+            const id = own.dataset.layer, label = layerLabel(id);
+            setReason(own, isSet(id) ? null : `${label} wears its own colour and is drawn whole`, `${label}: its own colour, drawn whole${taught(`layer:own:${id}`)}`);
+        }
         // The stepper at either end is greyed, saying why, as every control is (can.js).
         setReason(root.querySelector(".layers-depth-less"), depth <= 1 ? "the depth is 1, a click reaching the level's own pieces alone" : null, `One level less${taught("view:depth:less")}`);
         setReason(root.querySelector(".layers-depth-more"), depth >= DEPTH_MAX ? `the depth is ${DEPTH_MAX}, the deepest a click reaches` : null, `One level more${taught("view:depth:more")}`);
     }
 
     function onChange(event) {
-        const box = event.target.closest && event.target.closest("input[data-layer]");
+        const box = event.target.closest && event.target.closest("input.layers-tick");
         if (!box) return;
         if (box.dataset.heading) {
             const kind = ({ ...NONE, ...groups() }).kinds.find((k) => k.layer === box.dataset.layer);
@@ -181,8 +223,31 @@ ${reading()}`;
         if (act === "depth-less") scope.setDepth(scope.depth() - 1);
         else if (act === "depth-more") scope.setDepth(scope.depth() + 1);
         else if (act === "reset") scope.reset();
+        else if (act === "own" && !button.disabled) setLook(button.dataset.layer, { colour: null, opacity: null });
+    }
+    // A colour chosen, or the slider let go: handed to the page to keep for the site.
+    function onLook(event) {
+        const box = event.target.closest && event.target.closest("input.layers-colour, input.layers-opacity");
+        if (!box) return;
+        const id = box.dataset.layer;
+        if (box.dataset.kind === "colour") {
+            if (box.value.toLowerCase() !== (colourOf(id) || "").toLowerCase()) setLook(id, { colour: box.value.toLowerCase() });
+        } else {
+            const opacity = Number(box.value) / 100;
+            if (percentOf(opacity) !== percentOf(opacityOf(id))) setLook(id, { opacity });
+        }
+    }
+    // The slider dragged: the percent beside it says where it stands.
+    function onSlide(event) {
+        const slider = event.target.closest && event.target.closest("input.layers-opacity");
+        if (!slider) return;
+        const said = slider.nextElementSibling;
+        if (said) said.textContent = `${slider.value} %`;
+        slider.setAttribute("aria-valuetext", `${slider.value} %`);
     }
     root.addEventListener("change", onChange);
+    root.addEventListener("change", onLook);
+    root.addEventListener("input", onSlide);
     root.addEventListener("click", onClick);
     scope.onChange(draw);
     draw();

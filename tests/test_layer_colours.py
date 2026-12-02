@@ -268,3 +268,56 @@ def test_the_page_reads_the_colours_its_site_is_sent_with(tmp_path):
     assert out["missing"] == -1
     assert out["ignored"] is False and out["kept"] == WORLD["grid"]
     assert out["refused"] == [None, "#3d7eff"]
+
+
+LOOKS = """
+import { takeLayerColours, layerOpacity, opacityOf, fadeTo, keptLook, layerSettings } from "%(module)s";
+const out = {};
+takeLayerColours({
+    layer_colours: { grid: "#010203", "shell:0": "#3d7eff" },
+    layer_opacities: { grid: 0.5, "shell:0": 0.25, "category:x": 0, "category:y": 1.5, "category:z": "0.5" },
+    layer_settings: { site: "garage", revision: 3, layers: { grid: { colour: "#010203", opacity: 0.5 } } },
+});
+out.opacities = ["grid", "shell:0", "category:x", "category:y", "category:z", "measure"].map(layerOpacity);
+out.product = opacityOf(["grid", "shell:0"]);
+out.none = opacityOf([]);
+out.kept = [keptLook("grid"), keptLook("shell:0")];
+out.revision = layerSettings().revision;
+// A drawn thing: a mesh made at 0.65, its edges at 1 and drawn solid, faded twice and back.
+const material = (opacity, transparent) => ({ opacity, transparent, depthWrite: true, userData: {} });
+const edges = { material: material(1, false) };
+const mesh = { material: material(0.65, true), traverse(fn) { fn(this); fn(edges); } };
+const seen = [];
+for (const o of [0.5, 0.25, 1]) {
+    fadeTo(mesh, o);
+    seen.push([mesh.material.opacity, edges.material.opacity, edges.material.transparent, edges.material.depthWrite]);
+}
+out.faded = seen;
+fadeTo(null, 0.5);
+fadeTo({ userData: {}, visible: true }, 0.5);
+takeLayerColours({ layer_colours: {} });
+out.after = [layerOpacity("grid"), layerSettings()];
+console.log(JSON.stringify(out));
+"""
+
+
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
+def test_the_page_reads_the_opacities_and_what_was_set_its_site_is_sent_with(tmp_path):
+    """static/layer_colours.js takes a payload's opacities beside its colours, refuses one
+    that is no opacity below 1, multiplies a thing's layers' opacities, and fades a drawn
+    thing from what it was made with, so a fade never compounds and 1 puts it back."""
+    script = tmp_path / "looks.mjs"
+    script.write_text(LOOKS % {"module": MODULE.as_posix()}, encoding="utf-8")
+    run = subprocess.run([NODE, str(script)], capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    out = json.loads(run.stdout)
+    assert out["opacities"] == [0.5, 0.25, 1, 1, 1, 1]
+    assert out["product"] == 0.125 and out["none"] == 1
+    assert out["kept"] == [{"colour": "#010203", "opacity": 0.5}, None]
+    assert out["revision"] == 3
+    assert out["faded"] == [
+        [0.325, 0.5, True, False],
+        [0.1625, 0.25, True, False],
+        [0.65, 1, False, True],
+    ]
+    assert out["after"] == [1, None]

@@ -29,7 +29,18 @@ from __future__ import annotations
 
 import re
 from enum import Enum
-from typing import Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple, Union
+from typing import (
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Mapping,
+    NamedTuple,
+    Optional,
+    Sequence,
+    Tuple,
+    Union,
+)
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -761,6 +772,7 @@ def resolve(
     sketch: Optional[str] = None,
     can: Optional[Dict[str, Verdict]] = None,
     rig: bool = False,
+    colours: Optional[Mapping[str, str]] = None,
 ) -> Ring:
     """Work out which options belong on the ring, and hand them back.
 
@@ -768,6 +780,9 @@ def resolve(
     grouped by (``facets.py``): the registry's, unless told another.
 
     ``rig`` is whether the site has a lighting rig, whose window Panels › Site opens.
+
+    ``colours`` is the colours set for the site's layers (``layer_settings.colours``). A
+    layer's ring under View › Layers wears the one set for it in the table's place.
 
     ``device`` is what the page knows about the board under the ring: for a
     node ring, the board pinned to that node, if any; for a device ring, the
@@ -783,7 +798,7 @@ def resolve(
     picture = picture or PictureContext()
     category = part_category or _registered_category
     if context.pointing is Pointing.CANVAS:
-        ring = _canvas_ring(context, site, site_names, category, picture, rig)
+        ring = _canvas_ring(context, site, site_names, category, picture, rig, colours)
         if can is not None:
             judged(ring.options, {verb: Verdict.model_validate(v) for verb, v in can.items()})
         return ring
@@ -1302,6 +1317,7 @@ def _view(
     site: Optional[Assembly] = None,
     part_category: Callable[[str], Optional[str]] = lambda _: None,
     under: str = "",
+    colours: Optional[Mapping[str, str]] = None,
 ) -> Option:
     """View, cell 2 of the canvas ring: how the world is drawn.
 
@@ -1355,7 +1371,7 @@ def _view(
                 ],
             ),
             # Last, so Layers keeps cell 1 (21).
-            _layers(site, part_category, under),
+            _layers(site, part_category, under, colours),
         ],
     )
 
@@ -1381,14 +1397,25 @@ PICTURE_LAYERS: Tuple[Tuple[str, str], ...] = (
 )
 
 
-def _layer_ring(layer: str, label: str) -> Option:
+# The steps of a layer's Opacity, in percent. The Layers window's slider runs from the
+# floor the server keeps (layer_settings.OPACITY_FLOOR) to 100 in fives.
+OPACITY_STEPS: Tuple[int, ...] = (100, 75, 50, 25)
+
+
+def _layer_ring(layer: str, label: str, colours: Optional[Mapping[str, str]] = None) -> Option:
     """One layer's ring, in its colour: Shown, then Selectable where a click can pick
     what it draws (a shell's, a System's, a category's), then Only this and All -- this
     layer shown and the others of its set hidden, and every one of its set shown -- where
     it has a set (not the measurement): the shells, the pieces' layers, or the grid, the
     buttons and the bed mesh. Each does what its row of the Layers window does, or the same over its
-    set (``layer:<verb>:<layer>``, the page's)."""
-    colour = colour_of(layer)
+    set (``layer:<verb>:<layer>``, the page's).
+
+    Opacity, Colour and Own follow, after the cells the ring always had, so none of those
+    moves. Opacity is a ring of steps (``layer:opacity:<percent>:<layer>``). Colour opens
+    the Layers window on the row's colour box. Own puts the layer's colour and opacity
+    back to the table's own. The ring wears the colour set for the layer (``colours``)
+    where one is set."""
+    colour = (colours or {}).get(layer) or colour_of(layer)
 
     def act(verb: str, said: str) -> Option:
         return Option(
@@ -1400,6 +1427,20 @@ def _layer_ring(layer: str, label: str) -> Option:
         acts.append(act("selectable", "Selectable"))
     if layer != MEASURE:
         acts += [act("only", "Only this"), act("all", "All")]
+    steps = [
+        Option(
+            id=f"layer:opacity:{n}:{layer}",
+            label=f"{n} %",
+            action=f"layer:opacity:{n}:{layer}",
+            colour=colour,
+        )
+        for n in OPACITY_STEPS
+    ]
+    acts += [
+        Option(id=f"layer:opacity:{layer}", label="Opacity", colour=colour, children=steps),
+        act("colour", "Colour"),
+        act("own", "Own"),
+    ]
     return Option(id=f"layer:{layer}", label=label, colour=colour, children=acts)
 
 
@@ -1409,7 +1450,7 @@ def _in_order(prefix: str, label: str, rings: Sequence[Option]) -> Option:
     return Option(id=prefix, label=label, children=_fit(prefix, rings, by_name=False))
 
 
-def _kind_ring(kind: Dict[str, object]) -> Option:
+def _kind_ring(kind: Dict[str, object], colours: Optional[Mapping[str, str]] = None) -> Option:
     """A Kind's ring, in its colour: Shown and Selectable over every one of its categories
     at once, as its heading's ticks in the Layers window, then each category's ring
     (``_layer_ring``)."""
@@ -1422,7 +1463,7 @@ def _kind_ring(kind: Dict[str, object]) -> Option:
     ]
     words = [str(word["word"]) for word in kind["words"]]  # type: ignore[union-attr]
     rings = [
-        _layer_ring(f"{CATEGORY}{word}", said)
+        _layer_ring(f"{CATEGORY}{word}", said, colours)
         for word, said in zip(words, distinct(words), strict=True)
     ]
     return Option(
@@ -1441,6 +1482,7 @@ def _layers(
     site: Optional[Assembly],
     part_category: Callable[[str], Optional[str]] = lambda _: None,
     under: str = "",
+    colours: Optional[Mapping[str, str]] = None,
 ) -> Option:
     """View › Layers: the Layers window, the world's own layers, Reset (depth 1, every
     layer shown and selectable but walls, as the window's Reset), then the layers that
@@ -1448,7 +1490,8 @@ def _layers(
     site's shells, then, as ``facets.facets_of`` lists them, its Systems, each a ring of
     its acts (``_layer_ring``); its Kinds, each a ring of its categories
     (``_kind_ring``); and the words neither holds. A layer's drawn ring in the world
-    opens the ring of its acts here."""
+    opens the ring of its acts here. Each layer's ring wears the colour set for it on the
+    site (``colours``), where one is."""
     shells = shells_in(site) if site is not None else []
     children = [
         Option(id="view:layers:window", label="Window", action="view:layers"),
@@ -1456,11 +1499,11 @@ def _layers(
             id="layers:world",
             label="World",
             children=[
-                *[_layer_ring(layer, said) for layer, said in WORLD_LAYERS],
+                *[_layer_ring(layer, said, colours) for layer, said in WORLD_LAYERS],
                 Option(
                     id="layers:pictures",
                     label="Pictures",
-                    children=[_layer_ring(layer, said) for layer, said in PICTURE_LAYERS],
+                    children=[_layer_ring(layer, said, colours) for layer, said in PICTURE_LAYERS],
                 ),
             ],
         ),
@@ -1471,7 +1514,7 @@ def _layers(
             _in_order(
                 "layers:shells",
                 "Shells",
-                [_layer_ring(f"{SHELL}{n}", f"Shell {n}") for n in shells],
+                [_layer_ring(f"{SHELL}{n}", f"Shell {n}", colours) for n in shells],
             )
         )
     sent = facets_of(site, part_category, under) if site is not None else None
@@ -1485,12 +1528,15 @@ def _layers(
             _in_order(
                 "layers:systems",
                 LAYERS_SYSTEMS,
-                [_layer_ring(str(value["layer"]), str(value["name"])) for value in systems],
+                [
+                    _layer_ring(str(value["layer"]), str(value["name"]), colours)
+                    for value in systems
+                ],
             )
         )
     if kinds:
         children.append(
-            _in_order("layers:kinds", LAYERS_KINDS, [_kind_ring(kind) for kind in kinds])
+            _in_order("layers:kinds", LAYERS_KINDS, [_kind_ring(kind, colours) for kind in kinds])
         )
     loose = [str(w["word"]) for w in sent["loose"]]  # type: ignore[index]
     if loose:
@@ -1499,7 +1545,7 @@ def _layers(
                 "layers:words",
                 LAYERS_WORDS,
                 [
-                    _layer_ring(f"{CATEGORY}{word}", said)
+                    _layer_ring(f"{CATEGORY}{word}", said, colours)
                     for word, said in zip(loose, distinct(loose), strict=True)
                 ],
             )
@@ -2471,6 +2517,7 @@ def _canvas_ring(
     part_category,
     picture: PictureContext,
     rig: bool = False,
+    colours: Optional[Mapping[str, str]] = None,
 ) -> Ring:
     """The ring on empty canvas: the pieces at this level, the rest, and the way out.
 
@@ -2505,7 +2552,7 @@ def _canvas_ring(
             shown={UNIVERSE: UNIVERSE_SHOWN},
         )
         or _nothing_to_list("Site", "site", "no site is registered"),
-        _view(site, part_category, focus_path),
+        _view(site, part_category, focus_path, colours),
         _panels(rig),
         _pictures(picture),
         Option(id="reset", label="Rebuild", action="reset", destructive=True, twice=True),

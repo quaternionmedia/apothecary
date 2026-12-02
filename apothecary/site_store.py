@@ -101,6 +101,11 @@ class SiteStore:
         """Sites built so far -- the only ones whose in-memory state anyone has edited."""
         return list(self._sites)
 
+    def name_of(self, site: Assembly) -> Optional[str]:
+        """The name ``site`` is registered under, when it is one this store built. A site
+        built elsewhere, as a test builds one, has none."""
+        return next((name for name, built in self._sites.items() if built is site), None)
+
     def validator(self, name: str) -> SiteValidator:
         """The site's own check, with the overlaps that name a piece made from a
         picture or a camera.

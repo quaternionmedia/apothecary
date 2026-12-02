@@ -9,7 +9,8 @@ outline round a cluster on a shell, the build volumes, the badges, the measureme
 reading's corner posts -- and for its cells of
 the ring and its row of the Layers window, so a person who sees a colour in one place knows
 it in the others. The page is told the colours of the layers a site has, with the site
-(``layer_colours``); the ring's cells carry theirs (``apothecary/menu.py``).
+(``layer_colours``); the ring's cells carry theirs (``apothecary/menu.py``). A colour set
+for a layer of the site (``layer_settings.py``) stands in that layer's place in both.
 
 - **The world's own**: the alignment grid's, the colour the machines' build volumes are
   drawn in; the machines' buttons', the Machine group's own (``static/tokens.css``), since
@@ -182,12 +183,16 @@ def _drawn_small(site) -> List[str]:
 
 
 def layer_colours(
-    site, part_category: Callable[[str], Optional[str]] = lambda _: None
+    site,
+    part_category: Callable[[str], Optional[str]] = lambda _: None,
+    chosen: Optional[Dict[str, str]] = None,
 ) -> Dict[str, str]:
     """Every colour the page draws ``site`` with, by layer: its shells; then, as the facets
     list them (``facets.facets_of``), each value and each kind its pieces are grouped by,
     a heading, and its words' layers; the words neither holds; the layers of the boxes a
-    site's piece in the universe is drawn as; then the world's own."""
+    site's piece in the universe is drawn as; then the world's own. ``chosen`` is the
+    colours set for the site (``layer_settings.py``). Each stands in its layer's place, and
+    one set for a layer the site has not drawn yet is sent too."""
     sent = facets_of(site, part_category)
     found: Dict[str, str] = {f"{SHELL}{n}": shell_colour(n) for n in shells_in(site)}
     for group in (*sent["values"], *sent["kinds"]):
@@ -198,4 +203,4 @@ def layer_colours(
         found.setdefault(word["layer"], colour_of(word["layer"]))
     for layer in _drawn_small(site):
         found.setdefault(layer, colour_of(layer))
-    return {**found, **WORLD}
+    return {**found, **WORLD, **(chosen or {})}

@@ -66,7 +66,7 @@
 import * as THREE from "three";
 import { MEASURE } from "/static/pick_scope.js";
 import { siteAt } from "/static/frames.js";
-import { layerColour, layerHex } from "/static/layer_colours.js";
+import { fadeTo, layerColour, layerHex, layerOpacity } from "/static/layer_colours.js";
 import { ownExtents, sizeFromSceneBox, turnedExtents, between, gap as gapBetween, nearestWithin, length as mmText, layLabels } from "/static/measure.js";
 import { meshFrom, featureAt, edgeBetween, faceAngle, declaredOn } from "/static/measure_features.js";
 
@@ -695,8 +695,10 @@ export function mountMeasureWorld({ scope, scene, camera, canvas, pick, nodeOf, 
                     }
                 }
             }
-            // Drawn after the world, its faint lines and its labels last; never hit.
+            // Drawn after the world, its faint lines and its labels last; never hit. All of
+            // it at the layer's opacity.
             group.traverse((o) => { o.renderOrder = o.userData.faint ? 11 : o.isSprite ? 12 : 10; o.raycast = () => {}; });
+            fadeTo(group, layerOpacity(MEASURE));
             scene().add(group);
             m.group = group;
             m.lines = readings(sel, dims, marked);

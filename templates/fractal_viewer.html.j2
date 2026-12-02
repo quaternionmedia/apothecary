@@ -492,6 +492,10 @@
         .world-badge.behind:not(.open) { opacity: 0.45; }
         .world-badge[hidden] { display: none; }
         .world-badge:hover { opacity: 1; filter: brightness(1.15); }
+        /* The machine buttons layer's colour and opacity, which the page sets on the world's
+           window from the server's table (wearButtons): the badges a machine wears wear both. */
+        .world-badge[data-group="Machine"] { --group: var(--machine-buttons-colour, var(--group-machine)); filter: opacity(var(--machine-buttons-opacity, 1)); }
+        .world-badge[data-group="Machine"]:hover { filter: opacity(var(--machine-buttons-opacity, 1)) brightness(1.15); }
         .no-selection { color: #666; font-size: 0.85rem; font-style: italic; }
         .zoom-in-btn {
             display: block; margin-top: 0.5rem; padding: 0.3rem 0.7rem; border-radius: 4px; cursor: pointer;
@@ -909,8 +913,8 @@
         import { TransformControls } from 'three/addons/controls/TransformControls.js';
         import { STLLoader } from 'three/addons/loaders/STLLoader.js';
         import { mountAnchors } from '/static/anchors.js';
-        import { makePickScope, setOf, WALL as WALL_LAYER, GRID as GRID_LAYER, MACHINE_BUTTONS as BUTTONS_LAYER, MEASURE as MEASURE_LAYER, BED_MESH as BED_MESH_LAYER } from '/static/pick_scope.js';
-        import { takeLayerColours, layerColour, layerHex } from '/static/layer_colours.js';
+        import { makePickScope, setOf, layersOf, WALL as WALL_LAYER, GRID as GRID_LAYER, MACHINE_BUTTONS as BUTTONS_LAYER, MEASURE as MEASURE_LAYER, BED_MESH as BED_MESH_LAYER } from '/static/pick_scope.js';
+        import { takeLayerColours, layerColour, layerHex, layerOpacity, opacityOf, fadeTo, layerSettings, keptLook } from '/static/layer_colours.js';
         import { shellsOf, ringsOf, clustersOf, capOutline, linksOf, nearestLoop, middleOf, shellLabel, clusterLabel, limbOf, facesEye, pieceNear } from '/static/orbits.js';
         import { ownExtents, sizeFromSceneBox, turnedExtents, turnRowsInScene, turnedBounds, between, gap as gapBetween, nearestWithin, length as mmText, fieldMm, layLabels } from '/static/measure.js';
         import { ADAPTER, presetStaged, endOf, betweenBody, paramsKey, label as endLabel } from '/static/ends.js';
@@ -1421,10 +1425,12 @@
                     scope: this.pickScope,
                     meshes: () => this.meshByName, overlays: () => this.compoundOverlayByKey, volumes: () => this.buildVolumeMeshByName,
                     readings: () => Object.values(this.marks || {}).map((m) => m.marks).filter(Boolean),
+                    // Each piece coloured and faded as its layers are now (colorMesh).
+                    pieces: () => { for (const key of Object.keys(this.meshByName)) this.colorMesh(key, this.renderNodeByKey[key]); },
                     pictures: () => { if (this.pictureMarks) this.pictureMarks.sync(); },
                     nodeOf: (key) => this.renderNodeByKey[key], grid: () => this.gridHelper,
                     place: () => ({ site: this.siteName, focusPath: this.focusPath }), universe: UNIVERSE,
-                    orbits: () => this.applyOrbits(), anchors: () => this.anchors.touch(), measure: () => this.measure.layersApplied(),
+                    orbits: () => this.applyOrbits(), anchors: () => { this.wearButtons(); this.anchors.touch(); }, measure: () => this.measure.layersApplied(),
                     invalidate: () => this.invalidate(),
                     walls: () => { if (this.wallsToggle) this.wallsToggle.checked = this.wallsSelectable; },
                     redraw: () => this.renderFocus(), say: (words) => this.setStatus(words, 'success'), wallsSaid: () => this.wallsSaid(),
@@ -1702,6 +1708,9 @@
                 // before it and after it; the measurement is a mode, and is not kept.
                 this.worldHistory = makeWorldHistory();
                 window.apothecaryWorldHistory = this.worldHistory;
+                // Each layer's colour and opacity are the server's for the site, and another
+                // browser's change to them is drawn here as it is told.
+                this.followLooks();
                 this.scopeWas = this.pickScope.toJSON();
                 this.pickScope.onChange((what) => {
                     const before = this.scopeWas, after = this.pickScope.toJSON();
@@ -1789,8 +1798,10 @@
                     floorPoint: (made) => this.floorPoint(made),
                     onSelect: (path) => this.selectPlace(path),
                     isSelected: (path) => this.selectedName === (path === '' ? FLOOR_KEY : path),
-                    // The pictures' own layers: laid, shapes, cones and live video.
+                    // The pictures' own layers: laid, shapes, cones and live video, each shown
+                    // or not, at the opacity the server keeps for it.
                     shown: (layer) => this.pickScope.isShown(layer),
+                    opacity: (layer) => layerOpacity(layer),
                     // A note's ✎ in the world: Marks opened on it, its box in front.
                     onNote: (view, mark) => { this.panels.open('marks'); if (this.marksWidget) this.marksWidget.focusNote(view, mark); },
                     onChange: () => {
@@ -2036,7 +2047,8 @@
                 // Layers: how deep a click reaches and which layers are shown and selectable
                 // (widgets/layers.js), a window beside the world, closed until asked for, so
                 // Site's rows -- where a piece is selected while Measure is shown -- stay in
-                // view beside it. View › Layers and Panels › Site › Layers open it.
+                // view beside it. View › Layers and Panels › Site › Layers open it. Each row's
+                // colour and opacity are the server's for the site (setLayerLook).
                 this.layersWidget = null;
                 this.panels.register('layers', {
                     title: 'Layers', group: 'Site', home: 'beside', open: false,
@@ -2047,6 +2059,13 @@
                             groups: () => this.layerGroups(),
                             readings: () => this.measure.lines,
                             colourOf: (id) => layerHex(id),
+                            opacityOf: (id) => layerOpacity(id),
+                            isSet: (id) => keptLook(id) !== null,
+                            // A look refused leaves the rows as the server has them, and says why.
+                            setLook: (id, change) => this.setLayerLook(id, change).then((done) => {
+                                this.setStatus(done.said, done.ok ? 'success' : 'error');
+                                if (!done.ok && this.layersWidget) this.layersWidget.refresh();
+                            }),
                             addressOf: (action) => (this.layersTaught ? this.layersTaught[action] || null : null),
                             shellLabel: (n) => shellLabel(n, this.sphereNodes()),
                         });
@@ -3514,8 +3533,16 @@
                 if (!this.orbits) return;
                 const scope = this.pickScope;
                 const shownFor = (it) => it.layers.every((id) => scope.isShown(id)) && (!it.anyOf || it.anyOf.some((id) => scope.isShown(id)));
-                for (const loop of this.orbits.loops) loop.object.visible = shownFor(loop);
-                for (const link of this.orbits.links) link.object.visible = [link.from, link.to].every((key) => scope.drawn(this.renderNodeByKey[key]));
+                // Each drawn at the opacity of the layers it is drawn for, and a link at its
+                // fainter piece's.
+                const piecesOf = (link) => [link.from, link.to].map((key) => opacityOf(layersOf(this.renderNodeByKey[key])));
+                for (const loop of this.orbits.loops) { loop.object.visible = shownFor(loop); fadeTo(loop.object, opacityOf(loop.layers)); }
+                for (const link of this.orbits.links) {
+                    link.object.visible = [link.from, link.to].every((key) => scope.drawn(this.renderNodeByKey[key]));
+                    fadeTo(link.object, Math.min(...piecesOf(link)));
+                }
+                for (const sphere of this.orbits.spheres) fadeTo(sphere.object, opacityOf(sphere.layers));
+                for (const label of this.orbits.labels) fadeTo(label.sprite, opacityOf(label.layers));
                 for (const sphere of this.orbits.spheres) sphere.shown = sphere.layers.every((id) => scope.isShown(id));
                 this.orbits.eye = null;  // the shells' edges placed again
                 for (const label of this.orbits.labels) label.shown = shownFor(label);
@@ -3809,6 +3836,7 @@
                     if (isCompound && this.showCompoundOverlays && !this.isLevelsOwn(key)) {
                         this.addCompoundOverlay(key, size, center);
                         this.hideByLayer(this.compoundOverlayByKey[key], !this.pickScope.drawn(child));
+                        fadeTo(this.compoundOverlayByKey[key], opacityOf(layersOf(child)));
                     }
 
                     if (detail === DETAIL_DOT) {
@@ -3880,8 +3908,9 @@
                 if (mesh.userData.isDot && mesh.material.emissive) {
                     mesh.material.emissive.set(isSelected ? SELECTED_EDGE_COLOR : 0x000000);
                 }
-                // A wall is drawn faded, and solid again while it is the selection.
-                this.fadeMesh(mesh, this.isWall(node) && !isSelected);
+                // A wall is drawn faded, and solid again while it is the selection. Every
+                // piece is drawn at its layers' opacity, selected or not.
+                this.fadeMesh(mesh, this.isWall(node) && !isSelected, opacityOf(layersOf(node)));
                 this.hideByLayer(mesh, !this.pickScope.drawn(node));
                 if (key === this.selectedName && this.measure.group) this.measureSoon(false);  // a mesh in, the size is its
             }
@@ -3985,19 +4014,24 @@
 
             // Faded: seen through, hiding nothing behind it (its depth unwritten) and
             // dimming no badge (anchors.js reads passThrough). Solid: as it was built,
-            // which each part (the mesh, its edges) keeps the first time it is faded.
-            fadeMesh(mesh, faded) {
-                for (const part of [mesh, mesh.getObjectByName('edges')]) {
-                    if (!part || !part.material) continue;
+            // which each part (the mesh, its edges, what it holds) keeps the first time it is
+            // faded. `opacity` is its layers' (layer_colours.js opacityOf), the second input:
+            // the mesh is drawn at that much of what it would be, faded or solid. This is
+            // the one place a piece's opacity is written.
+            fadeMesh(mesh, faded, opacity = 1) {
+                const seenThrough = faded || opacity < 1;
+                mesh.traverse((part) => {
+                    if (!part.material || Array.isArray(part.material)) return;
                     const m = part.material;
                     if (!part.userData.solid) part.userData.solid = { opacity: m.opacity, transparent: m.transparent, depthWrite: m.depthWrite };
                     const solid = part.userData.solid, was = m.transparent;
-                    m.opacity = faded ? Math.min(solid.opacity, WALL_OPACITY) : solid.opacity;
-                    m.transparent = faded || solid.transparent;
-                    m.depthWrite = faded ? false : solid.depthWrite;
+                    const wall = faded && (part === mesh || part.name === 'edges');
+                    m.opacity = (wall ? Math.min(solid.opacity, WALL_OPACITY) : solid.opacity) * opacity;
+                    m.transparent = seenThrough || solid.transparent;
+                    m.depthWrite = seenThrough ? false : solid.depthWrite;
                     if (m.transparent !== was) m.needsUpdate = true;
-                }
-                mesh.userData.passThrough = faded;
+                });
+                mesh.userData.passThrough = seenThrough;
             }
 
             // ⚙ View › Select walls: whether a click in the world picks a wall,
@@ -4047,6 +4081,9 @@
                 mesh.scale.set(size[0], size[1], size[2]);
                 mesh.position.set(center[0], center[1], center[2]);
                 this.hideByLayer(mesh, !this.pickScope.isShown(GRID_LAYER));
+                // In the alignment grid layer's colour and at its opacity, as the table has them now.
+                mesh.material.color.set(layerColour(GRID_LAYER, DEFAULT_COLOR));
+                fadeTo(mesh, layerOpacity(GRID_LAYER));
             }
 
             // A machine's frame (api.machine_frame): its marks' while they stand, which
@@ -4189,7 +4226,7 @@
                 this.gridHelper.position.set(gridX, floor, gridZ);
                 // The universe's own level is a sphere of shells, which a floor would cut
                 // through: no grid there. A part stepped into stands on it, as any level.
-                this.gridHelper.visible = this.gridWanted();
+                this.wearGrid();
                 this.scene.add(this.gridHelper);
 
                 // The axes stand at the site's origin while it is on the grid, else at the
@@ -4202,6 +4239,13 @@
                 this.axesHelper.rotation.x = -Math.PI / 2;
                 if (!originOnGrid) this.axesHelper.position.set(gridX, floor, gridZ);
                 this.scene.add(this.axesHelper);
+            }
+
+            // The level's grid as the alignment grid layer has it: drawn or not, and at the
+            // layer's opacity. Its lines keep the faint greys a floor is drawn in.
+            wearGrid() {
+                this.gridHelper.visible = this.gridWanted();
+                fadeTo(this.gridHelper, layerOpacity(GRID_LAYER));
             }
 
             // The level in view, by its path, when it is a machine (it has a frame).
@@ -4219,7 +4263,7 @@
                 }
                 this.gridHelper = makeBedGrid(this.frameOf(path).volume, BED_GRID_MM);
                 this.gridHelper.userData.path = path;
-                this.gridHelper.visible = this.gridWanted();
+                this.wearGrid();
                 this.scene.add(this.gridHelper);
                 this.axesHelper = new THREE.AxesHelper(Math.max(20, span * 0.4));
                 this.axesHelper.rotation.x = -Math.PI / 2;
@@ -4238,7 +4282,7 @@
                     disposeDeep(this.gridHelper);
                     this.gridHelper = makeBedGrid(frame.volume, BED_GRID_MM);
                     this.gridHelper.userData.path = path;
-                    this.gridHelper.visible = this.gridWanted();
+                    this.wearGrid();
                     this.scene.add(this.gridHelper);
                 }
                 const at = this.machineOrigin(path, frame), bedOffset = this.bedOffsetOf(path, frame);
@@ -4395,6 +4439,158 @@
                 if (verb === 'only') return scope.showOnly(id, set) ? this.layersSaid({ layer: id, only: true }) : `${name}: already the only one of its set shown`;
                 if (verb === 'all') return scope.showAll(set) ? this.layersSaid({ layers: set, all: true }) : `${name}: every one of its set is shown already`;
                 return null;
+            }
+
+            // ---- A layer's look: its colour and opacity, kept for the site --------------------
+            //
+            // The server keeps them (apothecary/layer_settings.py) and answers with what every
+            // layer is drawn with. The page writes none of its own. It takes the answer
+            // (takeLooks) and draws again what wears a layer (looksChanged). A change is done
+            // in the world, so Ctrl+Z sends what the layer had before and Ctrl+Shift+Z sends
+            // the change again.
+
+            // A cell of a layer's Opacity, Colour or Own: layer:colour:<layer>,
+            // layer:own:<layer>, and Opacity's steps, layer:opacity:<percent>:<layer>.
+            // Answers { ok, said }.
+            async layerLookVerb(rest) {
+                const verb = rest.slice(0, rest.indexOf(':'));
+                let id = rest.slice(verb.length + 1);
+                if (verb === 'opacity') {
+                    const percent = Number(id.slice(0, id.indexOf(':')));
+                    id = id.slice(id.indexOf(':') + 1);
+                    if (!Number.isFinite(percent) || !id) return { ok: false, said: 'no such opacity of a layer' };
+                    return this.setLayerLook(id, { opacity: percent / 100 });
+                }
+                if (verb === 'colour') return this.openLayerColour(id);
+                if (verb === 'own') {
+                    if (!keptLook(id)) return { ok: true, said: `${layerLabel(id)} wears its own colour and is drawn whole already` };
+                    return this.setLayerLook(id, { colour: null, opacity: null });
+                }
+                return { ok: false, said: 'no such act of a layer' };
+            }
+
+            // The Layers window in front, its row's colour box focused. Enter or Space on it
+            // opens the browser's colour chooser.
+            async openLayerColour(id) {
+                this.openLayers();
+                const find = () => document.querySelector(`.panel[data-panel='layers'] input.layers-colour[data-layer="${CSS.escape(id)}"]`);
+                let box = find();
+                if (!box) { await new Promise((done) => requestAnimationFrame(done)); box = find(); }
+                if (!box) return { ok: false, said: `${layerLabel(id)} has no row in Layers at this level` };
+                box.scrollIntoView({ block: 'nearest' });
+                box.focus();
+                return { ok: true, said: `${layerLabel(id)}: its colour box is in front in Layers. Press Enter or Space to choose a colour` };
+            }
+
+            // One layer's colour, opacity or both, kept for the site in view. `change` is
+            // { colour?, opacity? }, and null puts one back to the table's own. Answers
+            // { ok, said }. What the layer had before is kept in the world's history.
+            async setLayerLook(id, change, { record = true } = {}) {
+                const site = this.siteName;
+                if (!site) return { ok: false, said: 'No site is open' };
+                const kept = keptLook(id) || {};
+                const before = {};
+                for (const field of Object.keys(change)) before[field] = kept[field] ?? null;
+                // An opacity of 1 is none set: the server keeps it so.
+                const plain = (look) => Object.fromEntries(Object.entries(look).map(([k, v]) => [k, k === 'opacity' && v === 1 ? null : v]));
+                if (JSON.stringify(plain(before)) === JSON.stringify(plain(change))) return { ok: true, said: `${layerLabel(id)} wears that already` };
+                try {
+                    await this.putLayerLook(site, id, change);
+                } catch (err) {
+                    return { ok: false, said: `${layerLabel(id)}: ${err.message}` };
+                }
+                const said = this.lookSaid(id, change);
+                if (record) {
+                    this.worldHistory.record({
+                        said,
+                        undo: () => this.putLayerLook(site, id, before),
+                        redo: () => this.putLayerLook(site, id, change),
+                    });
+                }
+                return { ok: true, said };
+            }
+
+            // The change sent to the server, and its answer taken. A refusal throws its reason.
+            async putLayerLook(site, id, change) {
+                if (site !== this.siteName) throw new Error(`${site} is not the site in view`);
+                const response = await fetch(`${BASE_URL}/sites/${encodeURIComponent(site)}/layers/${encodeURIComponent(id)}`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change),
+                });
+                const body = await response.json().catch(() => null);
+                if (!response.ok) {
+                    const detail = body && body.detail;
+                    throw new Error(typeof detail === 'string' ? detail : Array.isArray(detail) ? detail.map((d) => d.msg).join(', ') : `refused (${response.status})`);
+                }
+                this.takeLooks(body);
+                return body;
+            }
+
+            // What the status line and the history say of a change to a layer's look.
+            lookSaid(id, change) {
+                const parts = [];
+                if ('colour' in change) parts.push(change.colour ? `coloured ${change.colour}` : 'its own colour');
+                if ('opacity' in change) parts.push(change.opacity === null || change.opacity >= 1 ? 'drawn whole' : `drawn at ${Math.round(change.opacity * 100)} %`);
+                return `${layerLabel(id)}: ${parts.join(', ')}, kept for ${this.siteName}`;
+            }
+
+            // The server's answer of the site's layers, from a change here or from another
+            // browser (the surfaces' stream). It is taken when it is the site in view and newer
+            // than what was taken, and what wears a layer is drawn again. The stream's word of
+            // a change this page made is the answer it took already, and draws nothing again.
+            takeLooks(answer) {
+                if (!answer || answer.site !== this.siteName || !answer.layer_colours) return false;
+                const had = layerSettings(), revision = answer.layer_settings ? answer.layer_settings.revision : null;
+                if (had && had.site === answer.site && revision !== null && revision <= had.revision) return false;
+                takeLayerColours(answer);
+                if (answer.facets) this.facets = answer.facets;
+                this.looksChanged();
+                return true;
+            }
+
+            // A layer's colour or opacity changed: what wears one drawn again. The universe's
+            // rings are drawn in their layers' colours, so they are drawn again too, and so are
+            // Site's chips and rows.
+            looksChanged() {
+                if (this.orbits) this.drawOrbits();
+                this.applyLayers();
+                if (this.tree) {
+                    this.renderCategoryFilters();
+                    this.renderContentsList(this.currentFocusNode());
+                }
+                if (this.layersWidget) this.layersWidget.refresh();
+            }
+
+            // The machine buttons layer's colour and opacity, on the world's window, where the
+            // badges a machine wears read them (the page's .world-badge[data-group="Machine"]).
+            wearButtons() {
+                const host = this.canvas.parentElement;
+                const hex = layerHex(BUTTONS_LAYER);
+                if (hex) host.style.setProperty('--machine-buttons-colour', hex);
+                else host.style.removeProperty('--machine-buttons-colour');
+                host.style.setProperty('--machine-buttons-opacity', String(layerOpacity(BUTTONS_LAYER)));
+            }
+
+            // Another browser's change to the site's layers, told on the surfaces' stream
+            // (GET /surfaces/events?names=layers, docs/surfaces.md): drawn here as the server
+            // answered it. The stream does not replay, so each time it opens again the site's
+            // layers are read once.
+            followLooks() {
+                if (typeof EventSource === 'undefined') return;
+                this.looksTold = new EventSource(`${BASE_URL}/surfaces/events?names=layers`);
+                this.looksTold.addEventListener('change', (event) => this.heardLooks(event));
+                this.looksTold.addEventListener('surfaces', () => this.readLooks());
+            }
+            async readLooks() {
+                const site = this.siteName;
+                if (!site) return false;
+                const response = await fetch(`${BASE_URL}/sites/${encodeURIComponent(site)}/layers`).catch(() => null);
+                if (!response || !response.ok) return false;
+                return this.takeLooks(await response.json());
+            }
+            heardLooks(event) {
+                let told = null;
+                try { told = JSON.parse(event.data); } catch (err) { return; }
+                if (told && told.key === this.siteName && told.body) this.takeLooks(told.body);
             }
 
             // A setting changed (widgets/settings.js), or all of them reset (id null):
@@ -12445,6 +12641,9 @@
                 } else if (action === 'move') {
                     if (viewer.renderNodeByKey[path]) viewer.selectChild(path);
                     viewer.setStatus(viewer.transformControls.object ? `Drag the handle to move ${path}${tail}` : `${path} cannot be moved from here: only a direct child of the site can${tail}`, 'success');
+                } else if (/^layer:(opacity|colour|own):/.test(action)) {
+                    // A layer's Opacity, Colour and Own: its look, kept for the site.
+                    answered(await viewer.layerLookVerb(action.slice('layer:'.length)));
                 } else if (action.startsWith('layer:')) {
                     // View › Layers: a layer's acts, on the pick scope the Layers window shows.
                     const said = viewer.layerVerb(action.slice('layer:'.length));

@@ -9,6 +9,11 @@ nor hit. Depth 2 lets a click reach a piece of a piece. What was chosen is kept 
 browser over a reload, and Select walls is the wall layer's Selectable tick.
 Walkthrough page 40 is what it writes.
 
+A layer's colour and opacity are the server's, kept for the site: set from its row or its
+ring, drawn by the world, the same after a reload, put back by Own, and stepped by Ctrl+Z
+and Ctrl+Shift+Z. A piece layer's are read from the meshes, a picture layer's from the
+picture laid on the bench.
+
 Runs against a server of its own, so the site it draws is the code's whatever ran before.
 """
 
@@ -19,8 +24,9 @@ import re
 import pytest
 import windows
 from doc_capture import moments
-from garage import open_garage, row, said
+from garage import drawn, open_garage, pin, row, said
 from playwright.sync_api import Page, expect
+from rings import on_world
 from viewer_ready import settled
 
 UNIVERSE = "apothecary"
@@ -466,3 +472,181 @@ def test_the_layers_are_the_systems_and_the_kinds_over_their_categories(page: Pa
     rows = page.locator(".panel[data-panel='layers'] .layers-table tbody tr[data-row]")
     listed = rows.evaluate_all("(rows) => rows.map((r) => r.dataset.row)")
     assert listed[: listed.index("grid")] == ["system:machines"], listed
+
+
+# The garage's furniture: the bench, the shelving and the router's stand, which wear their
+# System's colour (no part of their own, no state).
+FURNITURE = "system:furniture"
+
+# Each top-level mesh of a layer as the world draws it: its colour, its opacity against the
+# opacity it was made with, and whether it is drawn see-through where it was made solid.
+LOOK = """(layer) => {
+    const v = window.fractalViewer;
+    return Object.keys(v.meshByName).filter((k) => !k.includes('.') && v.renderNodeByKey[k]?.layer === layer).sort().map((k) => {
+        const m = v.meshByName[k], solid = m.userData.solid;
+        return { key: k, colour: '#' + m.material.color.getHexString(), opacity: m.material.opacity / solid.opacity,
+                 seenThrough: m.material.transparent && !m.material.depthWrite, madeSolid: !solid.transparent || solid.depthWrite };
+    });
+}"""
+
+
+# Every top-level mesh of a layer drawn at an opacity of itself, read on another page.
+AT_OPACITY = (
+    "([layer, opacity]) => { const looks = ("
+    + LOOK
+    + ")(layer); return looks.length > 0 && looks.every((l) => Math.abs(l.opacity - opacity) < 1e-6); }"
+)
+
+
+def _look(page: Page, layer: str, kind: str):
+    """A layer's colour box, opacity slider or Own in the Layers window."""
+    return page.locator(f".panel[data-panel='layers'] [data-layer='{layer}'][data-kind='{kind}']")
+
+
+def _drawn_at(page: Page, layer: str, colour: str, opacity: float) -> None:
+    """Every top-level piece of `layer` is drawn in `colour` at `opacity` of itself."""
+    looks = page.evaluate(LOOK, layer)
+    assert looks, f"no piece of {layer} is drawn"
+    for look in looks:
+        assert look["colour"] == colour, looks
+        assert abs(look["opacity"] - opacity) < 1e-6, looks
+        # Below 1 it is drawn see-through, and what stands behind it is drawn too.
+        if opacity < 1:
+            assert look["seenThrough"], looks
+        else:
+            assert look["seenThrough"] is not look["madeSolid"], looks
+
+
+def _step(page: Page, keys: str, words: str) -> None:
+    """Ctrl+Z or Ctrl+Shift+Z pressed with the world in focus, and what the status line says."""
+    page.locator("#viewer-canvas").focus()
+    page.keyboard.press(keys)
+    said(page, words)
+
+
+@pytest.fixture
+def looks_put_back(page: Page):
+    """After the test, the garage's layers back to the table's own on every server it set
+    one on (`put_back(url)`), so no later test meets them."""
+    servers = []
+    yield servers.append
+    for server in servers:
+        page.request.delete(f"{server}/sites/garage/layers")
+
+
+@pytest.mark.e2e
+def test_a_piece_layer_s_colour_and_opacity_are_kept_for_the_site(
+    page: Page, url: str, looks_put_back
+):
+    """The Furniture row's slider and colour box draw the bench, the shelving and the
+    router's stand at half opacity in the colour chosen, and another browser on the site
+    draws them so as the surfaces' stream tells it. A reload draws them so, from the
+    server. Ctrl+Z and Ctrl+Shift+Z step the change. The ring's Opacity steps it again
+    and its Colour brings the row's colour box in front. Own puts both back."""
+    looks_put_back(url)
+    other = page.context.new_page()
+    open_garage(other, url)
+    other.wait_for_function("() => window.fractalViewer.looksTold.readyState === 1")
+    open_garage(page, url)
+    windows.from_the_windows_menu(page, "layers")
+    settled(page)
+    own = page.evaluate(LOOK, FURNITURE)[0]["colour"]
+    _drawn_at(page, FURNITURE, own, 1)
+    expect(_look(page, FURNITURE, "own")).to_be_disabled()
+
+    _look(page, FURNITURE, "opacity").fill("50")
+    said(page, "Furniture: drawn at 50 %, kept for garage")
+    _drawn_at(page, FURNITURE, own, 0.5)
+    other.wait_for_function(AT_OPACITY, arg=[FURNITURE, 0.5], timeout=10000)
+    other.close()
+    _look(page, FURNITURE, "colour").fill("#ff8800")
+    said(page, "Furniture: coloured #ff8800, kept for garage")
+    _drawn_at(page, FURNITURE, "#ff8800", 0.5)
+    expect(
+        page.locator(".panel[data-panel='layers'] tr[data-row='system:furniture'] .layers-colour")
+    ).to_have_value("#ff8800")
+    expect(
+        page.locator(".panel[data-panel='layers'] tr[data-look='system:furniture'] output")
+    ).to_have_text("50 %")
+    expect(_look(page, FURNITURE, "own")).to_be_enabled()
+
+    # Done in the world: Ctrl+Z sends what the layer had before, Ctrl+Shift+Z the change.
+    _step(page, "Control+z", "Undid: Furniture: coloured #ff8800, kept for garage")
+    _drawn_at(page, FURNITURE, own, 0.5)
+    _step(page, "Control+Shift+z", "Redid: Furniture: coloured #ff8800, kept for garage")
+    _drawn_at(page, FURNITURE, "#ff8800", 0.5)
+
+    # Kept by the server: a reload draws it so, and the row says so.
+    page.reload()
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    settled(page)
+    _drawn_at(page, FURNITURE, "#ff8800", 0.5)
+    windows.from_the_windows_menu(page, "layers")
+    expect(_look(page, FURNITURE, "opacity")).to_have_value("50")
+    expect(_look(page, FURNITURE, "colour")).to_have_value("#ff8800")
+
+    # The ring: Opacity's steps, and Colour, which brings the row's colour box in front.
+    on_world(page, "View", "Layers", "Systems", "Furniture", "Opacity", "25 %")
+    said(page, "Furniture: drawn at 25 %, kept for garage")
+    _drawn_at(page, FURNITURE, "#ff8800", 0.25)
+    on_world(page, "View", "Layers", "Systems", "Furniture", "Colour")
+    said(page, "Furniture: its colour box is in front in Layers")
+    focused = "() => [document.activeElement.className, document.activeElement.dataset.layer]"
+    assert page.evaluate(focused) == ["layers-colour", FURNITURE]
+
+    # Own: the table's colour, drawn whole, and Own greyed again.
+    _look(page, FURNITURE, "own").click()
+    said(page, "Furniture: its own colour, drawn whole, kept for garage")
+    _drawn_at(page, FURNITURE, own, 1)
+    expect(_look(page, FURNITURE, "own")).to_be_disabled()
+    _step(page, "Control+z", "Undid: Furniture: its own colour, drawn whole")
+    _drawn_at(page, FURNITURE, "#ff8800", 0.25)
+
+
+@pytest.mark.e2e
+def test_a_picture_layer_s_opacity_is_kept_and_drawn_over_the_bench(
+    page: Page, base_url: str, fixture_picture, leaves_garage_as_found, looks_put_back
+):
+    """The Pictures row's slider draws the picture laid on the bench at half its own
+    opacity, and its colour box gives the row and the ring its colour. Ctrl+Z and
+    Ctrl+Shift+Z step it. A reload draws it so, and Own puts it back."""
+    looks_put_back(base_url)
+    pin(page, base_url, "workbench", fixture_picture, mm_across=1800)
+    open_garage(page, base_url)
+    page.wait_for_function(
+        "() => window.apothecaryPictures.state().some((e) => e.host === 'workbench' && e.mat)",
+        timeout=5000,
+    )
+    windows.from_the_windows_menu(page, "layers")
+
+    def mat() -> dict:
+        return drawn(page, "workbench")["mat"]
+
+    assert mat()["opacity"] == 0.5, "a picture is seen through at half"
+
+    _look(page, "pictures", "opacity").fill("50")
+    said(page, "Pictures: drawn at 50 %, kept for garage")
+    assert mat()["opacity"] == 0.25 and mat()["visible"]
+    _look(page, "pictures", "colour").fill("#00ccff")
+    said(page, "Pictures: coloured #00ccff, kept for garage")
+    pictures_row = page.locator(".panel[data-panel='layers'] tr[data-row='pictures']")
+    expect(pictures_row).to_have_attribute("data-colour", "#00ccff")
+
+    _step(page, "Control+z", "Undid: Pictures: coloured #00ccff")
+    expect(pictures_row).not_to_have_attribute("data-colour", "#00ccff")
+    _step(page, "Control+z", "Undid: Pictures: drawn at 50 %")
+    assert mat()["opacity"] == 0.5
+    _step(page, "Control+Shift+z", "Redid: Pictures: drawn at 50 %")
+    assert mat()["opacity"] == 0.25
+
+    page.reload()
+    page.wait_for_function(
+        "() => window.apothecaryPictures.state().some((e) => e.host === 'workbench' && e.mat)",
+        timeout=10000,
+    )
+    assert mat()["opacity"] == 0.25
+    windows.from_the_windows_menu(page, "layers")
+    expect(_look(page, "pictures", "opacity")).to_have_value("50")
+    _look(page, "pictures", "own").click()
+    said(page, "Pictures: its own colour, drawn whole, kept for garage")
+    assert mat()["opacity"] == 0.5

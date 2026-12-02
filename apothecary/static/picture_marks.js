@@ -35,7 +35,9 @@
  *
  * Four layers say what of this is drawn (`shown(layer)`, pick_scope.js): Pictures
  * (a mat, its border and hatch, and a picture drawn on its camera), Picture shapes
- * (the outlines, their pick meshes and the marks), Picture cones, and Live video.
+ * (the outlines, their pick meshes and the marks), Picture cones, and Live video. Each
+ * layer's opacity (`opacity(layer)`, layer_colours.js) is how much of what it draws is
+ * seen.
  * For each camera: a 📷 badge above its body, its words on hover or while it
  * is selected (its device, its lens, where its next picture lands); its
  * pyramid, from its lens to where its view's corners land, only while it is
@@ -59,7 +61,7 @@
  * homography the piece keeps.
  *
  * mountPictureMarks({ scene, anchors, base, hostBounds, hostInView,
- * atTopLevel, floorPoint, onSelect, isSelected, onChange, onNote }):
+ * atTopLevel, floorPoint, onSelect, isSelected, onChange, onNote, shown, opacity }):
  *   hostBounds(path) -> {min:[x,y,z], max:[x,y,z]} in the site's frame, or null;
  *   hostInView(path) -> whether the thing is at the level being looked at;
  *   atTopLevel() -> whether the site's top level is on screen;
@@ -67,7 +69,9 @@
  *   onSelect(path) -> the page selects a host ("" is the floor) or a camera;
  *   isSelected(path) -> whether that is the selection;
  *   onChange(attached) -> after every fetch that answered;
- *   onNote(view, mark) -> a note's badge pressed: the page opens it.
+ *   onNote(view, mark) -> a note's badge pressed: the page opens it;
+ *   shown(layer) -> whether a picture layer is drawn;
+ *   opacity(layer) -> how much of what a picture layer draws is seen, 1 all of it.
  */
 
 import * as THREE from "three";
@@ -75,6 +79,7 @@ import * as THREE from "three";
 // viewer's sceneAt (frames.js), so a picture reads as it was taken, not mirrored.
 import { sceneAt as toScene } from "/static/frames.js";
 import { PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO } from "/static/pick_scope.js";
+import { fadeTo } from "/static/layer_colours.js";
 // A badge's words are markup: a device's label and a picture's name are text in it.
 const escapeText = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -155,7 +160,7 @@ export function onto(H, u, v) {
     return [(H[0][0] * u + H[0][1] * v + H[0][2]) / w, (H[1][0] * u + H[1][1] * v + H[1][2]) / w];
 }
 
-export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostInView, atTopLevel, floorPoint, onSelect, isSelected = () => false, onChange, onNote = () => {}, shown = () => true }) {
+export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostInView, atTopLevel, floorPoint, onSelect, isSelected = () => false, onChange, onNote = () => {}, shown = () => true, opacity = () => 1 }) {
     let site = null;
     let attached = null;           // the last answer of GET /sites/{s}/attached
     let generation = 0;            // a site change makes answers still in flight stale
@@ -769,11 +774,14 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         const liveOn = liveCam && liveCam.lands ? liveCam.lands.host : null;
         // Within a mat: its own parts are the Pictures layer's (or live video's), and the
         // shapes found in it and its cone each have a layer of their own. A group with
-        // nothing of it shown is not drawn, so a click passes through it.
+        // nothing of it shown is not drawn, so a click passes through it. Each part is drawn
+        // at its layer's opacity.
         const within = (group, own) => {
             let any = false;
             for (const o of group.children) {
-                o.visible = shown(o.userData.layer || own);
+                const layer = o.userData.layer || own;
+                o.visible = shown(layer);
+                fadeTo(o, opacity(layer));
                 any = any || o.visible;
             }
             return any;
@@ -783,8 +791,11 @@ export function mountPictureMarks({ scene, anchors, base = "", hostBounds, hostI
         for (const [name, m] of cameraMarks) {
             const here = hostInView(name);
             if (m.pyramid) m.pyramid.visible = here && (isSelected(name) || !!(live && live.camera === name));
-            if (m.onCamera) m.onCamera.visible = here && shown(PICTURES);
-            if (m.live) m.live.visible = (m.live.isGroup ? within(m.live, VIDEO) : shown(VIDEO)) && here;
+            if (m.onCamera) { m.onCamera.visible = here && shown(PICTURES); fadeTo(m.onCamera, opacity(PICTURES)); }
+            if (m.live) {
+                m.live.visible = (m.live.isGroup ? within(m.live, VIDEO) : shown(VIDEO)) && here;
+                if (!m.live.isGroup) fadeTo(m.live, opacity(VIDEO));
+            }
         }
         if (traceGroup) traceGroup.visible = top;
     }

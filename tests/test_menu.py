@@ -1956,6 +1956,9 @@ def test_view_layers_holds_the_window_the_worlds_layers_reset_and_the_sites_own(
             ("Shown", f"layer:shown:{layer}"),
             ("Only this", f"layer:only:{layer}"),
             ("All", f"layer:all:{layer}"),
+            ("Opacity", None),
+            ("Colour", f"layer:colour:{layer}"),
+            ("Own", f"layer:own:{layer}"),
         ]
     assert [c.id for c in layers.children[3].children] == [
         "layer:system:building",
@@ -2038,30 +2041,56 @@ def test_a_layers_ring_holds_the_acts_its_set_has():
             "bed-mesh",
         )
     }
+    # Opacity, Colour and Own come after the cells a layer's ring always had, so none of
+    # those moves.
     assert acts["shell:0"] == [
         ("Shown", "layer:shown:shell:0", 8),
         ("Selectable", "layer:selectable:shell:0", 6),
         ("Only this", "layer:only:shell:0", 2),
         ("All", "layer:all:shell:0", 4),
+        ("Opacity", None, 9),
+        ("Colour", "layer:colour:shell:0", 3),
+        ("Own", "layer:own:shell:0", 1),
     ]
     assert [a[0] for a in acts["category:electrical"]] == [
         "Shown",
         "Selectable",
         "Only this",
         "All",
+        "Opacity",
+        "Colour",
+        "Own",
     ]
     assert acts["grid"] == [
         ("Shown", "layer:shown:grid", 8),
         ("Only this", "layer:only:grid", 6),
         ("All", "layer:all:grid", 2),
+        ("Opacity", None, 4),
+        ("Colour", "layer:colour:grid", 9),
+        ("Own", "layer:own:grid", 3),
     ]
-    assert [a[0] for a in acts["machine-buttons"]] == ["Shown", "Only this", "All"]
+    assert [a[0] for a in acts["machine-buttons"]] == [
+        "Shown",
+        "Only this",
+        "All",
+        "Opacity",
+        "Colour",
+        "Own",
+    ]
     assert acts["bed-mesh"] == [
         ("Shown", "layer:shown:bed-mesh", 8),
         ("Only this", "layer:only:bed-mesh", 6),
         ("All", "layer:all:bed-mesh", 2),
+        ("Opacity", None, 4),
+        ("Colour", "layer:colour:bed-mesh", 9),
+        ("Own", "layer:own:bed-mesh", 3),
     ]
-    assert acts["measure"] == [("Shown", "layer:shown:measure", 8)]
+    assert acts["measure"] == [
+        ("Shown", "layer:shown:measure", 8),
+        ("Opacity", None, 6),
+        ("Colour", "layer:colour:measure", 2),
+        ("Own", "layer:own:measure", 4),
+    ]
     electronics = _layer_ring_of(universe, "kind:electronics")
     assert [(c.label, c.action) for c in electronics.children] == [
         ("Shown", "layer:shown:kind:electronics"),
@@ -2075,6 +2104,9 @@ def test_a_layers_ring_holds_the_acts_its_set_has():
         "Selectable",
         "Only this",
         "All",
+        "Opacity",
+        "Colour",
+        "Own",
     ]
     # A category's name too long for a cell is shortened, its ring's id whole.
     motors = _layer_ring_of(universe, "kind:motors")

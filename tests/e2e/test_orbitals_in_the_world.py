@@ -223,7 +223,15 @@ def test_a_click_on_a_shells_ring_opens_that_shells_ring_and_only_this_hides_the
     assert spot, "no point of the canvas on the outermost shell's ring clear of every piece"
     page.mouse.click(spot["x"], spot["y"])
     expect(page.locator("#ring-overlay")).to_be_visible(timeout=rings.RING_MS)
-    assert rings.labels(page) == ["Shown", "Selectable", "Only this", "All"]
+    assert rings.labels(page) == [
+        "Shown",
+        "Selectable",
+        "Only this",
+        "All",
+        "Opacity",
+        "Colour",
+        "Own",
+    ]
     expect(page.locator("#ring-overlay .title")).to_have_text(f"Shell {outer}")
     expect(page.locator("#ring-overlay .address")).to_have_text(f"⌗214{'8624'[outer]}")
     assert page.evaluate("() => window.fractalViewer.selectedName") is None

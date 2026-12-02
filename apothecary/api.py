@@ -45,13 +45,13 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import cabinet, jobs, sites
+from . import cabinet, jobs, layer_settings, sites
 from .cam.api import router as cam_router
 from .core import OpenSCADObject
 from .docs_site import router as docs_router
 from .evidence import printers as evidence_printers
 from .example_hierarchy import MACHINE_STATUSES, PRINTER_STATUSES
-from .facets import SYSTEM, facet_of, facets_of, kind_and_system, layer_of
+from .facets import SYSTEM, facet_of, kind_and_system, layer_of
 from .family import hub as family_hub
 from .family import members as family_members
 from .firmware import deck_control
@@ -65,7 +65,6 @@ from .firmware.deck_api import router as firmware_deck_router
 from .firmware.models import DeviceAttachRequest, ManualBinding, validate_port
 from .firmware.toolchains import ToolchainError
 from .hierarchy import Assembly, find_node_by_path
-from .layer_colours import layer_colours
 from .models.bounds import BoundingBox3D
 from .models.vectors import Vector3D
 from .picture_root import (
@@ -144,6 +143,7 @@ from .routes.evidence import router as evidence_router
 from .routes.family_plugins import router as family_plugins_router
 from .routes.interfaces import router as interfaces_router
 from .routes.jobs import router as jobs_router
+from .routes.layer_settings import router as layer_settings_router
 from .routes.lighting import router as lighting_router
 from .routes.machines import router as machines_router
 from .routes.marks import router as marks_router
@@ -261,7 +261,8 @@ app = FastAPI(
     title="Apothecary API",
     version="0.1.0",
     description=(
-        "The viewer's server, answering this machine only: sites and their layout; "
+        "The viewer's server, answering this machine only: sites, their layout and the "
+        "colour and opacity set for each of their layers; "
         "parts, rendered by OpenSCAD and kept as variants; photos, the views pinned "
         "from them, the cameras that take them and the shapes found in them; firmware "
         "for the boards and printers, with their control and prints; the slicer, and cam, "
@@ -344,6 +345,8 @@ app.include_router(part_edits_router)
 app.include_router(interfaces_router)
 # A part's motion, sampled into the table the page plays (apothecary/motion.py).
 app.include_router(motion_router)
+# A site's layers as they were set: each one's colour and opacity (layer_settings.py).
+app.include_router(layer_settings_router)
 # A printer's bed readings and the shims that level it, and what they fit (docs/bed-shims.md).
 app.include_router(bed_router)
 app.include_router(lighting_router)
@@ -1804,12 +1807,12 @@ def site_payload(site, report) -> Dict[str, object]:
         "name": site.name,
         "structures": [_structure_summary(s) for s in site.children],
         "tree": _assembly_tree(site),
-        # The colour of each layer the site has, the one table (layer_colours.py): the
-        # page draws a layer, its ring cells and its row in it.
-        "layer_colours": layer_colours(site, part_category),
-        # What the page groups the site's pieces by, and each group's colour (facets.py):
-        # Kind in the universe, System in a site.
-        "facets": facets_of(site, part_category),
+        # The colour of each layer the site has, the one table (layer_colours.py) with the
+        # colours set for the site in their places: the page draws a layer, its ring cells
+        # and its row in it. Beside it, the opacities set and the site's document as kept
+        # (layer_settings.py). The facets are what the page groups the site's pieces by,
+        # each group in its colour (facets.py): Kind in the universe, System in a site.
+        **layer_settings.looks(sites.store.name_of(site), site, part_category),
         "violations": [v.model_dump() for v in report.violations],
         "is_valid": report.is_valid,
         "scad": scad,

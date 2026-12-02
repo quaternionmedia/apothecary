@@ -31,6 +31,7 @@ OWNED = {
     "control_loop": ("none", "apothecary.firmware.loops"),
     "family": ("none", "apothecary.family.hub"),
     "jobs": ("none", "apothecary.jobs"),
+    "layers": ("none", "apothecary.routes.layer_settings"),
     "lighting": ("none", "apothecary.routes.lighting"),
     "machine_status": ("bed_mm", "apothecary.firmware.devices"),
     "pictures": ("none", "apothecary.routes.pictures"),

@@ -217,3 +217,55 @@ def test_a_reset_shows_everything_but_the_universes_own_level_has_no_grid(result
     assert universe["wanted"] is False and universe["drawn"]["grid"] is False
     assert universe["drawn"]["a"] is True and universe["drawn"]["volume"] is True
     assert universe["calls"][:2] == ["walls", "redraw"]
+
+
+LOOKS = """
+import { mountLayersWorld } from "/static/layers_world.js";
+import { makePickScope } from "/static/pick_scope.js";
+import { takeLayerColours } from "/static/layer_colours.js";
+const store = () => { const m = new Map(); return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+// Drawn things that wear materials: an outline made at 0.55, a build volume, the floor grid.
+const colour = (hex) => ({ hex, set(v) { this.hex = v; }, getHex() { return this.hex; } });
+const drawn = (opacity) => ({ userData: {}, visible: true, material: { opacity, transparent: opacity < 1, depthWrite: true, userData: {}, color: colour(0) } });
+const overlays = { a: drawn(0.55), b: drawn(0.55) };
+const volumes = { printer_1: drawn(1) };
+const grid = drawn(1);
+const calls = [];
+const reading = { showMesh() {}, wearLayer() { calls.push("wearLayer"); } };
+const nodes = { a: { shell: 1, layer: "category:part" }, b: { layer: "system:building" } };
+const world = mountLayersWorld({
+    scope: makePickScope({ storage: store() }), meshes: () => ({}), overlays: () => overlays, volumes: () => volumes,
+    readings: () => [reading], pieces: () => calls.push("pieces"), pictures: () => calls.push("pictures"), nodeOf: (k) => nodes[k],
+    grid: () => grid, place: () => ({ site: "garage", focusPath: [] }), universe: "apothecary",
+    orbits: () => {}, anchors: () => {}, measure: () => {}, invalidate: () => {}, walls: () => {}, redraw: () => {},
+    say: () => {}, wallsSaid: () => "",
+});
+takeLayerColours({
+    layer_colours: { grid: "#010203" },
+    layer_opacities: { "shell:1": 0.5, "category:part": 0.5, grid: 0.25 },
+});
+world.apply();
+const out = {
+    outline: overlays.a.material.opacity, other: overlays.b.material.opacity,
+    volume: [volumes.printer_1.material.opacity, volumes.printer_1.material.color.getHex(), volumes.printer_1.material.transparent],
+    grid: [grid.material.opacity, grid.material.depthWrite], calls: calls.splice(0),
+};
+takeLayerColours({ layer_colours: { grid: "#33ffdd" } });
+world.apply();
+out.back = [overlays.a.material.opacity, volumes.printer_1.material.opacity, volumes.printer_1.material.color.getHex(), grid.material.depthWrite];
+console.log(JSON.stringify(out));
+"""
+
+
+def test_the_world_wears_each_layers_colour_and_opacity_as_the_table_has_them(tmp_path):
+    """An outline is drawn at its piece's layers' opacities multiplied, the build volumes
+    and the floor grid at the grid's and the volumes in its colour, each machine's marks
+    wear the bed mesh layer again and the pieces are coloured again by the page's own
+    colouring. The table taken again without them puts each back as it was made."""
+    out = run_module(tmp_path, LOOKS)
+    assert out["outline"] == 0.55 * 0.25 and out["other"] == 0.55
+    assert out["volume"] == [0.25, 0x010203, True]
+    assert out["grid"] == [0.25, False]
+    assert out["calls"] == ["wearLayer", "pieces", "pictures"]
+    assert out["back"] == [0.55, 1, 0x33FFDD, True]

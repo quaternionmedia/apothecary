@@ -437,3 +437,13 @@ Decided, not started. Each waits on what its line names.
 - Page 18's pictures show the heaters' lines and dots at the chart's right edge, which
   move from run to run: its blanks name the chart's paths and circles, and a blank does
   not cover a drawn shape. Page 60 blanks the chart whole.
+- Two browser tests failed once each in a whole run of two shards and passed alone three
+  times: `tests/e2e/test_viewer.py::test_inside_a_machine_a_double_click_on_its_control_box_steps_into_it`
+  (found no place where the printer's surface is nearest with its frame behind it) and
+  `tests/e2e/test_parking_row.py::test_the_print_window_keeps_when_and_how_long_printer_1_parks_for_the_camera`
+  (read a hold of 5 where it had chosen 10). Neither cause is shown.
+- A layer's look, what is left ([docs/viewer.md](docs/viewer.md#layers)): a picture
+  layer's colour changes its row and its ring cells, and the cone, the borders and the
+  outlines keep the colours they are drawn in; every colour and opacity of a site is
+  cleared at once by the API alone, with no button for it; the page holds one more
+  stream open for the site's layers.
