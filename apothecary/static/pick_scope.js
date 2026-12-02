@@ -12,6 +12,20 @@
  *                    router's table map (machine_marks.js)
  *   measure          the measurement layer: dimension lines on the selection, and a click
  *                    in the world drops a point to measure between rather than selecting
+ * A finer row is one thing of a world layer, named after a colon (docs/viewer.md, "Finer
+ * rows"):
+ *   pictures:camera_1, picture-shapes:camera_1, picture-cones:camera_1, video:camera_1
+ *                    one camera's of each picture layer
+ *   bed-mesh:printer_1, machine-buttons:printer_1
+ *                    one machine's, by its path
+ *   pictures:place:workbench, pictures:place:@floor
+ *                    one place's pictures, the floor's as @floor
+ *   pictures:frames:printer_1
+ *                    one printer's job frames, which the Workspace stands in the world
+ * A thing is drawn while its layer is shown and every finer row it is under is shown
+ * (shownUnder). A finer row is only shown or not, as its layer is. Hiding a layer leaves
+ * its finer rows' ticks as they were. Only this and All act among the finer rows of one
+ * layer (setOf, given the rows the site has now).
  * A piece is on its shell's layer, where it has one, and on its System's or its
  * category's, as the server sends it (node.layer). A Kind (kind:NAME) is no layer: a
  * heading over its categories', each shown or made selectable at once (setShownEach).
@@ -57,6 +71,37 @@ export const PICTURE_SET = [PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO];
 export const SHOWN_ONLY = new Set([GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, ...PICTURE_SET]);
 // The world's own layers, one set: what Only this and All act among (setOf).
 const WORLD_SET = [GRID, MACHINE_BUTTONS, BED_MESH];
+// The layers with finer rows, one thing of each named after a colon.
+export const FINER_OF = [...PICTURE_SET, BED_MESH, MACHINE_BUTTONS];
+// The longest id the scope keeps: the longest a finer row's is (layer_settings.py).
+const LONGEST_ID = 120;
+
+/* The layer a finer row is one thing of, or null for a layer of its own. */
+export function baseOf(id) {
+    const at = typeof id === "string" ? id.indexOf(":") : -1;
+    return at > 0 && FINER_OF.includes(id.slice(0, at)) ? id.slice(0, at) : null;
+}
+const shownOnly = (id) => SHOWN_ONLY.has(id) || baseOf(id) !== null;
+// One camera's row of a picture layer, one machine's of the bed mesh or the buttons, one
+// place's or one printer's job frames' of the pictures.
+export const cameraRow = (layer, camera) => `${layer}:${camera}`;
+export const machineRow = (layer, path) => `${layer}:${path}`;
+export const placeRow = (host) => `${PICTURES}:place:${host || "@floor"}`;
+export const framesRow = (path) => `${PICTURES}:frames:${path}`;
+
+/* `id` with the machine at `old` renamed `now`, where it is a finer row of that machine or
+ * of what is inside it: its bed mesh's, its buttons', its job frames', or the place its
+ * top is. Any other id, a camera's row among them, as it is (layer_settings.moved_row). */
+export function movedRow(id, old, now) {
+    const base = baseOf(id);
+    if (!base) return id;
+    const thing = id.slice(base.length + 1);
+    const kind = base === PICTURES ? ["place:", "frames:"].find((k) => thing.startsWith(k)) || "" : "";
+    if (PICTURE_SET.includes(base) && !kind) return id;
+    const path = thing.slice(kind.length);
+    if (path !== old && !path.startsWith(`${old}.`)) return id;
+    return `${base}:${kind}${now}${path.slice(old.length)}`;
+}
 
 export const shellLayer = (n) => `shell:${n}`;
 export const categoryLayer = (name) => `category:${name}`;
@@ -80,8 +125,11 @@ export function layerOf(node) {
 /* The layers of `id`'s set, `id` among them, which Only this and All act among: the
  * shells the site has, its pieces' layers (`layers`: its Systems and categories), or the
  * world's own -- the grid, the machines' buttons and their bed readings. The measurement
- * is a mode, a set of its own. */
-export function setOf(id, { shells = [], layers = [] } = {}) {
+ * is a mode, a set of its own. A finer row's set is the finer rows of its layer among
+ * those the site has now (`rows`). */
+export function setOf(id, { shells = [], layers = [], rows = [] } = {}) {
+    const base = baseOf(id);
+    if (base) return [...new Set([...rows.filter((row) => baseOf(row) === base), id])];
     if (id.startsWith("shell:")) return [...new Set([...shells.map(shellLayer), id])];
     if (isPieceLayer(id)) return [...new Set([...layers.filter(isPieceLayer), id])];
     if (WORLD_SET.includes(id)) return [...WORLD_SET];
@@ -132,9 +180,9 @@ export function makePickScope({ storage = null, storageKey = PICK_SCOPE_KEY } = 
         unselectable.add(WALL);
         if (!value || typeof value !== "object") return;
         if (value.depth !== undefined) depth = clampDepth(value.depth);
-        const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string" && x.length <= 80) : []);
+        const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string" && x.length <= LONGEST_ID) : []);
         for (const id of ids(value.hidden)) hidden.add(id);  // measure is off whatever was kept
-        for (const id of ids(value.unselectable)) if (!SHOWN_ONLY.has(id)) unselectable.add(id);
+        for (const id of ids(value.unselectable)) if (!shownOnly(id)) unselectable.add(id);
     }
 
     try {
@@ -146,7 +194,10 @@ export function makePickScope({ storage = null, storageKey = PICK_SCOPE_KEY } = 
     const api = {
         depth: () => depth,
         isShown: (id) => !hidden.has(id),
-        isSelectable: (id) => !SHOWN_ONLY.has(id) && !hidden.has(id) && !unselectable.has(id),
+        isSelectable: (id) => !shownOnly(id) && !hidden.has(id) && !unselectable.has(id),
+        /* Whether a thing on `layer`, under each finer row of `rows`, is drawn: its layer
+         * shown and every one of those rows shown. */
+        shownUnder: (layer, rows = []) => !hidden.has(layer) && rows.every((id) => !hidden.has(id)),
         layerOf,
         layersOf,
         /* Whether a click may pick the node: every layer it is on is selectable. */
@@ -172,7 +223,7 @@ export function makePickScope({ storage = null, storageKey = PICK_SCOPE_KEY } = 
         /* Selectable implies shown: ticking it shows the layer, too. A layer only ever
          * shown or not has no such tick: refused. */
         setSelectable(id, on) {
-            if (SHOWN_ONLY.has(id)) return false;
+            if (shownOnly(id)) return false;
             if (!!on === api.isSelectable(id)) return false;
             if (on) { unselectable.delete(id); hidden.delete(id); } else unselectable.add(id);
             told({ layer: id, selectable: !!on });
@@ -189,7 +240,7 @@ export function makePickScope({ storage = null, storageKey = PICK_SCOPE_KEY } = 
         },
         /* Every layer of `ids` selectable, or none, as setSelectable does each: told once. */
         setSelectableEach(ids, on, as = null) {
-            const changing = ids.filter((id) => !SHOWN_ONLY.has(id) && !!on !== api.isSelectable(id));
+            const changing = ids.filter((id) => !shownOnly(id) && !!on !== api.isSelectable(id));
             if (!changing.length) return false;
             for (const id of changing) { if (on) { unselectable.delete(id); hidden.delete(id); } else unselectable.add(id); }
             told({ layer: as, layers: [...ids], selectable: !!on });
@@ -210,6 +261,18 @@ export function makePickScope({ storage = null, storageKey = PICK_SCOPE_KEY } = 
             if (set.every((k) => !hidden.has(k))) return false;
             for (const k of set) hidden.delete(k);
             told({ layers: [...set], all: true });
+            return true;
+        },
+        /* A machine renamed: each tick of one of its finer rows under its new path, told as
+         * a scope read back, since it is the same choice under another name. */
+        renamed(old, now) {
+            const moved = (ids) => [...ids].map((id) => movedRow(id, old, now));
+            const was = JSON.stringify(api.toJSON());
+            const hid = moved(hidden), passed = moved(unselectable);
+            hidden.clear(); for (const id of hid) hidden.add(id);
+            unselectable.clear(); for (const id of passed) unselectable.add(id);
+            if (JSON.stringify(api.toJSON()) === was) return false;
+            told({ loaded: true });
             return true;
         },
         /* Everything back to the defaults. */

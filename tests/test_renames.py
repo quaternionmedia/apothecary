@@ -166,3 +166,26 @@ def test_only_a_machine_is_renamed_here():
         == 400
     )
     assert client.put("/sites/garage/machines/nope/name", json={"name": "x"}).status_code == 404
+
+
+def test_a_machine_renamed_takes_the_looks_and_set_ticks_of_its_layers_rows():
+    """Each look kept for one of printer_1's finer rows in Layers, and each set's tick of
+    one, are kept under its new path. A camera's row and another machine's stay."""
+    from apothecary import layer_settings
+
+    for row in ("bed-mesh:printer_1", "pictures:frames:printer_1", "pictures:printer_1"):
+        layer_settings.set_look("garage", row, opacity=0.5)
+    layer_settings.save_set(
+        "garage", "no mesh", {"hidden": ["bed-mesh:printer_1", "machine-buttons:cnc_router"]}
+    )
+    r = client.put("/sites/garage/machines/printer_1/name", json={"name": "big_ender"})
+    assert r.status_code == 200, r.text
+    assert "the look of bed-mesh:big_ender" in r.json()["moved"]
+    assert "1 sets' ticks" in r.json()["moved"]
+    kept = layer_settings.kept("garage")
+    assert set(kept.layers) == {
+        "bed-mesh:big_ender",
+        "pictures:frames:big_ender",
+        "pictures:printer_1",
+    }
+    assert kept.sets["no mesh"].hidden == ["bed-mesh:big_ender", "machine-buttons:cnc_router"]

@@ -321,3 +321,36 @@ def test_the_page_reads_the_opacities_and_what_was_set_its_site_is_sent_with(tmp
         [0.65, 1, False, True],
     ]
     assert out["after"] == [1, None]
+
+
+FINER = """
+import { takeLayerColours, layerHex, layerColour, layerOpacity, opacityOf } from "%(module)s";
+takeLayerColours({
+    layer_colours: { "picture-cones": "#e6b85c", "bed-mesh": "#fff200", "bed-mesh:printer_1": "#123456", "shell:1": "#b06cff" },
+    layer_opacities: { "picture-cones": 0.5, "picture-cones:camera_1": 0.5 },
+});
+console.log(JSON.stringify({
+    hex: ["picture-cones:camera_1", "bed-mesh:printer_1", "bed-mesh:router_1", "pictures:place:@floor", "shell:1:x", "grid:x"].map(layerHex),
+    number: layerColour("picture-cones:camera_2", -1),
+    opacity: [layerOpacity("picture-cones:camera_1"), layerOpacity("picture-cones:camera_2")],
+    product: [opacityOf(["picture-cones", "picture-cones:camera_1"]), opacityOf(["picture-cones", "picture-cones:camera_2"])],
+}));
+"""
+
+
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
+def test_a_finer_row_wears_its_layers_colour_until_one_is_set_and_multiplies_its_opacity(
+    tmp_path,
+):
+    """A finer row, one thing of a world layer, reads its own colour where the site set
+    one, else its layer's. Its opacity is its own, and a thing under it is drawn at its
+    layer's and its own multiplied. Only a world layer's rows are finer rows."""
+    script = tmp_path / "finer.mjs"
+    script.write_text(FINER % {"module": MODULE.as_posix()}, encoding="utf-8")
+    run = subprocess.run([NODE, str(script)], capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr
+    out = json.loads(run.stdout)
+    assert out["hex"] == ["#e6b85c", "#123456", "#fff200", None, None, None]
+    assert out["number"] == 0xE6B85C
+    assert out["opacity"] == [0.5, 1]
+    assert out["product"] == [0.25, 0.5]

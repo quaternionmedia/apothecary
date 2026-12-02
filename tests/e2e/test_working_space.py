@@ -302,7 +302,10 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
     # 9. The other doors: printer_1's ring, and the canvas ring.
     windows.tab(page, "working").dblclick()
     on_row(page, "printer_1", "Camera", "Workspace")
-    said(page, f"printer_1's hour in the Workspace: Frames from {', '.join(names)} are kept")
+    # The status line says the next step as it stood when the window opened, which is
+    # the wait for the first poll when that poll has not come yet. The first line follows.
+    said(page, "printer_1's hour in the Workspace: ")
+    expect(lead).to_contain_text(f"Frames from {', '.join(names)} are kept", timeout=FRAMES_MS)
     expect(window.locator(".ws-title")).to_have_text("garage › printer_1")
     hour = _words(status(page).inner_text())
     on_world(page, "Panels", "Site", "Workspace")
@@ -552,6 +555,107 @@ def test_the_hour_s_frames_stand_in_the_world_and_the_scrubber_chooses_among_the
         http.put(
             f"/sites/garage/cameras/{name}/pose", json={"position": stood["position"]}
         ).raise_for_status()
+
+
+# Whether printer_1's bed reading is drawn: the relief its marks lay over its bed.
+RELIEF = """() => {
+    let shown = null;
+    window.fractalViewer.marks['printer_1'].marks.group.traverse((o) => {
+        if (o.userData.layer === 'bed-mesh' && o.children.length) shown = o.visible;
+    });
+    return shown;
+}"""
+# A reading laid on printer_1's marks, as a bed reading shown in its Machine is.
+A_READING = """() => window.fractalViewer.marks['printer_1'].marks.setMesh({
+    id: 'a-reading', machine: 'printer', mesh: [[0, 0.05, 0.1], [0.05, 0.1, 0.15], [0.1, 0.15, 0.2]],
+})"""
+# printer_1's board's badge in the world: whether it is held out of the world.
+BADGE_HIDDEN = """() => {
+    const badge = document.querySelector(".world-badge[data-group='Machine'][data-path='printer_1']");
+    return badge ? badge.hidden : null;
+}"""
+
+
+def _layers_row(page, layer: str):
+    """A row's Shown tick in the Layers window."""
+    return page.locator(
+        f".panel[data-panel='layers'] input[data-layer='{layer}'][data-kind='shown']"
+    )
+
+
+@pytest.mark.e2e
+def test_printer_1_s_bed_mesh_badge_and_job_frames_each_have_a_row_of_their_own(page, url):
+    """Layers lists printer_1 under Machine buttons and Bed mesh, and its job frames under
+    Pictures. Its bed mesh's row hides its relief alone, and the Bed mesh row hidden and
+    shown again leaves that tick as it was. Its buttons' row holds its board's badge out
+    of the world. Its job frames' row hides the frames the Workspace stands in the world,
+    their cones with them."""
+    with httpx.Client(base_url=url, timeout=15.0) as http:
+        if not http.get("/sites/garage/evidence/printers/printer_1").json()["cameras"]:
+            http.post("/sites/garage/cameras", json={"host": "printer_1"}).raise_for_status()
+        names = [
+            c["name"]
+            for c in http.get("/sites/garage/evidence/printers/printer_1").json()["cameras"]
+        ]
+    _on_printer_1(page, url)
+    window = page.locator(WINDOW)
+    expect(window.locator(".ws-keep, .ws-choose").first).to_be_visible(timeout=FRAMES_MS)
+    for i, each in enumerate(names):
+        choose = window.locator(f".ws-choose[data-camera='{each}']")
+        if choose.count():
+            choose.select_option(index=i + 1)
+            said(page, f"{each} is ")
+    page.wait_for_function("() => window.apothecaryPictures.frames().length > 0", timeout=FRAMES_MS)
+    assert {f["machine"] for f in page.evaluate(FRAMES)} == {"printer_1"}
+    assert all(f["visible"] for f in page.evaluate(FRAMES))
+    page.wait_for_function(
+        "() => !!window.fractalViewer.marks['printer_1']?.marks", timeout=FRAMES_MS
+    )
+    page.evaluate(A_READING)
+    assert page.evaluate(RELIEF) is True
+    page.wait_for_function(f"() => ({BADGE_HIDDEN})() === false", timeout=FRAMES_MS)
+
+    windows.from_the_windows_menu(page, "layers")
+    listed = page.locator(".panel[data-panel='layers'] tr.layers-finer[data-row]").evaluate_all(
+        "(rows) => rows.map((r) => r.dataset.row)"
+    )
+    for row in (
+        "machine-buttons:printer_1",
+        "bed-mesh:printer_1",
+        "pictures:frames:printer_1",
+        f"pictures:{names[0]}",
+        f"picture-cones:{names[0]}",
+        f"video:{names[0]}",
+    ):
+        assert row in listed, (row, listed)
+
+    # printer_1's bed mesh: hidden alone, and kept hidden through its layer's tick.
+    _layers_row(page, "bed-mesh:printer_1").uncheck()
+    said(page, "Bed mesh › printer_1: hidden")
+    assert page.evaluate(RELIEF) is False
+    _layers_row(page, "bed-mesh").uncheck()
+    _layers_row(page, "bed-mesh").check()
+    expect(_layers_row(page, "bed-mesh:printer_1")).not_to_be_checked()
+    assert page.evaluate(RELIEF) is False
+    _layers_row(page, "bed-mesh:printer_1").check()
+    assert page.evaluate(RELIEF) is True
+
+    # Its badge: held out of the world by its row.
+    _layers_row(page, "machine-buttons:printer_1").uncheck()
+    page.wait_for_function(f"() => ({BADGE_HIDDEN})() === true", timeout=10000)
+    _layers_row(page, "machine-buttons:printer_1").check()
+    page.wait_for_function(f"() => ({BADGE_HIDDEN})() === false", timeout=10000)
+
+    # Its job frames: hidden whole, cones too, and back.
+    _layers_row(page, "pictures:frames:printer_1").uncheck()
+    said(page, "Pictures › printer_1's job frames: hidden")
+    assert not any(f["visible"] for f in page.evaluate(FRAMES))
+    _layers_row(page, "pictures:frames:printer_1").check()
+    assert all(
+        f["visible"] and f["drawn"]["picture"] and f["drawn"]["cone"] for f in page.evaluate(FRAMES)
+    )
+    page.evaluate("() => window.fractalViewer.pickScope.reset()")
+    windows.close(page, "working")
 
 
 @pytest.mark.e2e

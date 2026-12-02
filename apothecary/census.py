@@ -493,6 +493,21 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "a button that puts a layer's colour and opacity back to the table's own",
     ),
+    # The sets kept for the site (apothecary/layer_settings.py): the choice the cells of
+    # View › Layers › Sets apply, and Save and Forget its Save and Forget (RING_BACKED). The
+    # name typed is a value no cell types.
+    "layers-set-choice": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a drop-down of the sets of layers kept for the site, the one chosen applied",
+    ),
+    "layers-set-name": (WIDGET, WHAT_YOU_SEE, "a box for the name a set of layers is kept under"),
+    "layers-set-save": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that keeps the ticks and depth as a set, under the name typed",
+    ),
+    "layers-set-forget": (WIDGET, WHAT_YOU_SEE, "a button that forgets the set chosen"),
     # ---- Bed, apothecary/static/widgets/bed_shims.js -----------------------------------
     # A printer's bed readings and the shims that level it, in four windows: Fixes' two
     # acts, each a cell of Panels › Machine › Bed (RING_BACKED). A run chosen in Runs is a
@@ -1360,6 +1375,13 @@ RING_BACKED: Dict[str, str] = {
     "layers-opacity": "layer:opacity:50:grid",
     "layers-own": "layer:own:grid",
     "root:change:onLook": "layer:opacity:50:grid",
+    # The sets: a set chosen is its cell of View › Layers › Sets, which applies it. Save and
+    # Forget are that ring's Save and Forget.
+    "layers-set-choice": "layer:set:apply",
+    "layers-set-save": "layer:set:save",
+    "layers-set-forget": "layer:set:forget",
+    "root:change:onSet": "layer:set:apply",
+    "root:keydown:onSetKey": "layer:set:save",
     # The Loops window's choices and acts are the cells of Panels › Machine › Loops: a loop
     # its Loop's cell, a rule and a kind of controller its Rule's (each rule a ring of the
     # kinds it gives), an experiment its Experiment's, and Read, Start, Cancel and Set on
@@ -2081,7 +2103,13 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
     "root:click:onClick": (
         WIDGET,
         WHAT_YOU_SEE,
-        "the depth stepper's - and +, Reset, or a layer's Own, in the Layers window",
+        "the depth stepper's - and +, Reset, a layer's Own, or a set's Save or Forget, in Layers",
+    ),
+    "root:change:onSet": (WIDGET, WHAT_YOU_SEE, "a set of layers chosen, and applied at once"),
+    "root:keydown:onSetKey": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "Enter in the box of a set's name, which keeps the ticks and depth under it",
     ),
     "root:change:onLook": (
         WIDGET,

@@ -32,22 +32,67 @@
  * draws the rows again from the server's answer. A Kind's heading has none of these: it is
  * no layer.
  *
- * mountLayers(root, { scope, groups, colourOf, opacityOf, isSet, setLook, addressOf })
- * draws the rows into root from the pick scope (pick_scope.js) and keeps them as it
- * changes; refresh() reads the groups, colours, opacities and addresses again, as the page
- * calls it when a level is drawn, a layer's look changes or its ring is resolved. The rows
- * are this window's own, drawn afresh each time, so one listener of each kind on the root
- * serves them all.
+ * A world layer lists its finer rows beneath it, set in (rowsOf, finerRows): one camera's
+ * under each picture layer, one machine's under Machine buttons and Bed mesh, and under
+ * Pictures one place's and one printer's job frames. Each has a Shown tick, a colour box,
+ * an opacity slider and Own, as a layer's row has, and no Selectable. Its tick is the
+ * pick scope's, and hiding its layer leaves it as it was.
+ *
+ * A set is the ticks and the depth saved under a name, kept for the site by the server
+ * (apothecary/layer_settings.py). The window's first line lists the sets as a choice, has
+ * a box for a name with Save, and Forget for the set chosen. Choosing a set applies it.
+ * The set the scope already wears is shown as chosen, and a tick changed afterwards shows
+ * none chosen (wornSet). Saving under a kept name saves over that set. Each is handed to
+ * the page (applySet, saveSet, forgetSet), which answers { ok, said } and says it.
+ *
+ * mountLayers(root, { scope, groups, rowsOf, colourOf, opacityOf, isSet, setLook, sets,
+ * wornSet, applySet, saveSet, forgetSet, addressOf }) draws the rows into root from the pick scope
+ * (pick_scope.js) and keeps them as it changes; refresh() reads the groups, colours,
+ * opacities, sets and addresses again, as the page calls it when a level is drawn, a
+ * layer's look or a set changes or its ring is resolved. The rows are this window's own,
+ * drawn afresh each time, so one listener of each kind on the root serves them all.
  */
 
 import { setReason } from "/static/can.js";
 import { OPACITY_FLOOR } from "/static/layer_colours.js";
-import { GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO, WALL, DEPTH_MAX, shellLayer } from "/static/pick_scope.js";
+import { GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO, WALL, DEPTH_MAX, shellLayer, baseOf, cameraRow, machineRow, placeRow, framesRow } from "/static/pick_scope.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-/* The words a layer is named by: on its row and on the status line. */
+/* The words a finer row's thing is named by, on its row: a camera's name, a machine's
+ * path, a place's host or the floor, a printer's job frames. */
+export function thingLabel(id) {
+    const base = baseOf(id);
+    const thing = base ? id.slice(base.length + 1) : id;
+    if (thing === "place:@floor") return "floor";
+    if (thing.startsWith("place:")) return thing.slice("place:".length);
+    if (thing.startsWith("frames:")) return `${thing.slice("frames:".length)}'s job frames`;
+    return thing;
+}
+
+/* The finer rows of the world's layers, by layer, for what a site has now (`things`):
+ * `cameras` by name, `places` by host ("" the floor), `machines` and `printers` by path.
+ * Each row is { id, label, hint }. */
+export function finerRows({ cameras = [], places = [], machines = [], printers = [] } = {}) {
+    const camerasRows = (layer, what) => [...cameras].sort().map((name) => ({ id: cameraRow(layer, name), label: name, hint: `${name}'s ${what}` }));
+    const machineRows = (layer, what) => machines.map((path) => ({ id: machineRow(layer, path), label: path, hint: `${path}'s ${what}` }));
+    const placesRows = [...new Set(places)].sort().map((host) => ({ id: placeRow(host), label: host || "floor", hint: `The pictures laid on ${host || "the floor"}` }));
+    const framesRows = printers.map((path) => ({ id: framesRow(path), label: `${path}'s job frames`, hint: `The frames the Workspace stands in the world while it shows ${path}, their cones with them` }));
+    return {
+        [MACHINE_BUTTONS]: machineRows(MACHINE_BUTTONS, "badges in the world"),
+        [BED_MESH]: machineRows(BED_MESH, "bed reading"),
+        [PICTURES]: [...camerasRows(PICTURES, "pictures, laid on their places"), ...placesRows, ...framesRows],
+        [PICTURE_SHAPES]: camerasRows(PICTURE_SHAPES, "pictures' shapes"),
+        [PICTURE_CONES]: camerasRows(PICTURE_CONES, "pictures' cones"),
+        [VIDEO]: camerasRows(VIDEO, "live video"),
+    };
+}
+
+/* The words a layer is named by: on its row and on the status line. A finer row is
+ * named by its layer, then its thing. */
 export function layerLabel(id) {
+    const base = baseOf(id);
+    if (base) return `${layerLabel(base)} › ${thingLabel(id)}`;
     if (id === GRID) return "Alignment grid";
     if (id === MACHINE_BUTTONS) return "Machine buttons";
     if (id === BED_MESH) return "Bed mesh";
@@ -70,8 +115,10 @@ const NONE = { shells: [], systems: [], kinds: [], words: [] };
 
 // `shellLabel(n)`, where given, is what the world's sphere calls shell n (orbits.js
 // shellLabel): a row says it in the same words.
-export function mountLayers(root, { scope, groups = () => NONE, readings = () => [], colourOf = () => null, opacityOf = () => 1, isSet = () => false, setLook = async () => {}, addressOf = () => null, shellLabel = null }) {
+export function mountLayers(root, { scope, groups = () => NONE, rowsOf = () => [], readings = () => [], colourOf = () => null, opacityOf = () => 1, isSet = () => false, setLook = async () => {}, sets = () => [], wornSet = () => null, applySet = async () => ({ ok: false }), saveSet = async () => ({ ok: false }), forgetSet = async () => ({ ok: false }), addressOf = () => null, shellLabel = null }) {
     root.classList.add("layers-window");
+    // The name being typed for a set, kept over a redraw.
+    let typed = "";
 
     // " · ⌗NN" for the cell that does what `action` does, or nothing.
     const taught = (action) => { const at = addressOf(action); return at ? ` · ⌗${at}` : ""; };
@@ -109,14 +156,20 @@ export function mountLayers(root, { scope, groups = () => NONE, readings = () =>
     // A row: a layer's, or (`heading`, a Kind) a heading over its categories' rows, which
     // are set in beneath it (`under`). A layer's row has its colour box where a heading
     // has its swatch, and a line beneath it with its opacity and Own (`look`).
-    function line(id, label, hint, ticks, { under = false, heading = false, look = false } = {}) {
+    function line(id, label, hint, ticks, { under = false, heading = false, look = false, finer = false } = {}) {
         const colour = colourOf(id);
-        const swatch = look ? colourBox(id, label) : colour ? `<span class="layers-swatch" style="background: ${esc(colour)}"></span>` : "";
-        const cls = heading ? "layers-heading" : under ? "layers-under" : "";
+        const said = finer ? layerLabel(id) : label;
+        const swatch = look ? colourBox(id, said) : colour ? `<span class="layers-swatch" style="background: ${esc(colour)}"></span>` : "";
+        const cls = heading ? "layers-heading" : finer ? "layers-under layers-finer" : under ? "layers-under" : "";
         const row = `<tr data-row="${esc(id)}"${cls ? ` class="${cls}"` : ""}${colour ? ` data-colour="${esc(colour)}"` : ""}><th scope="row" title="${esc(hint)}">${swatch}${esc(label)}</th>`
             + `<td>${ticks[0]}</td><td>${ticks[1] ?? ""}</td></tr>`;
         if (!look) return row;
-        return `${row}<tr class="layers-look-row${under ? " layers-under" : ""}" data-look="${esc(id)}"><td colspan="3"><div class="layers-look">${opacitySlider(id, label)}${ownButton(id, label)}</div></td></tr>`;
+        return `${row}<tr class="layers-look-row${under || finer ? " layers-under" : ""}${finer ? " layers-finer" : ""}" data-look="${esc(id)}"><td colspan="3"><div class="layers-look">${opacitySlider(id, said)}${ownButton(id, said)}</div></td></tr>`;
+    }
+
+    // A world layer's finer rows, set in beneath it: a Shown tick each, and a look.
+    function finerOf(layer) {
+        return rowsOf(layer).map((one) => line(one.id, one.label, one.hint, [tick(one.id, layerLabel(one.id), "shown", scope.isShown(one.id))], { look: true, finer: true })).join("");
     }
 
     function row(id, label, hint, selectable, under = false) {
@@ -139,6 +192,34 @@ export function mountLayers(root, { scope, groups = () => NONE, readings = () =>
         ], { heading: true });
     }
 
+    // The sets kept for the site, as a choice: the one the scope wears chosen, and None
+    // chosen while it wears none of them.
+    function setChoice(kept, worn) {
+        const options = kept.length
+            ? [`<option value=""${worn ? "" : " selected"}>None chosen</option>`, ...kept.map((set) => `<option value="${esc(set.name)}"${set.name === worn ? " selected" : ""}>${esc(set.name)}</option>`)]
+            : ['<option value="" selected>None saved</option>'];
+        return `<select class="layers-set-choice" data-act="set-choice" aria-label="Sets of layers kept for the site">${options.join("")}</select>`;
+    }
+
+    // The name a set is saved under.
+    function setNameBox() {
+        return `<input type="text" class="layers-set-name" data-act="set-name" maxlength="60" placeholder="Name" spellcheck="false" autocomplete="off" value="${esc(typed)}" aria-label="The name to save the ticks and depth under" title="The name to save the ticks and depth under. A name kept already is saved over">`;
+    }
+
+    // Save: the ticks and depth kept under the name typed.
+    function setSaveButton() {
+        return '<button type="button" class="layers-set-save" data-act="set-save">Save</button>';
+    }
+
+    // Forget: the set chosen forgotten.
+    function setForgetButton() {
+        return '<button type="button" class="layers-set-forget" data-act="set-forget">Forget</button>';
+    }
+
+    function setsLine(kept, worn) {
+        return `<div class="layers-sets"><span class="layers-sets-label" title="The ticks and depth saved under a name, kept for the site">Sets</span>${setChoice(kept, worn)}${setNameBox()}${setSaveButton()}${setForgetButton()}</div>`;
+    }
+
     function section(title, rows) {
         if (!rows.length) return "";
         return `<tbody><tr class="layers-section"><th scope="colgroup" colspan="3">${esc(title)}</th></tr>${rows.join("")}</tbody>`;
@@ -148,9 +229,12 @@ export function mountLayers(root, { scope, groups = () => NONE, readings = () =>
     function draw() {
         const was = root.contains(document.activeElement) ? document.activeElement : null;
         const at = was && (was.dataset.layer ? `[data-layer="${CSS.escape(was.dataset.layer)}"][data-kind="${was.dataset.kind}"]` : was.dataset.act ? `[data-act="${was.dataset.act}"]` : null);
+        // A name being typed keeps where its caret was.
+        const caret = was && was.classList.contains("layers-set-name") ? [was.selectionStart, was.selectionEnd] : null;
         paint();
         const again = at && root.querySelector(at);
         if (again && !again.disabled) again.focus();
+        if (again && caret) again.setSelectionRange(...caret);
     }
 
     // What the measurement layer reads, as text to read and copy, each with its source.
@@ -162,6 +246,9 @@ export function mountLayers(root, { scope, groups = () => NONE, readings = () =>
     }
 
     function paint() {
+        const box = root.querySelector(".layers-set-name");
+        if (box) typed = box.value;
+        const kept = sets(), worn = wornSet();
         const depth = scope.depth();
         const { shells: rows, systems, kinds, words } = { ...NONE, ...groups() };
         const last = rows.length - 1;
@@ -173,7 +260,8 @@ export function mountLayers(root, { scope, groups = () => NONE, readings = () =>
             ? "Walls: drawn faded; Selectable here is View > Select walls" : `The pieces in the ${value.name} System`, true));
         const kindRows = kinds.flatMap((kind) => [heading(kind), ...kind.words.map((word) => row(word.layer, word.word, `The parts of the ${word.word} category, of the ${kind.name} kind`, true, true))]);
         const wordRows = words.map((word) => row(word.layer, word.word, `The pieces called ${word.word}, a word no System or Kind holds`, true));
-        root.innerHTML = `<div class="layers-depth">
+        root.innerHTML = `${setsLine(kept, worn)}
+<div class="layers-depth">
     <span class="layers-depth-label" title="How many levels below the level in view a click reaches and the world draws: 1 is the level's own pieces">Depth</span>
     <button type="button" class="layers-depth-less" data-act="depth-less" aria-label="One level less">-</button>
     <output class="layers-depth-value" aria-live="polite">${depth}</output>
@@ -182,13 +270,13 @@ export function mountLayers(root, { scope, groups = () => NONE, readings = () =>
 <table class="layers-table"><thead><tr><th scope="col">Layer</th><th scope="col">Shown</th><th scope="col">Selectable</th></tr></thead>
 ${section("Parts, by shell", shellRows)}${section("Systems", systemRows)}${section("Kinds", kindRows)}${section("Words", wordRows)}${section("The world", [
             row(GRID, layerLabel(GRID), "The machines' build volumes, drawn in this colour, and the floor grid, drawn in the faint greys a floor wears: this layer shows or hides both", false),
-            row(MACHINE_BUTTONS, layerLabel(MACHINE_BUTTONS), "The badges a machine wears in the world", false),
+            row(MACHINE_BUTTONS, layerLabel(MACHINE_BUTTONS), "The badges a machine wears in the world", false) + finerOf(MACHINE_BUTTONS),
             row(MEASURE, layerLabel(MEASURE), "While shown, a click in the world drops a point to measure between and selects nothing, and reads the diameter or the wall under it; the selection reads its size", false),
-            row(BED_MESH, layerLabel(BED_MESH), "A machine's bed reading, drawn as a relief over its bed: a printer's bed mesh, a router's table map, its corner posts in this colour", false),
-            row(PICTURES, layerLabel(PICTURES), "A camera's picture laid on the place it was taken of, with its border and its hatch", false),
-            row(PICTURE_SHAPES, layerLabel(PICTURE_SHAPES), "The shapes found in a picture, their outlines laid as the picture is, and the marks read in it. Hidden, a click passes through them", false),
-            row(PICTURE_CONES, layerLabel(PICTURE_CONES), "A picture's cone, from the spot it was taken at to its corners, the picture across it. Live video's too", false),
-            row(VIDEO, layerLabel(VIDEO), "A camera's live video, laid where the camera looks", false),
+            row(BED_MESH, layerLabel(BED_MESH), "A machine's bed reading, drawn as a relief over its bed: a printer's bed mesh, a router's table map, its corner posts in this colour", false) + finerOf(BED_MESH),
+            row(PICTURES, layerLabel(PICTURES), "A camera's picture laid on the place it was taken of, with its border and its hatch", false) + finerOf(PICTURES),
+            row(PICTURE_SHAPES, layerLabel(PICTURE_SHAPES), "The shapes found in a picture, their outlines laid as the picture is, and the marks read in it. Hidden, a click passes through them", false) + finerOf(PICTURE_SHAPES),
+            row(PICTURE_CONES, layerLabel(PICTURE_CONES), "A picture's cone, from the spot it was taken at to its corners, the picture across it. Live video's too", false) + finerOf(PICTURE_CONES),
+            row(VIDEO, layerLabel(VIDEO), "A camera's live video, laid where the camera looks", false) + finerOf(VIDEO),
         ])}</table>
 <div class="layers-reset"><button type="button" class="layers-reset-all" data-act="reset" title="Depth 1, every layer shown, every layer selectable but walls${taught("layer:reset")}">Reset</button></div>
 ${reading()}`;
@@ -198,6 +286,12 @@ ${reading()}`;
             const id = own.dataset.layer, label = layerLabel(id);
             setReason(own, isSet(id) ? null : `${label} wears its own colour and is drawn whole`, `${label}: its own colour, drawn whole${taught(`layer:own:${id}`)}`);
         }
+        // The sets: the choice greyed with none kept, Forget greyed with none chosen.
+        setReason(root.querySelector(".layers-set-choice"), kept.length ? null : "no set is kept for this site",
+            `The sets kept for the site. Choosing one applies it${taughtRing("layer:set:save")}`);
+        setReason(root.querySelector(".layers-set-save"), null, `Keep the ticks and depth under the name typed${taught("layer:set:save")}`);
+        setReason(root.querySelector(".layers-set-forget"), worn ? null : kept.length ? "no set is chosen: the ticks and depth are none of them" : "no set is kept for this site",
+            `Forget ${worn || "the set chosen"}${taught("layer:set:forget")}`);
         // The stepper at either end is greyed, saying why, as every control is (can.js).
         setReason(root.querySelector(".layers-depth-less"), depth <= 1 ? "the depth is 1, a click reaching the level's own pieces alone" : null, `One level less${taught("view:depth:less")}`);
         setReason(root.querySelector(".layers-depth-more"), depth >= DEPTH_MAX ? `the depth is ${DEPTH_MAX}, the deepest a click reaches` : null, `One level more${taught("view:depth:more")}`);
@@ -224,6 +318,31 @@ ${reading()}`;
         else if (act === "depth-more") scope.setDepth(scope.depth() + 1);
         else if (act === "reset") scope.reset();
         else if (act === "own" && !button.disabled) setLook(button.dataset.layer, { colour: null, opacity: null });
+        else if (act === "set-save") save();
+        else if (act === "set-forget" && !button.disabled && wornSet()) forgetSet(wornSet());
+    }
+    // The ticks and depth saved under the name typed. Saved, the box is emptied.
+    async function save() {
+        const box = root.querySelector(".layers-set-name");
+        const name = (box ? box.value : typed).trim();
+        const done = await saveSet(name);
+        if (!done || !done.ok) return;
+        typed = "";
+        const again = root.querySelector(".layers-set-name");
+        if (again) again.value = "";
+    }
+    // A set chosen: applied. None chosen leaves the ticks as they are.
+    function onSet(event) {
+        const choice = event.target.closest && event.target.closest("select.layers-set-choice");
+        if (!choice) return;
+        if (choice.value) applySet(choice.value);
+        else draw();
+    }
+    // Enter in the name box saves.
+    function onSetKey(event) {
+        if (event.key !== "Enter" || !(event.target.closest && event.target.closest("input.layers-set-name"))) return;
+        event.preventDefault();
+        save();
     }
     // A colour chosen, or the slider let go: handed to the page to keep for the site.
     function onLook(event) {
@@ -249,6 +368,8 @@ ${reading()}`;
     root.addEventListener("change", onLook);
     root.addEventListener("input", onSlide);
     root.addEventListener("click", onClick);
+    root.addEventListener("change", onSet);
+    root.addEventListener("keydown", onSetKey);
     scope.onChange(draw);
     draw();
     return { refresh: draw };

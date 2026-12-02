@@ -10,7 +10,10 @@
  * the page says (showMesh), a reading drawn later as the page last said, and
  * its corner posts in the layer's colour. The relief, its posts and the shims are drawn
  * at the layer's opacity, and wearLayer draws them again in the layer's colour and
- * opacity as the table has them now (layer_colours.js).
+ * opacity as the table has them now (layer_colours.js). A machine's marks made for its
+ * path (`machine`) are also on the bed mesh's finer row of that machine (`meshRow`,
+ * bed-mesh:<path>): its colour stands for the layer's once set, and its opacity multiplies
+ * with the layer's.
  *
  * One group, in the printer's own frame (apothecary's z-up, relative to the
  * printer's origin), laid out by the machine's frame (api.machine_frame, the
@@ -145,7 +148,9 @@ export function meshExaggeration(range) {
  * is the caller's to apply). `drawVolume: false` leaves the wire box to a scene
  * that already has one; `meshShown: false` draws a bed reading hidden, the bed
  * mesh layer not shown. */
-export function makeMachineMarks(printer, { drawVolume = true, meshShown = true, onNote } = {}) {
+export function makeMachineMarks(printer, { drawVolume = true, meshShown = true, onNote, machine = null } = {}) {
+    // The bed mesh's finer row of this machine, by its path.
+    const meshRow = machine ? `${BED_MESH}:${machine}` : null;
     const note = (text, key) => { if (onNote) onNote(text, key); };
     const group = new THREE.Group();
     // What the bed carries -- its plane, the reading's relief, a file's path -- in a group
@@ -293,7 +298,7 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
             const k = (j * nCols + i) * 3;
             posts.push(new THREE.Vector3(positions[k], bedY, positions[k + 2]), new THREE.Vector3(positions[k], positions[k + 1], positions[k + 2]));
         }
-        const corners = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(posts), new THREE.LineBasicMaterial({ color: layerColour(BED_MESH, MESH_POST), transparent: true, opacity: 0.6 }));
+        const corners = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(posts), new THREE.LineBasicMaterial({ color: layerColour(meshRow || BED_MESH, MESH_POST), transparent: true, opacity: 0.6 }));
         corners.name = "posts";
         meshGroup.add(corners);
         meshGroup.userData.layer = BED_MESH;
@@ -355,9 +360,9 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
     // The bed mesh layer's colour on the corner posts, and its opacity on the relief, its
     // posts and the shims, as the table has them now.
     function wearLayer() {
-        const opacity = layerOpacity(BED_MESH);
+        const opacity = layerOpacity(BED_MESH) * (meshRow ? layerOpacity(meshRow) : 1);
         const corners = meshGroup && meshGroup.getObjectByName("posts");
-        if (corners) corners.material.color.set(layerColour(BED_MESH, MESH_POST));
+        if (corners) corners.material.color.set(layerColour(meshRow || BED_MESH, MESH_POST));
         fadeTo(meshGroup, opacity);
         fadeTo(shimGroup, opacity);
     }
@@ -408,6 +413,7 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
         group,
         frame,
         volumeOrigin,
+        meshRow,
         setToolpath,
         // What is drawn of a file's path: for the page's status, and its tests.
         toolpath() {

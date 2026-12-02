@@ -18,7 +18,7 @@ MODULE = ROOT / "apothecary" / "static" / "pick_scope.js"
 pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 SCRIPT = """
-import { makePickScope, WALL, GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURE_SET, layersOf, setOf } from "%(module)s";
+import { makePickScope, WALL, GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURE_SET, layersOf, setOf, baseOf, cameraRow, machineRow, placeRow, framesRow, movedRow } from "%(module)s";
 const store = () => { const m = new Map(); return {
     getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m }; };
 const out = {};
@@ -112,6 +112,50 @@ pp.showOnly("picture-cones", setOf("picture-cones", site));
 out.pictures.only = PICTURE_SET.map((id) => pp.isShown(id));
 out.pictures.others = [pp.isShown(GRID), pp.isShown(BED_MESH)];
 out.pictures.kept = pp.toJSON().hidden;
+// Finer rows: one thing of a world layer each, only shown or not, drawn under their layer.
+const rows = [cameraRow("picture-cones", "camera_1"), cameraRow("picture-cones", "camera_2"),
+    placeRow("workbench"), placeRow(""), framesRow("printer_1"), cameraRow("pictures", "camera_1"),
+    machineRow(BED_MESH, "printer_1"), machineRow(BED_MESH, "garage_bench.router_1")];
+const f = makePickScope({ storage: store() });
+let saidF = []; f.onChange((what) => saidF.push(what));
+out.finer = {
+    ids: rows,
+    bases: [...rows, "shell:1", "system:machines", "category:a:b", "grid", "grid:x", "measure:x", "kind:shop"].map(baseOf),
+    first: rows.map((id) => f.isShown(id)),
+    refused: [f.setSelectable(rows[0], true), f.isSelectable(rows[0]), f.setSelectableEach([rows[0]], false)],
+    hid: f.setShown(rows[0], false),
+    under: [f.shownUnder("picture-cones", [rows[0]]), f.shownUnder("picture-cones", [rows[1]]), f.shownUnder("picture-cones", [])],
+};
+// Hiding the layer hides what is under every row, and leaves the rows' ticks as they were.
+f.setShown("picture-cones", false);
+out.finer.layerHidden = [f.shownUnder("picture-cones", [rows[1]]), f.isShown(rows[0]), f.isShown(rows[1])];
+f.setShown("picture-cones", true);
+out.finer.layerShown = [f.shownUnder("picture-cones", [rows[0]]), f.shownUnder("picture-cones", [rows[1]])];
+// Only this and All among one layer's rows the site has now, and no other layer's.
+out.finer.sets = [setOf(rows[1], { ...site, rows }), setOf(rows[2], { ...site, rows }), setOf(rows[6], { ...site, rows }),
+    setOf(rows[0], site)];
+f.setShown(rows[0], true);
+f.showOnly(rows[1], setOf(rows[1], { ...site, rows }));
+out.finer.only = rows.map((id) => f.isShown(id));
+f.setShown(rows[3], false);
+out.finer.floorHidden = f.isShown(rows[3]);
+f.showAll(setOf(rows[2], { ...site, rows }));
+out.finer.all = rows.map((id) => f.isShown(id));
+// Kept as a layer's tick is, and read back whole, the longest a row's id is among them.
+const longest = cameraRow("picture-shapes", "c".repeat(80));
+f.setShown(longest, false);
+out.finer.kept = f.toJSON();
+const back = makePickScope({ storage: store() });
+back.fromJSON({ hidden: [longest, rows[3]], unselectable: [rows[3], "shell:1"] });
+out.finer.back = back.toJSON();
+out.finer.said = saidF.length;
+// A machine renamed: its rows' ticks follow it. A camera's and another machine's stay.
+const r = makePickScope({ storage: store() });
+for (const id of ["bed-mesh:printer_1", "machine-buttons:printer_1.frame", "pictures:frames:printer_1", "pictures:place:printer_1",
+    "pictures:printer_1", "bed-mesh:printer_10", "shell:1"]) r.setShown(id, false);
+let saidR = []; r.onChange((what) => saidR.push(what));
+out.renamed = { did: r.renamed("printer_1", "big_ender"), json: r.toJSON(), again: r.renamed("printer_1", "big_ender"), said: saidR,
+    moved: ["picture-cones:printer_1", "grid", "bed-mesh:a.printer_1"].map((id) => movedRow(id, "printer_1", "big_ender")) };
 console.log(JSON.stringify(out));
 """
 
@@ -269,3 +313,100 @@ def test_a_kinds_heading_sets_each_of_its_categories_at_once(result):
         },
         {"layer": "kind:shop", "layers": ["category:bolt", "category:board"], "selectable": False},
     ]
+
+
+def test_a_finer_row_is_one_thing_of_a_world_layer_shown_under_it(result):
+    """A finer row names one thing of a world layer after a colon: a camera's, a place's,
+    a printer's job frames' or a machine's. It is shown at first and only ever shown or
+    not. A thing under it is drawn while its layer and the row are shown, and hiding the
+    layer leaves the row's tick as it was."""
+    finer = result["finer"]
+    assert finer["ids"] == [
+        "picture-cones:camera_1",
+        "picture-cones:camera_2",
+        "pictures:place:workbench",
+        "pictures:place:@floor",
+        "pictures:frames:printer_1",
+        "pictures:camera_1",
+        "bed-mesh:printer_1",
+        "bed-mesh:garage_bench.router_1",
+    ]
+    assert finer["bases"] == [
+        "picture-cones",
+        "picture-cones",
+        "pictures",
+        "pictures",
+        "pictures",
+        "pictures",
+        "bed-mesh",
+        "bed-mesh",
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    ]
+    assert finer["first"] == [True] * 8
+    assert finer["refused"] == [False, False, False]
+    assert finer["hid"] is True
+    assert finer["under"] == [False, True, True]
+    assert finer["layerHidden"] == [False, False, True]
+    assert finer["layerShown"] == [False, True]
+
+
+def test_only_this_and_all_act_among_one_layers_rows(result):
+    finer = result["finer"]
+    assert finer["sets"] == [
+        ["picture-cones:camera_1", "picture-cones:camera_2"],
+        [
+            "pictures:place:workbench",
+            "pictures:place:@floor",
+            "pictures:frames:printer_1",
+            "pictures:camera_1",
+        ],
+        ["bed-mesh:printer_1", "bed-mesh:garage_bench.router_1"],
+        ["picture-cones:camera_1"],
+    ]
+    # camera_2's cone alone of the cones' rows. The other layers' rows are as they were.
+    assert finer["only"] == [False, True, True, True, True, True, True, True]
+    # All of the pictures' rows shows the floor's again, and leaves the cones' rows.
+    assert finer["floorHidden"] is False
+    assert finer["all"] == finer["only"]
+
+
+def test_a_finer_rows_tick_is_kept_and_read_back_as_a_layers_is(result):
+    finer = result["finer"]
+    longest = "picture-shapes:" + "c" * 80
+    assert finer["kept"] == {
+        "depth": 1,
+        "hidden": ["picture-cones:camera_1", longest],
+        "unselectable": [],
+    }
+    # A row a click never picks is dropped from what a click passes through.
+    assert finer["back"] == {
+        "depth": 1,
+        "hidden": [longest, "pictures:place:@floor"],
+        "unselectable": ["shell:1"],
+    }
+    assert finer["said"] == 8
+
+
+def test_a_machine_renamed_takes_its_rows_ticks_with_it(result):
+    """A machine renamed: each tick of one of its finer rows, or of what is inside it, is
+    kept under its new path, told once as a scope read back. A camera's row named alike,
+    another machine's whose name begins alike and a layer's stay as they were."""
+    renamed = result["renamed"]
+    assert renamed["did"] is True and renamed["again"] is False
+    assert renamed["json"]["hidden"] == [
+        "bed-mesh:big_ender",
+        "bed-mesh:printer_10",
+        "machine-buttons:big_ender.frame",
+        "pictures:frames:big_ender",
+        "pictures:place:big_ender",
+        "pictures:printer_1",
+        "shell:1",
+    ]
+    assert renamed["said"] == [{"loaded": True}]
+    assert renamed["moved"] == ["picture-cones:printer_1", "grid", "bed-mesh:a.printer_1"]

@@ -1918,7 +1918,8 @@ def test_view_layers_holds_the_window_the_worlds_layers_reset_and_the_sites_own(
     """View › Layers: Window 8, World 6, Reset 2 always; then the layers of what lies
     beneath the level in view, as the Layers window lists them -- the garage's Systems
     at 4 and its loose parts' Kinds at 9, and in the universe its shells at 4 and its
-    Kinds at 9 -- each a ring of its own acts, every cell wearing its layer's colour."""
+    Kinds at 9 -- each a ring of its own acts, every cell wearing its layer's colour.
+    Sets, the sets of layers kept for the site, comes after them all, so none moves."""
     from apothecary import sites
     from apothecary.layer_colours import colour_of
     from apothecary.menu import carried_by
@@ -1931,6 +1932,7 @@ def test_view_layers_holds_the_window_the_worlds_layers_reset_and_the_sites_own(
         ("Reset", 2),
         ("Systems", 4),
         ("Kinds", 9),
+        ("Sets", 3),
     ]
     assert layers.children[0].action == "view:layers"
     assert layers.children[2].action == "layer:reset"
@@ -1977,7 +1979,7 @@ def test_view_layers_holds_the_window_the_worlds_layers_reset_and_the_sites_own(
     # Stepped into the printer: the one System beneath it, and no Kinds.
     inside = resolve(Context(pointing=Pointing.CANVAS, targets=["printer_1"]), _garage())
     layers = _group(inside, "View", "Layers")
-    assert [c.label for c in layers.children] == ["Window", "World", "Reset", "Systems"]
+    assert [c.label for c in layers.children] == ["Window", "World", "Reset", "Systems", "Sets"]
     assert [c.label for c in layers.children[3].children] == ["Machines"]
 
     universe = resolve(
@@ -1992,6 +1994,7 @@ def test_view_layers_holds_the_window_the_worlds_layers_reset_and_the_sites_own(
         ("Reset", 2),
         ("Shells", 4),
         ("Kinds", 9),
+        ("Sets", 3),
     ]
     assert [c.label for c in layers.children[3].children] == ["Shell 0", "Shell 1", "Shell 2"]
     assert address_of(universe, "layer:shown:shell:1") == "21468"

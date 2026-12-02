@@ -106,7 +106,8 @@ export function layersSaid(what, { wallsSaid }) {
  *   meshes(), overlays(), volumes()   the pieces' meshes and the outlines round them, by
  *                         key, and the machines' build-volume boxes
  *   readings()            the machines' marks, each wearing its bed reading
- *                         (machine_marks.js showMesh, wearLayer)
+ *                         (machine_marks.js showMesh, wearLayer), shown while the bed mesh
+ *                         and its machine's finer row (meshRow) are
  *   pieces()              the pieces' meshes coloured and faded as their layers are now
  *                         (the page's colorMesh)
  *   pictures()            the pictures' own layers put again (picture_marks.js sync)
@@ -138,7 +139,7 @@ export function mountLayersWorld({ scope, meshes, overlays, volumes, readings = 
             fadeTo(box, layerOpacity(GRID));
         }
         for (const marks of readings()) {
-            marks.showMesh(scope.isShown(BED_MESH));
+            marks.showMesh(scope.shownUnder(BED_MESH, marks.meshRow ? [marks.meshRow] : []));
             if (marks.wearLayer) marks.wearLayer();
         }
         pieces();

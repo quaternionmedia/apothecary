@@ -10,15 +10,25 @@ off already says better.
 
 **A layer** is named as the pick scope names it (``static/pick_scope.js``): ``shell:N``,
 ``system:NAME`` for a System the facets hold, ``category:WORD``, or one of the world's
-own (``layer_colours.WORLD``). A world layer may name one thing of it after a colon,
-``picture-cones:camera_1`` or ``bed-mesh:printer_1``. Nothing sets such a row yet, and
-the document holds one. A Kind is a heading over its categories' layers and no layer, so
-it takes neither.
+own (``layer_colours.WORLD``). A **finer row** is one thing of a world layer, named after a
+colon (``layer_colours.base_of``): a camera's under the four picture layers
+(``picture-cones:camera_1``), a machine's under the bed mesh and the machine buttons
+(``bed-mesh:printer_1``), and under the pictures a place's (``pictures:place:workbench``,
+``pictures:place:@floor``) or a printer's job frames (``pictures:frames:printer_1``). The
+grid and the measurement have none. A Kind is a heading over its categories' layers and
+no layer, so it takes neither.
+
+**A set** is the ticks and the depth saved under a name: the pick scope's JSON
+(``toJSON``), its depth, the layers hidden and the layers a click passes through. It holds
+no colour and no opacity, which are the site's. A set holds what differs from the pick
+scope's defaults, as the pick scope keeps it, so a set holds no Measure, which is a mode,
+and no wall layer among those passed through, where walls start. ``SETS_MOST`` sets are
+kept for a site at most.
 
 **Where it is kept**: the state folder's ``layers/<site>.json``, written whole under one
-lock, as ``site/layers/1``. ``revision`` counts the changes kept. ``sets`` is held for
-the sets of layers a later change saves, and nothing writes it yet. A file that does not
-read is moved aside beside itself, and the site starts from the table's own again.
+lock, as ``site/layers/1``. ``revision`` counts the changes kept. ``sets`` holds the sets
+by name, in the order of their names. A file that does not read is moved aside beside
+itself, and the site starts from the table's own again.
 """
 
 from __future__ import annotations
@@ -31,12 +41,29 @@ import threading
 from contextlib import suppress
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Literal, Mapping, Optional
+from typing import Any, Callable, Dict, List, Literal, Mapping, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 from .facets import CATEGORY_LAYER, KIND_LAYER, SYSTEM, SYSTEM_LAYER, named
-from .layer_colours import SHELL, WORLD
+from .layer_colours import (
+    BY_CAMERA,
+    BY_MACHINE,
+    FLOOR_PLACE,
+    FRAMES,
+    MEASURE,
+    PICTURES,
+    PLACE,
+    SHELL,
+    WORLD,
+)
 from .state_folder import state_dir, write_whole
 
 log = logging.getLogger(__name__)
@@ -53,13 +80,30 @@ SHELL_ID = re.compile(r"^shell:(0|[1-9][0-9]{0,2})$")
 WORD = re.compile(r"^[^:\s\x00-\x1f\x7f](?:[^:\x00-\x1f\x7f]{0,78}[^:\s\x00-\x1f\x7f])?$")
 # One thing of a world layer: a camera's name, a machine's path.
 THING = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.\-]{0,79}$")
-SET_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_ .\-]{0,59}$")
+# A place's host: a root structure's name (renames.NAME).
+HOST = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_\-]{0,63}$")
+# A set's name: 1 to 60 letters, digits, spaces, '_', '.' and '-', starting with a letter,
+# a digit or '_' and ending with no space.
+SET_NAME = re.compile(r"^[A-Za-z0-9_](?:[A-Za-z0-9_ .\-]{0,58}[A-Za-z0-9_.\-])?$")
+# The most sets a site keeps, and the most layers one of a set's lists holds.
+SETS_MOST = 32
+SET_LAYERS_MOST = 500
+# The deepest a click reaches (pick_scope.js DEPTH_MAX).
+DEPTH_MAX = 8
+# The wall layer, which a click passes through at first (pick_scope.js WALL).
+WALL = f"{SYSTEM_LAYER}building"
+# What a set holds: the pick scope's JSON.
+SCOPE_FIELDS = ("depth", "hidden", "unselectable")
 
 _LOCK = threading.Lock()
 
 
 class Refused(ValueError):
-    """A layer's colour or opacity that is not kept, and why."""
+    """A layer's colour or opacity, or a set, that is not kept, and why."""
+
+
+class Missing(Refused):
+    """A set named that the site does not keep."""
 
 
 def check_layer(layer: str) -> str:
@@ -71,12 +115,7 @@ def check_layer(layer: str) -> str:
         return layer
     base, _, thing = layer.partition(":")
     if base in WORLD:
-        if THING.match(thing):
-            return layer
-        raise Refused(
-            f"{layer!r}: one thing of {base} is named by a camera's name or a machine's "
-            "path, letters, digits, '_', '.' and '-'"
-        )
+        return _check_thing(layer, base, thing)
     if layer.startswith(SHELL):
         raise Refused(f"{layer!r}: a shell is shell:N, N a whole number from 0 to 999")
     if layer.startswith(SYSTEM_LAYER):
@@ -101,6 +140,35 @@ def check_layer(layer: str) -> str:
     )
 
 
+def _check_thing(layer: str, base: str, thing: str) -> str:
+    """``layer`` when it is a finer row: one thing of the world's layer ``base``
+    (``layer_colours.base_of``)."""
+    if base == PICTURES and thing.startswith(PLACE):
+        place = thing[len(PLACE) :]
+        if place == FLOOR_PLACE or HOST.match(place):
+            return layer
+        raise Refused(
+            f"{layer!r}: one thing of {base}, a place, is {PLACE}{FLOOR_PLACE} or {PLACE} "
+            "then a host's name: letters, digits, '_' and '-'"
+        )
+    if base == PICTURES and thing.startswith(FRAMES):
+        if THING.match(thing[len(FRAMES) :]):
+            return layer
+        raise Refused(
+            f"{layer!r}: one thing of {base}, a printer's job frames, is {FRAMES} then the "
+            "printer's path"
+        )
+    if base in (*BY_CAMERA, *BY_MACHINE):
+        if THING.match(thing):
+            return layer
+        named_by = "a camera's name" if base in BY_CAMERA else "a machine's path"
+        raise Refused(
+            f"{layer!r}: one thing of {base} is named by {named_by}: letters, digits, '_', "
+            "'.' and '-'"
+        )
+    raise Refused(f"{layer!r}: one thing of {base} is no row, since {base} has none")
+
+
 def check_colour(colour: str) -> str:
     """``colour`` as the table writes one, ``#rrggbb`` in lower case."""
     said = colour.lower() if isinstance(colour, str) else colour
@@ -119,6 +187,75 @@ def check_opacity(opacity: float) -> float:
             f"{OPACITY_FLOOR} a layer is drawn as nothing yet picked, and Shown hides it"
         )
     return float(opacity)
+
+
+def check_set_name(name: Any) -> str:
+    """``name`` when a set can be kept under it."""
+    if not isinstance(name, str) or not SET_NAME.match(name):
+        raise Refused(
+            f"{name!r} is no name of a set: 1 to 60 letters, digits, spaces, '_', '.' and "
+            "'-', starting with a letter, a digit or '_', and ending with no space"
+        )
+    return name
+
+
+def _only_shown(layer: str) -> bool:
+    """Whether a click never picks what ``layer`` draws: a world layer, or one thing of
+    one. Such a layer is only shown or hidden."""
+    return layer in WORLD or layer.partition(":")[0] in WORLD
+
+
+def check_scope(scope: Any) -> Dict[str, Any]:
+    """``scope`` as the pick scope writes it (``toJSON``): ``depth``, a whole number from 1
+    to ``DEPTH_MAX``, and ``hidden`` and ``unselectable``, lists of layers. A field left
+    out is the pick scope's default. Answered as it is kept, each list in order and once."""
+    if not isinstance(scope, Mapping):
+        raise Refused("a set holds the pick scope's JSON: {depth, hidden, unselectable}")
+    other = sorted(str(key) for key in scope if key not in SCOPE_FIELDS)
+    if other:
+        raise Refused(
+            f"a set holds depth, hidden and unselectable, and {', '.join(other)} is none of them"
+        )
+    depth = scope.get("depth", 1)
+    if isinstance(depth, bool) or not isinstance(depth, int) or not 1 <= depth <= DEPTH_MAX:
+        raise Refused(f"{depth!r} is no depth: a whole number from 1 to {DEPTH_MAX}")
+    held: Dict[str, Any] = {"depth": depth}
+    for field in ("hidden", "unselectable"):
+        layers = scope.get(field, [])
+        if not isinstance(layers, list):
+            raise Refused(f"a set's {field} is a list of layers, and {layers!r} is none")
+        if len(layers) > SET_LAYERS_MOST:
+            raise Refused(
+                f"a set's {field} names {len(layers)} layers, and holds {SET_LAYERS_MOST} at most"
+            )
+        if len(set(map(str, layers))) != len(layers):
+            raise Refused(f"a set's {field} names a layer twice")
+        for layer in layers:
+            check_layer(layer)
+        held[field] = sorted(layers)
+    if MEASURE in held["hidden"]:
+        raise Refused(f"{MEASURE} is a mode, and no set holds it")
+    for layer in held["unselectable"]:
+        if _only_shown(layer):
+            raise Refused(f"a click never picks what {layer} draws: it is only shown or hidden")
+        if layer == WALL:
+            raise Refused(f"a click passes through {WALL} at first, and a set holds what differs")
+    return held
+
+
+class LayerSet(BaseModel):
+    """A set: the ticks and the depth saved under a name, the pick scope's JSON."""
+
+    depth: int = 1
+    hidden: List[str] = Field(default_factory=list)
+    unselectable: List[str] = Field(default_factory=list)
+
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _a_scope(cls, value: Any) -> Any:
+        return check_scope(value)
 
 
 class Look(BaseModel):
@@ -148,7 +285,7 @@ class LayersDocument(BaseModel):
     revision: int = Field(0, ge=0)
     at: Optional[str] = None
     layers: Dict[str, Look] = Field(default_factory=dict)
-    sets: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    sets: Dict[str, LayerSet] = Field(default_factory=dict)
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 
@@ -163,11 +300,12 @@ class LayersDocument(BaseModel):
 
     @field_validator("sets")
     @classmethod
-    def _each_set_is_named(cls, sets: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    def _each_set_is_named(cls, sets: Dict[str, LayerSet]) -> Dict[str, LayerSet]:
         for name in sets:
-            if not SET_NAME.match(name):
-                raise ValueError(f"{name!r} is no name of a set of layers")
-        return sets
+            check_set_name(name)
+        if len(sets) > SETS_MOST:
+            raise ValueError(f"{len(sets)} sets, and a site keeps {SETS_MOST} at most")
+        return dict(sorted(sets.items(), key=lambda kept: (kept[0].casefold(), kept[0])))
 
     def answer(self) -> Dict[str, Any]:
         """The document as it is sent and kept: a field left out stays out."""
@@ -253,6 +391,78 @@ def clear(site: str) -> LayersDocument:
     with _LOCK:
         document = _read(site)
         document.layers = {}
+        return _write(document)
+
+
+def moved_row(layer: str, old: str, new: str) -> Optional[str]:
+    """``layer`` with the machine at ``old`` renamed ``new``, where it is a finer row of that
+    machine or of what is inside it: its bed mesh's, its buttons', its job frames', or the
+    place its top is. None for any other layer, a camera's row among them."""
+    base, _, thing = layer.partition(":")
+    if base not in WORLD or not thing:
+        return None
+    kind = next((k for k in (PLACE, FRAMES) if base == PICTURES and thing.startswith(k)), "")
+    if base in BY_CAMERA and not kind:
+        return None
+    path = thing[len(kind) :]
+    if path != old and not path.startswith(f"{old}."):
+        return None
+    return f"{base}:{kind}{new}{path[len(old) :]}"
+
+
+def renamed(site: str, old: str, new: str) -> List[str]:
+    """The machine at ``old`` in ``site`` renamed ``new``: each look kept for one of its
+    finer rows, and each set's tick of one, kept under its new path. What moved, said."""
+    with _LOCK:
+        document = _read(site)
+        looks = {
+            moved_row(layer, old, new) or layer: look for layer, look in document.layers.items()
+        }
+        moved = sorted(set(looks) - set(document.layers))
+        held = 0
+        for kept in document.sets.values():
+            changed = False
+            for field in ("hidden", "unselectable"):
+                now = sorted(moved_row(layer, old, new) or layer for layer in getattr(kept, field))
+                changed = changed or now != getattr(kept, field)
+                setattr(kept, field, now)
+            held += changed
+        if not moved and not held:
+            return []
+        document.layers = looks
+        _write(document)
+    said = [f"the look of {layer}" for layer in moved]
+    return said + ([f"{held} sets' ticks"] if held else [])
+
+
+def _by_name(sets: Mapping[str, LayerSet]) -> Dict[str, LayerSet]:
+    return dict(sorted(sets.items(), key=lambda kept: (kept[0].casefold(), kept[0])))
+
+
+def save_set(site: str, name: str, scope: Any) -> LayersDocument:
+    """The ticks and depth ``scope`` holds kept for ``site`` as the set called ``name``,
+    over the set of that name where one is kept. A new name is refused once the site
+    keeps ``SETS_MOST``."""
+    check_set_name(name)
+    held = LayerSet.model_validate(check_scope(scope))
+    with _LOCK:
+        document = _read(site)
+        if name not in document.sets and len(document.sets) >= SETS_MOST:
+            raise Refused(
+                f"{site} keeps {SETS_MOST} sets, the most it keeps: forget one, or save "
+                "over one of them"
+            )
+        document.sets = _by_name({**document.sets, name: held})
+        return _write(document)
+
+
+def forget_set(site: str, name: str) -> LayersDocument:
+    """The set called ``name`` forgotten. Refused where ``site`` keeps none of that name."""
+    with _LOCK:
+        document = _read(site)
+        if name not in document.sets:
+            raise Missing(f"{site} keeps no set called {name!r}")
+        del document.sets[name]
         return _write(document)
 
 

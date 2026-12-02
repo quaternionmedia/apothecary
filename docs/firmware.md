@@ -524,7 +524,9 @@ Everything kept under the old path moves to the new one:
 - the filament loaded on it, and its first-layer offset;
 - its tuning documents, and a router's cut correction;
 - its bed's mount and the places kept on it;
-- the slices made for it, the jobs it ran and the drawers of the pieces it made.
+- the slices made for it, the jobs it ran and the drawers of the pieces it made;
+- the look kept for each of its finer rows in Layers, and each set's tick of one
+  ([Finer rows](viewer.md#finer-rows)).
 
 The answer says what moved, and anything that could not, which is left where it was.
 

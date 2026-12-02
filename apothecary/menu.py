@@ -58,7 +58,11 @@ from .layer_colours import (
     PICTURES,
     SHELL,
     VIDEO,
+    camera_row,
     colour_of,
+    frames_row,
+    machine_row,
+    place_row,
     shells_in,
 )
 from .projects.parts.skeleton import ROOT
@@ -773,6 +777,8 @@ def resolve(
     can: Optional[Dict[str, Verdict]] = None,
     rig: bool = False,
     colours: Optional[Mapping[str, str]] = None,
+    sets: Sequence[str] = (),
+    things: Optional[LayerThings] = None,
 ) -> Ring:
     """Work out which options belong on the ring, and hand them back.
 
@@ -783,6 +789,9 @@ def resolve(
 
     ``colours`` is the colours set for the site's layers (``layer_settings.colours``). A
     layer's ring under View › Layers wears the one set for it in the table's place.
+    ``sets`` is the names of the sets of layers kept for the site (``layer_settings``),
+    each a cell of View › Layers › Sets. ``things`` is what the site has now that the
+    world's layers have a finer row for (``LayerThings``), each a cell of its layer's Each.
 
     ``device`` is what the page knows about the board under the ring: for a
     node ring, the board pinned to that node, if any; for a device ring, the
@@ -798,7 +807,9 @@ def resolve(
     picture = picture or PictureContext()
     category = part_category or _registered_category
     if context.pointing is Pointing.CANVAS:
-        ring = _canvas_ring(context, site, site_names, category, picture, rig, colours)
+        ring = _canvas_ring(
+            context, site, site_names, category, picture, rig, colours, sets, things
+        )
         if can is not None:
             judged(ring.options, {verb: Verdict.model_validate(v) for verb, v in can.items()})
         return ring
@@ -1318,6 +1329,8 @@ def _view(
     part_category: Callable[[str], Optional[str]] = lambda _: None,
     under: str = "",
     colours: Optional[Mapping[str, str]] = None,
+    sets: Sequence[str] = (),
+    things: Optional[LayerThings] = None,
 ) -> Option:
     """View, cell 2 of the canvas ring: how the world is drawn.
 
@@ -1371,7 +1384,7 @@ def _view(
                 ],
             ),
             # Last, so Layers keeps cell 1 (21).
-            _layers(site, part_category, under, colours),
+            _layers(site, part_category, under, colours, sets, things),
         ],
     )
 
@@ -1402,7 +1415,56 @@ PICTURE_LAYERS: Tuple[Tuple[str, str], ...] = (
 OPACITY_STEPS: Tuple[int, ...] = (100, 75, 50, 25)
 
 
-def _layer_ring(layer: str, label: str, colours: Optional[Mapping[str, str]] = None) -> Option:
+class LayerThings(BaseModel):
+    """What a site has now that the world's layers have a finer row for
+    (docs/viewer.md, "Finer rows"): its cameras by name, the places with a picture by host
+    (``""`` the floor), its machines by path, and its printers, whose job frames the
+    Workspace stands in the world."""
+
+    cameras: List[str] = Field(default_factory=list)
+    places: List[str] = Field(default_factory=list)
+    machines: List[str] = Field(default_factory=list)
+    printers: List[str] = Field(default_factory=list)
+
+
+# A printer's job frames, in a cell of the pictures' finer rows: a film's frames.
+FRAMES_MARK = "🎞"
+
+
+def finer_rows(things: Optional[LayerThings]) -> Dict[str, List[Tuple[str, str]]]:
+    """Each world layer's finer rows for what the site has now, as (id, the words its cell
+    says), in the order the Layers window lists them. A camera's are under each picture
+    layer, and after them under the pictures each place's, the floor's first, and each
+    printer's job frames'. A machine's are under the machine buttons and the bed mesh."""
+    if things is None:
+        return {}
+    cameras = sorted(things.cameras)
+    places = sorted(set(things.places))
+    by_camera = {
+        layer: [(camera_row(layer, name), name) for name in cameras]
+        for layer in (PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO)
+    }
+    by_camera[PICTURES] += [(place_row(host), host or "floor") for host in places]
+    by_camera[PICTURES] += [
+        (frames_row(path), f"{FRAMES_MARK} {path.rsplit('.', 1)[-1]}") for path in things.printers
+    ]
+    by_machine = {
+        layer: [(machine_row(layer, path), path) for path in things.machines]
+        for layer in (MACHINE_BUTTONS, BED_MESH)
+    }
+    return {layer: rows for layer, rows in {**by_machine, **by_camera}.items() if rows}
+
+
+# What the cell of a layer's finer rows says.
+EACH = "Each"
+
+
+def _layer_ring(
+    layer: str,
+    label: str,
+    colours: Optional[Mapping[str, str]] = None,
+    rows: Sequence[Tuple[str, str]] = (),
+) -> Option:
     """One layer's ring, in its colour: Shown, then Selectable where a click can pick
     what it draws (a shell's, a System's, a category's), then Only this and All -- this
     layer shown and the others of its set hidden, and every one of its set shown -- where
@@ -1414,7 +1476,10 @@ def _layer_ring(layer: str, label: str, colours: Optional[Mapping[str, str]] = N
     moves. Opacity is a ring of steps (``layer:opacity:<percent>:<layer>``). Colour opens
     the Layers window on the row's colour box. Own puts the layer's colour and opacity
     back to the table's own. The ring wears the colour set for the layer (``colours``)
-    where one is set."""
+    where one is set.
+
+    A world layer with finer rows for what the site has now (``rows``, ``finer_rows``)
+    has Each last, a ring of them, each a layer's ring of its own without Selectable."""
     colour = (colours or {}).get(layer) or colour_of(layer)
 
     def act(verb: str, said: str) -> Option:
@@ -1441,6 +1506,15 @@ def _layer_ring(layer: str, label: str, colours: Optional[Mapping[str, str]] = N
         act("colour", "Colour"),
         act("own", "Own"),
     ]
+    if rows:
+        each = f"layers:each:{layer}"
+        said = distinct([words for _, words in rows])
+        rings = [
+            _layer_ring(row, words, colours) for (row, _), words in zip(rows, said, strict=True)
+        ]
+        acts.append(
+            Option(id=each, label=EACH, colour=colour, children=_fit(each, rings, by_name=False))
+        )
     return Option(id=f"layer:{layer}", label=label, colour=colour, children=acts)
 
 
@@ -1483,6 +1557,8 @@ def _layers(
     part_category: Callable[[str], Optional[str]] = lambda _: None,
     under: str = "",
     colours: Optional[Mapping[str, str]] = None,
+    sets: Sequence[str] = (),
+    things: Optional[LayerThings] = None,
 ) -> Option:
     """View › Layers: the Layers window, the world's own layers, Reset (depth 1, every
     layer shown and selectable but walls, as the window's Reset), then the layers that
@@ -1491,19 +1567,28 @@ def _layers(
     its acts (``_layer_ring``); its Kinds, each a ring of its categories
     (``_kind_ring``); and the words neither holds. A layer's drawn ring in the world
     opens the ring of its acts here. Each layer's ring wears the colour set for it on the
-    site (``colours``), where one is."""
+    site (``colours``), where one is. Sets, the sets kept for the site (``_sets_ring``),
+    comes last, after the cells the ring has, so none of theirs moves. A world layer's ring
+    holds its finer rows for what the site has now (``things``, ``finer_rows``) last."""
     shells = shells_in(site) if site is not None else []
+    rows = finer_rows(things)
     children = [
         Option(id="view:layers:window", label="Window", action="view:layers"),
         Option(
             id="layers:world",
             label="World",
             children=[
-                *[_layer_ring(layer, said, colours) for layer, said in WORLD_LAYERS],
+                *[
+                    _layer_ring(layer, said, colours, rows.get(layer, ()))
+                    for layer, said in WORLD_LAYERS
+                ],
                 Option(
                     id="layers:pictures",
                     label="Pictures",
-                    children=[_layer_ring(layer, said, colours) for layer, said in PICTURE_LAYERS],
+                    children=[
+                        _layer_ring(layer, said, colours, rows.get(layer, ()))
+                        for layer, said in PICTURE_LAYERS
+                    ],
                 ),
             ],
         ),
@@ -1519,7 +1604,7 @@ def _layers(
         )
     sent = facets_of(site, part_category, under) if site is not None else None
     if sent is None:
-        return Option(id="view:layers", label="Layers", children=children)
+        return Option(id="view:layers", label="Layers", children=[*children, _sets_ring(sets)])
     by_kind = sent["by"] == KIND
     systems = [] if by_kind else list(sent["values"])  # type: ignore[arg-type]
     kinds = list(sent["values"] if by_kind else sent["kinds"])  # type: ignore[arg-type]
@@ -1550,7 +1635,42 @@ def _layers(
                 ],
             )
         )
-    return Option(id="view:layers", label="Layers", children=children)
+    return Option(id="view:layers", label="Layers", children=[*children, _sets_ring(sets)])
+
+
+# The two cells a ring of sets always has, before the sets.
+SET_SAVE, SET_FORGET = "Save", "Forget"
+
+
+def _sets_ring(sets: Sequence[str]) -> Option:
+    """View › Layers › Sets: Save 8 and Forget 6, the Layers window's buttons, then each set
+    kept for the site a cell that applies it (``layer:set:apply:<name>``), as many as the
+    ring fits and the rest cut into runs by name (``_fit``). Save keeps the ticks and depth
+    under the name typed in the window's box, and brings the box in front while it is
+    empty. Forget forgets the set the page wears. With no set kept, Forget is greyed.
+    None asks twice, since Ctrl+Z takes each back."""
+    names = list(sets)
+    said = distinct([SET_SAVE, SET_FORGET, *names])[2:]
+    applies = [
+        Option(id=f"layer:set:apply:{name}", label=label, action=f"layer:set:apply:{name}")
+        for name, label in zip(names, said, strict=True)
+    ]
+    room = MOST_OPTIONS - 2
+    return Option(
+        id="layers:sets",
+        label="Sets",
+        children=[
+            Option(id="layer:set:save", label=SET_SAVE, action="layer:set:save"),
+            Option(
+                id="layer:set:forget",
+                label=SET_FORGET,
+                action="layer:set:forget",
+                enabled=bool(names),
+                why=None if names else "no set is kept for this site",
+            ),
+            *_fit("layers:sets", applies, room),
+        ],
+    )
 
 
 # The colours a lead, a plug or a part most often is, each a cell of Models › Colour;
@@ -2518,6 +2638,8 @@ def _canvas_ring(
     picture: PictureContext,
     rig: bool = False,
     colours: Optional[Mapping[str, str]] = None,
+    sets: Sequence[str] = (),
+    things: Optional[LayerThings] = None,
 ) -> Ring:
     """The ring on empty canvas: the pieces at this level, the rest, and the way out.
 
@@ -2552,7 +2674,7 @@ def _canvas_ring(
             shown={UNIVERSE: UNIVERSE_SHOWN},
         )
         or _nothing_to_list("Site", "site", "no site is registered"),
-        _view(site, part_category, focus_path, colours),
+        _view(site, part_category, focus_path, colours, sets, things),
         _panels(rig),
         _pictures(picture),
         Option(id="reset", label="Rebuild", action="reset", destructive=True, twice=True),
@@ -3411,6 +3533,7 @@ __all__ = [
     "DIRECTIONS",
     "Device",
     "Intent",
+    "LayerThings",
     "LONGEST_LABEL",
     "MOST_OPTIONS",
     "NoSuchCell",

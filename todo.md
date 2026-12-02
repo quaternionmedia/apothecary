@@ -409,11 +409,10 @@ Decided, not started. Each waits on what its line names.
   implementation of `Assembly` exists; the API, the firmware bindings and
   the gathering are built on it (`apothecary/hierarchy.py`, which calls
   itself a prototype too).
-- A picture's cone, what is left ([docs/pictures.md](docs/pictures.md)): no walkthrough
-  page shows a camera's picture on a place, so no picture shows the cone, and page 02's
-  camera takes none; live video is laid from the camera as it stands, and has no cone;
-  how far down the cone the picture stands, and how far its sides are seen through,
-  are fixed in `picture_marks.js` and not set from the page.
+- A picture's cone, what is left ([docs/pictures.md](docs/pictures.md)): how far down
+  the cone the picture stands is fixed in `picture_marks.js` and not set from the page;
+  a picture's typed width is not in the world's history, since a width also teaches its
+  camera a lens; Undo and Redo in the world are keys, with no cell on the ring.
 - Pictures kept with a job, not built: a size asked of the browser's camera (640 by
   480 would be a quarter of a frame's bytes), a frame at each of a job's stages and
   not at a park alone, and joe's microphone level shown where it clips.
@@ -447,3 +446,9 @@ Decided, not started. Each waits on what its line names.
   outlines keep the colours they are drawn in; every colour and opacity of a site is
   cleared at once by the API alone, with no button for it; the page holds one more
   stream open for the site's layers.
+- Layers' sets and finer rows, what is left ([docs/viewer.md](docs/viewer.md#layers)): no
+  browser test shows a live video's row; a site with many cameras makes a long Layers
+  window, each row keeping its second line; a layer with more finer rows than a ring
+  holds is not capped, and would fill the ring; a machine renamed moves the server's
+  looks and sets and this browser's ticks, and another browser's ticks stay under the
+  old path; pages 40 and 60 show the rows in their pictures and say nothing of them.
