@@ -38,18 +38,17 @@ printer_1's Machine opened
 footpedal chosen
 footpedal named under makes in printer_1's Print window
 Print a part entered, its windows laid out
-Print a part › 1 Choose (the tour): a part, among the site's pieces
+Print a part › 1 Choose (the tour): a part, among the site's pieces, at the numbers Design a part gave it in Parameters
 ```
 
 ## 3. ✓ Works keeps the word and takes the page to the next stage, with what to try
 
-✓ Works is kept under a name: with none given the box asks for it, once, and this browser keeps it. Named, the server keeps the word, and the box goes to Shape and takes the page there, Parameters in front. Folded under one line with what the page did is what there is to try on this stage, each a link to the step on its walkthrough page, where its picture is.
+✓ Works is kept under a name: with none given the box asks for it, once, and this browser keeps it. Named, the server keeps the word, and the box goes to Slice and takes the page there, the Print window in front. Folded under one line with what the page did is what there is to try on this stage, each a link to the step on its walkthrough page, where its picture is.
 
 ![✓ Works keeps the word and takes the page to the next stage, with what to try](screenshots/34-03-works-keeps-the-word-and-takes-the-page-to-the-nex.png)
 
 ```
-A size dragged is checked once the slider rests
-Apply draws the variant, marked as not saved
+Slice, in printer_1's Machine, slices the piece and chooses its G-code
 ```
 
 ## 4. See is reached from nothing: the piece sliced, its path drawn
@@ -61,7 +60,7 @@ See, chosen among the journey's stages: the stage draws the chosen file's path, 
 ```
 footpedal chosen
 footpedal sliced for printer_1, as Slice does: footpedal.gcode
-Print a part › 4 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it: the preview slider in its Print goes through each layer
+Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it: the preview slider in its Print goes through each layer
 ```
 
 ## 5. ✗ Off keeps what is off, and only with it
@@ -69,7 +68,7 @@ Print a part › 4 See (the tour): footpedal.gcode's path is drawn on printer_1 
 ✗ Off with the field empty is refused, the box saying what it needs and staying on the stage; with what is off typed, it is kept, and the box goes to Print and takes the page there, the Print window, where ▶ Print is, and Jobs in front. Nothing is armed.
 
 ```
-Print a part › 5 Print (the tour): control armed in the Machine, ▶ Print, the job in Jobs
+Print a part › 4 Print (the tour): control armed in the Machine, ▶ Print, the job in Jobs
 ```
 
 ## 6. A view laid out moves the windows, and not the box
@@ -87,7 +86,7 @@ Print a part › 5 Print (the tour): control armed in the Machine, ▶ Print, th
 The canvas ring's Panels › Windows › Tour: Back goes to See, the page taken there again, where the box shows what was said of it; Works says otherwise now, and the latest word is the stage's. Off, Next, Take me here, Its page and Who, the name's field, are cells there too, and Tour opens and closes the box.
 
 ```
-Print a part · 5. Print
+Print a part · 4. Print
 ```
 
 ## 8. Reloaded, it is open where it was
@@ -95,7 +94,7 @@ Print a part · 5. Print
 The page reloaded: the box is open again on the stage it showed, where it was left; this browser keeps where it was, the server what was said.
 
 ```
-Print a part · 5. Print
+Print a part · 4. Print
 ```
 
 ## 9. A machine whose board is not connected is taken as the site plans it
@@ -141,10 +140,10 @@ Left Flash a board: its windows stay where they are. Tour takes it up again, ⚙
 
 ## 13. An address that names a journey and a stage opens the box on it
 
-`?journey=make&step=shape` at the end of the page's address, as a link or a bookmark holds it: the box opens on that stage and the page is taken there as a reload takes it, so no job is started on the way and the windows stand as this browser has them.
+`?journey=make&step=slice` at the end of the page's address, as a link or a bookmark holds it: the box opens on that stage and the page is taken there as a reload takes it, so no job is started on the way and the windows stand as this browser has them.
 
 ```
-Print a part · 2. Shape
+Print a part · 2. Slice
 ```
 
 ## 14. ⇲ docks the box as a window under the world
@@ -154,7 +153,7 @@ Print a part · 2. Shape
 ![⇲ docks the box as a window under the world](screenshots/34-14-docks-the-box-as-a-window-under-the-world.png)
 
 ```
-Print a part · 2. Shape
+Print a part · 2. Slice
 ```
 
 ## 15. Docked, a view laid out and a reload keep it under the world
@@ -162,7 +161,7 @@ Print a part · 2. Shape
 Reset layout, or a journey entered, lays every other window out as its view has it, and the Tour stays under the world, on the stage it showed. Reloaded, the page is taken to that stage again and the box is docked where it was: this browser keeps that it is docked.
 
 ```
-Print a part · 2. Shape
+Print a part · 2. Slice
 ```
 
 ## 16. Dock tour on the ring floats it again, and its window's ✕ leaves the journey

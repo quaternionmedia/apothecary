@@ -10,19 +10,18 @@ from __future__ import annotations
 import json
 import math
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary.loop_document import Figure, format_value
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "apothecary" / "static" / "loop_plots.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
-pytestmark = pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 # Figures to round both ways: ties at each number of places, where Python's format and
 # JavaScript's toFixed part (182.5, 12.25, 0.0625 are exact halves in binary), the

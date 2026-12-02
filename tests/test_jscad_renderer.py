@@ -1,8 +1,8 @@
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary.example import create_example_scene
 from apothecary.models.vectors import Vector3D
@@ -15,14 +15,14 @@ def test_scene_render_jscad_produces_module():
     assert "cuboid(" in js_code or "cylinder(" in js_code or "sphere(" in js_code
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node runtime required")
+@pytest.mark.skipif(not HAVE_NODE, reason="node runtime required")
 def test_scene_render_jscad_passes_node_check(tmp_path: Path):
     scene = create_example_scene()
     js_code = scene.render_jscad()
     target = tmp_path / "scene.jscad.mjs"
     target.write_text(js_code, encoding="utf-8")
     proc = subprocess.run(
-        ["node", "--check", str(target)], capture_output=True, text=True, check=False
+        [NODE, "--check", str(target)], capture_output=True, text=True, check=False
     )
     assert proc.returncode == 0, proc.stderr or proc.stdout
 

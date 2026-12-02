@@ -8,20 +8,19 @@ from __future__ import annotations
 
 import json
 import math
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from page_modules import HAVE_NODE, NODE
 
 from apothecary import api
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "apothecary" / "static" / "orbits.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
-pytestmark = pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 SCRIPT = """
 import { shellsOf, ringsOf, clustersOf, capOutline, linksOf, nearestLoop, middleOf, shellLabel, clusterLabel, limbOf, facesEye, pieceNear } from "%(module)s";

@@ -6,12 +6,12 @@ node runs it here, on a document the server itself built."""
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary import print_tuning as pt
 from apothecary.projects.parts.print_coupon import DEFAULT as COUPON
@@ -20,9 +20,8 @@ from apothecary.slicer.models import Made, Setting, SlicedFor, SliceRecord
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "apothecary" / "static" / "tuning.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
-pytestmark = pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 PLA = {"filament": "Creality Generic PLA", "process": "0.20mm Standard @Creality Ender3"}
 

@@ -236,7 +236,7 @@ def test_the_harness_scores_the_reference_perfectly_against_itself(reference_ope
     comparison = kc.compare(triangles, ref.triangles, seconds, ref.seconds, samples=300)
     assert kc.violations(comparison, kc.measure(ref.triangles)) == []
     assert comparison.triangle_ratio == 1
-    assert kc.KERNELS == {}, "the corpus test only skips while no adapter is registered"
+    assert kc.KERNELS == {}, "the corpus test is defined once an adapter is registered"
 
 
 # ------------------------------------------------------------------ the command
@@ -261,21 +261,29 @@ def test_the_reference_command_names_an_unknown_case():
 
 # ------------------------------------------------------------------- a kernel
 
-KERNEL_CASES = [(k, c) for k in sorted(kc.KERNELS) for c in kc.CASE_NAMES] or [(None, None)]
+# Each registered kernel against the reference, case by case. With none registered
+# (apothecary.kernel_compare.KERNELS is empty) there is nothing to compare, and no test
+# stands here to skip: the adapter path is proved above with OpenSCAD as the kernel.
+KERNEL_CASES = [(k, c) for k in sorted(kc.KERNELS) for c in kc.CASE_NAMES]
 _REFERENCES: dict = {}
 
 
-@pytest.mark.parametrize(
-    "kernel_name,case_name", KERNEL_CASES, ids=[f"{k}-{c}" for k, c in KERNEL_CASES]
-)
-def test_a_kernel_renders_the_case_as_the_reference_does(
+if KERNEL_CASES:
+
+    @pytest.mark.parametrize(
+        "kernel_name,case_name", KERNEL_CASES, ids=[f"{k}-{c}" for k, c in KERNEL_CASES]
+    )
+    def test_a_kernel_renders_the_case_as_the_reference_does(
+        kernel_name, case_name, tmp_path_factory, request
+    ):
+        _a_kernel_renders_the_case_as_the_reference_does(
+            kernel_name, case_name, tmp_path_factory, request
+        )
+
+
+def _a_kernel_renders_the_case_as_the_reference_does(
     kernel_name, case_name, tmp_path_factory, request
 ):
-    if kernel_name is None:
-        pytest.skip(
-            "no kernel adapter is registered (apothecary.kernel_compare.KERNELS is empty); "
-            "register a KernelAdapter to compare a kernel with the reference"
-        )
     adapter = kc.KERNELS[kernel_name]
     ok, why = adapter.available()
     if not ok:

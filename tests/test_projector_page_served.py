@@ -10,12 +10,12 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from page_modules import HAVE_NODE, NODE
 
 from apothecary import projector, stays_local
 from apothecary.api import app
@@ -23,7 +23,6 @@ from apothecary.homography import apply
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "apothecary" / "static"
-NODE = shutil.which("node")
 client = TestClient(app)
 
 
@@ -75,7 +74,7 @@ def _run(tmp_path: Path, body: str) -> dict:
     return json.loads(ran.stdout.strip().splitlines()[-1])
 
 
-needs_node = pytest.mark.skipif(NODE is None, reason="node runtime required")
+needs_node = pytest.mark.skipif(not HAVE_NODE, reason="node runtime required")
 
 
 @needs_node

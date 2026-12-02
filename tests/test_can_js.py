@@ -3,11 +3,11 @@ puts its own tip back, run under node over a few stand-in elements."""
 
 import json
 import re
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary.firmware import can, dialects
 
@@ -80,11 +80,11 @@ console.log(JSON.stringify(out));
 """
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_a_refused_button_is_greyed_with_the_reason_and_its_own_tip_comes_back():
     script = SCRIPT % {"url": json.dumps(CAN_JS.as_uri())}
     run = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+        [NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stderr
     out = json.loads(run.stdout)
@@ -159,7 +159,7 @@ def _kinds(line: str) -> dict:
     return found
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_a_pad_line_is_greyed_as_the_server_answers_for_that_very_line():
     """can.js verbOfLine names each line a pad sends by a command the server answers, and
     the server answers that command from a line of its own (can.LINES): for every pad
@@ -175,7 +175,7 @@ def test_a_pad_line_is_greyed_as_the_server_answers_for_that_very_line():
         ".map((l) => [l, verbOfLine(l)]))));"
     )
     run = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+        [NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stderr
     verbs = json.loads(run.stdout)
@@ -227,7 +227,7 @@ def _verbs_the_server_answers(monkeypatch) -> set:
     return verbs
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_every_verb_the_page_names_is_one_the_server_answers(monkeypatch):
     """A button whose data-can names no verb of can_now is never greyed (verdictOf finds
     nothing and leaves it): each verb machine.js, sketches.js, loops.js, deck.js and the
@@ -248,7 +248,7 @@ def test_every_verb_the_page_names_is_one_the_server_answers(monkeypatch):
         f"console.log(JSON.stringify([{json.dumps(pad)}.map(verbOfLine), NEEDS_THE_LATCH]));"
     )
     run = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+        [NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stderr
     of_lines, latched = json.loads(run.stdout)
@@ -331,7 +331,7 @@ def _block(text: str, start: str, end: str) -> str:
     return text[at : text.index(end, at)]
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+@pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 def test_the_rings_acts_are_greyed_by_the_commands_the_machines_buttons_are():
     """menu.CAN_VERBS and the Machine name each act by one command: a pad's line by the
     verb verbOfLine names it (BY_CMD, the line's act), a job's verb by the job's command
@@ -361,7 +361,7 @@ def test_the_rings_acts_are_greyed_by_the_commands_the_machines_buttons_are():
         ".map((l) => [l, verbOfLine(l)]))));"
     )
     run = subprocess.run(
-        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
+        [NODE, "--input-type=module", "-e", script], capture_output=True, text=True, timeout=60
     )
     assert run.returncode == 0, run.stderr
     of_line = json.loads(run.stdout)

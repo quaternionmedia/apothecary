@@ -1,7 +1,7 @@
 /* Measure: the arithmetic of the page's measurement layer (docs/viewer.md, "Layers").
  *
  * Pure functions on numbers, no three.js and no DOM, so each can be held under node
- * (tests/test_measure.py). Lengths are millimetres, in the site's frame (x, y, z, z up)
+ * (tests/test_measure_arithmetic.py). Lengths are millimetres, in the site's frame (x, y, z, z up)
  * unless a function says it is given three.js's.
  *
  *   ownExtents(bounds)           a box's size along its own axes: for a turned node, its

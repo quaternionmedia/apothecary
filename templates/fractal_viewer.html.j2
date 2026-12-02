@@ -1962,7 +1962,8 @@
                     },
                     // The family: the Procedure is its main window, registered below;
                     // Members and Deliveries are filled by one widget, mounted the first
-                    // time either is shown. A member's door is the Procedure's to say.
+                    // time either is shown. A member's door is its own page where the
+                    // table names one, else the Procedure's to say.
                     family: {
                         mount: (slot, sections) => {
                             this.family = mountFamily({ members: sections.members, deliveries: sections.deliveries }, {

@@ -125,7 +125,7 @@ PICTURED = {
         "poll, and where a camera over it would keep its frames. The picture is Steps: "
         "GO is a person's.",
     ),
-    "watch": (
+    "watching": (
         "camera",
         "Watch a print: the members, a camera and a microphone at printer_1, and its drawer",
         "A site that is up is watched while it prints. printer_1's Machine is opened "
@@ -262,7 +262,6 @@ STANDS = {
     ("design", "kept"): lambda page: _shown(page, "part-variants"),
     ("design", "ready"): lambda page: _shown(page, "part-readiness"),
     ("make", "choose"): _on(PRINTER),
-    ("make", "shape"): lambda page: _shown(page, "part-parameters"),
     ("make", "slice"): lambda page: _says(page, "machine-print", "footpedal"),
     ("make", "see"): _path_drawn_on("printer_1"),
     ("make", "print"): lambda page: _shown(page, "machine-print"),
@@ -318,22 +317,22 @@ STANDS = {
         _selected("printer_1")(page),
         _says(page, "working", "printer_1"),
     ),
-    ("watch", "members"): lambda page: _says(page, "family-members", "New token"),
-    ("watch", "mic"): lambda page: _shown(page, "family-members"),
-    ("watch", "camera"): lambda page: (
+    ("watching", "members"): lambda page: _says(page, "family-members", "New token"),
+    ("watching", "mic"): lambda page: _shown(page, "family-members"),
+    ("watching", "camera"): lambda page: (
         _selected("printer_1")(page),
         _says(page, "working", "Add a camera above printer_1"),
     ),
-    ("watch", "home"): lambda page: (_on(PRINTER)(page), _says(page, "machine", "Control")),
-    ("watch", "square"): lambda page: _says(page, "machine-print", "Print from here"),
-    ("watch", "print"): lambda page: (
+    ("watching", "home"): lambda page: (_on(PRINTER)(page), _says(page, "machine", "Control")),
+    ("watching", "square"): lambda page: _says(page, "machine-print", "Print from here"),
+    ("watching", "print"): lambda page: (
         _shown(page, "jobs"),
         expect(windows.panel(page, "machine-print").locator("#print-part")).to_have_value(
             "footpedal"
         ),
     ),
     # The footpedal's cabinet, the piece its job made chosen: nothing said of it here.
-    ("watch", "heard"): lambda page: _says(page, "part-feedback", "Feedback · footpedal"),
+    ("watching", "heard"): lambda page: _says(page, "part-feedback", "Feedback · footpedal"),
     ("drawing", "board"): _selected("whiteboard"),
     ("drawing", "picture"): lambda page: page.wait_for_function(
         "() => (window.apothecaryPictures.drawnAt('whiteboard') || {}).squared", timeout=30000
@@ -407,7 +406,7 @@ DID = {
         "printer_1 framed in the world, as f does",
         "the Workspace opened: printer_1's hour in the Workspace",
     ],
-    "watch": [
+    "watching": [
         "printer_1's Machine opened",
         "the Workspace opened: printer_1's hour in the Workspace",
         "footpedal's cabinet in Part › Feedback",

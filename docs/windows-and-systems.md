@@ -91,11 +91,13 @@ for. It is one entry of `SYSTEMS` in `apothecary/systems.py`:
   `opened_by` says how a person opens the subject, said when the view is asked
   for without it; `transient`, that the system's windows live only while its
   subject is open (a board's Machine) and are never remembered.
-- `Section(id, title, holds, home=None, verbs=(), kind=None, on_link=False)`:
+- `Section(id, title, holds, home=None, verbs=(), titles={}, kind=None, on_link=False)`:
   its window is `<system>-<section>`; `holds` is said where it is listed;
   `home` as a window's, its main window by default; `verbs` are the ring's
   actions that act on it and open it (an action, or a prefix ending in `:`);
-  `kind`, the one kind of subject it is for (a printer, a devkit); `on_link`,
+  `titles`, its window's title for a kind of subject where it differs (a router's
+  Print is its Cut); `kind`, the kind or kinds of subject it is for (a printer, a
+  devkit); `on_link`,
   that a link to the subject opens it.
 
 The page gives the system its widget, as a hook in its call to

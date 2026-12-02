@@ -229,24 +229,22 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     assert _feedback(url)["make/choose"] is None
     box.locator(".tour-pop-by").fill(BY)
     box.get_by_role("button", name="✓ Works").click()
-    expect(title).to_have_text("Print a part · 2. Shape")
-    _taken_to(page, "shape")
+    expect(title).to_have_text("Print a part · 2. Slice")
+    _taken_to(page, "slice")
     said = _feedback(url)["make/choose"]
     assert (said["verdict"], said["by"], said["current"]) == ("works", BY, True)
-    page.wait_for_function("() => window.apothecaryPanels.state('part-parameters').shown")
+    page.wait_for_function("() => window.apothecaryPanels.state('machine-print').shown")
     expect(box.locator(".tour-pop-name")).to_have_text(re.compile(r"^2/\d+ · 1 earlier$"))
     tries = box.locator(".tour-pop-tries li")
     expect(tries).to_have_text(
-        [
-            "A size dragged is checked once the slider rests",
-            "Apply draws the variant, marked as not saved",
-        ]
+        ["Slice, in printer_1's Machine, slices the piece and chooses its G-code"]
     )
     # Each a link to the step on its page, its words and picture under the page's bar.
     expect(tries.first.locator("a")).to_have_attribute(
         "href",
         re.compile(
-            r"/walkthrough/04-designing-a-part\.md#2-a-size-dragged-is-checked-once-the-slider-rests$"
+            r"/walkthrough/03-a-picture-to-a-print\.md"
+            r"#7-slice-in-printer_1s-machine-slices-the-piece-and-chooses-its-g-code$"
         ),
     )
     expect(box.locator(".tour-pop-page")).to_have_attribute(
@@ -258,7 +256,7 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
         "✓ Works keeps the word and takes the page to the next stage, with what to try",
         "✓ Works is kept under a name: with none given the box asks for it, once, and "
         "this browser keeps it. Named, the server keeps the word, and the box goes to "
-        "Shape and takes the page there, Parameters in front. Folded under one line "
+        "Slice and takes the page there, the Print window in front. Folded under one line "
         "with what the page did is "
         "what there is to try on this stage, each a link to the step on its walkthrough "
         "page, where its picture is.",
@@ -267,7 +265,7 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     )
 
     # 4. See, chosen in the box: no file is kept, so the piece is sliced, and its path drawn.
-    box.locator(".tour-pop-stages button", has_text="4 See").click()
+    box.locator(".tour-pop-stages button", has_text="3 See").click()
     _taken_to(page, "see")
     expect(did).to_contain_text(["footpedal sliced for printer_1, as Slice does"])
     expect(did.last).to_contain_text("path is drawn on printer_1 and framed")
@@ -288,7 +286,7 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     assert _feedback(url)["make/see"] is None
     box.locator(".tour-pop-note").fill(NOTE)
     box.get_by_role("button", name="✗ Off").click()
-    expect(title).to_have_text("Print a part · 5. Print")
+    expect(title).to_have_text("Print a part · 4. Print")
     _taken_to(page, "print")
     see = _feedback(url)["make/see"]
     assert (see["verdict"], see["note"]) == ("off", NOTE)
@@ -324,12 +322,12 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     # (Opened by its key: See framed the machine, so a click on the world lands on a piece.)
     open_from_key(page)
     press(page, "Panels", "Windows", "Tour", "Back")
-    expect(title).to_have_text("Print a part · 4. See")
+    expect(title).to_have_text("Print a part · 3. See")
     _taken_to(page, "see")
     expect(box.locator(".tour-pop-feedback")).to_contain_text(f"✗ Off: {NOTE} -- said by {BY} ")
     open_from_key(page)
     press(page, "Panels", "Windows", "Tour", "Works")
-    expect(title).to_have_text("Print a part · 5. Print")
+    expect(title).to_have_text("Print a part · 4. Print")
     assert _feedback(url)["make/see"]["verdict"] == "works"  # the latest is its feedback
     _taken_to(page, "print")
     story.says(
@@ -344,7 +342,7 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     # 8. Reloaded: open again, where it was.
     page.reload()
     expect(box).to_be_visible(timeout=30000)
-    expect(title).to_have_text("Print a part · 5. Print")
+    expect(title).to_have_text("Print a part · 4. Print")
     # And the page is taken to that stage again, not left bare under a box that says
     # where it was: its machine open, its part chosen.
     page.wait_for_function(
@@ -457,15 +455,15 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     )
 
     # 13. An address that names a journey and a stage: the box opened there.
-    page.goto(f"{url}/viewer/sites/garage?journey=make&step=shape")
+    page.goto(f"{url}/viewer/sites/garage?journey=make&step=slice")
     expect(box).to_be_visible(timeout=30000)
-    expect(title).to_have_text("Print a part · 2. Shape")
-    _taken_to(page, "shape")
+    expect(title).to_have_text("Print a part · 2. Slice")
+    _taken_to(page, "slice")
     expect(page).to_have_url(re.compile(r"[?&]journey=make\b"))
-    expect(page).to_have_url(re.compile(r"[?&]step=shape\b"))
+    expect(page).to_have_url(re.compile(r"[?&]step=slice\b"))
     story.says(
         "An address that names a journey and a stage opens the box on it",
-        "`?journey=make&step=shape` at the end of the page's address, as a link or a "
+        "`?journey=make&step=slice` at the end of the page's address, as a link or a "
         "bookmark holds it: the box opens on that stage and the page is taken there "
         "as a reload takes it, so no job is started on the way and the windows stand "
         "as this browser has them.",
@@ -481,7 +479,7 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     expect(dock).to_have_attribute("aria-label", "Float")
     assert page.evaluate("() => !document.querySelector('#tour-pop').hasAttribute('popover')")
     assert windows.state(page, "tour")["shown"] is True
-    expect(title).to_have_text("Print a part · 2. Shape")
+    expect(title).to_have_text("Print a part · 2. Slice")
     world, tour = page.locator(windows.WORLD).bounding_box(), docked.bounding_box()
     assert tour["y"] >= world["y"] + world["height"] - 2
     assert abs(tour["x"] - world["x"]) <= 12 and tour["width"] >= world["width"] - 24
@@ -505,8 +503,8 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     assert windows.state(page, "tour")["shown"] is True
     page.reload()
     expect(docked).to_be_visible(timeout=30000)
-    expect(title).to_have_text("Print a part · 2. Shape")
-    _taken_to(page, "shape")
+    expect(title).to_have_text("Print a part · 2. Slice")
+    _taken_to(page, "slice")
     expect(docked).to_be_visible()
     world, tour = page.locator(windows.WORLD).bounding_box(), docked.bounding_box()
     assert tour["y"] >= world["y"] + world["height"] - 2

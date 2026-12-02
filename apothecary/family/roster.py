@@ -2,8 +2,9 @@
 
 The table is ``family.json`` in the state folder (``hub.py`` reads it). This module
 reads it for a person -- each member, where it is reached, what it is for, whether it
-holds a token (``tokens.py``) -- and writes it as the hub does: whole, under one lock,
-and never over a file that does not read. Nothing here opens a connection: a member's
+holds a token (``tokens.py``), and its own page where the table's ``pages`` names one --
+and writes it as the hub does: whole, under one lock, and never over a file that does
+not read. Nothing here opens a connection: a member's
 ``capabilities`` are what the hub itself offers of a hosted one, and what a member said
 of itself the last time the running hub heard it.
 """
@@ -17,7 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ..state_folder import write_whole
 from ..wiring.carlos import CARLOS, loopback_url
-from . import hub, tokens
+from . import beside, hub, tokens
 from . import members as hosted
 
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")  # surfaces.MEMBER's
@@ -52,11 +53,32 @@ def _reserved(name: str) -> Optional[str]:
     return None
 
 
+def _pages(named: Any) -> Dict[str, str]:
+    """The table's ``pages``: where a person opens a member's own page, when its address is
+    not one -- joe's API and its page answer on two ports, and alfred, read by a page, has
+    no address. Each is on this machine; any other is said once and left out."""
+    if named is None:
+        return {}
+    if not isinstance(named, dict):
+        beside.say_once(f"{hub.TABLE} pages must be a table of name = url; ignored")
+        return {}
+    kept: Dict[str, str] = {}
+    for name, url in named.items():
+        try:
+            kept[name] = loopback_url(url)
+        except (TypeError, ValueError):
+            beside.say_once(
+                f"{hub.TABLE} pages {name} = {url!r} is no page on this machine, so it is left out"
+            )
+    return kept
+
+
 def listing() -> List[Dict[str, Any]]:
     """Every member the hub names: ``name``, ``address`` (its URL, or what it is), ``via``
-    (``push``, ``pull``, ``start``, ``local`` or ``page``), ``capabilities`` and ``token``
-    (whether it holds one; never the token)."""
+    (``push``, ``pull``, ``start``, ``local`` or ``page``), ``capabilities``, ``token``
+    (whether it holds one; never the token) and ``page`` (its own page, or None)."""
     table = hub.table()
+    pages = _pages(table.get("pages"))
     pushed = table.get("members") if isinstance(table.get("members"), dict) else {}
     pulled = table.get("pull") if isinstance(table.get("pull"), list) else []
     started = table.get("start") if isinstance(table.get("start"), dict) else {}
@@ -81,6 +103,7 @@ def listing() -> List[Dict[str, Any]]:
                 "via": via,
                 "capabilities": caps,
                 "token": tokens.has(name),
+                "page": pages.get(name),
             }
         )
     return rows

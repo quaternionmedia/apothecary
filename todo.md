@@ -111,6 +111,23 @@ here: run `apothecary problems`.
 - `tests/e2e/test_ring.py::test_the_view_menu_lists_the_views_and_a_view_pressed_there_lays_its_windows_out`
   found an element not visible, once, in one shard of a whole browser run at a load near
   8 on four cores; it passed alone three times and again with its whole file in order.
+- `tests/test_firmware_grbl.py::test_a_cut_holds_when_paused_and_a_cancel_holds_and_resets`
+  sleeps 0.3 s after a pause and asks for the job's stage `paused`; once, in the serving
+  loop's unit run at a load near 6 on four cores, the stage read `finishing`. The firmware
+  shutdown test above passed in that same run.
+- `tests/e2e/test_tour.py::test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word`
+  found the first stage's ‹ titled without the ring's address (` · ⌗N`) within 5 s, once,
+  in a run of five browser files; it passed alone on the same tree and on the tree
+  before it.
+- The census names a control written into the page by its id, else its class, else
+  where its link goes (`census.py`'s `BY_SHAPE`); a button or a link with none of them
+  is not counted, so a control can be added without moving the meter.
+- `tests/e2e/test_carlos_bench.py` and `test_carlos_concert.py` skip unless
+  `CARLOS_CHECKOUT` names a carlos checkout, and neither `apothecary test all` nor a
+  workflow sets it, so no gate runs them.
+- `tests/test_firmware_deck.py`'s two tests on the Stream Deck library's dummy
+  transport skip unless `streamdeck` is installed, which only the `deck` extra
+  installs; the workflows' `uv sync --locked` installs no extras.
 - A checkout's first browser run builds every part's STL inside its first test's setup
   (`every_stl_built`, `tests/e2e/conftest.py`), under the same phase cap as the test, so
   where none is built yet -- a fresh worktree -- the build outlasts the cap and the run

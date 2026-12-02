@@ -56,6 +56,16 @@ def test_each_journey_is_named_once_and_apart_from_the_systems():
         assert verb == journey.title and article and " " not in thing, journey.name
 
 
+def test_an_id_a_journey_was_made_of_is_never_a_journey_s_own_again():
+    """A word kept on a stage of a journey another was made of is shown on that one's
+    stage (tour.feedback): an id kept in ``made_of`` that a journey takes again would move
+    the words said on its live stages away from it, and one kept in two would split them."""
+    live = {j.id for j in JOURNEYS}
+    kept = [old for j in JOURNEYS for old in j.made_of]
+    assert not live & set(kept), live & set(kept)
+    assert len(kept) == len(set(kept)), kept
+
+
 def test_the_page_is_taken_to_a_stage_by_verbs_it_has_on_pieces_the_simulated_server_s_site_has():
     """What the tour does to stand on a stage is from the page's own short list, and its
     subjects are pieces of the site each journey names -- the garage, or the universe,
@@ -176,14 +186,18 @@ def test_each_step_brings_forward_and_owns_windows_its_journeys_view_lays_out():
 def test_make_a_thing_goes_from_the_part_to_the_job_and_back_to_the_printer():
     make = by_id("make")
     assert make.name == "Print a part"
-    assert [s.label for s in make.steps] == ["Choose", "Shape", "Slice", "See", "Print", "Measure"]
+    assert [s.label for s in make.steps] == ["Choose", "Slice", "See", "Print", "Measure"]
     assert make.steps[0].forward[0] == "site"
-    assert make.steps[2].forward == ("machine-print",)
+    # A part's numbers are Design a part's to set (its Numbers): here they are the part's
+    # as chosen, so Parameters, laid out beside Site, says a person is on Choose.
+    assert {"selected", "part-parameters"} <= set(make.steps[0].owns)
+    assert "Design a part" in make.steps[0].hint and "Parameters" in make.steps[0].hint
+    assert make.steps[1].forward == ("machine-print",)
     assert [s.id for s in make.steps if s.draws] == ["see"]
-    assert make.steps[4].owns == ("machine", "jobs")
+    assert make.steps[3].owns == ("machine", "jobs")
     # Print names ▶ Print, a button of the Print window: that tab is the one in front,
     # not the Machine's beside it. The stage's part is under makes wherever it is entered.
-    assert make.steps[4].forward[0] == "machine-print"
+    assert make.steps[3].forward[0] == "machine-print"
     assert ("makes", "footpedal") in make.staged_on
     # The piece made, read in its part's cabinet, Part › Feedback, as a turn of the
     # printer's tuning: a file of it kept, whose plan (or box) gives the rows to read, and
@@ -192,10 +206,13 @@ def test_make_a_thing_goes_from_the_part_to_the_job_and_back_to_the_printer():
     assert make.steps[-1].owns == ("part-feedback",)
     assert make.steps[-1].puts == (("file", "footpedal"), ("feedback", "footpedal"))
     assert by_id("cut").steps[-1].forward == ("part-feedback",)
+    # Its steps first: a dimension read against its design, and a print stopped, whose
+    # drawer offers what to try; then the pages that tune the printer from either.
     assert make.steps[-1].shown_by == (
+        "55-a-printed-piece-checked-against-its-design.md#1",
+        "54-a-print-that-stopped.md#1",
         "46-a-printer-tuned-from-its-prints.md",
         "50-a-printer-tuned-from-what-it-shows.md",
-        "55-a-printed-piece-checked-against-its-design.md",
     )
 
 
@@ -203,7 +220,7 @@ def test_print_a_part_and_cut_a_part_name_the_same_act_the_same_way():
     """The two are one path through two machines: the stages that are the same act --
     Choose, See, Measure -- carry the same id and label in both, the stage that starts
     the job is named for its machine's ▶ button and brings that window and Jobs forward,
-    and what is one machine's alone (Shape and Slice, Toolpath and Needs) is the rest."""
+    and what is one machine's alone (Slice, Toolpath and Needs) is the rest."""
     make, cut = by_id("make"), by_id("cut")
     printed = {s.id: s for s in make.steps}
     cuts = {s.id: s for s in cut.steps}
@@ -312,7 +329,7 @@ def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer(
     printed to the end, and what the members said of the job in its piece's drawer. The
     Workspace's hour is the Camera's stage, as it is Run a site's Hour; nothing the
     person brings or presses is the tour's."""
-    watch = by_id("watch")
+    watch = by_id("watching")
     assert (watch.name, watch.title, watch.group, watch.requires) == (
         "Watch a print",
         "Watch",
@@ -320,7 +337,7 @@ def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer(
         "machine",
     )
     ids = [j.id for j in JOURNEYS]
-    assert ids.index("watch") == ids.index("run") + 1
+    assert ids.index("watching") == ids.index("run") + 1
     assert watch.staged_on == (("machine", "printer_1"),)
     assert [(s.id, s.label) for s in watch.steps] == [
         ("members", "Members"),

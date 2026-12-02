@@ -6,11 +6,11 @@ module is pure, so node runs it here."""
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from page_modules import HAVE_NODE, NODE
 
 from apothecary.adapters import ADAPTER, end
 from apothecary.projects.parts import dust_port
@@ -18,9 +18,8 @@ from apothecary.projects.parts.params import params_spec
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "apothecary" / "static" / "ends.js"
-NODE = shutil.which("node") or str(Path.home() / ".local" / "bin" / "node")
 
-pytestmark = pytest.mark.skipif(not Path(NODE).exists(), reason="node is not installed")
+pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 PORT = dust_port.DEFAULT
 SPEC = params_spec(PORT).model_dump(mode="json")
