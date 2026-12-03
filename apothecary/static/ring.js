@@ -30,7 +30,9 @@
  *
  * Letters typed while the ring is open search its whole tree (rad's "typing in an open
  * ring finds an item"): the results are written under the ring with the keys that reach
- * each, Tab completes, and Enter presses the result's digits as a hand would.
+ * each, Tab completes, and Enter presses the result's digits as a hand would. Ctrl+Enter
+ * (or Meta+Enter) hands the query's text to the page instead (`onAsk`): apothecary's key,
+ * not rad's, which sends it to qmcp as an instruction (apothecary/instructions.py).
  *
  * Plain ES module, no build step; it imports keys.js, how a key is named and when a
  * shortcut may act, and can.js, how an address is told from a button's own tip. The
@@ -353,6 +355,7 @@ export const STYLE = `
 .apothecary-ring .why { font-size: 11px; fill: #ffd9a0; text-anchor: middle; paint-order: stroke; stroke: #0f120f; stroke-width: 3px; stroke-linejoin: round; }
 .apothecary-ring .query, .apothecary-ring .found { text-anchor: middle; paint-order: stroke; stroke: #0f120f; stroke-width: 3px; stroke-linejoin: round; }
 .apothecary-ring .query { font-size: 12px; fill: #ffcc66; }
+.apothecary-ring .ask { text-anchor: middle; paint-order: stroke; stroke: #0f120f; stroke-width: 3px; stroke-linejoin: round; font-size: 11px; font-style: italic; fill: #9aa89a; }
 .apothecary-ring .found { font-size: 11px; fill: #b8c4b8; }
 .apothecary-ring .found.hot { fill: #e8f0e8; font-weight: 600; }
 .apothecary-ring .found .keys { fill: #ffcc66; }
@@ -522,9 +525,10 @@ export function shownResults(count, pick = null) {
  * never seated: the wedges are what they are without a query. The result Tab is on, or
  * the first, is the one Enter presses; a greyed one is drawn off, its reason said when
  * it is pressed, as its wedge's is. */
-function queryMarkup({ text, results, pick }, below, whyCount) {
+function queryMarkup({ text, results, pick, ask = null }, below, whyCount) {
     const { r1 } = GEOMETRY;
-    const lines = 1 + Math.max(1, Math.min(results.length, RESULTS_SHOWN));
+    const found = Math.max(1, Math.min(results.length, RESULTS_SHOWN));
+    const lines = 1 + found + (ask ? 1 : 0);
     const gap = WHY_GAP_PX + (whyCount ? whyCount * WHY_LINE_PX + 6 : 0);
     const top = below ? r1 + gap : -(r1 + gap) - (lines - 1) * FOUND_LINE_PX;
     const on = results.length ? (pick ?? 0) % results.length : -1;
@@ -542,6 +546,8 @@ function queryMarkup({ text, results, pick }, below, whyCount) {
             + `</text>`
         );
     });
+    // The page's own key for the text, after the results: what Ctrl+Enter does with it.
+    if (ask) out.push(`<text class="ask" x="0" y="${(top + FOUND_LINE_PX * (found + 1)).toFixed(1)}">${esc(ask)}</text>`);
     return out.join("");
 }
 
@@ -568,13 +574,13 @@ export function close() {
  * the ring was told about refusals ({ device } or { can }, or a promise of it): asked
  * whenever the page applies a new answer while the ring is open (regreyAll).
  */
-export async function openRing({ base = "", context, site, device, picture, sketch, can, again = null, at = null, into = null, opener = null, shortcuts = [], onIntent, onRefused, onSearched, onClose }) {
+export async function openRing({ base = "", context, site, device, picture, sketch, can, again = null, at = null, into = null, opener = null, shortcuts = [], onIntent, onRefused, onSearched, onAsk = null, ask = null, onClose }) {
     close();
     const [toldPicture, toldCan] = await Promise.all([picture, can]);
     const ring = await resolveRing({ base, context, site, device, picture: toldPicture, sketch, can: toldCan });
     if (current) current.close(false); // somebody opened another while we fetched
     const told = { base, context, site, device, picture: toldPicture, sketch, can: toldCan };
-    const instance = new RingInstance({ ring, told, again, at, opener, shortcuts, onIntent, onRefused, onSearched, onClose });
+    const instance = new RingInstance({ ring, told, again, at, opener, shortcuts, onIntent, onRefused, onSearched, onAsk, ask, onClose });
     current = instance;
     instance.mount();
     if (into) instance.enter(into);
@@ -597,7 +603,7 @@ export function regreyAll() {
 }
 
 class RingInstance {
-    constructor({ ring, told, again, at, opener = null, shortcuts = [], onIntent, onRefused, onSearched = null, onClose }) {
+    constructor({ ring, told, again, at, opener = null, shortcuts = [], onIntent, onRefused, onSearched = null, onAsk = null, ask = null, onClose }) {
         this.root = ring;
         this.told = told;
         this.again = again;
@@ -611,6 +617,10 @@ class RingInstance {
         this.onRefused = onRefused;
         this.onClose = onClose;
         this.onSearched = onSearched;
+        // The query's text handed to the page on Ctrl+Enter, and the line saying so under
+        // the results (null: no such line, and Ctrl+Enter does nothing).
+        this.onAsk = onAsk;
+        this.ask = onAsk ? ask : null;
         // Typing in the ring: the query, the key that opened this ring (as a person reads
         // it) and the page's own keys, found after the ring's options; `searched` is the
         // keys of the result Enter pressed, until the ring closes, at its address.
@@ -712,7 +722,7 @@ class RingInstance {
     queryView() {
         if (!this.query.typed) return null;
         const results = found(this.root, this.query.typed, this.shortcuts).map((r) => ({ ...r, keys: keysOf(r, this.opener) }));
-        return { text: queryText(this.root, this.query, this.shortcuts), results, pick: this.query.pick };
+        return { text: queryText(this.root, this.query, this.shortcuts), results, pick: this.query.pick, ask: this.ask };
     }
 
     /* A key read by the query first: true when it took the key. One it lets go by is the
@@ -798,6 +808,18 @@ class RingInstance {
         // Nothing else on the page sees a key while the ring is up: the viewer
         // steps out on Backspace, and here Backspace is the hub.
         e.stopImmediatePropagation();
+        // Ctrl+Enter (Meta+Enter): the query's text, as shown, handed to the page and the ring
+        // closed. The page's key, read before the query, so rad's typeQuery is as it was; with
+        // no query, or no page to take it, it does nothing -- never Enter on the lit wedge.
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.altKey && !e.isComposing) {
+            e.preventDefault();
+            const text = this.query.typed ? queryText(this.root, this.query, this.shortcuts).trim() : "";
+            if (!text || !this.onAsk) return;
+            const ask = this.onAsk;
+            this.close(false);
+            ask({ text });
+            return;
+        }
         // The query reads the key first; a key held with Ctrl, Alt or Meta reaches it named
         // with them, and is never the query's.
         const held = e.ctrlKey || e.altKey || e.metaKey;
@@ -1018,14 +1040,16 @@ const MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator
  * opens the ring on the selection and `canvasKey` the canvas ring, each a shortcut
  * as keys.js names one, matched by the key or its position, and never while the
  * focus takes the key (keys.js's mayAct). `onRefused(refusal)` is told of a greyed
- * wedge chosen anyway, to say why. `onResolved(ring, spec)` fires after
+ * wedge chosen anyway, to say why. `onAsk({ text })` is handed the query's text on
+ * Ctrl+Enter (Meta+Enter), the ring closed first, and `ask()` is the line written under
+ * the results saying so, or null for none. `onResolved(ring, spec)` fires after
  * every resolve, for annotating the page. The keys and the modifier change at once
  * with `configure({ key, canvasKey, modifier })`. A spec's `again()` says what the page
  * knows now of what the ring was told; while the ring is open, each answer the page
  * applies (can.js's `apothecary:can`) and each board's news (`apothecary:board`) greys
  * it again from that (RingInstance.regrey).
  */
-export function installRing({ base = "", whatFor, onIntent, onRefused, onSearched, onResolved, onError, button = "#ring-open", key = "m", canvasKey = "Shift+m", modifier = "ctrl", shortcuts = () => [], keyLabel = (combo) => combo }) {
+export function installRing({ base = "", whatFor, onIntent, onRefused, onSearched, onAsk = null, ask = () => null, onResolved, onError, button = "#ring-open", key = "m", canvasKey = "Shift+m", modifier = "ctrl", shortcuts = () => [], keyLabel = (combo) => combo }) {
     const bound = { key, canvasKey, modifier: MODIFIERS[modifier] ? modifier : "ctrl" };
     /* The key that opens the ring a spec opens, as a person reads it: the one it was opened
      * by, else Shift+M's for the canvas ring and m's for a piece's (opening one on a piece
@@ -1053,6 +1077,8 @@ export function installRing({ base = "", whatFor, onIntent, onRefused, onSearche
                 onIntent,
                 onRefused,
                 onSearched,
+                onAsk,
+                ask: typeof ask === "function" ? ask() : ask,
                 onClose: spec.onClose,
             });
             if (onResolved) onResolved(instance.root, spec);

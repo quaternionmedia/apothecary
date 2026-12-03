@@ -141,6 +141,7 @@ from .routes.cabinet import router as cabinet_router
 from .routes.cameras import router as cameras_router
 from .routes.evidence import router as evidence_router
 from .routes.family_plugins import router as family_plugins_router
+from .routes.instructions import router as instructions_router
 from .routes.interfaces import router as interfaces_router
 from .routes.jobs import router as jobs_router
 from .routes.layer_settings import router as layer_settings_router
@@ -271,7 +272,8 @@ app = FastAPI(
         "a machine's projector, calibrated to its bed; the surfaces, each thing a page shows "
         "read one way with its changes streamed, and what the family's members found; "
         "the evidence a site's printers and cameras leave, as one view of it; "
-        "the airgap part's metrics document, its schema and its check; the ring's menu; "
+        "the airgap part's metrics document, its schema and its check; the ring's menu, "
+        "and the instructions its query sends to qmcp; "
         "the irl family's hub, on hearth's contract; "
         "and the documentation and walkthrough it serves."
     ),
@@ -366,6 +368,9 @@ app.include_router(family_plugins_router)
 app.include_router(evidence_router)
 # Image models through qmcp, and the plain reader beside them: asked only when a person asks.
 app.include_router(vision_router)
+# Instructions to qmcp: the ring's query sent with Ctrl+Enter, and what qmcp holds for
+# apothecary (apothecary/instructions.py).
+app.include_router(instructions_router)
 # The surfaces: what the server knows of each thing a page shows, read one way, its
 # changes relayed as the server learns them, and what the family's members found.
 app.include_router(surfaces_router)

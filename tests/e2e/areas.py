@@ -92,6 +92,7 @@ AREAS = {
             "test_focused_systems.py",
             "test_ring.py",
             "test_ring_search.py",
+            "test_ring_ask.py",
             "test_site_panel.py",
             "test_nothing_covers_a_control.py",
             "test_less_on_screen.py",

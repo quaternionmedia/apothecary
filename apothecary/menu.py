@@ -1109,6 +1109,11 @@ PANELS: Sequence[Tuple[str, str]] = (
     # (widgets/deck.js), a stack beside the world registered at start and closed until
     # asked for; the Stream Deck + piece's Open Deck opens it too.
     ("deck", "Deck"),
+    # Instructions: what qmcp holds for apothecary, each with how far it got and what the
+    # act said (widgets/instructions.js), a stack beside the world registered at start and
+    # closed until asked for; Ctrl+Enter in the ring sends one, and opens it. Its cell is
+    # Panels › Tools' last, so no cell before it moves.
+    ("instructions", "Instructions"),
     # Loops: the heater loops of the printer whose Machine is open (widgets/loops.js), a
     # window of the Machine's group registered at start and closed until asked for. Its
     # acts are a ring of their own under Panels › Machine (_loops).
@@ -1156,6 +1161,7 @@ PANEL_GROUPS = {
     "bench": "Tools",
     "settings": "Tools",
     "deck": "Tools",
+    "instructions": "Tools",
     "airgap": "Airgap",
     "loops": "Machine",
     "bed-runs": "Machine",
@@ -1287,8 +1293,9 @@ def _panels(rig: bool = False) -> Option:
             Option(id="tour:dock", label="Dock tour", action="tour:dock"),
         ],
     )
-    # Tools: the Bench and its verbs, Settings, the Deck with the Stream Deck +'s knobs, and the documentation and the walkthrough in a tab of
-    # the browser's own, as the header's Docs opens them.
+    # Tools: the Bench and its verbs, Settings, the Deck with the Stream Deck +'s knobs, the
+    # documentation and the walkthrough in a tab of the browser's own, as the header's Docs
+    # opens them, and the instructions sent to qmcp.
     tools = Option(
         id="panels:tools",
         label="Tools",
@@ -1298,6 +1305,7 @@ def _panels(rig: bool = False) -> Option:
             toggle("settings", labels["settings"]),
             _deck(toggle("deck", labels["deck"])),
             Option(id="panel:docs", label="Docs", action="panel:docs"),
+            toggle("instructions", labels["instructions"]),
         ],
     )
     # Family: the Procedure and its verbs, then the family system's sections (systems.py).

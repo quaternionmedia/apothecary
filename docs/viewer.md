@@ -677,6 +677,22 @@ While the ring is open it takes every key.
 - Space and Backspace are the query's, and Escape lets it go. A digit, an arrow or a
   click is still the ring's and lets the query go.
 
+**Ctrl+Enter sends the query to qmcp**, and so does ⌘+Enter on macOS.
+[Walkthrough 61](../walkthrough/61-a-query-sent-to-qmcp.md) goes through it.
+
+- **It sends** the text as it is shown, typed or the path Tab is on. qmcp's instruction
+  loop records it for apothecary as a page's words, and the ring closes.
+- **With a runtime named** by `APOTHECARY_QMCP_RUNTIME`, qmcp is asked to act on it
+  once, in the clone `APOTHECARY_QMCP_CLONE` names. qmcp acts only after the consent
+  waiting on its own queue is approved (`qmcp human list`). Nothing here approves it.
+- **The status line** says what qmcp did with it, and the Instructions window opens on
+  it.
+- **With no qmcp configured** nothing is sent, and the status line says so. With one
+  there, the line under the results says what Ctrl+Enter does.
+- **The key is apothecary's, not rad's.** It is read before the query is, so rad's
+  rules for a query are as they were. With no query it does nothing
+  ([configuration.md](configuration.md), `apothecary/instructions.py`).
+
 ### A greyed cell
 
 A cell that cannot be chosen now is greyed, and its title says why. The reason is also
@@ -720,7 +736,7 @@ its group's windows and their verbs.
 | Pictures | Pictures, Models, Gather and Marks. Models is the Models window, then Ask and the reader's Colour and Material ([models-checklist.md](models-checklist.md)). Marks is the Marks window, then the reader's word on the mark chosen in it, Earlier, Later and Place ([pictures.md](pictures.md#the-marks-window)) |
 | Machine | Machine (the selected board's), Control pad, Loops and Bed. Control pad is the pad's ⧉ Pop out and ⇥ Put back. Loops is the Loops window, then its verbs ([control-loops.md](control-loops.md#the-loops-window)). Bed is Runs, Differences, Fixes and History, then Keep mount, Make these, Probe hot and Here ([bed-shims.md](bed-shims.md#in-the-page)). Loops and Bed act on the printer whose Machine is open |
 | Windows | World alone (as `~`), Reset layout, Part view, Machine view, Airgap view, Family view, Tour (the [tour](tour.md#the-ring)'s box, then its buttons) and Dock tour |
-| Tools | Bench, Settings, Deck and Docs. Bench is Bench (to show it), Install, a cell per toolchain module, then the slicer, Compile, Upload, Raw flash, Cancel, Cores and Libraries. Deck is the Deck window, then the Stream Deck +'s knobs: On / off, Machine, Step, Here and Screen ([stream-deck.md](stream-deck.md)) |
+| Tools | Bench, Settings, Deck, Docs and Instructions. Bench is Bench (to show it), Install, a cell per toolchain module, then the slicer, Compile, Upload, Raw flash, Cancel, Cores and Libraries. Deck is the Deck window, then the Stream Deck +'s knobs: On / off, Machine, Step, Here and Screen ([stream-deck.md](stream-deck.md)). Instructions is the Instructions window |
 | Family | Procedure (the window, GO and Start over), Members, Deliveries, and joe and alfred. Each of the last two is the member's window, then Token, Start, Stop, Shut down and Start up, with joe's Test and alfred's Earlier and Later ([a member's window](family.md#a-members-window)) |
 | Airgap | Airgap (show it), then its seven verbs ([the Airgap](airgap.md)) |
 
@@ -933,6 +949,12 @@ Machine ([control-loops.md](control-loops.md#the-loops-window),
 **The control pad** of an armed printer opens as a loud window of its own. Its tab
 reads *🔓 Control pad*, and never the machine's name. Its ⇥ Put back, its tab's ✕, the
 ring's Panels › Machine › Control pad, or disarming puts the pad back in the Machine.
+
+**Instructions** lists what qmcp holds for apothecary, newest first. Each row shows
+the instruction's words, where it came from, how far it got and what the act said. It
+belongs to the Tools group and is closed until asked for, from ⊞ Windows or Panels ›
+Tools › Instructions. Ctrl+Enter in the ring opens it. It asks qmcp again every two
+seconds while an instruction is going, and only while the window is shown.
 
 **What a reload keeps.** A window the page makes for the moment is left out of the
 layout this browser remembers: a Machine and its sections, the pad, and the Tour docked
