@@ -877,6 +877,7 @@
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/tour_popover.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/airgap.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/models.css">
+    <link rel="stylesheet" href="{{ base_url }}/static/widgets/instructions.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/marks.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/layers.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/loops.css">
@@ -944,6 +945,7 @@
         import { mountTourPopover } from '/static/widgets/tour_popover.js';
         import { mountPictureList } from '/static/widgets/picture_list.js';
         import { mountModels } from '/static/widgets/models.js';
+        import { mountInstructions } from '/static/widgets/instructions.js';
         import { mountMarks } from '/static/widgets/marks.js';
         import { mountToolchain } from '/static/widgets/toolchain.js';
         import { mountBuild, mountRawFlash } from '/static/widgets/sketches.js';
@@ -1738,7 +1740,7 @@
                 this.panels = mountPanels({
                     host: document.querySelector('.main-content'), world: this.canvas.parentElement,
                     defaultRoot: PAGE_LAYOUT,
-                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', ...knownWindows(SYSTEMS)],
+                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', ...knownWindows(SYSTEMS)],
                     transient: ['control', 'lighting', 'tour', ...KEPT_MACHINES, ...transientWindows(SYSTEMS)],
                 });
                 // Pinned is mounted the first time it is in front of a person, and listed
@@ -2230,6 +2232,20 @@
                     },
                     onOpen: () => this.deck?.shown(),
                     onClose: () => this.deck?.close(),
+                });
+                // Instructions: what qmcp holds for apothecary (widgets/instructions.js), a
+                // stack beside the world, closed until asked for: Panels › Tools › Instructions,
+                // and Ctrl+Enter in the ring, which sends the query there and opens it. It asks
+                // again while one is going, and only while it is shown.
+                this.instructions = null;
+                this.panels.register('instructions', {
+                    title: 'Instructions', group: 'Tools', home: 'beside', open: false,
+                    hint: "What qmcp holds for apothecary: each instruction, how far it got and what the act said. Ctrl+Enter in the ring sends one",
+                    body: (slot) => {
+                        this.instructions = mountInstructions(slot, { base: BASE_URL, shown: () => this.panels.isShown('instructions') });
+                        window.apothecaryInstructions = this.instructions;
+                    },
+                    onOpen: () => this.instructions?.load(),
                 });
                 // Motion: the selected part's pieces moved through its motion (widgets/motion.js),
                 // a window of the Part group in the column beside the world, closed until asked
@@ -13126,6 +13142,14 @@
         }
 
         const ringKeys = () => ({ key: viewer.settings.get('ringKey'), canvasKey: viewer.settings.get('canvasRingKey'), modifier: viewer.settings.get('ringModifier') });
+        // The line under a query's results: what Ctrl+Enter does with the text, as qmcp's
+        // state has it, asked at start and after each one sent.
+        let askLine = null;
+        const askable = () => fetch(`${BASE}/instructions`).then((r) => r.json()).then((s) => {
+            askLine = s.state === 'answering' ? 'Ctrl+Enter sends it to qmcp'
+                : s.state === 'not configured' ? null : `Ctrl+Enter: ${s.says}`;
+        }).catch(() => { askLine = null; });
+        askable();
         const ringApi = installRing({
             base: BASE,
             ...ringKeys(),
@@ -13140,6 +13164,23 @@
                 if (found.press) found.press();
                 remind(found.label, found.keys, before);
             },
+            // Ctrl+Enter on a query: its text sent to qmcp as an instruction for apothecary
+            // (apothecary/instructions.py), what qmcp said on the status line, and the
+            // Instructions window opened on it. Nothing is sent without a qmcp configured,
+            // and the line under the results says so before the key is pressed.
+            onAsk: async ({ text }) => {
+                try {
+                    const sent = await post('/instructions', { text });
+                    viewer.setStatus(sent.says, 'success');
+                    viewer.panels.open('instructions');
+                    viewer.instructions?.load();
+                } catch (err) {
+                    viewer.setStatus(`Ctrl+Enter: ${err.message}`, 'error');
+                } finally {
+                    askable();
+                }
+            },
+            ask: () => askLine,
             onResolved: async (ring, spec) => {
                 if (spec.context.pointing === 'node') { rings.set(ringKey(spec, await spec.picture), Promise.resolve(ring)); annotateControls(ring); }
                 if (spec.context.pointing === 'device') {

@@ -617,6 +617,9 @@ def test_the_world_and_the_panels_are_windows_of_one_layout(page: Page, ring_url
         "procedure",
         # The Deck, a stack of its own beside the world, closed until asked for.
         "deck",
+        # The Instructions window, what qmcp holds for apothecary, beside the world,
+        # closed until asked for.
+        "instructions",
         # The Motion window, a part's pieces moved through its motion, closed until
         # asked for.
         "motion",

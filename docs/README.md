@@ -79,6 +79,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [58 — A ring searched by typing](../walkthrough/58-a-ring-searched-by-typing.md) | The garage's canvas ring searched by typing: each result's path and keys, Tab and Enter, and `POST /menu/search` |
 | [59 — Members driven from their windows](../walkthrough/59-members-driven-from-their-windows.md) | joe and alfred driven from their windows: a microphone and a machine kept, a token handed by the hub, and alfred shut down and started up |
 | [60 — A picture in its cone](../walkthrough/60-a-picture-in-its-cone.md) | A camera's picture standing in its cone over the bench, the cone left where the picture was taken, its layers, and printer_1's kept frames chosen by the Workspace's slider |
+| [61 — A query sent to qmcp](../walkthrough/61-a-query-sent-to-qmcp.md) | What Ctrl+Enter in the ring sends: nothing without a qmcp; with one, the words recorded for apothecary as a page's; with a runtime and a clone, acted on once after consent on qmcp's queue, waiting there, approved and done, or held; against the simulated qmcp |
 
 ## The checklists
 

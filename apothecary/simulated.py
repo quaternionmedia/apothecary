@@ -25,6 +25,10 @@ with every machine simulated:
 - **the family's members**, ``alfred`` and ``joe``, are in the hub's table as members a page
   reads, each with a published token (``FAMILY_TOKENS``) to try a sibling with; a table
   or a token already there is kept;
+- **qmcp** is the simulated one, in process: the image models' answers, and the
+  instructions Ctrl+Enter sends from the ring, recorded and handed to qmcp's
+  ``scripted`` runtime, each then waiting for consent on a queue nothing on the page
+  answers (``apothecary/instructions.py``: a test answers it in process);
 - **a lighting console** sweeps every site's rig -- the theatre's -- as
   ``apothecary lighting simulate`` does (``console_feedback.simulate_levels``), ten
   times a second, set in the server's own state with nothing sent anywhere; not
@@ -213,6 +217,10 @@ def prepare(root: Optional[Path] = None) -> Simulated:
         # The image models' qmcp is the simulated one, answering in process, unless
         # the person named another (simulated:slow, simulated:down, ...).
         "APOTHECARY_QMCP": os.environ.get("APOTHECARY_QMCP", "").strip() or "simulated",
+        # Ctrl+Enter's instructions acted on by qmcp's scripted runtime, which runs nothing,
+        # in this checkout, unless the person named another (apothecary/instructions.py).
+        "APOTHECARY_QMCP_RUNTIME": os.environ.get("APOTHECARY_QMCP_RUNTIME", "").strip() or "scripted",
+        "APOTHECARY_QMCP_CLONE": os.environ.get("APOTHECARY_QMCP_CLONE", "").strip() or str(ROOT),
         "FAKE_DEVKIT": "1",
         "FAKE_ROUTER": "1",  # the scripted arduino-cli lists the router's port too
     }

@@ -1495,8 +1495,10 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
         ("Settings", "panel:toggle:settings", 6),
         ("Deck", None, 2),
         ("Docs", "panel:docs", 4),
+        ("Instructions", "panel:toggle:instructions", 9),
     ]
     assert address_of(root, "panel:docs") == "434"
+    assert address_of(root, "panel:instructions") == "439"
     family = next(c for c in panels.children if c.label == "Family")
     assert [(c.label, c.action, c.cell) for c in family.children] == [
         ("Procedure", None, 8),
