@@ -272,8 +272,13 @@ def _address_allowed(address) -> bool:
     return is_loopback(address) or _in_fetch(address)
 
 
+def _is_unix(sock) -> bool:
+    """Whether a socket is a Unix socket; a Python without ``AF_UNIX`` (Windows) has none."""
+    return getattr(sock, "family", None) == getattr(socket, "AF_UNIX", object())
+
+
 def _check(sock, where: str, address) -> None:
-    if getattr(sock, "family", None) == socket.AF_UNIX:
+    if _is_unix(sock):
         return
     if _address_allowed(address):
         return
@@ -330,18 +335,22 @@ def _guarded(base: type, name: str) -> type:
             _check(self, f"{name}.sendto", args[-1])
             return super().sendto(*args)
 
-        def sendmsg(self, *args, **kwargs):
-            address = kwargs.get("address", args[3] if len(args) > 3 else None)
-            if address is not None:
-                _check(self, f"{name}.sendmsg", address)
-            return super().sendmsg(*args, **kwargs)
+        if hasattr(base, "sendmsg"):
+            # Only where the base has one: asyncio reads a sendmsg on the socket
+            # class as a promise of os.sysconf, which Windows does not keep.
+
+            def sendmsg(self, *args, **kwargs):
+                address = kwargs.get("address", args[3] if len(args) > 3 else None)
+                if address is not None:
+                    _check(self, f"{name}.sendmsg", address)
+                return super().sendmsg(*args, **kwargs)
 
         def bind(self, address):
             # A listener is this machine's or it is not one: 0.0.0.0, a LAN
             # address or a name that is not ours are refused here, before
             # the middleware ever sees a request.
             if (
-                getattr(self, "family", None) != socket.AF_UNIX
+                not _is_unix(self)
                 and not is_loopback(address)
                 and not _is_console_bind(self, address)
             ):

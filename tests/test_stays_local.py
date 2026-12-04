@@ -443,7 +443,12 @@ WAYS_OUT = {
     "create_connection": lambda: socket.create_connection(ELSEWHERE, timeout=1),
     "http.client": lambda: http.client.HTTPConnection("example.com", 80, timeout=1).connect(),
     "sendto": lambda: _udp(lambda s: s.sendto(b"x", ("203.0.113.1", 53))),
-    "sendmsg": lambda: _udp(lambda s: s.sendmsg([b"x"], [], 0, ("203.0.113.1", 9))),
+    # Windows sockets have no sendmsg, so there it is no way out.
+    **(
+        {"sendmsg": lambda: _udp(lambda s: s.sendmsg([b"x"], [], 0, ("203.0.113.1", 9)))}
+        if hasattr(stays_local._original_socket, "sendmsg")
+        else {}
+    ),
     "bind to every address": lambda: _tcp(lambda s: s.bind(("0.0.0.0", 0))),
     "bind to the empty host": lambda: _tcp(lambda s: s.bind(("", 0))),
     "bind to a LAN address": lambda: _tcp(lambda s: s.bind(("192.168.1.10", 0))),
@@ -483,14 +488,56 @@ def test_this_machine_is_still_reachable(loopback_port):
     with socket.socket() as s:
         s.settimeout(2)
         s.connect(("127.0.0.1", loopback_port))
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        s.sendmsg([b"x"], [], 0, ("127.0.0.1", loopback_port))
+    if hasattr(stays_local._original_socket, "sendmsg"):  # Windows sockets have none
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.sendmsg([b"x"], [], 0, ("127.0.0.1", loopback_port))
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
     for name in ("localhost", "127.0.0.1", "::1", "203.0.113.1", None):
         socket.getaddrinfo(name, loopback_port)  # this machine's names, and literals
     numeric = socket.getnameinfo(("127.0.0.1", loopback_port), socket.NI_NUMERICHOST)
     assert numeric[0] == "127.0.0.1"
+
+
+def _methods(cls: type) -> set:
+    return {name for name in dir(cls) if not name.startswith("__")}
+
+
+class _WindowsSocket:
+    """A socket class as Windows has it: the calls the guard checks, and no sendmsg."""
+
+    def connect(self, address): ...
+
+    def connect_ex(self, address): ...
+
+    def sendto(self, *args): ...
+
+    def bind(self, address): ...
+
+
+def test_the_guarded_class_can_do_what_its_base_can_and_nothing_more():
+    """A program reads what a socket class can do from the class: asyncio's import
+    reads a ``sendmsg`` on it as a promise of ``os.sysconf``, which Windows has not
+    got. So the guarded class has every method its base has and no other -- the
+    Python class and the C class here, and a class with no sendmsg anywhere."""
+    for guarded in (socket.socket, _socket.socket):
+        base = guarded.__bases__[0]
+        assert _methods(guarded) == _methods(base), guarded
+    assert _methods(stays_local._guarded(_WindowsSocket, "windows")) == _methods(_WindowsSocket)
+
+
+def test_a_python_without_unix_sockets_is_guarded_the_same(monkeypatch, loopback_port):
+    """A Windows build of Python has no ``socket.AF_UNIX``: there a loopback connect
+    and bind go through, and every way past this machine is refused, as anywhere."""
+    monkeypatch.delattr(socket, "AF_UNIX", raising=False)
+    with socket.socket() as s:
+        s.settimeout(2)
+        s.connect(("127.0.0.1", loopback_port))
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+    for way_out in WAYS_OUT.values():
+        with pytest.raises(stays_local.LeftTheMachine):
+            way_out()
 
 
 def test_a_tool_fetch_reaches_its_sources_and_nothing_else(monkeypatch):
