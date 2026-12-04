@@ -36,7 +36,7 @@ Replace the line with a smaller cube on top. It is checked once typing stops, an
 ![A change that reads is rendered soon after its check](screenshots/06-03-a-change-that-reads-is-rendered-soon-after-its-che.png)
 
 ```
-calibration_cube regenerated from its edited SCAD: an applied variant, not saved; Save in the SCAD editor keeps it in git
+calibration_cube regenerated from its edited SCAD: an applied variant, not saved; Save in the SCAD editor, or Part › Save, keeps it in git
 ```
 
 ## 4. Part › Save keeps it as a variant in git
@@ -90,7 +90,7 @@ Make the last line a small cube 12 mm under the part, and press F5 in the editor
 ![F5 checks and draws at once, and a part under the floor is flagged](screenshots/06-10-f5-checks-and-draws-at-once-and-a-part-under-the-f.png)
 
 ```
-calibration_cube regenerated from its edited SCAD: an applied variant, not saved; Save in the SCAD editor keeps it in git
+calibration_cube regenerated from its edited SCAD: an applied variant, not saved; Save in the SCAD editor, or Part › Save, keeps it in git
 ```
 
 ## 11. A draft is kept over a reload, and put back

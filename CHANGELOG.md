@@ -339,6 +339,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- The Procedure window no longer names a site it does not know yet, the ⊞ Windows menu scrolls one way, the world's hint gives way to the Tour box floating over it, Watch a print's first two stages link the members' page, and the Instructions window says a simulated qmcp's queue is answered by no page. ([walkthrough 59](walkthrough/59-members-driven-from-their-windows.md))
 - A selected camera's tilt arc stands outside its move arrows. It passed through an arrow's head, so a press meant to move the camera tilted it. Where the ring or the arc passes in front of an arrow on the screen, the arrow has the press. ([doc](docs/pictures.md))
 - Every link the docs and the walkthrough show lands where its words say. One to a file of the repository the server does not serve (a part's README, todo.md, CONTRIBUTING.md) goes to the repository, as the README's do, where it was a 404. A heading's anchor is GitHub's, so `configuration.md#apothecary_-variables` lands on its heading. A folder with no README lists its pages, and two links that named no heading name the one they mean. ([doc](docs/README.md))
 - ⚒ Make on a part drawn as a variant, taking it to a machine in another site, sliced the variant once and then forgot it with the site it was drawn in. The Machine's Slice pressed again sliced the part as saved, and that file was chosen for ▶ Print. The variant goes with the part to the machine's site, whose address names it. ([doc](docs/viewer.md#the-header))

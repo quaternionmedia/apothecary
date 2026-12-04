@@ -70,6 +70,8 @@ export function mountInstructions(root, { base = "", shown = () => true } = {}) 
     function what(status) {
         if (status.state !== "answering") return NOTES[status.state] || "";
         const where = status.clone ? `in ${status.clone}` : "in the clone apothecary's last act ran in";
+        if (status.runtime && /simulated/.test(status.says || ""))
+            return `Ctrl+Enter in the ring sends what is typed there. The simulated qmcp records it to act on once with ${status.runtime}, ${where}, after consent. Its queue is inside this server and no page answers it, so an instruction waits here.`;
         return status.runtime
             ? `Ctrl+Enter in the ring sends what is typed there. qmcp acts on it once with ${status.runtime}, ${where}, only after a person approves it on qmcp's queue; nothing is approved here.`
             : "Ctrl+Enter in the ring sends what is typed there. APOTHECARY_QMCP_RUNTIME names no runtime, so an instruction is recorded and nothing acts on it.";

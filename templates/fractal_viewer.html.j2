@@ -130,6 +130,8 @@
             pointer-events: none; transition: opacity 0.6s;
         }
         .viewer-hint.faded { opacity: 0; }
+        /* The Tour box floats over the world's corner, where the hint is: the hint gives way. */
+        body:has(#tour-pop:popover-open) .viewer-hint { opacity: 0; }
 
         /* Minimap: a very abstract depth ladder, not a node-link graph --
            one tick per possible depth in the loaded tree, filled from the
@@ -198,12 +200,12 @@
         }
         .lm_header .lm_controls .lm_spawn:hover, .lm_header .lm_controls .lm_spawn:focus-visible { color: #fff; }
         .spawn-list {
-            position: fixed; z-index: 1000; min-width: 13rem; max-height: 60vh; overflow-y: auto;
+            position: fixed; z-index: 1000; min-width: 13rem; max-height: 60vh; overflow-y: auto; overflow-x: hidden; scrollbar-color: #3a3f48 #1f2228;
             background: #1f2228; border: 1px solid #3a3f48; border-radius: 6px;
             box-shadow: 0 8px 28px rgba(0,0,0,0.55); padding: 0.3rem 0;
         }
         /* ⊞ Windows and a stack's + list: every window by its group, ● open, ○ closed. */
-        .windows-menu-body { min-width: 15rem; max-height: 70vh; overflow-y: auto; padding: 0.2rem 0; }
+        .windows-menu-body { min-width: 15rem; max-height: 70vh; overflow-y: auto; overflow-x: hidden; padding: 0.2rem 0; scrollbar-color: #3a3f48 #1f2228; }
         /* Narrow, the header gives its room to the trail and a stack to its tabs: ⊞
            Windows is its sign alone (its name its label and tooltip), and a tab's sides
            are closer, so four tabs and a stack's + fit the column at 1024 px. */
@@ -5889,8 +5891,8 @@
                         // Its own text with other values in it is its numbers applied, said so.
                         const numbers = this.partStages[target.key]?.tied && this.valuesOnly(target, body.sentScad);
                         // The next step named where it is: Save, beside the name, in the SCAD editor.
-                        if (body.draft && !numbers) return `${how} from its edited SCAD: an applied variant, not saved; Save in the SCAD editor keeps it in git`;
-                        const keep = this.partStages[target.key]?.tied ? '; Save in the SCAD editor keeps it in git' : '';
+                        if (body.draft && !numbers) return `${how} from its edited SCAD: an applied variant, not saved; Save in the SCAD editor, or Part › Save, keeps it in git`;
+                        const keep = this.partStages[target.key]?.tied ? '; Save in the SCAD editor, or Part › Save, keeps it in git' : '';
                         return variant ? `${how}: an applied variant, not saved${keep}` : `${how}: drawn as saved`;
                     },
                 };
