@@ -22,7 +22,10 @@
  * { load(status), compile(), upload(), choose(id), chooseNamed(name), chosen(), fqbn(),
  * port(), portFound(), enable(), destroy() }. `port` fixes the port (a Machine's); left out,
  * the form offers the detected ones, and a sketch chosen puts the port whose board is its
- * board in front; portFound() says whether one was. chooseNamed takes an id or a part's
+ * board in front, or one of its family; a port read as another board, or a machine's
+ * controller, is not left chosen for it, and an upload to one chosen by hand says what the
+ * port reads as. portFound() says whether a port of the sketch's board was found, ports()
+ * how many ports were. chooseNamed takes an id or a part's
  * name (its Arduino sketch first). `suggest()` names the sketch to start from (what the
  * board should run, by its id); `onEnd(task, what)` is told how a compile or an
  * upload ended, `what` being { kind, sketch (its id), name, fqbn, target,
@@ -88,10 +91,16 @@ export function mountBuild(root, { base = "", tasks = null, say = null, port = n
         const board = needsBoard(s);
         $(".sk-board-row").hidden = !board;
         if (board && s.fqbn) $(".fqbn-input").value = s.fqbn;
-        // The port whose board is the sketch's board, when one was found: the board it is for.
-        const on = !port && board && s.fqbn && devices.find((d) => d.fqbn === s.fqbn);
-        if (on) $(".port-select").value = on.port;
-        fits = Boolean(on);
+        // The port whose board is the sketch's board, when one was found, else one of its
+        // family: the board it is for. A port read as another board is not left chosen.
+        if (!port) {
+            const sel = $(".port-select");
+            const by = (kind) => devices.find((d) => fitOf(d, s) === kind);
+            const on = by("is") || by("like");
+            if (on) sel.value = on.port;
+            else if (fitOf(deviceOn(sel.value), s) === "other") sel.value = "";
+            fits = Boolean(on);
+        } else fits = false;
         const bits = [];
         if (!board) bits.push(`built by ${moduleOf(s).label} for ${s.target || "the chip its project names"}`);
         if (s.libraries && s.libraries.length) bits.push("libraries: " + s.libraries.join(", "));
@@ -104,6 +113,24 @@ export function mountBuild(root, { base = "", tasks = null, say = null, port = n
     const chosen = () => $(".sketch-select").value || null;
     const fqbn = () => $(".fqbn-input").value.trim();
     const portOf = () => port || $(".port-select").value || null;
+    const deviceOn = (p) => devices.find((d) => d.port === p) || null;
+    const readsAs = (d) => (d.printer ? (d.printer.firmware_name || "a printer") : (d.board_name || d.chip || "unknown"));
+    const family = (f) => (f || "").split(":").slice(0, 2).join(":");
+    // A found port's board against a sketch's: "is" its board, "like" it (the same family,
+    // an Espressif chip for an Espressif build), "other" (a machine's controller, or a board
+    // read as another), null where the port's board was not read.
+    function fitOf(d, s) {
+        if (!d || !s) return null;
+        if (d.printer) return "other";
+        const built = needsBoard(s) ? (FQBN.test(fqbn()) ? fqbn() : s.fqbn || "") : "";
+        const wantEsp = /^esp/i.test(built || s.target || moduleOf(s).id.replace(/^rust-/, ""));
+        const isEsp = Boolean(d.chip) || /^esp/i.test(d.fqbn || "");
+        if (built && d.fqbn === built) return "is";
+        if (wantEsp && isEsp) return "like";
+        if (!d.fqbn && !d.chip) return null;
+        if (built && d.fqbn && family(d.fqbn) === family(built)) return "like";
+        return "other";
+    }
     // What a compile or an upload is of, said as the task says it.
     function what(kind) {
         const s = sketchOf(chosen()), board = needsBoard(s);
@@ -129,7 +156,13 @@ export function mountBuild(root, { base = "", tasks = null, say = null, port = n
             : busy ? "a task is running -- wait for it, or Cancel it"
             : null;
         const to = portOf();
-        const noPort = !why && !to ? "choose the port to upload to first" : null;
+        const noPort = !why && !to
+            ? (devices.length ? "no port found reads as this sketch's board -- choose the port to upload to first" : "choose the port to upload to first")
+            : null;
+        const on = port ? null : deviceOn(to);
+        $(".port-select").title = on && fitOf(on, s) === "other"
+            ? `${to} reads as ${readsAs(on)}, not the board this sketch is built for`
+            : "The port to upload to";
         // What the server would refuse of a flash to this port (`can.flash`): a machine's
         // controller, a job holding the port; asked once per port, not on a timer.
         const flash = to ? flashVerdict(to) : null;
@@ -166,6 +199,7 @@ export function mountBuild(root, { base = "", tasks = null, say = null, port = n
             devices = (found.devices || []).map((v) => v.device);
             sel.innerHTML = devices.length
                 ? devices.map((d) => `<option value="${esc(d.port)}">${esc(d.port)} — ${esc(d.printer ? (d.printer.firmware_name || "printer") : (d.board_name || d.chip || "unknown"))}</option>`).join("")
+                    + '<option value="" hidden>— choose the port —</option>'
                 : '<option value="">(none detected)</option>';
             if (devices.some((d) => d.port === was)) sel.value = was;
         }
@@ -194,7 +228,11 @@ export function mountBuild(root, { base = "", tasks = null, say = null, port = n
     function upload() {
         const to = portOf(), s = sketchOf(chosen());
         if (!s || (needsBoard(s) && !FQBN.test(fqbn())) || !to) { if (say) say("Upload: choose a sketch, a board (FQBN) and a port first", "error"); return null; }
-        if (!confirm(`Compile and upload "${chosen()}" to ${to}?`)) return null;
+        // A port read as another board than the sketch's is said in the question.
+        const on = port ? null : deviceOn(to);
+        const other = on && fitOf(on, s) === "other"
+            ? `\n\n${to} reads as ${readsAs(on)}, and this is built for ${what("upload").target}.` : "";
+        if (!confirm(`Compile and upload "${chosen()}" to ${to}?${other}`)) return null;
         return run("upload", () => post(`/firmware/sketches/${encodeURIComponent(chosen())}/upload`, body(s, { port: to })));
     }
 
@@ -218,6 +256,7 @@ export function mountBuild(root, { base = "", tasks = null, say = null, port = n
         load, compile, upload, choose, chooseNamed, chosen, fqbn, enable,
         port: portOf,
         portFound: () => fits,
+        ports: () => devices.length,
         setStatus(s) { status = s; enable(); },
         destroy() { alive = false; root.innerHTML = ""; },
     };
