@@ -17,6 +17,7 @@ from apothecary import jobs
 def _a_state_folder_of_its_own(tmp_path, monkeypatch):
     monkeypatch.setenv("APOTHECARY_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.setattr(jobs, "_LIVE", {})
+    monkeypatch.setattr(jobs, "_BEGAN_IN", {})
     monkeypatch.setattr(jobs, "LISTENERS", [])
     monkeypatch.setattr(jobs, "_OPERATIONS", dict(jobs._OPERATIONS))
     yield tmp_path / "state"
@@ -227,3 +228,26 @@ def test_a_print_record_under_prints_records_is_no_job(_a_state_folder_of_its_ow
     assert jobs.get(record) is None
     kept = {p.name for p in (_a_state_folder_of_its_own / "jobs").glob("*.json")}
     assert kept == {f"{ran.id}.json"} and (records / f"{record}.json").is_file()
+
+
+def test_a_job_ends_in_the_folder_it_began_in_whatever_the_state_folder_is_by_then(
+    _a_state_folder_of_its_own, tmp_path, monkeypatch
+):
+    # A machine's thread that outlives a test ends its job after the test has handed the
+    # state folder back: the record goes where the job began, never into another folder,
+    # the person's ~/.apothecary among them.
+    job = _job()
+    jobs.begin(job, live=lambda: job)
+    elsewhere = tmp_path / "the person's"
+    monkeypatch.setenv("APOTHECARY_STATE_DIR", str(elsewhere))
+
+    jobs.end(_ended(job))
+
+    began_in = _a_state_folder_of_its_own / "jobs" / f"{job.id}.json"
+    assert json.loads(began_in.read_text())["outcome"] == "done"
+    assert not (elsewhere / "jobs").exists()
+    # A job this process did not begin (one left running when the server stopped) ends in
+    # the state folder as it is.
+    left = _job(port="/dev/ttyUSB1")
+    jobs.end(_ended(left, "failed", jobs.STOPPED))
+    assert (elsewhere / "jobs" / f"{left.id}.json").is_file()

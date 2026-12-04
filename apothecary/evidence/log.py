@@ -9,7 +9,9 @@ named for the day its records held (UTC), appended to and never rewritten:
 - ``frames/2026-10-31.jsonl``, the frames kept with polls, and those forgotten
   since (``frames``);
 - ``actions/2026-10-31.jsonl``, what a procedure's steps fired, each delivery's
-  outcome (``family/procedures.py``).
+  outcome (``family/procedures.py``);
+- ``recordings/2026-10-31.jsonl``, a camera's recordings during a job, and those
+  forgotten since (``recordings``).
 
 A space is a site, by its name; what no pin attributes to a site goes to
 ``_sightings``, a name no site can have. The folder is private, as the firmware
@@ -33,7 +35,8 @@ OBSERVATIONS = "observations"
 POLLS = "polls"
 FRAMES = "frames"
 ACTIONS = "actions"
-KINDS = (OBSERVATIONS, POLLS, FRAMES, ACTIONS)
+RECORDINGS = "recordings"
+KINDS = (OBSERVATIONS, POLLS, FRAMES, ACTIONS, RECORDINGS)
 
 # One writer at a time in this process; the server is the one process that writes.
 _WRITING = threading.Lock()

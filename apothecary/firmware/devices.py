@@ -1914,7 +1914,36 @@ def delete_print_file(file_id: str) -> bool:
 # -- a nozzle parked blind is worse than one left where it stopped.
 PRINT_SAFE_OFF = ("M104 S0", "M140 S0", "M107", "M84")
 PRINT_PROGRESS_EVERY = 20  # lines between announcements on the link
+# What a printer is doing while a line is in flight, said as the job's stage: a wait for
+# heat (M109, M190), homing (G28), probing the bed (G29); then, by the layers the slicer
+# marks (`;LAYER_CHANGE`), the first layer and the rest. Before a marked file's first
+# layer, a line that is none of these keeps the stage it is in -- `starting`, the job's
+# own word, until the start's first heating, homing or probing -- as setting a
+# temperature, levelling on and the purge are part of the start, not printing; after it,
+# and throughout a file that marks no layers, such a line is the running stage,
+# `printing`. A router's stage is its running stage throughout.
+PRINT_PHASES = {"M109": "heating", "M190": "heating", "G28": "homing", "G29": "probing"}
+FIRST_LAYER = "first layer"
+# The most stages a job's record keeps, the newest: a print's are its start's few, its
+# layers' two and each pause, far fewer.
+STAGES_KEPT = 200
+
+
 PRINT_LOG_EVERY = 500  # lines between progress notes in the comms log
+
+
+def layer_mark(raw: str) -> bool:
+    """Whether a file's line marks a layer, as the slicer writes it: ``;LAYER_CHANGE`` at the
+    start of the line. A file marks its layers when one of its lines does; the same test
+    counts them."""
+    return raw.startswith(";LAYER_CHANGE")
+
+
+def print_phase(cmd: str) -> Optional[str]:
+    """The stage a printer is in while ``cmd`` is in flight, or None for a line that is
+    no heating, homing or probing."""
+    word = cmd.split(maxsplit=1)[0].upper() if cmd else ""
+    return PRINT_PHASES.get(word)
 
 
 class PrintJob:
@@ -1958,14 +1987,29 @@ class PrintJob:
         self._paused_from: Optional[str] = None
         self._pauses = 0  # pauses landed: one during a wait for room is why it gave up
         self.running_stage = self.op.busy or kind
-        self.stage = "starting"
+        # The stages a job runs in: a pause holds any of them.
+        self.running_stages = {self.running_stage, "finishing"}
+        if not self.grbl:
+            self.running_stages |= set(PRINT_PHASES.values()) | {FIRST_LAYER}
+        # Each stage the job has been in and when it began, by this server's clock: the
+        # first is the job's start.
+        self.started = datetime.now(timezone.utc)
+        self._stage = "starting"
+        self.stages: List[dict] = [{"stage": self._stage, "from": self.started.isoformat()}]
+        # Held while a stage is decided: the line in flight's never lands over a pause's or
+        # a cancel's said in the same instant.
+        self._staging = threading.Lock()
+        # Held through a whole pause or resume -- its stage, the feed's gate and a router's
+        # HOLD or RESUME, which is written and not waited on -- so two said at once (a double
+        # tap) land one after the other, never one inside the other. A cancel never takes
+        # it: a stop is never held behind a control.
+        self._controls = threading.RLock()
         self.sent = 0
         self.total = file.lines
         self.current: Optional[str] = None
         # The operation the file says it is in (`(op i/n pass p/m: ...)`, as
         # apothecary.cam writes one before each): a cut names it as it streams.
         self.operation: Optional[str] = None
-        self.started = datetime.now(timezone.utc)
         self.finished: Optional[datetime] = None
         self.error: Optional[str] = None
         self.firmware = firmware
@@ -1991,8 +2035,24 @@ class PrintJob:
         self._quiet = False
         self.thread = threading.Thread(target=self._run, daemon=True, name=f"{kind}-{port}")
 
+    @property
+    def stage(self) -> str:
+        return self._stage
+
+    @stage.setter
+    def stage(self, word: str) -> None:
+        if getattr(self, "_stage", None) != word:
+            self._stage = word
+            self.stages.append({"stage": word, "from": datetime.now(timezone.utc).isoformat()})
+            del self.stages[:-STAGES_KEPT]
+
     def _detail(self) -> dict:
-        detail = {"sent": self.sent, "total": self.total, "stage": self.stage}
+        detail = {
+            "sent": self.sent,
+            "total": self.total,
+            "stage": self.stage,
+            "stages": [dict(s) for s in self.stages],
+        }
         if self.firmware:
             detail["firmware"] = self.firmware
         return detail
@@ -2032,28 +2092,36 @@ class PrintJob:
     def pause(self) -> None:
         # A router's lines are answered when queued, so a cut whose last line is sent
         # is still running on the controller (``finishing``): it is held the same.
-        if self.finished is None and self.stage in (self.running_stage, "finishing"):
-            self._paused_from = self.stage
-            self._pauses += 1
-            self._go.clear()
-            self.stage = "paused"
+        with self._controls:
+            with self._staging:
+                if self.finished is not None or self.stage not in self.running_stages:
+                    return
+                self._paused_from = self.stage
+                self._pauses += 1
+                self._go.clear()
+                self.stage = "paused"
             self._realtime("HOLD")  # a router stops where it is; a printer finishes its queue
             self._announce()
 
     def resume(self) -> None:
-        if self.finished is None and self.stage == "paused":
-            self.stage = self._paused_from or self.running_stage
+        with self._controls:
+            with self._staging:
+                if self.finished is not None or self.stage != "paused":
+                    return
+                self.stage = self._paused_from or self.running_stage
             self._realtime("RESUME")
             self._go.set()
             self._announce()
 
     def _realtime(self, name: str) -> None:
-        """One of GRBL's realtime characters, written at once; nothing on a printer."""
+        """One of GRBL's realtime characters, written at once and not waited on: GRBL answers
+        neither a hold nor a resume, and a read here would only hold the controls longer
+        and take a status report meant for the poll. Nothing on a printer."""
         link = self.links.get(self.port)
         if self.grbl and link is not None:
             try:
                 link.realtime(
-                    grbl.REALTIME[name], now=True, label=name, timeout=0.3, origin=self.op.kind
+                    grbl.REALTIME[name], now=True, label=name, timeout=0, origin=self.op.kind
                 )
             except ToolchainError:
                 pass  # the stream's own next line says whether the board is still there
@@ -2101,11 +2169,14 @@ class PrintJob:
             )
 
     def cancel(self, quiet: bool = False) -> None:
-        """Stop feeding; ``quiet`` skips the safe-off (the board is already halted)."""
+        """Stop feeding; ``quiet`` skips the safe-off (the board is already halted). It waits
+        for no pause or resume in progress: the emergency stop cancels the job before it
+        sends the stop, and a stop must go at once."""
         if self.finished is None:
             self._quiet = quiet
-            self.stage = "cancelling"
-            self._stop.set()
+            with self._staging:
+                self.stage = "cancelling"
+                self._stop.set()
             self._go.set()  # a paused print must wake to notice
             self._announce()
             link = self.links.get(self.port)
@@ -2169,17 +2240,26 @@ class PrintJob:
         # What the board answered before the first layer: the start's levelling said.
         start: List[str] = []
         starting = True
+        layers = 0  # the layers the slicer has marked so far
         outcome = "done"
         kind = self.op.kind
         try:
             text = _print_file_path(self.file.id).read_text(encoding="utf-8")
             link.log.add("sys", f"{kind} started: {self.file.name} ({self.total} lines)", kind)
-            self.stage = self.running_stage
+            # A printer's file that marks its layers is in its start until the first, and a
+            # pause holds it there as in any stage it runs in.
+            marked = not self.grbl and any(layer_mark(line) for line in text.splitlines())
+            with self._staging:
+                if marked:
+                    self.running_stages.add("starting")
+                else:
+                    self.stage = self.running_stage
             self._announce()
             boots = link.restarts
             for raw in text.splitlines():
-                if raw.startswith(";LAYER_CHANGE"):
+                if layer_mark(raw):
                     starting = False
+                    layers += 1
                 for said in split_comments(raw)[1]:
                     if OPERATION_COMMENT.match(said):
                         self.operation = said
@@ -2190,6 +2270,21 @@ class PrintJob:
                 if not self._turn_for(link, cmd):
                     outcome = "cancelled"
                     break
+                if not self.grbl:
+                    now = print_phase(cmd)
+                    if now is None and not (marked and layers == 0):
+                        now = FIRST_LAYER if layers == 1 else self.running_stage
+                    with self._staging:
+                        moved = (
+                            now is not None
+                            and now != self.stage
+                            and self.stage not in ("paused", "cancelling")
+                            and not self._stop.is_set()
+                        )
+                        if moved:
+                            self.stage = now
+                    if moved:
+                        self._announce()
                 link.sweep()
                 self._same_boot(link, boots)
                 self.current = cmd

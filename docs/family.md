@@ -103,7 +103,12 @@ These write the state folder's `family.json` whole, as the hub reads it, and
 read is left as it is and the command says so. The members the hub hosts and the page's
 camera are not in the table and are not removed. The token is what the member sends to
 write to the server as itself ([a member's token](surfaces.md#a-members-token)); the
-list never shows one.
+list never shows one. The Family view's **Members** window says the same of each member
+the table names, and **New token**, pressed twice, makes the member a new one (`POST
+/family/roster/{name}/token`), shown there once to copy into the member -- joe's Workshop
+window keeps it -- and never again; the one it held stops working. Like every route of
+the hub, that one answers anything on this machine's loopback, `curl` and another
+account's processes included: see [who can make a member a token](surfaces.md#a-members-token).
 
 ### Members it starts
 
@@ -121,7 +126,14 @@ list never shows one.
 `ready` is the path that answers 200 once it is up, a redirect not counting:
 `/family/identity` unless named, for a member that does not keep that route yet. A
 member that does not answer it within two minutes is stopped and started again, so a
-wrong `ready` restarts a healthy member. `cwd` is optional. `start` is read when the
+wrong `ready` restarts a healthy member. `cwd` is optional, and so is `environment`, the
+variables the member is started with by name -- joe's capabilities, say,
+`{"JOE_ALLOW_FAMILY": "1", "JOE_ALLOW_WORKSHOP": "1", "JOE_ALLOW_MICROPHONE": "1"}` --
+so the command need not begin with `env`. A proxy variable it names, in either case, and
+`VIRTUAL_ENV`, `PYTHONPATH` or `UV_PROJECT_ENVIRONMENT` are left out, and the server's
+log names them; an entry whose names hold `=` or whose names or values hold a NUL, which
+no process can be started with, is left out and said. No token goes there: the hub
+keeps only a hash of each. `start` is read when the
 server starts, each member's output is in `family-logs/` in the state folder, and every
 member stops with the server. A member is its own program, as the slicer is, so
 this process's guard does not reach it; it is started without the variables that would

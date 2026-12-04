@@ -1,12 +1,20 @@
 """The family's members' tokens: what a member shows to write to this server as itself.
 
 A name in the hub's table (``hub.py``) is a claim, not a proof: anything on this
-machine can post as ``joe``. So the hub makes each member a secret (``make``), shown
-once to whoever adds the member and never again. Only its SHA-256 is kept, in
+machine can write ``joe`` as a post's ``by``. So the hub makes each member a secret
+(``make``), shown once to whoever adds the member and never again, which tells the member
+from a name written into ``by`` -- not from this machine: whatever reaches the hub can make
+a member a new one (below), which also locks the member out until a person gives it
+the new one. Only its SHA-256 is kept, in
 ``family-tokens.json`` in the state folder, written whole under one lock and readable by
 this account alone, like the table beside it. A member shows its token as
 ``Authorization: Bearer <token>`` (``HEADER``); ``check`` compares in constant time
 and answers a bool. Nothing here logs, returns or raises a token after ``make``.
+
+``make`` is reached by ``apothecary family token``, as this account, and by the hub's
+``POST /family/roster/{name}/token`` (``roster.rekey``), which answers anything on this
+machine's loopback, as every route of the hub does: the token proves a member against a
+name, not against this machine (docs/surfaces.md, A member's token).
 """
 
 from __future__ import annotations

@@ -138,6 +138,13 @@ def test_nothing_starts_with_nothing_named():
         {"command": "carlos serve", "url": "http://127.0.0.1:9"},
         {"command": [], "url": "http://127.0.0.1:9"},
         {"command": ["carlos"], "url": "http://192.168.1.4:9"},
+        {"command": ["joe"], "url": "http://127.0.0.1:9", "environment": {"JOE_ALLOW_WORKSHOP": 1}},
+        {"command": ["joe"], "url": "http://127.0.0.1:9", "environment": ["JOE_ALLOW_WORKSHOP=1"]},
+        # Names and values no process can be started with: refused here, not in the
+        # supervisor's thread, which a Popen ValueError would end with the member "starting".
+        {"command": ["joe"], "url": "http://127.0.0.1:9", "environment": {"JOE_ALLOW=WORKSHOP": "1"}},
+        {"command": ["joe"], "url": "http://127.0.0.1:9", "environment": {"JOE_ALLOW_WORKSHOP\0": "1"}},
+        {"command": ["joe"], "url": "http://127.0.0.1:9", "environment": {"JOE_ALLOW_WORKSHOP": "1\0"}},
     ],
 )
 def test_an_entry_that_will_not_read_is_left_out_and_said(a_state_folder, entry, caplog):
@@ -162,6 +169,31 @@ def test_a_member_is_started_without_what_would_redirect_a_fetch(monkeypatch):
     entry = {"command": ["carlos"], "url": "http://127.0.0.1:9"}
     env = beside.specs({"carlos": entry}, hub.TABLE)[0].env
     assert env["https_proxy"] is None and env["VIRTUAL_ENV"] is None
+
+
+@pytest.mark.parametrize("hub_has_one", [True, False])
+def test_a_member_is_started_with_the_environment_its_entry_names_and_no_redirect(
+    monkeypatch, hub_has_one, caplog
+):
+    for proxy in ("https_proxy", "HTTPS_PROXY", "http_proxy", "HTTP_PROXY", "ALL_PROXY"):
+        monkeypatch.delenv(proxy, raising=False)
+    if hub_has_one:
+        monkeypatch.setenv("https_proxy", "http://elsewhere:3128")
+    entry = {
+        "command": ["joe"],
+        "url": "http://127.0.0.1:9",
+        "environment": {"JOE_ALLOW_WORKSHOP": "1", "JOE_ALLOW_MICROPHONE": "1",
+                        "https_proxy": "http://elsewhere:3128", "HTTP_PROXY": "http://elsewhere:3128",
+                        "VIRTUAL_ENV": "/this/projects/venv"},
+    }
+    env = beside.specs({"joe": entry}, hub.TABLE)[0].env
+    assert env["JOE_ALLOW_WORKSHOP"] == "1" and env["JOE_ALLOW_MICROPHONE"] == "1"
+    # What would redirect a fetch, or point uv at this project's, is not set whatever the
+    # entry says, whether or not the hub's own environment has it, in either case.
+    for name in ("https_proxy", "HTTP_PROXY", "VIRTUAL_ENV"):
+        assert env.get(name) is None, name
+    assert "environment sets HTTP_PROXY, VIRTUAL_ENV, https_proxy" in caplog.text
+    assert "elsewhere" not in caplog.text and "/this/projects" not in caplog.text
 
 
 def test_a_step_holds_the_sites_wiring_as_it_is_when_it_fires(fake_arduino_cli, a_carlos):

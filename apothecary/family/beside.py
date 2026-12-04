@@ -11,7 +11,12 @@ hub starts it, knows it is up, and starts it again when it stops::
 ``ready`` is the path that answers 200 once it is up, a redirect not counting:
 ``/family/identity`` unless named, for a member that does not keep that route yet. The
 supervisor starts again a member that does not answer it in time, so a wrong ``ready``
-restarts a healthy member. ``cwd`` is optional. An entry that will not read is left out
+restarts a healthy member. ``cwd`` is optional, and so is ``environment``: variables the
+member is started with, by name, such as the capabilities joe serves
+(``{"JOE_ALLOW_WORKSHOP": "1"}``), so a command need not begin with ``env`` to set them;
+a proxy or a ``NOT_INHERITED`` name among them is left out, and said.
+They are in the table, which is this account's alone; a member's secret is not among
+them, as the hub keeps only a hash of each token. An entry that will not read is left out
 and said. It is read when the server starts, and every member stops with the server.
 
 A member is its own program, as the slicer is: this process's guard does not reach it,
@@ -55,17 +60,43 @@ def _spec(name: str, entry: Any, table: str) -> Optional[Spec]:
         command, url = entry["command"], loopback_url(entry["url"])
         if not (isinstance(command, list) and command and all(isinstance(c, str) for c in command)):
             raise TypeError("command is a list of words")
+        environment = entry.get("environment") or {}
+        if not (
+            isinstance(environment, dict)
+            and all(isinstance(k, str) and k and isinstance(v, str) for k, v in environment.items())
+        ):
+            raise TypeError("environment names variables and their values, all words")
+        # What no process can be started with, refused here: in the supervisor's thread it
+        # would end the thread, and the member would read "starting" with nothing said.
+        unstartable = sorted(
+            repr(k) for k, v in environment.items() if "=" in k or "\0" in k or "\0" in v
+        )
+        if unstartable:
+            raise ValueError(
+                f"environment {', '.join(unstartable)} cannot be set: a name holds no '=', "
+                "and neither a name nor a value a NUL"
+            )
     except (KeyError, TypeError, AttributeError, ValueError) as exc:
         say_once(f"family: {table}.start {name} is left out: {exc}")
         return None
+    # A member is started without this process's proxies and project, whatever its entry
+    # says: a proxy named in either case, or a NOT_INHERITED name, is left out and said
+    # (the names alone, as a value may be a secret).
+    left_out = sorted(k for k in environment if k.lower() in PROXY_VARIABLES or k in NOT_INHERITED)
+    if left_out:
+        say_once(
+            f"family: {table}.start {name}'s environment sets {', '.join(left_out)}, which a "
+            "member is started without: left out"
+        )
     unset = {key: None for key in os.environ if key.lower() in PROXY_VARIABLES}
     unset.update(dict.fromkeys(NOT_INHERITED))
+    named = {k: v for k, v in environment.items() if k not in left_out}
     return Spec(
         name,
         command,
         url,
         cwd=entry.get("cwd"),
-        env=unset,
+        env={**unset, **named},
         ready=entry.get("ready", "/family/identity"),
     )
 

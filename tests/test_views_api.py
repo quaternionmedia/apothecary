@@ -893,6 +893,11 @@ def test_a_picture_is_served_at_a_few_sizes_and_never_cached(world):
     c = TestClient(app)
     whole = c.get("/photos/pictures/file", params={"path": "bench_top.png"})
     assert whole.status_code == 200 and whole.headers["cache-control"] == "no-store"
+    # A renderer asks first: the type and the length, and no body.
+    asked = c.head("/photos/pictures/file", params={"path": "bench_top.png"})
+    assert asked.status_code == 200 and asked.content == b""
+    assert asked.headers["content-type"] == "image/png"
+    assert asked.headers["content-length"] == str(len(whole.content))
     small = c.get("/photos/pictures/file", params={"path": "bench_top.png", "px": 300})
     assert small.status_code == 200 and small.headers["cache-control"] == "no-store"
     with Image.open(io.BytesIO(small.content)) as img:

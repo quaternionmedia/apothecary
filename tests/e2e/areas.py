@@ -299,8 +299,9 @@ AREAS = {
             "apothecary/routes/evidence.py",
             "apothecary/cli/evidence.py",
             "apothecary/static/widgets/working_space.*",
+            "apothecary/routes/recordings.py",
         ),
-        "tests": ("test_working_space.py",),
+        "tests": ("test_job_recording.py", "test_working_space.py"),
     },
     "procedure": {
         "sources": (
