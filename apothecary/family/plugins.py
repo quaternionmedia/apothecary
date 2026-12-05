@@ -590,11 +590,17 @@ def state(name: str) -> Dict[str, Any]:
         },
     }
     if row is None:
-        said["error"] = f"the family's table names no {name}: `apothecary family members`"
+        said["error"] = (
+            f"the family's table names no {name}. {name} is a program of its own, which this "
+            f"server reaches by the table, family.json in its state folder: `apothecary family "
+            f"add {name} URL` names one that is running, and docs/family.md has the table"
+        )
         return said
     if url is None:
         said["error"] = (
-            f"the family's table names no address for {name}: its `start` or `members` entry"
+            f"the family's table names no address for {name}. {name} is a program of its own, "
+            "and its `start` or `members` entry in family.json, in this server's state folder, "
+            "gives its address: docs/family.md has the table"
         )
         return said
     with _client(url) as client:

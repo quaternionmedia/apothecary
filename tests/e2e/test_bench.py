@@ -110,6 +110,25 @@ def test_the_bench_lists_the_sketches_and_installs_with_the_scripted_cli(page: P
     # The detected ports to upload to.
     ports = bench.locator(".port-select option").all_text_contents()
     assert any("/dev/ttyFAKE0" in p for p in ports), ports
+    # The one port found reads as an Arduino Uno, which an ESP32 build is not for: it is
+    # not left chosen, and the upload says what to do.
+    expect(bench.locator(".port-select")).to_have_value("")
+    expect(bench.locator(".upload-btn")).to_have_attribute(
+        "title", re.compile(r"^Disabled: no port found reads as this sketch's board")
+    )
+    # Chosen by hand it is taken, and both the port's row and the question say what it reads as.
+    bench.locator(".port-select").select_option("/dev/ttyFAKE0")
+    expect(bench.locator(".port-select")).to_have_attribute(
+        "title", "/dev/ttyFAKE0 reads as Arduino Uno, not the board this sketch is built for"
+    )
+    asked = []
+    ask = lambda dialog: (asked.append(dialog.message), dialog.dismiss())  # noqa: E731
+    page.once("dialog", ask)
+    bench.locator(".upload-btn").click()
+    assert asked == [
+        'Compile and upload "esp32_blink@arduino" to /dev/ttyFAKE0?\n\n'
+        "/dev/ttyFAKE0 reads as Arduino Uno, and this is built for esp32:esp32:esp32."
+    ], asked
     # Raw flash: esptool is found and a port is chosen, so it can be pressed and has
     # nothing to say.
     expect(bench.locator(".esp-flash-btn")).to_be_enabled()

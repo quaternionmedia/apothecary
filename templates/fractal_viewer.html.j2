@@ -76,7 +76,7 @@
         /* Opaque, as a stack's + list is: nothing of the windows under a menu shows
            through its items. */
         .view-menu-body {
-            position: absolute; right: 0; top: calc(100% + 4px); z-index: 30;
+            position: absolute; right: 0; top: calc(100% + 4px); z-index: 50;  /* over a maximised window (GoldenLayout's 40) */
             display: flex; flex-direction: column; align-items: flex-start; gap: 0.55rem;
             padding: 0.65rem 0.8rem; background: #252525; border: 1px solid #3a3a3a; border-radius: 6px;
             box-shadow: 0 8px 24px rgba(0,0,0,0.55);
@@ -9534,7 +9534,7 @@
                 const port = bench.build.port();
                 this.setStatus(port && bench.build.portFound()
                     ? `The Bench, ${id} chosen for ${port}: Compile & upload flashes it`
-                    : port
+                    : port || bench.build.ports()
                         ? `The Bench, ${id} chosen: no port is known to be its board's; choose it, then Compile & upload`
                         : `The Bench, ${id} chosen: no board for it is connected; plug one in, then ⟳ in its port's list`);
                 return id;
