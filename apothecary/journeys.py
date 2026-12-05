@@ -778,6 +778,7 @@ WATCH = Journey(
             "one.",
             forward=("family-alfred", "family-members"),
             owns=("family-alfred", "family-members"),
+            shown_by=("59-members-driven-from-their-windows.md#4",),
         ),
         Step(
             "mic",
@@ -787,6 +788,11 @@ WATCH = Journey(
             "printer. Set Listens when joe starts to yes, then press Start listening.",
             forward=("family-joe",),
             owns=("family-joe",),
+            shown_by=(
+                "59-members-driven-from-their-windows.md#2",
+                "59-members-driven-from-their-windows.md#3",
+                "59-members-driven-from-their-windows.md#5",
+            ),
         ),
         Step(
             "camera",

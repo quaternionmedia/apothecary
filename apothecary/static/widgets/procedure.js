@@ -109,12 +109,13 @@ export function mountProcedure(root, { base = "", siteName, log = null, open = n
     }
 
     function render() {
-        const words = JSON.stringify([names, name, board, busy]);
+        const site = siteName();
+        const words = JSON.stringify([names, name, board, busy, site]);
         if (words === drawn) return;
         drawn = words;
         $(".procedure-choice").innerHTML = names.map((n) => `<option value="${esc(n)}"${n === name ? " selected" : ""}>${esc(n)}</option>`).join("");
         $(".procedure-head").hidden = !names.length;
-        $(".procedure-none").textContent = names.length ? "" : `no procedure under ${siteName()} yet`;
+        $(".procedure-none").textContent = names.length || !site ? "" : `no procedure under ${site} yet`;
         $(".procedure-steps").innerHTML = steps().map(renderStep).join("");
     }
 
