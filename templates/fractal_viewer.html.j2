@@ -7572,7 +7572,10 @@
                 if (!what) { note?.setAttribute('hidden', ''); return { ok: false, said: `${target.label}: what was kept is what is drawn` }; }
                 const next = text !== null && !stage.tied ? 'checked, and drawn once it reads' : 'Apply draws it';
                 if (note) { note.textContent = `Put back from before the reload: ${what}. ${next[0].toUpperCase()}${next.slice(1)}; Revert lets it go.`; note.hidden = false; }
-                return { ok: true, said: `${target.label}: put back from before the reload, ${what}: ${next}, and Revert lets it go` };
+                const said = `${target.label}: put back from before the reload, ${what}: ${next}, and Revert lets it go`;
+                // Kept while its note stands, for Part › Edit to say again.
+                this.putBack = { key: target.key, said };
+                return { ok: true, said };
             }
 
             // The parts of this site with work kept from before a reload.
@@ -12745,8 +12748,13 @@
                 }
                 // Part › Edit: the one editor, in Selected, for a part or a made piece.
                 if (action === 'part:edit') {
-                    if (viewer.openEditor(path)) viewer.setStatus(`Editing ${path}: its numbers are in Parameters, Apply and Revert in Selected${tail}`, 'success');
-                    else refuse(`${path} has no parameters to edit`);
+                    if (!viewer.openEditor(path)) { refuse(`${path} has no parameters to edit`); return; }
+                    // Work put back in this editor, its note still under the bar, is what the
+                    // status line says: the put-back's own line, whether the editor's opening
+                    // put it back before this or does after.
+                    const note = viewer.partEl('#kept-note'), back = viewer.putBack;
+                    const standing = back && note && !note.hidden && viewer.partSection?.dataset.target === back.key;
+                    viewer.setStatus(standing ? back.said : `Editing ${path}: its numbers are in Parameters, Apply and Revert in Selected${tail}`, 'success');
                     return;
                 }
                 // Part › Apply and Part › Revert: what the editor has staged, as its buttons do.
