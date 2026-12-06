@@ -603,6 +603,15 @@ def test_editing_a_parts_scad_twice_round(
     note.evaluate(UNDER_THE_STAGE_BAR)
     assert _text(page).endswith(REFUSED)
     expect(_scad_said(page)).to_contain_text("Not rendered until it reads", timeout=15000)
+    # What the picture holds besides: the status line ending on the put-back, whether it
+    # or Part › Edit's own line came first, and the code scrolled to the line the check
+    # marked, which the editor does a moment after it says the check's words. The focus
+    # is taken from wherever the editor's opening left it, the code or the first control
+    # by which was built first, so no control wears a ring in one run and not the next.
+    expect(_status(page)).to_contain_text("put back from before the reload, its SCAD edited", timeout=10000)
+    expect(page.locator(".scad-editor .cm-line:has(.cm-lintRange-error)")).to_be_in_viewport(timeout=10000)
+    page.evaluate("() => document.activeElement?.blur()")
+    settled(page)
     story.shows(
         "A draft is kept over a reload, and put back",
         "Type a line that does not read at the end, then reload the page. The browser "
