@@ -5,8 +5,11 @@
  * part stands, or in any site that holds one -- its numbers are its editor's (Part ›
  * Edit), and the window stages them there and applies them, so the world draws what is
  * composed. A face is chosen of six, each drawn after its emoji, or the word, staged as
- * its kind and face and drawn at once. The word is typed and its font chosen, or a
- * face's diameter set, with the controls the Parameters window builds
+ * its kind and face and drawn at once. A face is made at one of four sizes, tiny to
+ * large, each the numbers the part gives for that diameter (parts/badge's sized): the end
+ * mill that cuts it, its strokes, its plate, a hole to hang it by and a skin that keeps a
+ * small one in its stock. The word is typed and its font chosen, or a
+ * face's diameter, tool and hanging hole set, with the controls the Parameters window builds
  * (part_controls.js), staged there too and drawn once they rest. ⚒ Print and ⚒ Cut make
  * the badge drawn on the first printer or router of any site that makes it, as ⚒ Make
  * does, that machine's site opened with the variant drawn: ⚒ Cut is greyed for a word,
@@ -28,7 +31,7 @@
  *            make(key, kind) -> Promise<{ said } | { refused }>,
  *            controlFor(field, value, onStage) -> element, the Parameters window's control,
  *            addressOf(action) -> string | null, say(text, kind) }
- *   act: "face:<name>" | "word" | "make:printer" | "make:router" -> Promise<{ said } | { refused }>
+ *   act: "face:<name>" | "word" | "size:<name>" | "make:printer" | "make:router" -> Promise<{ said } | { refused }>
  */
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -41,7 +44,15 @@ export const CHOICES = [
     ["open", "😮", "Open"], ["smile", "🙂", "Smile"], ["neutral", "😐", "Neutral"],
     ["wink", "😉", "Wink"], ["frown", "🙁", "Frown"], ["grin", "😀", "Grin"], ["word", "✎", "Word"],
 ];
-const SHOWN = { face: ["diameter"], word: ["text", "font", "text_size"] };
+const SHOWN = { face: ["diameter", "tool", "hang_hole"], word: ["text", "font", "text_size", "width", "height", "hang_hole"] };
+// A face's sizes by name, each the numbers parts/badge's sized() gives for its diameter
+// (tests/test_badge_part.py holds the two equal).
+export const SIZES = {
+    tiny: { diameter: 12, tool: 1, stroke: 1, thickness: 2, depth: 0.6, hang_hole: 1.5, skin: 0.3, stock_margin: 5 },
+    small: { diameter: 20, tool: 2, stroke: 2, thickness: 2, depth: 0.6, hang_hole: 2, skin: 0.3, stock_margin: 5 },
+    medium: { diameter: 40, tool: 3, stroke: 3, thickness: 3, depth: 1, hang_hole: 3, skin: 0.3, stock_margin: 6 },
+    large: { diameter: 80, tool: 6, stroke: 6, thickness: 6, depth: 2, hang_hole: 0, skin: 0, stock_margin: 10 },
+};
 // The router does not cut a word, in the part's own words (parts/badge's Refused).
 export const NOT_CUT = "a word is printed, not cut: its letters are a font's outlines, which the router's one end mill cannot follow -- choose a face to cut, or make the word on a printer";
 // How long the controls rest before what is staged is drawn.
@@ -51,7 +62,8 @@ const STYLE = `
 .badge-window { padding: 8px 10px; font-size: 13px; line-height: 1.4; }
 .badge-window .badge-faces { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .badge-window .badge-face { font-size: 18px; min-width: 2.2em; }
-.badge-window .badge-face[aria-pressed="true"] { outline: 2px solid var(--group-part, #a9c868); }
+.badge-window .badge-face[aria-pressed="true"], .badge-window .badge-size[aria-pressed="true"] { outline: 2px solid var(--group-part, #a9c868); }
+.badge-window .badge-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: baseline; }
 .badge-window .badge-fields .param { margin: 4px 0; }
 .badge-window .badge-makes { display: flex; gap: 8px; margin: 8px 0 4px; }
 .badge-window .badge-said { margin: 4px 0; opacity: 0.85; font-size: 12px; }`;
@@ -76,6 +88,8 @@ export function mountBadge(root, world) {
     const taught = (action) => { const at = world.addressOf ? world.addressOf(action) : null; return at ? ` · ⌗${at}` : ""; };
     const kind = () => (staged.kind === "word" ? "word" : "face");
     const chosen = () => (kind() === "word" ? "word" : staged.face || "smile");
+    // The size the face stands at: its name where every number is that size's, else null.
+    const sizeNow = () => Object.keys(SIZES).find((name) => Object.entries(SIZES[name]).every(([k, v]) => Number(staged[k]) === v)) || null;
     const said = (text) => { note = text || ""; const el = badgeEl.querySelector(".badge-said"); if (el) el.textContent = note; };
 
     function head() {
@@ -94,6 +108,7 @@ export function mountBadge(root, world) {
         badgeEl.innerHTML = `
             <div class="badge-head"><strong>${esc(subject.key)}</strong>: <span class="badge-what">${head()}</span></div>
             <div class="badge-faces" role="group" aria-label="A face, or the word">${CHOICES.map(([name, emoji, label]) => `<button type="button" class="badge-face" data-face="${name}" aria-pressed="${chosen() === name}" aria-label="${esc(label)}" title="${esc(`${label}: staged and drawn${taught(name === "word" ? "part:badge:word" : `part:badge:face:${name}`)}`)}">${emoji}</button>`).join("")}</div>
+            ${word ? "" : `<div class="badge-sizes" role="group" aria-label="A face's size">${Object.entries(SIZES).map(([name, n]) => `<button type="button" class="badge-size" data-size="${name}" aria-pressed="${sizeNow() === name}" title="${esc(name)}: ${n.diameter} mm across, cut with a ${n.tool} mm end mill${n.hang_hole ? `, a ${n.hang_hole} mm hole to hang it by` : ""}${n.skin ? ", left in its stock on a skin" : ""}${taught(`part:badge:size:${name}`)}">${esc(name)} ${n.diameter}</button>`).join("")}</div>`}
             <div class="badge-fields"></div>
             <div class="badge-makes">${[["printer", "⚒ Print", "sliced"], ["router", "⚒ Cut", "its toolpath is written"]].map(([machine, label, how]) => `<button type="button" class="badge-make" data-make="${machine}"${machine === "router" && word ? ` disabled title="${esc(`Disabled: ${NOT_CUT}`)}"` : ` title="${esc(`Takes the badge as drawn to the first ${machine} that makes it, as ⚒ Make does. That site opens, and the variant is chosen under makes and ${how}. Pressing ▶ is left to you.`)}"`}>${label}</button>`).join("")}</div>
             <p class="badge-said">${esc(note)}</p>`;
@@ -171,6 +186,7 @@ export function mountBadge(root, world) {
         const what = badgeEl.querySelector(".badge-what");
         if (what) what.innerHTML = head();
         for (const button of badgeEl.querySelectorAll(".badge-face")) button.setAttribute("aria-pressed", String(button.dataset.face === chosen()));
+        for (const button of badgeEl.querySelectorAll(".badge-size")) button.setAttribute("aria-pressed", String(button.dataset.size === sizeNow()));
     }
 
     async function act(verb) {
@@ -193,6 +209,21 @@ export function mountBadge(root, world) {
             said(answer.refused || answer.said);
             return answer;
         }
+        if (what === "size") {
+            // Every number of the size staged as Parameters stages them, then drawn now.
+            const size = SIZES[name];
+            if (!size) return { refused: `the badge has no size ${name}` };
+            if (kind() === "word") return { refused: "a size is a face's: a word's plate is set by its width and height" };
+            const key = subject.key;
+            rest(null);
+            for (const [field, value] of Object.entries(size)) await staging(field, value, { now: true });
+            const done = await world.apply(key);
+            if (done.superseded || subject?.key !== key) return done;
+            await read();
+            const answer = done.refused ? done : { said: `${key}: ${name}, ${size.diameter} mm across, drawn. The router cuts it with a ${size.tool} mm end mill.` };
+            said(answer.refused || answer.said);
+            return answer;
+        }
         if (what === "make") {
             if (name === "router" && kind() === "word") return { refused: NOT_CUT };
             // What is typed and not yet drawn is drawn first, so what is made is what the
@@ -210,10 +241,10 @@ export function mountBadge(root, world) {
     }
 
     async function clicked(ev) {
-        const button = ev.target.closest("button[data-face], button[data-make]");
+        const button = ev.target.closest("button[data-face], button[data-size], button[data-make]");
         if (!button || button.disabled) return;
-        const face = button.dataset.face;
-        const done = await act(face ? (face === "word" ? "word" : `face:${face}`) : `make:${button.dataset.make}`);
+        const face = button.dataset.face || (button.dataset.size ? `size:${button.dataset.size}` : null);
+        const done = await act(button.dataset.size ? face : face ? (face === "word" ? "word" : `face:${face}`) : `make:${button.dataset.make}`);
         // ⚒ Make says what it did, and the slice or toolpath after it says what it made:
         // said again here, its first words would stand over the newer. A choice a newer
         // one stopped leaves the newer to speak.

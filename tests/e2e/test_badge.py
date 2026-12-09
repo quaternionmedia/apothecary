@@ -376,6 +376,53 @@ def test_the_tour_on_compose_a_badge_goes_on_to_cut_a_part_when_cut_is_pressed(
 
 
 @pytest.mark.e2e
+def test_a_face_s_size_is_staged_with_the_tool_that_cuts_it_and_drawn(page: Page, url: str):
+    """small pressed stages a face 20 mm across with the numbers the part gives for it,
+    its 2 mm end mill among them, and draws it; the size pressed is marked, and its tool
+    and hanging hole are controls of the window."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    window = _badge_window(page, url)
+    sizes = window.locator(".badge-size")
+    assert sizes.evaluate_all("(b) => b.map((x) => x.dataset.size)") == [
+        "tiny",
+        "small",
+        "medium",
+        "large",
+    ]
+    expect(window.locator(".badge-size[data-size='large']")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    window.locator(".badge-size[data-size='small']").click()
+    expect(page.locator("#status")).to_contain_text(
+        "badge: small, 20 mm across, drawn. The router cuts it with a 2 mm end mill.",
+        timeout=DRAWN_MS,
+    )
+    page.wait_for_function(VARIANT, timeout=DRAWN_MS)
+    staged = page.evaluate(STATE)["staged"]
+    assert {k: float(staged[k]) for k in ("diameter", "tool", "stroke", "hang_hole", "skin")} == {
+        "diameter": 20.0,
+        "tool": 2.0,
+        "stroke": 2.0,
+        "hang_hole": 2.0,
+        "skin": 0.3,
+    }
+    expect(window.locator(".badge-size[data-size='small']")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    for field in ("diameter", "tool", "hang_hole"):
+        expect(window.locator(f".badge-fields .param[data-field='{field}']")).to_be_visible()
+    # The face drawn is 20 mm across in the world.
+    size = page.evaluate(
+        """() => { const v = window.fractalViewer, mesh = v.meshByName.badge;
+            mesh.geometry.computeBoundingBox(); const b = mesh.geometry.boundingBox;
+            return [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map((n) => Math.round(n * 10) / 10).sort((a, b) => a - b); }"""
+    )
+    assert size == [2.0, 20.0, 20.0], size
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
 def test_the_coupon_s_own_path_is_drawn_on_the_coupon_where_it_stands(page: Page, url: str):
     """Cut a part on the garage's planned router, the coupon under makes: its toolpath is
     drawn with its z 0 at the top of the coupon standing on the table, and the coupon is

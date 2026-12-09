@@ -13176,6 +13176,7 @@
             // The Badge window's faces and word are the cells of Part › View › Badge.
             viewer.badgeTaught = viewer.motionTaught;
             for (const el of document.querySelectorAll('.badge-face[data-face]')) pairs.push([el, el.dataset.face === 'word' ? 'part:badge:word' : `part:badge:face:${el.dataset.face}`]);
+            for (const el of document.querySelectorAll('.badge-size[data-size]')) pairs.push([el, `part:badge:size:${el.dataset.size}`]);
             for (const [selector, action] of MOTION_VERBS) for (const el of document.querySelectorAll(selector)) pairs.push([el, action]);
             // The Preset drop-down is Part › Presets, the ring of the part's presets; the
             // Stream Deck +'s Open Deck, its ring's Deck.

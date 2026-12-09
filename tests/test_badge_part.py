@@ -181,3 +181,87 @@ def test_a_variant_drawn_from_its_text_is_cut_at_the_text_s_numbers(tmp_path, mo
     assert frown.points != [o for o in DEFAULT.cuts().operations if isinstance(o, Groove)][0].points
     with pytest.raises(service.CamError, match="badge: a word is printed, not cut"):
         service.part_cuts("badge", "76543210fedcba9876543210")
+
+
+def test_a_face_is_sized_from_a_charm_to_a_sign_and_each_size_is_cut_as_drawn():
+    """Each named size's numbers are a badge the model takes, and every face at that size
+    is cut with nothing said against it: its eyes no narrower than its tool, its strokes
+    the tool's width, a hanging hole bored through a small one, and the face cut around
+    down to a skin where it is small enough to be thrown."""
+    for name, diameter in badge.SIZES.items():
+        numbers = badge.sized(diameter)
+        Params(**numbers)
+        assert numbers["stroke"] == numbers["tool"] <= badge.EYE * diameter / 2, name
+        for face in FACES:
+            cuts = DEFAULT.cuts({**numbers, "face": face})
+            written = toolpath.write(cuts, "badge")
+            assert written.messages == [], (name, face, written.messages)
+            assert cuts.tool.diameter == numbers["tool"]
+            assert cuts.step_down <= cuts.tool.diameter / 2
+            around = cuts.operations[-1]
+            assert isinstance(around, Disc)
+            if numbers["skin"]:
+                assert around.depth == pytest.approx(numbers["thickness"] - numbers["skin"])
+            else:
+                assert around.depth > numbers["thickness"]
+            through = [
+                o for o in cuts.operations if isinstance(o, Hole) and o.depth > cuts.stock.thickness
+            ]
+            assert len(through) == (1 if numbers["hang_hole"] else 0), (name, face)
+    assert badge.sized(80.0) == {
+        "diameter": 80.0,
+        "tool": 6.0,
+        "stroke": 6.0,
+        "thickness": 6.0,
+        "depth": 2.0,
+        "hang_hole": 0.0,
+        "skin": 0.0,
+        "stock_margin": 10.0,
+    }
+    # A small tool is fed slower than the 6 mm.
+    tiny, large = (DEFAULT.cuts(badge.sized(badge.SIZES[n])).feeds for n in ("tiny", "large"))
+    assert tiny.cut < large.cut and tiny.plunge < large.plunge
+
+
+def test_the_badge_window_s_sizes_are_the_part_s():
+    """widgets/badge.js names each size's numbers, which are what ``sized`` gives."""
+    source = (Path(badge.__file__).parents[2] / "static" / "widgets" / "badge.js").read_text(
+        encoding="utf-8"
+    )
+    block = re.search(r"export const SIZES = \{(.*?)\n\};", source, re.S).group(1)
+    found = {
+        name: {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", numbers)}
+        for name, numbers in re.findall(r"(\w+): \{([^}]*)\}", block)
+    }
+    assert found == {name: badge.sized(d) for name, d in badge.SIZES.items()}
+    from apothecary import menu
+
+    assert menu.BADGE_SIZES == tuple(badge.SIZES)
+
+
+def test_what_a_tool_cannot_cut_is_refused_saying_what_would():
+    with pytest.raises(Refused, match="narrower than the 6 mm tool: a tool of 3 mm or less"):
+        DEFAULT.cuts({"diameter": 20})
+    with pytest.raises(Refused, match="tool 2"):
+        DEFAULT.cuts({"diameter": 20, "stroke": 2})
+    with pytest.raises(Refused, match="the hanging hole is 2 mm across, narrower than the 6 mm"):
+        DEFAULT.cuts({"hang_hole": 2})
+    with pytest.raises(ValueError, match="reaches the eyes"):
+        Params(diameter=12, hang_hole=4)
+    with pytest.raises(ValueError, match="does not fit a plate"):
+        Params(kind="word", width=20, height=6, hang_hole=5)
+    with pytest.raises(ValueError, match="leaves nothing cut"):
+        Params(thickness=0.6, depth=0.2, skin=0.6)
+
+
+def test_a_hanging_hole_is_where_the_scad_bores_it():
+    text = DEFAULT.source_file.read_text(encoding="utf-8")
+    assert re.search(rf"\bHANG_EDGE = {badge.HANG_EDGE:g};", text)
+    assert re.search(
+        rf"\bWORD_MARGIN = {badge.WORD_MARGIN:g}; WORD_MARGIN_SHARE = {badge.WORD_MARGIN_SHARE:g};",
+        text,
+    )
+    assert "translate([0, r - hang_edge - hang_hole / 2, -1])" in text
+    assert badge.hang_at(10.0, 2.0) == (0.0, 8.0)
+    assert badge.hang_at(40.0, 6.0) == (0.0, 34.0)
+    assert badge.word_margin(40) == 3.0 and badge.word_margin(12) == 2.0

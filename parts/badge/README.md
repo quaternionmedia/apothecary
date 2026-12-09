@@ -18,9 +18,18 @@ A face is printed, or cut on the router. The wrapper,
 `badge.scad` does, as shares of the face's radius, and says the cuts that
 make it from its stock: the eyes and an open mouth bored to the depth, each
 stroke a groove its centre runs along, then the face cut around, through. A
-stroke on the router is its 6 mm tool's width, so a `stroke` of any other
-width is refused there. The stock is the face's square plus `stock_margin`
-on every side, its front-left top corner the work zero.
+stroke on the router is its tool's width, so a `stroke` of any other width
+is refused there. The stock is the face's square plus `stock_margin` on
+every side, its front-left top corner the work zero.
+
+A badge is made from a charm 10 mm across to a sign 200 mm across. It names
+the router's end mill (`tool`), so a small face is cut with a small one: an
+eye narrower than the tool is refused, saying which tool or which face would
+cut it. `hang_hole` bores a hole through the plate to hang it by, at a
+face's top or a word's left end. `skin` leaves that much under a face when
+it is cut around, so the router does not throw a small one as it comes free.
+`sized` in the wrapper gives the numbers that go with a diameter, and the
+Badge window offers four of them: tiny, small, medium and large.
 
 A word is printed alone: its letters are a font's outlines, which the
 router's one end mill cannot follow, and its toolpath is refused, saying so.

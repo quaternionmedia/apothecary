@@ -14,7 +14,7 @@ STATIC = census.TEMPLATES.parent / "apothecary" / "static"
 # The viewer's controls of its own: a change that adds one raises this; one that removes
 # one may lower it. `uv run apothecary census` lists them, and docs/census.md says what
 # is counted, how each is classified and how the ceiling and the share's floor move.
-VIEWER_CEILING = 299
+VIEWER_CEILING = 300
 
 
 def test_the_viewer_stays_under_its_ceiling():
@@ -432,7 +432,11 @@ def test_the_badge_s_controls_are_each_a_cell_its_ring_really_produces():
 
     taken = census.take()
     mine = [f for f in taken.found if f.source == "badge.js"]
-    assert sorted(f.name for f in mine if f.how == "markup") == ["badge-face", "badge-make"]
+    assert sorted(f.name for f in mine if f.how == "markup") == [
+        "badge-face",
+        "badge-make",
+        "badge-size",
+    ]
     assert all(f.surface == census.WIDGET and f.ring_action for f in mine), mine
     universe = create_universe_site()
     on = Context(pointing=Pointing.NODE, targets=["badge"])
@@ -447,6 +451,7 @@ def test_the_badge_s_controls_are_each_a_cell_its_ring_really_produces():
     walk(resolve(on, universe, picture=PictureContext(part=PartSeen(badge=True))).options)
     assert {f"part:badge:face:{face}" for face in FACES} | {"part:badge:word"} <= produced
     assert census.RING_BACKED["badge-face"] in produced
+    assert census.RING_BACKED["badge-size"] in produced
     assert census.RING_BACKED["badge-make"] == census.RING_BACKED["make-here"]
     produced.clear()
     walk(resolve(on, universe, picture=PictureContext(part=PartSeen())).options)

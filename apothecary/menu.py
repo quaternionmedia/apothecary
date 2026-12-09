@@ -2058,14 +2058,34 @@ BADGE_FACES: Tuple[Tuple[str, str], ...] = (
 )
 
 
+# A face's sizes by name, in the Badge window's order (parts/badge's SIZES).
+BADGE_SIZES: Tuple[str, ...] = ("tiny", "small", "medium", "large")
+
+
 def _badge() -> Option:
     """Part › View › Badge: the Badge window opened on the badge, then its buttons, which
-    the page hands to it (widgets/badge.js): each face staged and drawn, and the word."""
+    the page hands to it (widgets/badge.js): each face staged and drawn, the word, and
+    beside Open in the first cell a face's four sizes."""
     return Option(
         id="part:badge",
         label="Badge",
         children=[
-            Option(id="part:badge:open", label="Badge", action="part:badge:open"),
+            # A ring holds eight: the window and a face's sizes share the first cell.
+            Option(
+                id="part:badge:window",
+                label="Badge",
+                children=[
+                    Option(id="part:badge:open", label="Open", action="part:badge:open"),
+                    *(
+                        Option(
+                            id=f"part:badge:size:{size}",
+                            label=size.capitalize(),
+                            action=f"part:badge:size:{size}",
+                        )
+                        for size in BADGE_SIZES
+                    ),
+                ],
+            ),
             *(
                 Option(id=f"part:badge:face:{face}", label=label, action=f"part:badge:face:{face}")
                 for face, label in BADGE_FACES
