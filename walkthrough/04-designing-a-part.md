@@ -116,10 +116,10 @@ envelope 30 × 30 × 30 mm · measured 30 × 30 × 30 mm
 
 ## 12. A size staged and not applied is kept over a reload
 
-Stage a size of 20 mm without applying it, then reload the page. The browser asks before leaving. The status line names the part with work kept. Part › Edit puts the size back, staged in its line and its control and not drawn. Revert lets it go.
+Stage a size of 20 mm without applying it, then reload the page. The browser asks before leaving. The status line names the part with work kept. Part › Edit puts the size back, staged in its line and its control and not drawn. Revert discards it.
 
 ```
-Put back from before the reload: its SCAD edited, size 20. Apply draws it; Revert lets it go.
+Put back from before the reload: its SCAD edited, size 20. Apply draws it. Revert discards it.
 ```
 
 ## 13. Two tabs apply at once, and each draws its own

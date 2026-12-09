@@ -1,5 +1,5 @@
 /* Badge: a face or a word engraved in a plate, composed in a window of the Part group
- * (parts/badge; docs/viewer.md, The Badge window).
+ * (parts/badge; docs/viewer.md, Two windows of the Part group).
  *
  * For the badge selected -- a piece built from parts/badge: in the universe, where every
  * part stands, or in any site that holds one -- its numbers are its editor's (Part ›
@@ -80,13 +80,13 @@ export function mountBadge(root, world) {
 
     function head() {
         return kind() === "word"
-            ? `the word ${esc(staged.text ?? "")}, in ${esc(staged.font ?? "")}: printed`
-            : `a face, ${esc((CHOICES.find(([n]) => n === chosen()) || [])[1] || "")} ${esc(chosen())}: printed, or cut on the router`;
+            ? `the word ${esc(staged.text ?? "")} in ${esc(staged.font ?? "")}. It can be printed.`
+            : `the face ${esc((CHOICES.find(([n]) => n === chosen()) || [])[1] || "")} ${esc(chosen())}. It can be printed, or cut on the router.`;
     }
 
     function paint() {
         if (!subject) {
-            badgeEl.innerHTML = `<p class="section-empty badge-none">${esc(note || "Select the badge -- parts/badge, in the universe where every part stands -- and compose it here: a face, or a word.")}</p>`;
+            badgeEl.innerHTML = `<p class="section-empty badge-none">${esc(note || "Click the badge in the universe to compose it here as a face or a word.")}</p>`;
             return;
         }
         const word = kind() === "word";
@@ -95,7 +95,7 @@ export function mountBadge(root, world) {
             <div class="badge-head"><strong>${esc(subject.key)}</strong>: <span class="badge-what">${head()}</span></div>
             <div class="badge-faces" role="group" aria-label="A face, or the word">${CHOICES.map(([name, emoji, label]) => `<button type="button" class="badge-face" data-face="${name}" aria-pressed="${chosen() === name}" aria-label="${esc(label)}" title="${esc(`${label}: staged and drawn${taught(name === "word" ? "part:badge:word" : `part:badge:face:${name}`)}`)}">${emoji}</button>`).join("")}</div>
             <div class="badge-fields"></div>
-            <div class="badge-makes">${[["printer", "⚒ Print", "sliced"], ["router", "⚒ Cut", "its toolpath written"]].map(([machine, label, how]) => `<button type="button" class="badge-make" data-make="${machine}"${machine === "router" && word ? ` disabled title="${esc(`Disabled: ${NOT_CUT}`)}"` : ` title="${esc(`The badge drawn, made on the first ${machine} of any site that makes it, as ⚒ Make does: that site opened, the variant drawn chosen under makes and ${how}; ▶ is yours`)}"`}>${label}</button>`).join("")}</div>
+            <div class="badge-makes">${[["printer", "⚒ Print", "sliced"], ["router", "⚒ Cut", "its toolpath is written"]].map(([machine, label, how]) => `<button type="button" class="badge-make" data-make="${machine}"${machine === "router" && word ? ` disabled title="${esc(`Disabled: ${NOT_CUT}`)}"` : ` title="${esc(`Takes the badge as drawn to the first ${machine} that makes it, as ⚒ Make does. That site opens, and the variant is chosen under makes and ${how}. Pressing ▶ is left to you.`)}"`}>${label}</button>`).join("")}</div>
             <p class="badge-said">${esc(note)}</p>`;
         const host = badgeEl.querySelector(".badge-fields");
         for (const name of SHOWN[kind()]) {

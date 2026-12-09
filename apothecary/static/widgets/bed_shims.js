@@ -121,7 +121,7 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
         if (error) { runsList.innerHTML = empty(error); return; }
         if (!story) { runsList.innerHTML = empty("Open a printer's Machine: these windows are of its bed."); return; }
         const runs = story.runs || [];
-        const head = `<p class="bed-head" data-board="${esc(story.board)}">${esc(story.printer)}'s board ${esc(story.board)}: ${runs.length} reading${runs.length === 1 ? "" : "s"}, newest first. A run chosen is drawn over the bed in the world.</p>`;
+        const head = `<p class="bed-head" data-board="${esc(story.board)}">${esc(story.printer)}'s board ${esc(story.board)} has ${runs.length} reading${runs.length === 1 ? "" : "s"}, newest first. Choose a run to draw it over the bed in the world.</p>`;
         if (!runs.length) { runsList.innerHTML = head + empty("No reading yet: ▤ Probe hot above heats the bed, holds it and probes it twice; or heat it, let it soak, then ▤ Probe bed in the Machine's Bed level, twice."); return; }
         runsList.innerHTML = head + runs.map((r) => {
             const lo = Math.min(...flatOf(r.mesh)), hi = Math.max(...flatOf(r.mesh));
@@ -132,7 +132,7 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
                 + `<div class="bed-run-words"><b>${esc(stamp(r.at))}</b> · ${esc(r.method)} · ${esc(temp)} <span class="bed-warm ${warm}">${esc(warm)}</span>`
                 + ` · range <b>${esc(mm(r.range))}</b> mm${r.note ? `<br>${esc(r.note)}` : ""}</div></div>`;
         }).join("") + (paired()
-            ? next("A heated pair: Differences says what the probe does not repeat between its two readings, and the bow no shim fixes.", "bed-differences")
+            ? next("This is a heated pair. Differences says what the probe does not repeat between the two readings, and the bow that no shim fixes.", "bed-differences")
             : `<p class="bed-next-line">A heated pair is two readings one after the other: ▤ Probe hot above probes twice.</p>`);
     }
 
@@ -145,7 +145,7 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
         if (rep) {
             const most = Math.max(...flatOf(rep.mesh).map(Math.abs));
             parts.push(`<section class="bed-diff" data-diff="repeatability"><h4>Run 2 less run 1: the repeatability floor, <b>${esc(mm(rep.floor))}</b> mm</h4>`
-                + `<p>${esc(rep.of[1])} less ${esc(rep.of[0])}, probed one after the other: what the probe does not repeat. A shim thinner than the most of it is none.</p>`
+                + `<p>${esc(rep.of[1])} less ${esc(rep.of[0])}, probed one after the other. This is what the probe does not repeat. A shim thinner than the largest of these is not made.</p>`
                 + heatmap(rep.mesh, (v) => ofDifference(v, most), "repeatability") + "</section>");
         } else {
             parts.push(`<section class="bed-diff" data-diff="repeatability">${empty("No heated pair yet: probe twice, one after the other, the bed heated and soaked, for the floor.")}</section>`);
@@ -156,7 +156,7 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
             const most = Math.max(...flatOf(after.mesh).map(Math.abs));
             const f = flatOf(after.mesh);
             parts.push(`<section class="bed-diff" data-diff="after"><h4>After less before: <b>${esc(mm(Math.min(...f)))}..${esc(mm(Math.max(...f)))}</b> mm</h4>`
-                + `<p>The newest heated pair (${esc(after.after.join(", "))}) less the pair before it (${esc(after.before.join(", "))}): what the shims fitted between them did, with the floor in it.</p>`
+                + `<p>The newest heated pair (${esc(after.after.join(", "))}) less the pair before it (${esc(after.before.join(", "))}). This is what the shims fitted between them did, with the floor in it.</p>`
                 + heatmap(after.mesh, (v) => ofDifference(v, most), "after") + "</section>");
         } else {
             parts.push(`<section class="bed-diff" data-diff="after">${empty("No pair after shims yet: fit them, heat and soak the bed, and probe twice again.")}</section>`);
@@ -166,7 +166,7 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
             const most = Math.max(...flatOf(bow.mesh).map(Math.abs));
             const over = bow.bound != null && bow.range >= bow.bound;
             parts.push(`<section class="bed-diff" data-diff="bow" data-over="${over}"><h4>What the plane leaves: the bow, <b>${esc(mm(bow.range))}</b> mm across, which no shim fixes</h4>`
-                + `<p>The levelled readings less the plane through them.${bow.bound != null ? ` The bound for a stored mesh is ${esc(bow.bound)} mm (measured.mesh_range_bound): ${over ? "the bow alone is over it, so no shim brings a reading under it" : "the bow is under it, once the bed is level"}.` : ""}</p>`
+                + `<p>The levelled readings less the plane through them.${bow.bound != null ? ` The bound for a stored mesh is ${esc(bow.bound)} mm (measured.mesh_range_bound). ${over ? "The bow alone is over the bound, so no shim brings a reading under it" : "The bow is under the bound once the bed is level"}.` : ""}</p>`
                 + heatmap(bow.mesh, (v) => ofDifference(v, most), "bow") + "</section>");
         }
         if (rep) parts.push(next("The shims this pair calls for, each at its screw, are in Fixes.", "bed-fixes"));
@@ -212,11 +212,11 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
         const corner = (c, word) => (p[c] ? `${word} ${place(p[c].x, p[c].y)}` : `${word} not kept`);
         const plate = p.width != null
             ? `the plate ${esc(p.width.toFixed(1))} × ${esc(p.depth.toFixed(1))} mm, its front-left corner at ${place(p.front_left.x, p.front_left.y)}`
-            : `the plate's corners: ${corner("front_left", "front-left")}, ${corner("back_right", "back-right")}`;
+            : `the plate's corners are ${corner("front_left", "front-left")} and ${corner("back_right", "back-right")}`;
         const places = [...(story.screws || []).map((sc) => [sc.name, `${sc.label} screw`]), ["plate_front_left", "plate's front-left corner"], ["plate_back_right", "plate's back-right corner"]];
         const chosenPlace = places.some(([v]) => v === whereNext) ? whereNext : places[0][0];
         const options = places.map(([v, w]) => `<option value="${esc(v)}"${v === chosenPlace ? " selected" : ""}>${esc(w)}</option>`).join("");
-        return `<section class="bed-where"><p class="bed-where-said">Where the nozzle stands over each screw (${esc(story.screws_from || "")}): ${screws}; ${plate}.</p>`
+        return `<section class="bed-where"><p class="bed-where-said">Where the nozzle stands over each screw (${esc(story.screws_from || "")}): ${screws}. ${plate[0].toUpperCase()}${plate.slice(1)}.</p>`
             + `<p><select id="bed-where-what" title="Which place Here keeps: a levelling screw, or a corner of the plate">${options}</select>`
             + ` <button type="button" id="bed-where-here" title="Keep where ${esc(story.printer)}'s nozzle stands now, as its board says (M114), as the place chosen: Home all first, then jog the nozzle over the screw's head or the plate's corner in the Machine's Control pad">⌖ Here</button></p></section>`;
     }
@@ -241,16 +241,16 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
         }).join("");
         const cold = s.runs.some((r) => r.heated === false);
         const floor = s.floor == null ? "not known from one reading" : `${mm(s.floor)} mm`;
-        el.fixes.innerHTML = `<p class="bed-head">From ${esc(reads)}${cold ? ` <span class="bed-warm cold">cold</span>: the bed is levelled at the temperature it prints at` : ""}. The highest corner gets none; each other what lifts it to the highest, rounded to a 0.1 mm layer; under one layer, or under the floor (${esc(floor)}), none.</p>`
+        el.fixes.innerHTML = `<p class="bed-head">From ${esc(reads)}${cold ? ` <span class="bed-warm cold">cold</span>: the bed is levelled at the temperature it prints at` : ""}. The highest corner gets no shim. Each other corner gets what lifts it to the highest, rounded to a 0.1 mm layer. A shim under one layer, or under the floor (${esc(floor)}), is not made.</p>`
             + bedSvg(s)
             + `<ul class="bed-shims">${lines}</ul>`
-            + `<p class="bed-left">Left by rounding and the corners skipped: up to ${esc(mm(s.left))} mm between corners. Left by the plane: the bow, ${esc(mm(s.residual.range))} mm.</p>`
+            + `<p class="bed-left">Rounding and the skipped corners leave up to ${esc(mm(s.left))} mm between corners. The plane leaves the bow, ${esc(mm(s.residual.range))} mm.</p>`
             + whereSection()
             + mountLine
-            + (s.params ? `<p class="bed-stood">These stand on bed_shims, the piece on ${esc(story.printer)}'s bed: its Parameters show them, and a Slice or ⚒ Make of it makes them.</p>` : "")
+            + (s.params ? `<p class="bed-stood">These thicknesses are set on bed_shims, the piece on ${esc(story.printer)}'s bed. Its Parameters show them, and Slice or ⚒ Make makes them.</p>` : "")
             + (s.params
-                ? `<p><button type="button" id="bed-make" title="bed_shims at these thicknesses, rendered and sliced for this printer in its Print window: nothing is printed, ▶ Print is a person's">⚒ Make these</button> <code>${esc(s.slice)}</code></p>`
-                    + next("Printed and fitted, the bed is probed hot again in Runs: Differences then sets the pair after the shims against this one.", "bed-runs")
+                ? `<p><button type="button" id="bed-make" title="Renders bed_shims at these thicknesses and slices it for this printer in its Print window. Nothing is printed. Pressing ▶ Print is left to you.">⚒ Make these</button> <code>${esc(s.slice)}</code></p>`
+                    + next("Once the shims are printed and fitted, probe the bed hot again in Runs. Differences then sets the new pair against this one.", "bed-runs")
                 : `<p class="bed-empty">No corner needs a shim: the bed is as level as shims make it.</p>`);
         shims(s.shims, m);
         // The shims the readings call for stood on bed_shims, once per set: drawn on the
@@ -280,7 +280,7 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
             const warm = r.heated === true ? "heated" : "cold";
             return `<g class="bed-point ${warm} ${esc(r.method)}" data-id="${esc(r.id)}" data-range="${esc(r.range)}"><title>${esc(`${r.id}: ${mm(r.range)} mm, ${warm}, ${r.method}`)}</title><circle cx="${sx(i).toFixed(1)}" cy="${sy(r.range).toFixed(1)}" r="4"/></g>`;
         }).join("");
-        el.history.innerHTML = `<p class="bed-head">Each reading's range, oldest on the left: <span class="bed-warm heated">heated</span> filled, <span class="bed-warm cold">cold</span> hollow, a read of the stored mesh ringed.</p>`
+        el.history.innerHTML = `<p class="bed-head">Each reading's range, oldest on the left. <span class="bed-warm heated">Heated</span> readings are filled, <span class="bed-warm cold">cold</span> ones are hollow, and a read of the stored mesh is ringed.</p>`
             + `<svg class="bed-history" viewBox="0 0 ${W} ${H}" role="img" aria-label="Each reading's range over the readings" xmlns="http://www.w3.org/2000/svg">${ticks}${rule}${points}<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle">readings, oldest first</text></svg>`;
     }
 

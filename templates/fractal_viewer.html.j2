@@ -2350,7 +2350,7 @@
                                 if (this.statusType === 'loading') return { superseded: true, said };
                                 return { said };
                             },
-                            make: (key, kind) => this.makePiece(key, { kind }),
+                            make: (key, kind) => this.makeNow(key, { kind }),
                             controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
                             addressOf: (action) => (this.badgeTaught ? this.badgeTaught[action] || null : null),
                             say: (text, kind) => text && this.setStatus(text, kind),
@@ -3041,7 +3041,8 @@
             // variants are its own, and stay behind in its entry of the history.
             // `carried`, {part: variant}, are variants this tab applied that go with it
             // all the same, the new site's address naming them: a part made in another
-            // site is made there as it was drawn (makePiece).
+            // site is made there as it was drawn (makePiece), and a journey's site is
+            // opened with what the tab drew (stageJourney).
             chooseSite(name, carried = {}) {
                 if (!name) return null;
                 const url = new URL(location.href);
@@ -7571,8 +7572,8 @@
                 const note = this.partEl('#kept-note');
                 if (!what) { note?.setAttribute('hidden', ''); return { ok: false, said: `${target.label}: what was kept is what is drawn` }; }
                 const next = text !== null && !stage.tied ? 'checked, and drawn once it reads' : 'Apply draws it';
-                if (note) { note.textContent = `Put back from before the reload: ${what}. ${next[0].toUpperCase()}${next.slice(1)}; Revert lets it go.`; note.hidden = false; }
-                const said = `${target.label}: put back from before the reload, ${what}: ${next}, and Revert lets it go`;
+                if (note) { note.textContent = `Put back from before the reload: ${what}. ${next[0].toUpperCase()}${next.slice(1)}. Revert discards it.`; note.hidden = false; }
+                const said = `${target.label} is put back from before the reload: ${what}. ${next[0].toUpperCase()}${next.slice(1)}. Revert discards it.`;
                 // Kept while its note stands, for Part › Edit to say again.
                 this.putBack = { key: target.key, said };
                 return { ok: true, said };
@@ -9779,10 +9780,12 @@
             // (the Procedure, a window of the universe's) left taking the world's room --
             // and the machine framed in what the world has. A journey's step lays out its
             // own windows, so none is laid out while a journey is entered.
-            async makeNow() {
-                const path = this.makeSubject();
+            // The Badge window's ⚒ Print and ⚒ Cut are the same press, of the badge and
+            // for a kind of machine, so the window that sent the piece is not left open
+            // over a site the piece does not stand in.
+            async makeNow(path = this.makeSubject(), { kind = null } = {}) {
                 if (!path) return this.setStatus('Make: nothing selected or in view is a part to make', 'error');
-                const done = await this.makePiece(path);
+                const done = await this.makePiece(path, { kind });
                 const machine = this.machine;
                 if (done.refused || !machine || this.journey) return done;
                 await this.procedureAsked;
@@ -9827,11 +9830,25 @@
                     return say({ refused: `${chosen.path}'s board has not said it is a ${chosen.kind}: Identify in its Machine asks it, then Make again` });
                 }
                 this.makingWith(machine);
+                // What a journey of this machine goes on with (stageJourney).
+                this.keepHandedOver(chosen.path, subject);
+                // The machine chosen, so Selected says what the piece went to.
+                if (this.renderNodeByKey[chosen.path] && this.selectedName !== chosen.path) this.selectPath(chosen.path);
                 // Said before the slice starts: the slice says what it does next, and how it ended.
                 const card = chosen.kind === 'router' ? 'Cut' : 'Print';
-                const done = say({ said: `${subject} goes to ${chosen.path}${away ? ` in ${chosen.site}` : ''}: chosen in its ${card} window, ${chosen.kind === 'router' ? 'its toolpath written' : 'sliced'}${variant ? ' as the variant drawn' : ''}, then ▶ ${card} with control armed` });
+                const done = say({ said: `${subject} goes to ${chosen.path}${away ? ` in ${chosen.site}` : ''}. It is chosen in ${chosen.path}'s ${card} window and ${chosen.kind === 'router' ? 'its toolpath is written' : 'sliced'}${variant ? ' as the variant drawn' : ''}. Arm control, then press ▶ ${card}.` });
                 const started = await machine.handle.print.slice(subject, variant);
-                return started.refused ? say({ refused: started.refused }) : done;
+                if (started.refused) return say({ refused: started.refused });
+                // A journey left standing in the site the piece came from hands it on: the
+                // Tour box goes to the journey of this machine, at the stage its Print or
+                // Cut window is in front, which goes on with the piece (stageJourney).
+                const left = this.journey && JOURNEYS.find((j) => j.id === this.journey.id);
+                const next = JOURNEYS.find((j) => j.id === (chosen.kind === 'router' ? 'cut' : 'make'));
+                if (left && left.site && left.site !== this.siteName && this.tourPop?.isOpen() && next && next.site === this.siteName
+                    && (next.staged_on || []).some(([verb, at]) => verb === 'machine' && at === chosen.path)) {
+                    await this.tourPop.openOn(next.id, chosen.kind === 'router' ? 'toolpath' : 'slice');
+                }
+                return done;
             }
             // A bed reading drawn over the bed of the printer at `path` in the world, and the
             // shims Fixes says drawn at its screws (widgets/bed_shims.js), on the bed mesh
@@ -9915,7 +9932,7 @@
                 const started = await machine.handle.print.slice('bed_shims', variant, { levelling: 'probe-each-print' });
                 if (started && started.refused) throw new Error(started.refused);
                 const thick = params.thicknesses.map((t) => Number(t).toFixed(1)).join(', ');
-                return `bed_shims as drawn, ${thick} mm (${params.labels}), chosen in ${machine.path}'s Print window and sliced to probe first, the bed not yet level${started && started.said ? `: ${started.said}` : ''}; then ▶ Print with control armed`;
+                return `bed_shims as drawn, ${thick} mm (${params.labels}), is chosen in ${machine.path}'s Print window and sliced to probe first, because the bed is not yet level.${started && started.said ? ` ${started.said[0].toUpperCase()}${started.said.slice(1)}` : ''} Arm control, then press ▶ Print.`;
             }
             // A board's Machine (widgets/machine.js): a printer's cards and controls or
             // a devkit's sketch and serial output, with the board's one log, a tab
@@ -10050,7 +10067,7 @@
                 this.mountMachinePanel('', planned.path, null, planned);
                 this.panels.open('machine');
                 const card = planned.kind === 'router' ? 'Cut' : 'Print';
-                this.setStatus(`Opened ${planned.path}'s Machine, not connected: its ${card} plans what it makes, and ▶ ${card} is its board's once it is connected`, 'success');
+                this.setStatus(`Opened ${planned.path}'s Machine. ${planned.path} is not connected. Its ${card} window plans what it makes, and ▶ ${card} waits for the board.`, 'success');
                 return true;
             }
             // Why a machine has no Machine to open: nothing pinned, or a pin whose board
@@ -10222,14 +10239,14 @@
                 // The world has the room its view left it: framed at that size.
                 this.onResize();
                 this.frameBox(siteBox(box));
-                return { drawn: true, said: `${found.file}'s path is drawn on ${who} and framed, ${found.where}: the preview slider in its ${found.card} goes through each ${found.word}` };
+                return { drawn: true, said: `${found.file}'s path is drawn on ${who} and framed, ${found.where}. The preview slider in ${who}'s ${found.card} window steps through each ${found.word}.` };
             }
             // ---- journeys (apothecary/journeys.py) ----------------------------------
             // A step of the journey the Tour box is on entered, the one on included: its
             // windows come forward, the one it is about in front; a window of a board's Machine
             // with none open opens the selected machine's, else says how one is opened.
             // A step that draws lands on the chosen file's path, as the Machine view does.
-            async enterStep(stepId) {
+            async enterStep(stepId, { follows = null } = {}) {
                 const journey = this.journey && JOURNEYS.find((j) => j.id === this.journey.id);
                 const step = journey && journey.steps.find((s) => s.id === stepId);
                 if (!step) return false;
@@ -10251,6 +10268,12 @@
                 // on whatever the world showed before.
                 if (step.draws && !landed?.drawn && this.machine?.path) this.frameNode(this.machine.path);
                 if (landed) return this.said(`${head}: ${landed.said}`, !!landed.refused);
+                // A piece ⚒ Make handed on, with its file chosen: the stage says what is
+                // so, not what to press to get there.
+                const kept = follows && step.handed && this.machine?.handle?.print?.part?.() === follows
+                    ? await this.machine.handle.print.show() : null;
+                const chosen = kept?.file && kept.of.includes(follows);
+                if (chosen) return { ...this.said(`${head}: ${step.handed.replace('{part}', follows)}`, false), words: step.handed.replace('{part}', follows) };
                 return this.said(`${head}: ${step.hint}`, false);
             }
             // The status line set, and what it says given back: `{ said, refused }`.
@@ -10283,7 +10306,9 @@
                 if (journey.site && this.siteName !== journey.site) {
                     if (!SITE_NAMES.includes(journey.site)) return { did, said: `${journey.name} stands in ${journey.site}, and this server has no site of that name`, refused: true };
                     const from = this.siteName;
-                    await this.chooseSite(journey.site);
+                    // The variants this tab drew go with it, as ⚒ Make carries the one it
+                    // makes: a part composed in one site is made in the journey's as drawn.
+                    await this.chooseSite(journey.site, { ...this.variantByPart });
                     if (this.siteName !== journey.site) return { did, said: `${journey.site} did not open: ${document.getElementById('status').textContent}`, refused: true };
                     // The site the page was on before the tour first moved it: leaving the
                     // journey opens it again.
@@ -10304,13 +10329,33 @@
                 // stands alone (stands_alone) goes on to its own past what the journey's
                 // could not do, which is not its need.
                 let needs = null;
-                for (const [verb, subject] of journey.staged_on || []) {
+                // A part ⚒ Make handed to the journey's machine, still under makes in its
+                // open window: the journey goes on with that part where it would name its
+                // own, so a badge taken to the router by ⚒ Cut is the part Cut a part
+                // previews, cuts and measures. Another part chosen under makes since, or
+                // another Machine open, and the journey stages its own again.
+                const own = (journey.staged_on || []).find(([verb]) => verb === 'makes')?.[1];
+                const on = (journey.staged_on || []).find(([verb]) => verb === 'machine')?.[1];
+                // Kept for each machine by this tab (sessionStorage), so a reload, another
+                // journey or another Machine in front between does not forget it. With
+                // the machine's own Machine in front and another part under makes, the
+                // hand-over is over.
+                const handed = own && on ? this.keptHandedOver()[on] : null;
+                const under = on && this.machine?.path === on ? this.machine.handle?.print?.part?.() : null;
+                const follows = handed && handed !== own && !(under && under !== handed) ? handed : null;
+                if (handed && !follows) this.keepHandedOver(on, null);
+                if (follows) did.push(`${follows} stays under makes. ${journey.name} goes on with ${follows} in place of ${own}.`);
+                const followed = (puts) => (puts || [])
+                    .map(([verb, subject]) => (follows && subject === own ? [verb, follows] : [verb, subject]))
+                    // A part of another site's is no piece of this one to choose.
+                    .filter(([verb, subject]) => !(follows && verb === 'part' && subject === follows && !this.renderNodeByKey[follows]));
+                for (const [verb, subject] of followed(journey.staged_on)) {
                     const done = await this.stagePut(verb, subject, { reload });
                     if (done.refused && step.stands_alone) continue;
                     if (done.refused) { needs = done.refused; break; }
                     if (done.did) did.push(done.did);
                 }
-                for (const [verb, subject] of needs ? [] : step.puts || []) {
+                for (const [verb, subject] of needs ? [] : followed(step.puts)) {
                     const done = await this.stagePut(verb, subject, { reload });
                     if (done.refused) { needs = done.refused; break; }
                     if (done.did) did.push(done.did);
@@ -10324,15 +10369,31 @@
                     this.onResize();
                     if (this.tourPop?.isOpen() && !this.tourPop.isDocked() && !this.tourPop.isFolded()) {
                         const free = this.freeOfTheBox();
-                        if (free.w * free.h < 0.5) { this.tourPop.fold(true); did.push('the box folded to its head, the world beside it being narrow: its title unfolds it'); }
+                        if (free.w * free.h < 0.5) { this.tourPop.fold(true); did.push('The Tour box is folded to its head because the world beside it is narrow. Press its title to unfold it.'); }
                     }
                     if (this.lastFrame && this.lastFrame.at >= started) this.frameBox(this.lastFrame.bounds, this.lastFrame.along);
                 }
                 this.journey = { id, step: step.id };
-                const entry = await this.enterStep(step.id);
+                const entry = await this.enterStep(step.id, { follows });
                 if (entered) did.push(`${journey.name} entered, its windows laid out`);
-                if (needs) return { did, said: needs, refused: true };
-                return { did, said: entry.said, refused: entry.refused };
+                // `inPlaceOf`: the journey's own part, where another goes on in its place,
+                // for the box to say of the pages it names. `words`: the stage's words
+                // where they are not its hint.
+                const more = { ...(follows ? { follows, inPlaceOf: own } : {}), ...(entry.words ? { words: entry.words } : {}) };
+                if (needs) return { did, said: needs, refused: true, ...more };
+                return { did, said: entry.said, refused: entry.refused, ...more };
+            }
+            // The hand-overs ⚒ Make made, kept by this tab across a reload: the part each
+            // machine's path was handed. With no sessionStorage they last the page's life.
+            keptHandedOver() {
+                try { this.handedOver = JSON.parse(sessionStorage.getItem('apothecary.handedOver')) || {}; } catch (e) { /* the page's own stands */ }
+                return this.handedOver || {};
+            }
+            keepHandedOver(machine, part) {
+                const kept = { ...this.keptHandedOver() };
+                if (part) kept[machine] = part; else delete kept[machine];
+                this.handedOver = kept;
+                try { sessionStorage.setItem('apothecary.handedOver', JSON.stringify(kept)); } catch (e) { /* kept for this page's life only */ }
             }
             // One thing that takes the page to a stage (journeys.py's PUTS): `{ did }` saying what
             // was done, `{}` where it was so already, `{ refused }` saying why not. On a
@@ -10387,7 +10448,7 @@
                     if (!this.openMachine(subject) || !(await until(open, 15000))) {
                         return { refused: port ? `${subject}'s Machine did not open: ${document.getElementById('status').textContent}` : this.noMachine(subject) };
                     }
-                    return { did: port ? `${subject}'s Machine opened` : `${subject}'s Machine opened, not connected: what it makes is planned there` };
+                    return { did: port ? `${subject}'s Machine opened` : `${subject}'s Machine opened. ${subject} is not connected, so what it makes is planned there.` };
                 }
                 if (verb === 'makes') {
                     const machine = this.machine, print = machine?.handle?.print;
@@ -10505,14 +10566,14 @@
                 const back = this.siteBeforeTour;
                 this.siteBeforeTour = null;
                 // Where to go next: the journey again, or the page's own layout.
-                const next = 'Tour takes it up again, ⚙ View › Reset layout puts the page\'s own back';
+                const next = 'Press Tour to take it up again. ⚙ View › Reset layout puts the page\'s own layout back.';
                 if (back && back !== this.siteName && this.siteName === journey.site && SITE_NAMES.includes(back)) {
-                    this.setStatus(`Left ${journey.name}: opening ${back} again, where the page was before the tour`, 'success');
+                    this.setStatus(`Left ${journey.name}. Opening ${back}, where the page was before the tour.`, 'success');
                     return this.chooseSite(back).then(() => {
-                        if (this.siteName === back) this.setStatus(`Left ${journey.name}: ${back} opened again, where the page was before the tour; its windows stay where they are. ${next}`, 'success');
+                        if (this.siteName === back) this.setStatus(`Left ${journey.name}. ${back} is open again, where the page was before the tour. The windows stay where they are. ${next}`, 'success');
                     });
                 }
-                this.setStatus(`Left ${journey.name}: its windows stay where they are. ${next}`, 'success');
+                this.setStatus(`Left ${journey.name}. The windows stay where they are. ${next}`, 'success');
             }
             // A window a person chose moves the Tour box to the step that owns it, and
             // moves nothing else. One chosen while the page is on its way to a stage is

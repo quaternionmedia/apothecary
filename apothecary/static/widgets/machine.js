@@ -990,7 +990,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (!port) {
             applyKind(); renderAll(); loadLevel(); loadPrintJobs();
             if (!planning()) { loadChoices(); loadPrintFiles(); }
-            if (planning()) { $("ident").textContent = `${machineAt.path}: not connected — its plan is made here, and ${words().start} is its board's once it is`; loadMissing(); }
+            if (planning()) { $("ident").textContent = `${machineAt.path} is not connected. Its plan is made here, and ${words().start} waits for the board.`; loadMissing(); }
             return;
         }
         // Watched at once as what it is known to be, so a verb carried the moment
@@ -1224,7 +1224,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const job = prt.job, running = !!(job && job.running);
         const chosen = prt.files.find((f) => f.id === $("print-pick").value);
         if (!state.port) {
-            out["print.start"] = { ok: false, kind: "offline", why: machineAt ? `${machineAt.path} is not connected: its plan is made here, and ${words().start} is its board's once it is` : "no board is chosen" };
+            out["print.start"] = { ok: false, kind: "offline", why: machineAt ? `${machineAt.path} is not connected. Its plan is made here` : "no board is chosen" };
         } else if (running) {
             out["print.start"] = { ok: false, kind: "held", why: `a ${job.kind || "job"} from here is under way` };
         } else if (chosen && ofAnother(chosen, $("print-part").value)) {
@@ -1564,7 +1564,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     // chosen, and never over a slice that runs or one that has just failed.
     // --- the chosen file's path, drawn in the world (docs/toolpath-preview.md) --------
     // One slider: off at the left, then through each group of moves, all of them at the
-    // right. Nothing is asked of the server until it is moved off the left.
+    // right. Nothing is asked of the server until it is moved off the left, or a
+    // toolpath is written here, which is drawn as it is kept.
     // `unplaced`: the card last said the path is not drawn for want of its zero.
     const pv = { file: null, data: null, turn: 0, told: null, unplaced: false };
     const previewOn = () => Number($("print-preview").value) > 0;
@@ -1607,7 +1608,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         } else {
             const at = Number($("print-preview").value), n = d.groups.length, group = d.groups[at - 1];
             const where = at >= n ? "all of it" : group.label;
-            const zero = planning() && state.kind === "router" ? " · drawn on the working area's front-left corner, its deepest pass on the table: its zero is set at the machine" : "";
+            const zero = planning() && state.kind === "router" ? " · drawn at the working area's front-left corner, with its deepest pass on the table. The work's zero is set at the machine." : "";
             // Each kind's length in the colour its moves are drawn in: the path's key.
             said.textContent = `${where} · the file: `;
             for (const k of d.kinds.filter((k) => d.length_mm[k])) {
@@ -2027,7 +2028,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         try { pl.plan = await api(`${machinePath()}/plan`, { method: "PUT", body: JSON.stringify({ part, file_id: fileId }) }); }
         catch (e) { refuse(`plan: ${e.message}`); return false; }
         renderPlan();
-        tell(`${machineAt.path}'s plan kept: ${part || "no part named"}, ${file ? file.name : "no file"}; its Machine chooses them whenever it opens` + (state.port ? "" : `, and ${words().start} is its board's once it is connected`));
+        tell(`${machineAt.path}'s plan kept: ${part || "no part named"}, ${file ? file.name : "no file"}. Its Machine chooses them whenever it opens.` + (state.port ? "" : ` ${words().start} waits for the board.`));
         return true;
     }
     $("print-plan").onclick = keepPlan;
@@ -2079,7 +2080,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const ending = sliceTasks().start(async () => task, "/slicer/tasks");
         const levelled = [levelling ? $("print-level") : null, adhesion ? $("print-adhesion") : null]
             .filter(Boolean).map((el) => `, ${el.selectedOptions[0].textContent.split(":")[0]}`).join("");
-        tell(`slicing ${part}${variant ? ", the variant drawn," : ""} for ${printerName()}${levelled}: its log is in its Print window, and its G-code is chosen there when it ends`);
+        tell(`slicing ${part}${variant ? " as the variant drawn" : ""} for ${printerName()}${levelled}. The log is in the Print window, and the G-code is chosen there when the slice ends.`);
         $("print-card").scrollIntoView({ block: "nearest" });
         ending.then(sliced);
         return true;
@@ -2201,7 +2202,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     $("print-park-here").onclick = () => keepHere();
     $("print-parking").addEventListener("blur", () => renderParking());
     // Toolpath: what makes names, its cuts written for this router (POST /cam/cut),
-    // the file kept and chosen, what it holds said under makes. True when it was kept.
+    // the file kept and chosen, what it holds said under makes, its path drawn. True
+    // when it was kept.
     async function startToolpath(variant = undefined) {
         const part = $("print-part").value;
         if (!state.port && !planning()) { refuse("toolpath: no router chosen"); return false; }
@@ -2215,12 +2217,15 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("print-slice-box").hidden = false;
         $("print-slice-task").hidden = true;
         $("print-slice-said").innerHTML = toolpathSaid(r);
+        // The path just written is drawn, all of it, as the Machine view draws a chosen
+        // file's: the preview row says where it is drawn, or why it is not.
+        await showPreview();
         const cut = r.operations.filter((o) => o.cut).length;
         // A toolpath that names what to measure says so: the piece it cuts is measured in
         // its part's cabinet, which opens on it at the cut's end.
         const named = (r.features || []).map((f) => f.name);
-        const measure = named.length ? `, then measure its ${named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}` : named[0]} across, under measured in Part › Feedback` : "";
-        tell(`${r.name} kept and chosen: the toolpath of ${r.part}${r.variant ? `, the variant drawn (${r.variant.slice(0, 8)})` : ""} for ${r.router.name}, ${cut} of ${r.operations.length} operations, ${r.lines} lines, ${span(r.time_s)} at the feeds written${r.messages.length ? `; ${r.messages.length} said` : ""}; ▶ Cut cuts it${measure}`);
+        const measure = named.length ? ` Then measure its ${named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}` : named[0]} across, under measured in Part › Feedback.` : "";
+        tell(`${r.name} is kept and chosen. It is the toolpath of ${r.part}${r.variant ? ` as the variant drawn (${r.variant.slice(0, 8)})` : ""} for ${r.router.name}: ${cut} of ${r.operations.length} operations, ${r.lines} lines, ${span(r.time_s)} at the feeds written${r.messages.length ? `, ${r.messages.length} said` : ""}. ▶ Cut cuts it.${measure}`);
         $("print-card").scrollIntoView({ block: "nearest" });
         emit("apothecary:sliced", { port: state.port, file_id: r.file_id });
         return true;
@@ -2256,7 +2261,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             await loadPrintFiles(r.file_id);
             $("print-slice-task").hidden = true;
             $("print-slice-said").innerHTML = sliceSaid(r);
-            tell(`${r.name} kept and chosen: sliced from ${r.made.name}${r.made.variant ? `, the variant drawn (${r.made.variant.slice(0, 8)})` : ""} for ${r.printer.name}${estimateWords(r.estimate) ? `, ${estimateWords(r.estimate)}` : ""}; ▶ Print prints it`);
+            tell(`${r.name} is kept and chosen. It is sliced from ${r.made.name}${r.made.variant ? ` as the variant drawn (${r.made.variant.slice(0, 8)})` : ""} for ${r.printer.name}${estimateWords(r.estimate) ? `: ${estimateWords(r.estimate)}` : ""}. ▶ Print prints it.`);
             emit("apothecary:sliced", { port: state.port, file_id: r.file_id });
         } else if (task && task.status === "cancelled") {
             $("print-slice-said").innerHTML = '<div class="meta">The slice was cancelled; nothing was kept.</div>';
@@ -2558,7 +2563,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         kind: () => state.kind,
         device, carry, pairs, pad: togglePad, padBack,
         level: { start: startLevel, hot: (heat, soak) => startLevel(true, { heat, soak }), corner: (which) => { const lines = cornerLines(which); return lines ? enqueue(lines) : refuse(NO_CORNERS); }, lines: cornerLines, records: () => level.records, shown: () => level.shown, load: loadLevel },
-        print: { start: startPrint, verb: printVerb, keep: keepPrintFile, job: () => prt.job, files: () => prt.files, jobs: () => prt.jobs, choices: () => prt.choices, load: loadPrintFiles, loadJobs: loadPrintJobs, loadChoices, choose: choosePart, slice: slicePart, bedTemperature, fileOf: chooseFileOf, slices: () => prt.slices, slicing: () => slc.running, show: showPreview },
+        print: { start: startPrint, verb: printVerb, keep: keepPrintFile, job: () => prt.job, files: () => prt.files, jobs: () => prt.jobs, choices: () => prt.choices, load: loadPrintFiles, loadJobs: loadPrintJobs, loadChoices, choose: choosePart, part: () => $("print-part").value, slice: slicePart, bedTemperature, fileOf: chooseFileOf, slices: () => prt.slices, slicing: () => slc.running, show: showPreview },
         plan: { keep: keepPlan, load: loadPlan, shown: () => pl.plan, planning },
         destroy() {
             if (state.port || machineAt) emit("apothecary:toolpath", { port: state.port, path: machineAt ? machineAt.path : null, preview: null, upto: 0, origin: null });

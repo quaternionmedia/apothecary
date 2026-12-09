@@ -357,7 +357,13 @@ AREAS = {
             "apothecary/journeys.py",
             "apothecary/simulated.py",
         ),
-        "tests": ("test_tour.py", "test_tour_from_anywhere.py", "test_the_chain.py"),
+        "tests": (
+            "test_tour.py",
+            "test_tour_from_anywhere.py",
+            "test_the_chain.py",
+            "test_compose_to_cut.py",
+            "test_a_print_and_a_cut_at_once.py",
+        ),
     },
 }
 

@@ -66,7 +66,8 @@ The Print and Cut card has one slider, `preview`, once a file is chosen
 router). The ring's Control › Print or Cut › Preview turns it on and off. At the left
 the slider is off, and nothing has been asked of the server. Moved off the left, it
 draws the chosen file's path in the world on its machine, through each layer or pass,
-with all of it at the right.
+with all of it at the right. A toolpath that Toolpath writes is drawn as it is kept,
+all of it, with the slider at the right.
 
 Moves that make the part are drawn in the page's green, amber and red, and a move
 through the air in a dimmer blue. The card says each kind's length in the colour it is

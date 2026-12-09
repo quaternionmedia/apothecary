@@ -142,7 +142,7 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     page.locator("#make-here").click()
     machine = windows.machine(page)
     expect(page.locator("#status")).to_contain_text(
-        "bed_shims.gcode kept and chosen", timeout=60000
+        "bed_shims.gcode is kept and chosen", timeout=60000
     )
     # Control armed from printer_1's ring; ▶ Print, asked first; the print begins.
     on_row(page, "printer_1", "Device", "Control", "Arm")
@@ -224,7 +224,7 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     before = {s["file_id"] for s in http.get("/slicer/slices").json()}
     feedback.locator("#feedback-try-raft").click()
     expect(page.locator("#status")).to_contain_text(
-        "bed_shims.gcode kept and chosen", timeout=60000
+        "bed_shims.gcode is kept and chosen", timeout=60000
     )
     newest = [s for s in http.get("/slicer/slices").json() if s["file_id"] not in before]
     assert newest and newest[0]["made"]["name"] == "bed_shims", newest
@@ -334,7 +334,7 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     before = shims_newest()["at"]
     machine.locator("#print-slice").click()
     expect(page.locator("#status")).to_contain_text(
-        "bed_shims.gcode kept and chosen", timeout=60000
+        "bed_shims.gcode is kept and chosen", timeout=60000
     )
     newest = shims_newest()
     assert newest["at"] > before, (newest["at"], before)

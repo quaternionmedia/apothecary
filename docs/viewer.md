@@ -35,12 +35,15 @@ The banner shows where the page is, as one trail:
 | A piece stepped into | Out to its level |
 
 The first two crumbs are links. Choosing a site loads it and puts it in the address,
-`/viewer/sites/<name>`. The old site's focus, Machine and variants stay with it.
+`/viewer/sites/<name>`. The old site's focus and Machine stay with it. Its variants do
+too, except the one ⚒ Make takes with the part and those the tour takes to a journey's
+site.
 
 **What changes the site on screen.** Only these change it: the banner, Site in the
 canvas ring, a step into a site's piece in the universe, a step out of a site's own
-level, ⚒ Make naming a machine in another site, a link, and Back. No other verb
-switches the site as a side effect.
+level, ⚒ Make (or the Badge window's ⚒ Print and ⚒ Cut) taking a part to a machine in
+another site, the tour opening a journey's site and leaving it, a link, and Back. No
+other verb switches the site as a side effect.
 
 **While a site loads.** The address names the chosen site at once. The site on screen
 stays the one before until the next has loaded, then changes all at once. A Machine
@@ -60,8 +63,10 @@ every site's machines that make the part (`GET /sites/{name}/makers`), in this o
 3. a machine of this site.
 
 Pressing ⚒ Make opens that site and the machine's Machine, chooses the part under
-**makes**, slices the part or writes its toolpath, and lays out the Machine view round
-the machine. The part is made as the variant drawn where one is applied, and the
+**makes**, and slices the part or writes its toolpath. With no journey entered it lays
+out the Machine view round the machine, with the machine selected. With the Tour box
+on a journey, the box [goes on to the journey of that machine](tour.md#a-stage-and-the-page-taken-there).
+The part is made as the variant drawn where one is applied, and the
 Machine's **Slice** or **Toolpath** there makes the same variant again, not the part as
 saved.
 
@@ -936,7 +941,8 @@ Site's own windows are tabs beside it, and Panels › Site reaches each too:
 **Machine** of the board opened.
 
 - **One Machine is open at a time.** A printer's or a router's Machine opens with its
-  **Print** or **Cut** window. None is opened while a journey is entered.
+  **Print** or **Cut** window. While a journey is entered its stage chooses the
+  windows, so the Print or Cut window does not open with the Machine.
 - **Gather** (Panels › Pictures › Gather) and **the Airgap** (Panels › Airgap › Airgap,
   [airgap.md](airgap.md)) are tabs beside Pictures when asked for.
 - **Lighting** is added by a site with a lighting rig ([lighting.md](lighting.md)).
@@ -966,8 +972,8 @@ window is open again after a reload, where it was ([walkthrough
 
 A journey is a path through the windows, a stage at a time (`apothecary/journeys.py`;
 the plan is [journeys-2026-11-11.md](plans/journeys-2026-11-11.md)). The
-[Tour box](tour.md) is the only place a journey is chosen and stepped, and **Tour** in
-the header opens it. Choosing a journey lays out its view, where it can be now, and
+[Tour box](tour.md) is where a journey is chosen and stepped, and **Tour** in
+the header opens it. ⚒ Make pressed on a journey of another site moves the box on. Choosing a journey lays out its view, where it can be now, and
 enters the journey at its first stage.
 [Walkthrough 39](../walkthrough/39-the-chain-a-stage-at-a-time.md) goes through every
 stage.

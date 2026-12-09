@@ -184,7 +184,8 @@ export function mountTourPopover({ base = '', stage, onShown = () => {}, settled
         }));
 
         $('.tour-pop-title').textContent = `${journey.name} · ${journey.stages.indexOf(at) + 1}. ${at.title}`;
-        $('.tour-pop-said').textContent = at.words;
+        // The stage's words, or what the page said in their place of a piece handed on.
+        $('.tour-pop-said').textContent = state.did?.words || at.words;
         $('.tour-pop-put').disabled = state.busy;
         const page = $('.tour-pop-page');
         page.hidden = !at.tries.length;
@@ -200,7 +201,10 @@ export function mountTourPopover({ base = '', stage, onShown = () => {}, settled
         const done = state.did ? [...state.did.did, !needs && state.did.said].filter(Boolean) : [];
         $('.tour-pop-did').replaceChildren(...done.map((t) => el('li', { textContent: t })));
         $('.tour-pop-needs').textContent = needs;
-        $('.tour-pop-tries').replaceChildren(...at.tries.map((t) => {
+        // The pages show the journey's own part: said where another goes on in its place.
+        const other = state.did?.follows && at.tries.length
+            ? [el('li', { className: 'tour-pop-other', textContent: `These pages show ${state.did.inPlaceOf}. ${state.did.follows} goes the same way.` })] : [];
+        $('.tour-pop-tries').replaceChildren(...other, ...at.tries.map((t) => {
             const a = el('a', { textContent: t.heading, href: pageOf(t), target: '_blank', rel: 'noopener', title: t.words });
             return el('li', { className: t.index === null ? 'whole' : '' }, a);
         }));

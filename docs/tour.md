@@ -2,8 +2,9 @@
 
 The tour walks the page's journeys one stage at a time. It runs in the Tour box, which
 floats over the page or docks as a window under the world. It does two jobs: it shows
-the way through the app, and it takes a verdict on how each stage works. The Tour box is
-the only place a journey is chosen and stepped.
+the way through the app, and it takes a verdict on how each stage works. A journey is
+chosen and stepped in the Tour box. One thing outside it moves the box:
+[⚒ Make handing a piece on](#a-stage-and-the-page-taken-there).
 
 [Walkthrough 34](../walkthrough/34-the-tour.md) goes through the box.
 [Walkthrough 39](../walkthrough/39-the-chain-a-stage-at-a-time.md) goes through every
@@ -107,7 +108,10 @@ where it was left. The world has its height back.
 
 Going to a stage takes the page there. A stage is reached by choosing a journey in the
 drop-down, by pressing a stage's number, › or ‹, or by giving a verdict on the stage
-before. **↻**, beside the stage's words, takes the page there again. **its page**,
+before. ⚒ Make, or the Badge window's ⚒ Print or ⚒ Cut, pressed while the box is on a
+journey of another site, moves the box too: it goes to *Print a part* › Slice or *Cut a
+part* › Toolpath, and that journey goes on with the piece. **↻**, beside the stage's
+words, takes the page there again. **its page**,
 beside ↻, opens the walkthrough page the stage names first, in a tab, at the step it
 names.
 
@@ -117,9 +121,16 @@ is not already done:
 1. **It opens the journey's site**, if another is open, as the banner's ▾ opens it
    (`Journey.site`). The garage holds the pieces and machines every journey but two
    names. The universe holds *Compose a badge*'s badge, and *Join a hose*'s port part
-   and adapter. So a stage is the same whichever site the tour was opened in.
+   and adapter. So a stage is the same whichever site the tour was opened in. The
+   variants the tab drew go with it: a badge composed in the universe is made in the
+   garage as drawn.
 2. **It sets up what the journey is staged on, then what the stage needs** (`staged_on`
    and a stage's `puts`, in `apothecary/journeys.py`). Each is one of the puts below.
+   A part ⚒ Make took to the journey's machine, still under makes in its window, is
+   the part the journey goes on with in place of its own: a badge ⚒ Cut took to the
+   router is the part *Cut a part* previews, cuts and measures. With another part
+   chosen under makes, or another Machine open, the journey stages its own part again. The tab keeps the hand-over, so
+   a reload goes on with the same part.
 3. **It closes an open Machine** if the journey has no machine in it.
 4. **It enters the journey at the stage** and lays out its windows. If the page is
    already on the journey, the windows stay where they are and the stage's come forward.

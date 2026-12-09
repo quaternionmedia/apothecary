@@ -109,7 +109,7 @@ cut. An edit of the text's body is drawn and not cut.
 
 In the page, a router's Cut card has **Toolpath** where a printer's has Slice, once a
 part is chosen under *makes*. Toolpath writes that part's toolpath for this router,
-keeps it and chooses it, so ▶ Cut follows. What it holds is said under makes: each
+keeps it, chooses it and draws it on the table, so ▶ Cut follows. What it holds is said under makes: each
 operation with its passes, and every message. A part's ring offers Toolpath when the
 site has a router, as it offers Slice for a printer. The cell opens the router's
 Machine with the part chosen and writes the toolpath there. None of it needs the

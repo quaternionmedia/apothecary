@@ -6,7 +6,9 @@ opened: its six faces and the word, each a cell of its ring's Part › View › 
 staged in its editor and drawn at once; the word's text, font and size the Parameters
 window's own controls, staged there too and drawn once they rest; ⚒ Cut greyed for a
 word, in the part's own words; ⚒ Print and ⚒ Cut taking the badge drawn to the garage,
-its printer's or router's window, as ⚒ Make does.
+its printer's or router's window, as ⚒ Make does, the Machine view laid out round it; and
+the tour going on with the badge handed over, from Compose a badge to Print a part or Cut
+a part, and over a reload.
 
 Runs against a server of its own, the scripted OrcaSlicer its slicer, nothing pinned:
 the garage's printer and router open as the garage plans them. No real port is opened.
@@ -197,7 +199,186 @@ def test_cut_takes_a_face_drawn_to_the_garage_s_router_and_writes_its_toolpath(
     said = machine.locator("#print-slice-said")
     expect(said).to_contain_text(f"badge (the variant {variant[:8]}) toolpath for cnc_router")
     expect(said).to_contain_text("groove of 12 strokes")
+    # The toolpath written is drawn, all of it, with nothing more pressed.
+    expect(machine.locator("#print-preview-said")).to_contain_text("all of it", timeout=10000)
     assert page.evaluate("() => window.fractalViewer.machine.armed") in (False, None)
+    # The garage has no badge to compose: the Machine view is laid out, the Badge window
+    # not left over it with nothing to show, and Selected says the router.
+    page.wait_for_function(
+        "() => !window.apothecaryPanels.isOpen('badge')"
+        " && window.fractalViewer.selectedName === 'cnc_router'",
+        timeout=15000,
+    )
+    expect(machine.locator("#print-part")).to_be_visible()
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_the_tour_s_cut_a_part_opens_the_garage_with_the_face_drawn_and_toolpath_cuts_it(
+    page: Page, url: str
+):
+    """A face drawn in the universe, then the tour's Cut a part, which stands in the
+    garage: the variant drawn goes with it, so badge under makes and Toolpath write the
+    face drawn, not the part as saved."""
+    window = _badge_window(page, url)
+    window.locator(".badge-face[data-face='frown']").click()
+    expect(page.locator("#status")).to_contain_text("badge: 🙁 frown drawn", timeout=DRAWN_MS)
+    page.wait_for_function(VARIANT, timeout=DRAWN_MS)
+    variant = page.evaluate(VARIANT)
+    staged = page.evaluate("() => window.fractalViewer.stageJourney('cut', 'toolpath')")
+    assert not staged["refused"], staged
+    _in_the_garage(page)
+    assert page.evaluate(VARIANT) == variant
+    assert f"variant=badge%3A{variant}" in page.evaluate("() => location.search")
+    assert page.evaluate("() => window.fractalViewer.machine.handle.print.choose('badge')")
+    machine = windows.machine(page)
+    machine.locator("#print-slice").click()
+    said = machine.locator("#print-slice-said")
+    expect(said).to_contain_text(
+        f"badge (the variant {variant[:8]}) toolpath for cnc_router", timeout=DRAWN_MS
+    )
+    expect(machine.locator("#print-preview-said")).to_contain_text("all of it", timeout=10000)
+
+
+@pytest.mark.e2e
+def test_cut_a_part_goes_on_with_the_badge_cut_handed_to_the_router(page: Page, url: str):
+    """A face drawn and ⚒ Cut, then the tour's Cut a part stepped through: the badge stays
+    under makes with its toolpath chosen, where the journey would name router_coupon, and
+    the tour says so; router_coupon chosen under makes by hand, the journey stages its
+    own again."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    window = _badge_window(page, url)
+    window.locator(".badge-face[data-face='frown']").click()
+    expect(page.locator("#status")).to_contain_text("badge: 🙁 frown drawn", timeout=DRAWN_MS)
+    page.wait_for_function(VARIANT, timeout=DRAWN_MS)
+    variant = page.evaluate(VARIANT)
+    window.locator(".badge-make[data-make='router']").click()
+    _in_the_garage(page)
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=DRAWN_MS)
+    machine = windows.machine(page)
+    wrote = f"badge (the variant {variant[:8]}) toolpath for cnc_router"
+    expect(machine.locator("#print-slice-said")).to_contain_text(wrote)
+    kept = machine.locator("#print-pick").input_value()
+    assert kept
+    for stage in ("toolpath", "see", "needs", "cut", "measure"):
+        staged = page.evaluate(f"() => window.fractalViewer.stageJourney('cut', '{stage}')")
+        assert not staged["refused"], (stage, staged)
+        expect(machine.locator("#print-part")).to_have_value(BADGE)
+        assert machine.locator("#print-pick").input_value() == kept, (stage, staged)
+        if stage == "toolpath":
+            assert any("badge stays under makes" in line for line in staged["did"]), staged
+            # The stage says what is so of the badge, not what to press to get there.
+            handed = "badge is under makes in the router's Cut window, and its toolpath is written."
+            assert staged["words"].startswith(handed), staged
+            assert handed in staged["said"] and "Choose the part" not in staged["said"], staged
+            assert (staged["follows"], staged["inPlaceOf"]) == (BADGE, "router_coupon"), staged
+    assert page.evaluate("() => window.fractalViewer.feedback.part()") == BADGE
+    # Another part chosen under makes: the journey stages its own.
+    assert page.evaluate("() => window.fractalViewer.machine.handle.print.choose('router_coupon')")
+    staged = page.evaluate("() => window.fractalViewer.stageJourney('cut', 'toolpath')")
+    expect(machine.locator("#print-part")).to_have_value("router_coupon")
+    assert not any("stays under makes" in line for line in staged["did"]), staged
+    assert "words" not in staged and "Choose the part under makes" in staged["said"], staged
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_the_tour_on_compose_a_badge_goes_on_to_cut_a_part_when_cut_is_pressed(
+    page: Page, url: str
+):
+    """The Tour box on Compose a badge, a face drawn, ⚒ Cut: the garage opened and the box
+    gone on to Cut a part › Toolpath with the router's Cut window in front, the badge under
+    makes, its toolpath written as the variant drawn and drawn, all of it."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    page.evaluate("() => window.apothecaryTourPop.openOn('compose', 'pick')")
+    page.wait_for_function("() => window.fractalViewer.siteName === 'apothecary'", timeout=20000)
+    window = windows.panel(page, "badge")
+    window.locator(".badge-face[data-face='frown']").click()
+    expect(page.locator("#status")).to_contain_text("badge: 🙁 frown drawn", timeout=DRAWN_MS)
+    page.wait_for_function(VARIANT, timeout=DRAWN_MS)
+    variant = page.evaluate(VARIANT)
+    window.locator(".badge-make[data-make='router']").click()
+    _in_the_garage(page)
+    page.wait_for_function(
+        "() => window.fractalViewer.journey?.id === 'cut'"
+        " && window.fractalViewer.journey.step === 'toolpath'",
+        timeout=DRAWN_MS,
+    )
+    machine = windows.machine(page)
+    expect(machine.locator("#print-part")).to_be_visible()
+    expect(machine.locator("#print-part")).to_have_value(BADGE)
+    expect(machine.locator("#print-slice-said")).to_contain_text(
+        f"badge (the variant {variant[:8]}) toolpath for cnc_router", timeout=DRAWN_MS
+    )
+    expect(machine.locator("#print-preview-said")).to_contain_text("all of it", timeout=10000)
+    kept = machine.locator("#print-pick").input_value()
+    # A reload: the box takes the page to the stage again, the badge still what it is of.
+    page.reload()
+    page.wait_for_function(
+        "() => window.fractalViewer?.journey?.id === 'cut'"
+        " && window.fractalViewer.machine?.handle?.print?.part?.() === 'badge'",
+        timeout=DRAWN_MS,
+    )
+    machine = windows.machine(page)
+    expect(machine.locator("#print-part")).to_have_value(BADGE)
+    expect(machine.locator("#print-pick")).to_have_value(kept, timeout=15000)
+    page.locator("#tour-pop .tour-pop-next").click()
+    page.wait_for_function("() => window.fractalViewer.journey?.step === 'see'", timeout=DRAWN_MS)
+    expect(machine.locator("#print-part")).to_have_value(BADGE)
+    # Level a bed between, on the printer, then Cut a part again: the router's hand-over
+    # is its own, and the badge is still what Cut a part goes on with.
+    page.evaluate("() => window.apothecaryTourPop.openOn('level', 'print')")
+    page.wait_for_function(
+        "() => window.fractalViewer.journey?.id === 'level'"
+        " && window.fractalViewer.machine?.path === 'printer_1'",
+        timeout=DRAWN_MS,
+    )
+    page.evaluate("() => window.apothecaryTourPop.openOn('cut', 'see')")
+    page.wait_for_function(
+        "() => window.fractalViewer.journey?.id === 'cut'"
+        " && window.fractalViewer.machine?.handle?.print?.part?.() === 'badge'",
+        timeout=DRAWN_MS,
+    )
+    expect(windows.machine(page).locator("#print-pick")).to_have_value(kept, timeout=15000)
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_the_tour_on_compose_a_badge_goes_on_to_print_a_part_when_print_is_pressed(
+    page: Page, url: str
+):
+    """The Tour box on Compose a badge, the word drawn, ⚒ Print: the garage opened and the
+    box gone on to Print a part › Slice with the printer's Print window in front, the badge
+    under makes where the journey names footpedal, sliced as the variant drawn."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    page.evaluate("() => window.apothecaryTourPop.openOn('compose', 'pick')")
+    page.wait_for_function("() => window.fractalViewer.siteName === 'apothecary'", timeout=20000)
+    window = windows.panel(page, "badge")
+    window.locator(".badge-face[data-face='word']").click()
+    expect(page.locator("#status")).to_contain_text("badge: the word drawn", timeout=DRAWN_MS)
+    page.wait_for_function(VARIANT, timeout=DRAWN_MS)
+    variant = page.evaluate(VARIANT)
+    window.locator(".badge-make[data-make='printer']").click()
+    _in_the_garage(page)
+    page.wait_for_function(
+        "() => window.fractalViewer.journey?.id === 'make'"
+        " && window.fractalViewer.journey.step === 'slice'",
+        timeout=DRAWN_MS,
+    )
+    machine = windows.machine(page)
+    expect(machine.locator("#print-title")).to_have_text("Print from here")
+    expect(machine.locator("#print-part")).to_be_visible()
+    expect(machine.locator("#print-part")).to_have_value(BADGE)
+    expect(machine.locator("#print-slice-said")).to_contain_text(
+        f"badge (the variant {variant[:8]}) sliced", timeout=DRAWN_MS
+    )
     assert errors == [], errors
 
 

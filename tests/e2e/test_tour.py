@@ -48,7 +48,9 @@ EARLIER = {
     "commit": "0000000",
     "changed": False,
 }
-PLANNED = "cnc_router's Machine opened, not connected: what it makes is planned there"
+PLANNED = (
+    "cnc_router's Machine opened. cnc_router is not connected, so what it makes is planned there."
+)
 NO_BOARD = (
     "esp32_blink's board is pinned to a board, but not connected: connect it, or ⟳ Rescan in "
     "its Device section"
@@ -441,7 +443,7 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     assert page.evaluate("() => window.fractalViewer.journey") is None
     expect(page).not_to_have_url(re.compile(r"[?&](journey|step)="))
     expect(page.locator("#status")).to_contain_text(
-        "Left Flash a board: its windows stay where they are"
+        "Left Flash a board. The windows stay where they are."
     )
     assert windows.state(page, "selected")["shown"] == before
     story.says(
@@ -530,7 +532,7 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     expect(box).to_be_hidden()
     assert page.evaluate("() => window.fractalViewer.journey") is None
     expect(page.locator("#status")).to_contain_text(
-        "Left Print a part: its windows stay where they are"
+        "Left Print a part. The windows stay where they are."
     )
     story.says(
         "Dock tour on the ring floats it again, and its window's ✕ leaves the journey",

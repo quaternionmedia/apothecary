@@ -685,7 +685,7 @@ def test_slice_and_the_checklist_follow_the_variant_drawn(page: Page, url):
     expect(checklist).to_contain_text("(printer_1")
     _ring(page, "footpedal", "Slice")
     expect(_status(page)).to_contain_text(
-        "slicing footpedal, the variant drawn, for printer_1", timeout=20000
+        "slicing footpedal as the variant drawn for printer_1", timeout=20000
     )
     # Slice acts on the Machine's Print, which it opens.
     printing = page.locator(".panel[data-panel='machine-print']")

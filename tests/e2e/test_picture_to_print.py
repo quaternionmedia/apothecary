@@ -385,8 +385,8 @@ def test_a_picture_to_a_print_twice(page, url, walkthrough, shots):
     slicing.click()
     _said(
         page,
-        f"slicing {disc} for printer_1: its log is in its Print window, and its G-code is "
-        "chosen there when it ends",
+        f"slicing {disc} for printer_1. The log is in the Print window, and the G-code is "
+        "chosen there when the slice ends.",
     )
     said = machine.locator("#print-slice-said")
     expect(said).to_contain_text(f"{disc} sliced for printer_1 by OrcaSlicer 2.4.2", timeout=30000)
@@ -399,8 +399,8 @@ def test_a_picture_to_a_print_twice(page, url, walkthrough, shots):
     expect(machine.locator("#print-slice-task")).to_be_hidden()
     _said(
         page,
-        f"{disc}.gcode kept and chosen: sliced from {disc} for printer_1, 1h 2m 3s, "
-        f"0.79 g of filament, {LAYERS} layers; ▶ Print prints it",
+        f"{disc}.gcode is kept and chosen. It is sliced from {disc} for printer_1: 1h 2m 3s, "
+        f"0.79 g of filament, {LAYERS} layers. ▶ Print prints it.",
     )
     sliced_said = _status(page).inner_text()
     # What the slice used, each value with where it came from: a made piece declares
@@ -592,8 +592,8 @@ def test_a_picture_to_a_print_twice(page, url, walkthrough, shots):
     _press(page, "Slice")
     _said(
         page,
-        f"Slice: slicing {plate} for printer_1: its log is in its Print window, and its "
-        "G-code is chosen there when it ends",
+        f"Slice: slicing {plate} for printer_1. The log is in the Print window, and the "
+        "G-code is chosen there when the slice ends.",
     )
     expect(makes).to_have_value(plate)
     assert page.evaluate("() => window.fractalViewer.selectedName") == plate
@@ -603,7 +603,7 @@ def test_a_picture_to_a_print_twice(page, url, walkthrough, shots):
     expect(pick.locator("option:checked")).to_contain_text(
         f"{plate}.gcode · {plate_kept['lines']} lines · sliced from {plate} for printer_1"
     )
-    _said(page, f"{plate}.gcode kept and chosen: sliced from {plate} for printer_1")
+    _said(page, f"{plate}.gcode is kept and chosen. It is sliced from {plate} for printer_1")
     # The first piece's file is still kept, and still says what it was sliced from.
     expect(pick.locator(f"option[value='{kept['id']}']")).to_contain_text(
         f"{disc}.gcode · {kept['lines']} lines · sliced from {disc} for printer_1"

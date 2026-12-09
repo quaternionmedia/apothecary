@@ -103,8 +103,8 @@ def test_make_on_the_part_selected_slices_it_on_this_site_s_printer(page: Page, 
     select(page, "footpedal")
     expect(make).to_have_text("⚒ Make footpedal on printer_1", timeout=15000)
     assert page.evaluate("() => window.fractalViewer.makeNow().then((d) => d.said)") == (
-        "footpedal goes to printer_1: chosen in its Print window, sliced, then ▶ Print"
-        " with control armed"
+        "footpedal goes to printer_1. It is chosen in printer_1's Print window and sliced."
+        " Arm control, then press ▶ Print."
     )
     page.wait_for_function("() => window.apothecaryPanels.isShown('machine-print')", timeout=10000)
     expect(windows.in_machine(page, "#print-part")).to_have_value("footpedal")

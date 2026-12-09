@@ -904,8 +904,8 @@ def test_designing_a_part_twice_round(
         "A size staged and not applied is kept over a reload",
         "Stage a size of 20 mm without applying it, then reload the page. The browser asks "
         "before leaving. The status line names the part with work kept. Part › Edit puts "
-        "the size back, staged in its line and its control and not drawn. Revert lets it "
-        "go.",
+        "the size back, staged in its line and its control and not drawn. Revert discards "
+        "it.",
         shown=kept,
     )
     page.locator("#revert-btn").click()

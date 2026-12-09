@@ -31,7 +31,7 @@ Choose the coupon on the router's table under makes. Toolpath is there, since th
 
 ## 3. Toolpath writes the coupon's cut: kept, chosen, said, and drawn on the table
 
-Toolpath writes the cut from what the coupon declares, in GRBL's dialect, then keeps and chooses it. The file's row, its ✕, the preview and ▶ Cut are there now, with ▶ Cut greyed until control is armed. The card says each operation with its passes and what it bored to the tool. The Machine view, pressed again, lands on the file. All of its path is drawn on the table from the router's work zero, and the world is framed on it.
+Toolpath writes the cut from what the coupon declares, in GRBL's dialect, then keeps and chooses it. The file's row, its ✕, the preview and ▶ Cut are there now, with ▶ Cut greyed until control is armed. The card says each operation with its passes and what it bored to the tool. Toolpath draws the path it wrote, all of it, on the table from the router's work zero. The Machine view, pressed again, frames the world on it.
 
 ![Toolpath writes the coupon's cut: kept, chosen, said, and drawn on the table](screenshots/24-03-toolpath-writes-the-coupon-s-cut-kept-chosen-said-.png)
 
