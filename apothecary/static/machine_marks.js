@@ -427,6 +427,23 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
             path.updateWorldMatrix(true, false);
             return new THREE.Box3().setFromObject(path);
         },
+        // How much of what the path makes (its cut or extruded moves) lies over a box of
+        // the world, read from above: 0 to 1, and 0 with no path or one that makes
+        // nothing. The page asks it of a piece, to say whether the path is on it.
+        toolpathShareOver(box) {
+            if (!path) return 0;
+            const making = pathOf.kinds.map((kind) => kind === "cut" || kind === "extrude");
+            const at = path.geometry.attributes.position, p = new THREE.Vector3();
+            path.updateWorldMatrix(true, false);
+            let all = 0, over = 0;
+            for (let i = 0; i < pathOf.kind_of.length; i++) {
+                if (!making[pathOf.kind_of[i]]) continue;
+                p.fromBufferAttribute(at, i * 2).applyMatrix4(path.matrixWorld);
+                all++;
+                if (p.x >= box.min.x && p.x <= box.max.x && p.z >= box.min.z && p.z <= box.max.z) over++;
+            }
+            return all ? over / all : 0;
+        },
         // A place for the tool, or null for none known: the marker goes until one is.
         // The first place after none is jumped to, not tweened from wherever it was.
         setPosition(p, { immediate = false } = {}) {

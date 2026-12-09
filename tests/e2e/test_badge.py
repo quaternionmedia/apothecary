@@ -16,6 +16,8 @@ the garage's printer and router open as the garage plans them. No real port is o
 
 from __future__ import annotations
 
+import re
+
 import pytest
 import windows
 from garage import row, select, to_site
@@ -326,17 +328,43 @@ def test_the_tour_on_compose_a_badge_goes_on_to_cut_a_part_when_cut_is_pressed(
     machine = windows.machine(page)
     expect(machine.locator("#print-part")).to_have_value(BADGE)
     expect(machine.locator("#print-pick")).to_have_value(kept, timeout=15000)
+    # The box done taking the page there: a › pressed while it is on its way is not taken.
+    expect(page.locator("#tour-pop")).not_to_have_class(re.compile(r"\bbusy\b"), timeout=DRAWN_MS)
     page.locator("#tour-pop .tour-pop-next").click()
     page.wait_for_function("() => window.fractalViewer.journey?.step === 'see'", timeout=DRAWN_MS)
     expect(machine.locator("#print-part")).to_have_value(BADGE)
+    # The badge's path is drawn on the router's table, where the garage's router_coupon
+    # stands: the coupon is not drawn while the path is, selected or not, and the status
+    # line says so. The router itself stays.
+    not_drawn = (
+        "(key) => window.fractalViewer.underPath.has(key)"
+        " && window.fractalViewer.meshByName[key].visible === false"
+    )
+    page.wait_for_function(not_drawn, arg="router_coupon", timeout=DRAWN_MS)
+    expect(page.locator("#status")).to_contain_text(
+        "router_coupon, standing there, is not drawn while the path is."
+    )
+    assert not page.evaluate("() => window.fractalViewer.underPath.has('cnc_router')")
+    assert page.evaluate("() => window.fractalViewer.meshByName.cnc_router.visible")
+    page.evaluate("() => window.fractalViewer.selectPath('router_coupon')")
+    page.wait_for_timeout(500)
+    assert page.evaluate(not_drawn, "router_coupon")
     # Level a bed between, on the printer, then Cut a part again: the router's hand-over
-    # is its own, and the badge is still what Cut a part goes on with.
+    # is its own, and the badge is still what Cut a part goes on with. Level a bed's
+    # Print stage names bed_shims under makes, whatever the Print window made last.
     page.evaluate("() => window.apothecaryTourPop.openOn('level', 'print')")
     page.wait_for_function(
         "() => window.fractalViewer.journey?.id === 'level'"
         " && window.fractalViewer.machine?.path === 'printer_1'",
         timeout=DRAWN_MS,
     )
+    expect(windows.machine(page).locator("#print-part")).to_have_value("bed_shims", timeout=15000)
+    # The world goes to the printer with the journey, and the coupon is drawn again.
+    expect(page.locator("#tour-pop .tour-pop-did")).to_contain_text(
+        "printer_1 framed in the world", timeout=DRAWN_MS
+    )
+    assert not page.evaluate("() => window.fractalViewer.underPath.has('router_coupon')")
+    assert page.evaluate("() => window.fractalViewer.meshByName.router_coupon.visible")
     page.evaluate("() => window.apothecaryTourPop.openOn('cut', 'see')")
     page.wait_for_function(
         "() => window.fractalViewer.journey?.id === 'cut'"
@@ -345,6 +373,79 @@ def test_the_tour_on_compose_a_badge_goes_on_to_cut_a_part_when_cut_is_pressed(
     )
     expect(windows.machine(page).locator("#print-pick")).to_have_value(kept, timeout=15000)
     assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_the_coupon_s_own_path_is_drawn_on_the_coupon_where_it_stands(page: Page, url: str):
+    """Cut a part on the garage's planned router, the coupon under makes: its toolpath is
+    drawn with its z 0 at the top of the coupon standing on the table, and the coupon is
+    seen through with its path in it, not hidden and not a second plate beside the path."""
+    page.goto(f"{url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    page.evaluate("() => window.apothecaryTourPop.openOn('cut', 'toolpath')")
+    page.wait_for_function(
+        "() => window.fractalViewer.journey?.id === 'cut'"
+        " && window.fractalViewer.machine?.path === 'cnc_router'",
+        timeout=DRAWN_MS,
+    )
+    machine = windows.machine(page)
+    expect(machine.locator("#print-part")).to_have_value("router_coupon", timeout=15000)
+    machine.locator("#print-slice").click()
+    expect(machine.locator("#print-preview-said")).to_contain_text(
+        "drawn on router_coupon, where it stands in the working area", timeout=DRAWN_MS
+    )
+    page.wait_for_function(
+        "() => window.fractalViewer.ownPath.has('router_coupon')", timeout=DRAWN_MS
+    )
+    placed = page.evaluate(
+        """() => { const v = window.fractalViewer, m = v.marks.cnc_router.marks,
+            coupon = v.renderNodeByKey.router_coupon, router = v.renderNodeByKey.cnc_router,
+            mesh = v.meshByName.router_coupon;
+          return { top: router.position.z + m.volume().min.z + m.toolpath().origin.z,
+                   stands: coupon.world_bounds.max[2], visible: mesh.visible,
+                   through: mesh.userData.passThrough === true,
+                   under: v.underPath.has('router_coupon') }; }"""
+    )
+    assert placed["top"] == pytest.approx(placed["stands"]), placed
+    assert placed["visible"] and placed["through"] and not placed["under"], placed
+    # The coupon moved off its path is the same part in a second place: not drawn.
+    page.evaluate(
+        """() => { const v = window.fractalViewer, node = v.renderNodeByKey.router_coupon;
+            node.position.x += 200; v.recomputeWorldBounds(node); v.rebuildSingleMesh(node);
+            v.fadeUnderPaths(); }"""
+    )
+    moved = page.evaluate(
+        """() => { const v = window.fractalViewer;
+            return { own: v.ownPath.has('router_coupon'), under: v.underPath.has('router_coupon'),
+                     visible: v.meshByName.router_coupon.visible }; }"""
+    )
+    assert moved == {"own": False, "under": True, "visible": False}, moved
+
+
+@pytest.mark.e2e
+def test_the_shims_ride_printer_1_s_bed_where_it_is_drawn(page: Page, url: str):
+    """printer_1 with no board is drawn at its part's own axes, its bed forward of where
+    its frame has it. The shims standing on that bed are drawn the same way forward, so
+    they stay at the middle of the bed as it is drawn, where a slice's path is."""
+    page.goto(f"{url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    page.wait_for_function(
+        "() => window.fractalViewer.meshByName.bed_shims?.userData.rides !== undefined",
+        timeout=DRAWN_MS,
+    )
+    rode = page.evaluate(
+        """() => { const v = window.fractalViewer, node = v.renderNodeByKey.printer_1,
+            frame = v.frameOf('printer_1', node), shims = v.renderNodeByKey.bed_shims,
+            mesh = v.meshByName.bed_shims;
+          return { bed: v.bedOffsetOf('printer_1', frame), rides: mesh.userData.rides,
+                   stock: v.stockOn('printer_1'), y: shims.position.y, drawn: -mesh.position.z,
+                   deep: (shims.world_bounds.max[1] - shims.world_bounds.min[1]) / 2 }; }"""
+    )
+    assert rode["stock"] == ["bed_shims"], rode
+    assert rode["bed"] != 0, rode
+    assert rode["rides"] == pytest.approx(-rode["bed"]), rode
+    # Drawn the bed's offset along Y from where the site has it; the node has not moved.
+    assert rode["drawn"] == pytest.approx(rode["y"] + rode["deep"] + rode["bed"], abs=1.0), rode
 
 
 @pytest.mark.e2e

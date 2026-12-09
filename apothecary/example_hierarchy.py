@@ -891,12 +891,10 @@ def _build_router_coupon() -> Assembly:
 
 
 # printer_1's bed shims (parts/bed_shims) on its bed, where they are printed: stock in its
-# working volume, as the router coupon is on the router's table, near its front and in
-# from its left so the bed stays clear where a part's path is drawn, and the shims stay
-# in the volume when the layout nudges the printer along the bench. Their numbers are set
-# here, in Parameters, as the Level a bed tour's Measure does: the bed screw and the ring
-# a mount's outer diameter needs.
-BED_SHIMS_AT = Vector3D(x=60.0, y=5.0, z=0.0)  # in printer_1's working volume, from its (0, 0, 0)
+# working volume, as the router coupon is on the router's table, at the middle of the bed,
+# which is where the slicer lays a part, so the piece and its slice's path are in one
+# place. Their numbers are set here, in Parameters, as the Level a bed tour's Measure
+# does: the bed screw and the ring a mount's outer diameter needs.
 
 
 def _build_bed_shims() -> Assembly:
@@ -907,7 +905,9 @@ def _build_bed_shims() -> Assembly:
     return Assembly(
         name="bed_shims",
         role="structure",
-        position=printer + ender3.BUILD_ORIGIN + BED_SHIMS_AT,
+        position=printer
+        + ender3.BUILD_ORIGIN
+        + Vector3D(x=(ender3.BUILD.x - size.x) / 2, y=(ender3.BUILD.y - size.y) / 2, z=0.0),
         base=Cube(size=size, comment="bed shims envelope (real STL in the viewer)"),
         footprint=BoundingBox3D(min_point=Vector3D(), max_point=size),
         part_ref="bed_shims",

@@ -382,7 +382,8 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         const names = (r.features || []).map((f) => f.name);
         $("feedback-measure").placeholder = `${names.join(" × ")} mm`;
         const kept = st.whole && st.whole.allowance;
-        $("feedback-measure-said").textContent = `of ${(r.features || []).map((f) => `${f.name} ${mmText(f.size).replace(" mm", "")}`).join(" × ")} mm designed`
+        // A piece whose file is no longer kept has no designed size to read against.
+        $("feedback-measure-said").textContent = (names.length ? `of ${(r.features || []).map((f) => `${f.name} ${mmText(f.size).replace(" mm", "")}`).join(" × ")} mm designed` : "no designed size is kept for this piece")
             + (kept ? ` · ${kept.router}'s tool ${signed(kept.value)} mm` : "");
     }
     // A dimension's newest reading beside its row: what was read, how far from its design,

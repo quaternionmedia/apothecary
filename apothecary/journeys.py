@@ -1165,6 +1165,7 @@ LEVEL = Journey(
             "press ▶ Print.",
             forward=("machine-print", "bed-fixes"),
             owns=("machine-print",),
+            puts=(("makes", "bed_shims"),),
             shown_by=("53-a-bed-levelled-in-the-page.md#5",),
         ),
         Step(

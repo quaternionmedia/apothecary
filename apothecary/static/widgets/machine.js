@@ -430,7 +430,7 @@ const OLD_MS = 5000;
 // the markup, which carries none of its own.
 
 
-export function mountMachine(root, { base = "", port = "", host = "world", boards = null, kind = null, inPrinter = false, pin = null, name = null, machineAt = null, say = null, padWindow = null, variantFor = null, sections = {}, onVerb = null, onKind = null, afterPrint = null, afterHello = null, onFound = null, openDrawer = null } = {}) {
+export function mountMachine(root, { base = "", port = "", host = "world", boards = null, kind = null, inPrinter = false, pin = null, name = null, machineAt = null, say = null, padWindow = null, variantFor = null, sections = {}, onVerb = null, onKind = null, afterPrint = null, afterHello = null, onFound = null, openDrawer = null, stockOf = null } = {}) {
     const BASE = base;
     const model = boards || mountBoards({ base });
     root.classList.add("machine", `host-${host}`);
@@ -1567,15 +1567,21 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     // right. Nothing is asked of the server until it is moved off the left, or a
     // toolpath is written here, which is drawn as it is kept.
     // `unplaced`: the card last said the path is not drawn for want of its zero.
-    const pv = { file: null, data: null, turn: 0, told: null, unplaced: false };
+    const pv = { file: null, data: null, turn: 0, told: null, unplaced: false, stock: null };
     const previewOn = () => Number($("print-preview").value) > 0;
     // A router's file with no zero to stand at (fileOrigin): why its path is not drawn.
     const ZERO_UNKNOWN = "where its work zero stands is not known until the controller has said which way each axis homes (its settings, $$) and its work offset";
     // Where the file's zero stands in the volume; null for a router's until it is known.
     const previewOrigin = () => {
         if (!planning() || state.kind !== "router" || !pv.data) return fileOrigin(state.port ? b().status : null, level.frame, { router: state.kind === "router" });
-        // Planned, with no board to say where its work zero is: the stock as if laid on
-        // the table at the working area's front-left corner, its deepest pass on the table.
+        // Planned, with no board to say where its work zero is. Where the site has the
+        // file's part standing in the working area (stockOf), the file's z 0 is that
+        // piece's top, so the path is drawn on the piece and not through it. Otherwise
+        // the stock is as if laid on the table at the working area's front-left corner,
+        // its deepest pass on the table.
+        const stock = stockOf ? stockOf(madeFrom(pv.file)) : null;
+        pv.stock = stock ? stock.name : null;
+        if (stock) return { x: 0, y: 0, z: stock.top };
         const lows = Object.values(pv.data.bounds || {}).map((box) => box.min[2]);
         return { x: 0, y: 0, z: Math.max(0, -Math.min(0, ...lows)) };
     };
@@ -1594,7 +1600,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const told = `${on ? pv.file : ""}|${on ? previewUpto() : 0}|${JSON.stringify(origin)}`;
         if (told === pv.told) return;
         pv.told = told;
-        emit("apothecary:toolpath", { port: state.port, path: machineAt ? machineAt.path : null, preview: on ? pv.data : null, upto: previewUpto(), origin });
+        emit("apothecary:toolpath", { port: state.port, path: machineAt ? machineAt.path : null, preview: on ? pv.data : null, upto: previewUpto(), origin, of: on ? madeFrom(pv.file) : [] });
     }
     function renderPreview() {
         const said = $("print-preview-said"), d = pv.data;
@@ -1608,7 +1614,10 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         } else {
             const at = Number($("print-preview").value), n = d.groups.length, group = d.groups[at - 1];
             const where = at >= n ? "all of it" : group.label;
-            const zero = planning() && state.kind === "router" ? " · drawn at the working area's front-left corner, with its deepest pass on the table. The work's zero is set at the machine." : "";
+            const planned = planning() && state.kind === "router";
+            if (planned) previewOrigin();  // pv.stock, as the path is drawn
+            const zero = !planned ? "" : pv.stock ? ` · drawn on ${pv.stock}, where it stands in the working area. The work's zero is set at the machine.`
+                : " · drawn at the working area's front-left corner, with its deepest pass on the table. The work's zero is set at the machine.";
             // Each kind's length in the colour its moves are drawn in: the path's key.
             said.textContent = `${where} · the file: `;
             for (const k of d.kinds.filter((k) => d.length_mm[k])) {
@@ -2563,7 +2572,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         kind: () => state.kind,
         device, carry, pairs, pad: togglePad, padBack,
         level: { start: startLevel, hot: (heat, soak) => startLevel(true, { heat, soak }), corner: (which) => { const lines = cornerLines(which); return lines ? enqueue(lines) : refuse(NO_CORNERS); }, lines: cornerLines, records: () => level.records, shown: () => level.shown, load: loadLevel },
-        print: { start: startPrint, verb: printVerb, keep: keepPrintFile, job: () => prt.job, files: () => prt.files, jobs: () => prt.jobs, choices: () => prt.choices, load: loadPrintFiles, loadJobs: loadPrintJobs, loadChoices, choose: choosePart, part: () => $("print-part").value, slice: slicePart, bedTemperature, fileOf: chooseFileOf, slices: () => prt.slices, slicing: () => slc.running, show: showPreview },
+        print: { start: startPrint, verb: printVerb, keep: keepPrintFile, job: () => prt.job, files: () => prt.files, jobs: () => prt.jobs, choices: () => prt.choices, load: loadPrintFiles, loadJobs: loadPrintJobs, loadChoices, choose: choosePart, part: () => $("print-part").value, slice: slicePart, bedTemperature, fileOf: chooseFileOf, slices: () => prt.slices, slicing: () => slc.running, show: showPreview,
+            // The path told to the world again, as it stands now: asked when what places it has come (a planned machine's marks).
+            tellAgain: () => { pv.told = null; renderPreview(); tellPreview(); } },
         plan: { keep: keepPlan, load: loadPlan, shown: () => pl.plan, planning },
         destroy() {
             if (state.port || machineAt) emit("apothecary:toolpath", { port: state.port, path: machineAt ? machineAt.path : null, preview: null, upto: 0, origin: null });
