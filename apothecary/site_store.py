@@ -65,15 +65,17 @@ class SiteStore:
         """Return the persisted Site, building it from its factory on first access.
 
         A site built is given its nodes' names as a person renamed them
-        (``apothecary/renames.py``) and its cameras, from their records in the state
-        folder (``apothecary/vision/cameras.py``): both are kept across a restart."""
+        (``apothecary/renames.py``), its pieces' numbers as they are built
+        (``apothecary/as_built.py``) and its cameras, from their records in the state
+        folder (``apothecary/vision/cameras.py``): each is kept across a restart."""
         factory, _validator = self._entry(name)
         if name not in self._sites:
-            from . import renames
+            from . import as_built, renames
             from .vision.cameras import stand
 
             site = factory()
             renames.stand(name, site)
+            as_built.stand(name, site)
             stand(name, site)
             self._sites[name] = site
         site = self._sites[name]
@@ -81,6 +83,17 @@ class SiteStore:
             from .universe import represent
 
             represent(site, self.others())
+        return site
+
+    def programmed(self, name: str) -> Assembly:
+        """The site as the program builds it, at the names its nodes have now and with
+        nothing else stood in it: what a piece goes back to when the numbers kept for it
+        are let go (``apothecary/as_built.py``). Built afresh, and not the store's."""
+        from . import renames
+
+        factory, _validator = self._entry(name)
+        site = factory()
+        renames.stand(name, site)
         return site
 
     def others(self) -> Dict[str, Assembly]:

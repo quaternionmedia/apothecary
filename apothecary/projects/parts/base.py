@@ -367,6 +367,16 @@ class BasePart(BaseModel):
         says so in ``kinematics`` instead."""
         return None
 
+    def machine_at(self, params: Optional[Mapping[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        """Where a machine's work happens with the part at already-validated ``params``:
+        its working ``volume`` and the ``origin`` that volume starts at in the part's
+        frame (each a ``Vector3D``), its ``kinematics`` and its ``bed_moves_y``. A piece
+        of a site built with other numbers than the part's own -- a longer table, more
+        travel -- stands at these (``apothecary/as_built.py``). None for a part that is
+        no machine, or whose working volume none of its parameters change: the site's
+        own figures stand."""
+        return None
+
     @property
     def has_motion(self) -> bool:
         """Whether this part says how its pieces move: its wrapper defines ``motion``."""

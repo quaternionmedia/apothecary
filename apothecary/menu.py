@@ -2841,6 +2841,23 @@ def _node_ring(
                 children=[
                     Option(id="part:undo", label="Undo", action="part:undo"),
                     Option(id="part:redo", label="Redo", action="part:redo"),
+                    # What is kept of the numbers past this tab: the piece as it is built,
+                    # in this site (apothecary/as_built.py). Here because the ring holds
+                    # eight, and these are what becomes of the numbers staged.
+                    *(
+                        [
+                            Option(
+                                id="part:built:keep", label="Keep here", action="part:built:keep"
+                            ),
+                            Option(
+                                id="part:built:own",
+                                label="Part's own",
+                                action="part:built:own",
+                            ),
+                        ]
+                        if part_of_the_folder
+                        else []
+                    ),
                 ],
             )
         )

@@ -42,21 +42,40 @@ drawn inside it, each a double-click further in ([viewer.md](viewer.md#the-world
 
 ### The machine's size, and changing it
 
-Three numbers say how big the router is, and each has one place it is changed.
+The part is the router as it is shipped. The router standing in a site is one of them
+as somebody built it, and it changes: a longer table, more travel, a wider base. Its
+numbers are kept for it, in that site, and nothing in its source is changed.
 
-| What | Where it comes from | How it is changed |
-|---|---|---|
-| The working volume drawn in the world, which a toolpath's bounds, the table map and the tool's place are read against | The controller's travel, `$130` to `$132`, once its board is plugged in and polled. Until then, the site's figure, which is the part's `WORK`. | Plug the board in and open its Machine. The wire box is drawn again at the controller's travel, and the status line says so when it is not the site's figure. A controller whose own travel is wrong is set from a GRBL terminal (`$130=`, `$131=`, `$132=`). Apothecary sends no `$` setting. |
-| The site's figure, drawn while no board has answered | `WORK` in `apothecary/projects/parts/anolex_4060_evo_ultra_2.py`, which the garage gives `cnc_router` as its `build_volume` | Change `WORK`, and `work_x`, `work_y` and `work_z` in the part's SCAD beside it. `tests/test_geometry_from_elsewhere.py` names both figures and fails until they agree, and `tests/test_one_source.py` holds the simulated router to them. |
-| The machine as drawn: its table, its base and its gantry | The part's SCAD (`table`, `frame_w`, `frame_d`) and the wrapper's `TABLE` and `FRAME` | Change both, then `uv run apothecary parts generate-stl anolex_4060_evo_ultra_2`. Part › Edit draws a variant of the SCAD in the page to try a size, and keeps it as a variant. It does not change the part. |
+**Keep here.** Select `cnc_router`, open its numbers (Part › Edit), and set what it is
+built with: `work_x`, `work_y` and `work_z`, its working area; `table_x` and `table_y`,
+its table; `frame_w` and `frame_d`, its base. Apply draws them in this tab to look at.
+**⇩ Keep here** keeps what is staged for this piece, in this site
+(`PUT /sites/{site}/nodes/{path}/built`, `apothecary/as_built.py`). From then on:
 
-Selected says which of the first two is drawn, under the working volume's size. Nothing
-in the page changes the site's figure or the table drawn. A router measured at the bench
-is brought in by the second and third rows, in a pull request.
+- the router is drawn at its numbers for everyone who opens the site, its table and its
+  moving pieces with it;
+- its footprint, its working volume and where that starts are the part's at those
+  numbers, so a toolpath, the table map and the tool's place are read against the
+  machine as built;
+- its axes go as far as its working area, and the tool stands over the middle of the
+  table's travel;
+- Selected says, under the working area's size, that it is kept for this piece and what
+  the part as shipped is.
 
-The printer is the same, with one more number: the plate a slice is laid on is kept
-with **Here** in Bed › Fixes, at its front-left and back-right corners
-([docs/bed-shims.md](bed-shims.md)).
+**The part's own** lets the numbers go, and the router stands as its part is shipped.
+The numbers are kept in the state folder, `built/<site>.json`, by the piece's path, and
+stood in the site each time it is built, so they outlast a restart. The part refuses
+numbers that do not hold together, in its own words: a table smaller than the working
+area cut on it, a base too narrow for its table.
+
+**The controller's word.** Once the router's board is plugged in and polled, the working
+volume drawn is its controller's travel, `$130` to `$132`, whatever is kept. Selected
+says so, and says what the part and the piece say where they differ. A controller whose
+own travel is wrong is set from a GRBL terminal. Apothecary sends no `$` setting.
+
+Any piece built from a part keeps numbers of its own the same way: a coupon cut wider, a
+pedal made longer. The printer has one more number: the plate a slice is laid on is
+kept with **Here** in Bed › Fixes ([docs/bed-shims.md](bed-shims.md)).
 
 ## The controller and its dialect
 

@@ -4255,10 +4255,13 @@
                 const part = node.part_ref ? `parts/${node.part_ref}` : 'its part';
                 if (frame && frame.volume_from === 'controller') {
                     const same = site.every((v, i) => v === frame.volume[i]);
-                    return `Its controller's travel ($130 to $132), read from its board. ${same ? `${part} says the same.` : `${part} says ${site.map((v) => v.toFixed(0)).join(' × ')} mm, and the machine is drawn at that size. The part's figure is changed in its source (docs/cnc.md, The machine's size).`}`;
+                    return `Its controller's travel ($130 to $132), read from its board. ${same ? `${part} says the same.` : `${part} says ${site.map((v) => v.toFixed(0)).join(' × ')} mm, and the machine is drawn at that size. Keep its own numbers in Parameters (Keep here) to draw it as it is built (docs/cnc.md, The machine's size).`}`;
+                }
+                if (frame && frame.volume_from === 'kept') {
+                    return `Kept for ${path} as it is built, in this site. ${part} as shipped is ${(frame.part_volume || []).map((v) => v.toFixed(0)).join(' × ')} mm. Its numbers are kept and let go in Parameters.${kind === 'router' ? " Its controller's travel ($130 to $132) is drawn in its place once its board is polled." : ''}`;
                 }
                 return kind === 'router'
-                    ? `The site's figure, from ${part}. Its controller's travel ($130 to $132) is drawn in its place once its board is plugged in and polled. Nothing in the page changes the figure or the table drawn: that is the part's source (docs/cnc.md, The machine's size).`
+                    ? `The site's figure, from ${part}. Its controller's travel ($130 to $132) is drawn in its place once its board is plugged in and polled. A router built otherwise keeps its own numbers in Parameters (Keep here), and is drawn at them (docs/cnc.md, The machine's size).`
                     : `The site's figure, from ${part}. A slice is laid on the plate kept with Here (Bed › Fixes).`;
             }
             // A machine's frame (api.machine_frame): its marks' while they stand, which
@@ -6199,6 +6202,8 @@
                       <div class="stage-more">
                         <button type="button" id="undo-btn" disabled title="Undo the last change: a part's draft, its text and its controls both, a step back; a piece's or a camera's staged numbers (Ctrl+Z, outside a box being typed in)">↶ Undo</button>
                         <button type="button" id="redo-btn" disabled title="Redo the change undone (Ctrl+Shift+Z or Ctrl+Y)">↷ Redo</button>
+                        ${target.part ? `<button type="button" id="keep-here-btn" title="Keep the numbers staged for this piece as it is built, in this site: it is drawn at them for everyone, a machine's working volume with it. The part is not changed (apothecary/as_built.py)">⇩ Keep here</button>
+                        <button type="button" id="part-own-btn" title="Let go of the numbers kept for this piece: it stands as its part is shipped again">The part's own</button>` : ''}
                         ${target.part ? `<label class="ghost-label" title="A ghost of what was drawn before the newest Apply -- the saved part, or the variant before -- with how much the size changed"><input type="checkbox" id="ghost-toggle"> Ghost</label>` : ''}
                       </div>
                       <div id="part-build-note" class="build-note" hidden></div>
@@ -6547,6 +6552,9 @@
                     else this.revertStaged(target);
                 };
                 const say = ({ ok, said }) => this.setStatus(said, ok ? 'success' : 'error');
+                const keepHere = this.partEl('#keep-here-btn'), partOwn = this.partEl('#part-own-btn');
+                if (keepHere) keepHere.onclick = () => this.keepBuilt(this.selectedName).then(say);
+                if (partOwn) partOwn.onclick = () => this.forgetBuilt(this.selectedName).then(say);
                 this.partEl('#undo-btn').onclick = () => say(this.undoStaged(target));
                 this.partEl('#redo-btn').onclick = () => say(this.redoStaged(target));
                 const ghost = this.partEl('#ghost-toggle');
@@ -11207,6 +11215,41 @@
                 this.keepVariantsInAddress();
             }
 
+            // A piece's numbers kept as it is built, in this site (apothecary/as_built.py):
+            // what its editor has staged, the whole of what is kept for it. The site is
+            // drawn again from the server's word, so the piece stands at them here as it
+            // does for everyone, and the variant this tab drew of its part is let go.
+            async keepBuilt(path) {
+                const node = path && this.renderNodeByKey[path];
+                if (!node || !node.part_ref) return { ok: false, said: 'Keep here keeps the numbers of a piece built from a part: select one, and open its numbers (Part › Edit)' };
+                const target = this.editorTarget, stage = target && this.selectedName === path ? this.partStages[target.key] : null;
+                if (!stage) return { ok: false, said: `${path}'s numbers are not open: Part › Edit opens them, then Keep here keeps what is staged` };
+                return this.builtAsked(path, node.part_ref, 'PUT', { params: { ...stage.staged } });
+            }
+            async forgetBuilt(path) {
+                const node = path && this.renderNodeByKey[path];
+                if (!node || !node.part_ref) return { ok: false, said: 'The part\'s own lets go of what is kept for a piece built from a part: select one' };
+                return this.builtAsked(path, node.part_ref, 'DELETE', null);
+            }
+            async builtAsked(path, ref, method, body) {
+                let answer = null, refused = null;
+                try {
+                    const r = await fetch(`${BASE_URL}/sites/${encodeURIComponent(this.siteName)}/nodes/${encodeURIComponent(path)}/built`, {
+                        method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined,
+                    });
+                    answer = await r.json().catch(() => ({}));
+                    if (!r.ok) refused = answer.detail || `refused (${r.status})`;
+                } catch (error) { refused = error.message; }
+                if (refused) return { ok: false, said: `${path}: not kept. ${refused}` };
+                this.forgetVariant(ref);
+                await this.loadSite(this.siteName);
+                this.selectPath(path);
+                const kept = answer.kept ? Object.entries(answer.kept).map(([k, v]) => `${k} ${v}`).join(', ') : null;
+                return { ok: true, said: kept
+                    ? `${path} is kept as it is built, in ${this.siteName}: ${kept}. It is drawn so for everyone, and parts/${ref} is not changed. The part's own lets them go.`
+                    : `${path} stands as parts/${ref} is shipped: nothing is kept for it in ${this.siteName}.` };
+            }
+
             forgetVariant(ref) {
                 delete this.variantByPart[ref];
                 delete this.variantRecords[ref];
@@ -11280,7 +11323,8 @@
                     const page = encodeURIComponent(`${PAGE_ID}-piece-${piece}`);
                     const response = await fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/stl/generate?page=${page}`, {
                         method: 'POST', headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ params: { [kinematics.param]: piece } }),
+                        // At the piece's own numbers where it is built at some (node.params).
+                        body: JSON.stringify({ params: { ...(node.params || {}), [kinematics.param]: piece } }),
                     });
                     if (!response.ok) throw new Error(`${ref}'s ${piece}: ${response.status}`);
                     const body = await response.json();
@@ -12332,10 +12376,33 @@
                     this.kinematicsByPart[ref] = fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}`)
                         .then((r) => (r.ok ? r.json() : null)).then((p) => (p && p.kinematics) || null).catch(() => null);
                 }
-                const kinematics = await this.kinematicsByPart[ref];
+                // A machine built at numbers of its own carries its kinematics in its frame.
+                const built = node.frame && node.frame.kinematics && node.frame.kinematics.pieces ? node.frame.kinematics : null;
+                const kinematics = built || await this.kinematicsByPart[ref];
                 if (kinematics) {
                     const mesh = await this.loadKinematic(node, ref, kinematics);
                     if (mesh) return mesh;
+                }
+                // A piece built at numbers of its own (the site's, or kept for it as built:
+                // apothecary/as_built.py) is drawn at them, for everyone who opens the site.
+                if (node.params) {
+                    try {
+                        const page = encodeURIComponent(`${PAGE_ID}-built-${nodeKey(node)}`);
+                        const response = await fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/stl/generate?page=${page}&${AS_IT_RESTS}`, {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ params: node.params }),
+                        });
+                        if (response.ok) {
+                            const body = await response.json();
+                            if (body.variant) {
+                                const mesh = await this.loadSTLMesh(node, this.variantUrl(ref, body.variant), body.measured);
+                                mesh.userData.built = body.variant;
+                                return mesh;
+                            }
+                        }
+                    } catch (error) {
+                        console.warn(`${nodeKey(node)} could not be drawn at its own numbers:`, error);
+                    }
                 }
                 const stlUrl = `${BASE_URL}/parts/${encodeURIComponent(node.part_ref)}/stl?${AS_IT_RESTS}`;
                 try {
@@ -12495,6 +12562,7 @@
             ['#apply-btn', 'part:apply'], ['#revert-btn:not([data-does="defaults"])', 'part:revert'], ['#revert-btn[data-does="defaults"]', 'part:defaults'],
             ['#undo-btn', 'part:undo'], ['#redo-btn', 'part:redo'], ['.ghost-label', 'part:ghost'],
             ['#scad-save', 'part:save'], ['#join-btn', 'part:adapter'],
+            ['#keep-here-btn', 'part:built:keep'], ['#part-own-btn', 'part:built:own'],
         ];
         // A board's own verbs: carried by its Machine, opened for it when it is not.
         const MACHINE_VERB = /^(control:|level:|print:|device:(poll|query|reconnect|reset|release|flash|listen|probe))/;
@@ -12982,6 +13050,13 @@
                 }
                 if (action === 'part:revert') {
                     viewer.revertStagedOn(path).then(answered);
+                    return;
+                }
+                // Part › History › Keep here and The part's own: the piece's numbers kept as
+                // it is built, in this site, and let go (apothecary/as_built.py).
+                if (action === 'part:built:keep' || action === 'part:built:own') {
+                    (action === 'part:built:keep' ? viewer.keepBuilt(path) : viewer.forgetBuilt(path))
+                        .then(({ ok, said }) => (ok ? viewer.setStatus(`${said}${tail}`, 'success') : refuse(said)));
                     return;
                 }
                 // Part › Save and Variants: what the SCAD editor's own do; Fullscreen, its window maximised.

@@ -45,7 +45,7 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import cabinet, jobs, layer_settings, sites
+from . import as_built, cabinet, jobs, layer_settings, renames, sites
 from .cam.api import router as cam_router
 from .core import OpenSCADObject
 from .docs_site import router as docs_router
@@ -1736,6 +1736,10 @@ def _assembly_tree(
         "turn": [node.turn.x, node.turn.y, node.turn.z] if node.turn is not None else None,
         "footprint": _bounds_dict(node.footprint),
         "world_bounds": _bounds_dict(world_bounds),
+        # The numbers the piece stands at where they are not its part's own: the site's,
+        # with what is kept for it as built over them (apothecary/as_built.py). A viewer
+        # draws the part at them.
+        "params": jsonable_encoder(node.params) if node.params else None,
         "build_volume": (
             [node.build_volume.x, node.build_volume.y, node.build_volume.z]
             if node.build_volume
@@ -2271,7 +2275,10 @@ def _part_of(n: Assembly) -> Optional[BasePart]:
 
 def _bed_moves_y(n: Assembly) -> Optional[float]:
     part = _part_of(n)
-    return part.bed_moves_y if part is not None else None
+    if part is None:
+        return None
+    built = part.machine_at(getattr(n, "params", None) or {})
+    return built["bed_moves_y"] if built else part.bed_moves_y
 
 
 def _profile_measured(part_ref: Optional[str]) -> Dict[str, object]:
@@ -2310,7 +2317,9 @@ def machine_frame(
 
     ``volume`` is the controller's travel (``$130``-``$132``) once ``controller``, the
     port's last poll, carries it (``volume_from`` "controller"), else the site's
-    figure (``site_volume``, "site"). ``homing`` is the way each axis homes, "min" or
+    figure (``site_volume``): "kept" where the piece is built at numbers that are not
+    its part's own (``apothecary/as_built.py``; ``part_volume`` is the part's), else
+    "site". ``homing`` is the way each axis homes, "min" or
     "max", as the controller's ``$23`` says, else None: what turns a router's
     machine position into a place in the volume (``grbl.in_volume``).
 
@@ -2346,7 +2355,19 @@ def machine_frame(
         origin, origin_from = [0.0, 0.0, 0.0], "position"
     homing = controller.homing if controller is not None else None
     part = _part_of(n)
-    kinematics = part.kinematics if part is not None else None
+    # The part as this piece is built (its node's numbers), where they change where its
+    # work happens; and the part as shipped, to say when they do.
+    built = part.machine_at(getattr(n, "params", None) or {}) if part is not None else None
+    shipped = part.machine_at({}) if built is not None else None
+    kinematics = built["kinematics"] if built else (part.kinematics if part is not None else None)
+    part_volume = (
+        [shipped["volume"].x, shipped["volume"].y, shipped["volume"].z] if shipped else None
+    )
+    kept = part_volume is not None and part_volume != [
+        site_volume.x,
+        site_volume.y,
+        site_volume.z,
+    ]
     measured = _profile_measured(getattr(n, "part_ref", None))
     return {
         "mesh_area": measured.get("mesh_area"),
@@ -2357,16 +2378,21 @@ def machine_frame(
         "bed_origin": [at.x + origin[0], at.y + origin[1], at.z + origin[2]],
         "bed_z": at.z + origin[2],
         "volume": volume,
-        "volume_from": "controller" if said else "site",
+        "volume_from": "controller" if said else "kept" if kept else "site",
         "site_volume": [site_volume.x, site_volume.y, site_volume.z],
+        "part_volume": part_volume,
         "homing": (
             {h["axis"].lower(): "min" if h["way"] == "-" else "max" for h in homing}
             if homing
             else None
         ),
-        "bed_moves_y": part.bed_moves_y if part is not None else None,
+        "bed_moves_y": (
+            built["bed_moves_y"] if built else part.bed_moves_y if part is not None else None
+        ),
+        # The whole of it for a machine built at numbers of its own, whose pieces a
+        # viewer draws by it; the rest and the range for any other.
         "kinematics": (
-            {"rest": kinematics.get("rest"), "range": kinematics.get("range")}
+            (dict(kinematics) if built else {k: kinematics.get(k) for k in ("rest", "range")})
             if kinematics
             else None
         ),
@@ -2967,6 +2993,72 @@ def detach_device(name: str, path: str):
         raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
     firmware_devices.get_state().clear_binding(name, path)
     return _binding_row(name, site, path)
+
+
+class BuiltRequest(BaseModel):
+    """The numbers kept for one piece of a site: its part's parameters, each where it
+    is not the part's own. The whole of what is kept for it."""
+
+    params: Dict[str, Any]
+
+
+def _built_row(name: str, site, path: str) -> Dict[str, Any]:
+    node = find_node_by_path(site, path)
+    record = as_built.kept(name, path)
+    return {
+        "site": name,
+        "path": path,
+        "part": node.part_ref if node is not None else None,
+        "kept": record.get("params") if record else None,
+        "kept_at": record.get("kept") if record else None,
+        "params": jsonable_encoder(node.params) if node is not None and node.params else None,
+    }
+
+
+@app.get("/sites/{name}/built")
+def built_pieces(name: str):
+    """Every piece of the site that is kept at numbers of its own, as built: its path,
+    its part and the numbers (``apothecary/as_built.py``)."""
+    site = sites.store.get(name)
+    return [
+        _built_row(name, site, renames.current(name, written))
+        for written in sorted(as_built.pieces(name))
+    ]
+
+
+@app.get("/sites/{name}/nodes/{path}/built")
+def built_piece(name: str, path: str):
+    """What is kept for one piece as built, and the numbers it stands at."""
+    site = sites.store.get(name)
+    if find_node_by_path(site, path) is None:
+        raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
+    return _built_row(name, site, path)
+
+
+@app.put("/sites/{name}/nodes/{path}/built")
+def keep_built(name: str, path: str, body: BuiltRequest):
+    """Keep a piece's numbers as it is built, in this site: its part's parameters where
+    they are not the part's own, the whole of what is kept for it. The piece stands at
+    them at once, for everyone: its footprint, and a machine's working volume. The part
+    is not changed. 400 with the part's own words where it does not take them."""
+    site = sites.store.get(name)
+    if find_node_by_path(site, path) is None:
+        raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
+    try:
+        as_built.keep(name, site, sites.store.programmed(name), path, body.params)
+    except as_built.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _built_row(name, site, path)
+
+
+@app.delete("/sites/{name}/nodes/{path}/built")
+def forget_built(name: str, path: str):
+    """Let go of what is kept for a piece: it stands as its part is shipped again."""
+    site = sites.store.get(name)
+    if find_node_by_path(site, path) is None:
+        raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
+    as_built.forget(name, site, sites.store.programmed(name), path)
+    return _built_row(name, site, path)
 
 
 def _default_site() -> str:

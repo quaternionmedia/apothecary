@@ -1519,7 +1519,10 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
         ("Test", "member:test:joe"),
     ]
     alfred = family.children[4]
-    assert [c.action for c in alfred.children][-2:] == ["member:earlier:alfred", "member:later:alfred"]
+    assert [c.action for c in alfred.children][-2:] == [
+        "member:earlier:alfred",
+        "member:later:alfred",
+    ]
     assert "member:test:alfred" not in [c.action for c in alfred.children]
     assert carried_by("member:token:joe").name == "VIEWER"
     procedure = family.children[0]
@@ -2431,6 +2434,9 @@ def test_a_part_s_ring_holds_its_scad_editor_too():
     assert [(c.label, c.action or c.id) for c in history.children] == [
         ("Undo", "part:undo"),
         ("Redo", "part:redo"),
+        # The piece's numbers kept as it is built, in this site, and let go.
+        ("Keep here", "part:built:keep"),
+        ("Part's own", "part:built:own"),
     ]
     ring = resolve(on, garage, picture=told)
     assert address_of(ring, "part:scad")[:-1] == address_of(ring, "part:save")[:-1] + "3"
