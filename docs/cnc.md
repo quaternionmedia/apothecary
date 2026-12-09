@@ -40,6 +40,24 @@ drawn inside it, each a double-click further in ([viewer.md](viewer.md#the-world
 `ROUTER_STATUSES` are the words the router's node takes: `idle`, `running`, `hold`,
 `alarm` and `offline` from its polls, and `maintenance` by hand.
 
+### The machine's size, and changing it
+
+Three numbers say how big the router is, and each has one place it is changed.
+
+| What | Where it comes from | How it is changed |
+|---|---|---|
+| The working volume drawn in the world, which a toolpath's bounds, the table map and the tool's place are read against | The controller's travel, `$130` to `$132`, once its board is plugged in and polled. Until then, the site's figure, which is the part's `WORK`. | Plug the board in and open its Machine. The wire box is drawn again at the controller's travel, and the status line says so when it is not the site's figure. A controller whose own travel is wrong is set from a GRBL terminal (`$130=`, `$131=`, `$132=`). Apothecary sends no `$` setting. |
+| The site's figure, drawn while no board has answered | `WORK` in `apothecary/projects/parts/anolex_4060_evo_ultra_2.py`, which the garage gives `cnc_router` as its `build_volume` | Change `WORK`, and `work_x`, `work_y` and `work_z` in the part's SCAD beside it. `tests/test_geometry_from_elsewhere.py` names both figures and fails until they agree, and `tests/test_one_source.py` holds the simulated router to them. |
+| The machine as drawn: its table, its base and its gantry | The part's SCAD (`table`, `frame_w`, `frame_d`) and the wrapper's `TABLE` and `FRAME` | Change both, then `uv run apothecary parts generate-stl anolex_4060_evo_ultra_2`. Part › Edit draws a variant of the SCAD in the page to try a size, and keeps it as a variant. It does not change the part. |
+
+Selected says which of the first two is drawn, under the working volume's size. Nothing
+in the page changes the site's figure or the table drawn. A router measured at the bench
+is brought in by the second and third rows, in a pull request.
+
+The printer is the same, with one more number: the plate a slice is laid on is kept
+with **Here** in Bed › Fixes, at its front-left and back-right corners
+([docs/bed-shims.md](bed-shims.md)).
+
 ## The controller and its dialect
 
 The 4060-Evo Ultra 2's controller is an ESP32 running Grbl_ESP32, which reports as `Grbl

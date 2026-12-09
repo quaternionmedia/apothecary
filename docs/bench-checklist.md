@@ -313,7 +313,11 @@ last box.
 - [ ] Set `$13=0` and `$32=0`. Set `$10=3`, so a status report carries `Bf:` (or
       `$10=1`, and the host streams by `ok`).
 - [ ] Check that `$130` to `$132` read 400, 600 and 80, and `$110` to `$112` against the
-      feed cap. Set `$30=24000` and `$31=0`. Leave `$120` to `$122` and `$24` to `$27`,
+      feed cap. Where the travel reads otherwise, open `cnc_router`'s Machine: the status
+      line says the controller's travel and the site's, the wire box is drawn at the
+      controller's, and Selected says so under the working volume. Measure the table
+      and note it with the travel: [docs/cnc.md](cnc.md#the-machines-size-and-changing-it)
+      says where each number is changed. Set `$30=24000` and `$31=0`. Leave `$120` to `$122` and `$24` to `$27`,
       and note them.
 - [ ] Jog 100 mm in X and measure it with a rule or a dial indicator. Check `$100` to
       `$102` against the 4 mm lead.

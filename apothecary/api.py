@@ -2274,6 +2274,25 @@ def _bed_moves_y(n: Assembly) -> Optional[float]:
     return part.bed_moves_y if part is not None else None
 
 
+def _profile_measured(part_ref: Optional[str]) -> Dict[str, object]:
+    """What a printer's slicer profile measured of where its probe's grid lies: its
+    ``mesh_area`` and ``probe_offset``, each where it holds one. Empty for a part that
+    keeps no profile."""
+    from .slicer.profiles import load_profile
+
+    if not part_ref:
+        return {}
+    try:
+        held = load_profile(part_ref).measured
+    except SlicerError:
+        return {}
+    return {
+        name: held[name].value
+        for name in ("mesh_area", "probe_offset")
+        if held.get(name) is not None
+    }
+
+
 def machine_frame(
     n: Assembly, at: Vector3D, *, controller: Optional[firmware_gcode.PrinterStatus] = None
 ) -> Optional[Dict[str, object]]:
@@ -2298,6 +2317,12 @@ def machine_frame(
     ``bed_moves_y`` and ``kinematics`` (its ``rest`` and ``range``) are the part's
     (``BasePart``): a bed that carries Y moves under a tool standing this far into
     the volume along Y.
+
+    ``mesh_area`` and ``probe_offset`` are a printer's profile's
+    (``measured.mesh_area``, ``measured.probe_offset``), None where it has none: where
+    a bed reading's grid lies when the reading does not say, in the order the shim
+    maths takes them (``bed_shims.grid_area``), so the relief drawn over the bed and
+    the shims worked out from it place the grid alike.
     """
     site_volume = getattr(n, "build_volume", None)
     if site_volume is None:
@@ -2322,7 +2347,10 @@ def machine_frame(
     homing = controller.homing if controller is not None else None
     part = _part_of(n)
     kinematics = part.kinematics if part is not None else None
+    measured = _profile_measured(getattr(n, "part_ref", None))
     return {
+        "mesh_area": measured.get("mesh_area"),
+        "probe_offset": measured.get("probe_offset"),
         "position": [at.x, at.y, at.z],
         "origin": origin,
         "origin_from": origin_from,

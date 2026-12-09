@@ -4241,6 +4241,26 @@
                 fadeTo(mesh, layerOpacity(GRID_LAYER));
             }
 
+            // A machine's working volume as it is drawn: its frame's, which is its
+            // controller's travel once a poll has said it, else the site's figure.
+            volumeDrawn(path, node) {
+                const frame = this.frameOf(path, node);
+                return (frame && frame.volume) || node.build_volume;
+            }
+            // Where that volume comes from, and how it is changed: said under it in
+            // Selected (docs/cnc.md, The machine's size, and changing it).
+            volumeFrom(path, node) {
+                const frame = this.frameOf(path, node), kind = this.machineKindAt(path);
+                const site = (frame && frame.site_volume) || node.build_volume;
+                const part = node.part_ref ? `parts/${node.part_ref}` : 'its part';
+                if (frame && frame.volume_from === 'controller') {
+                    const same = site.every((v, i) => v === frame.volume[i]);
+                    return `Its controller's travel ($130 to $132), read from its board. ${same ? `${part} says the same.` : `${part} says ${site.map((v) => v.toFixed(0)).join(' × ')} mm, and the machine is drawn at that size. The part's figure is changed in its source (docs/cnc.md, The machine's size).`}`;
+                }
+                return kind === 'router'
+                    ? `The site's figure, from ${part}. Its controller's travel ($130 to $132) is drawn in its place once its board is plugged in and polled. Nothing in the page changes the figure or the table drawn: that is the part's source (docs/cnc.md, The machine's size).`
+                    : `The site's figure, from ${part}. A slice is laid on the plate kept with Here (Bed › Fixes).`;
+            }
             // A machine's frame (api.machine_frame): its marks' while they stand, which
             // carry its controller's word (GET /firmware/printers/where), else its node's
             // in the tree. Null for anything that is no machine.
@@ -5828,8 +5848,9 @@
                         Footprint: <span data-facts="footprint">${esc(this.footprintText(node))}</span>
                         ${node.build_volume
                             ? `<br>${MACHINE_WORDS[this.machineKindAt(this.selectedName)].volume}: `
-                              + node.build_volume.map((v) => v.toFixed(0)).join(' × ') + ' mm '
+                              + `<span data-facts="volume">${this.volumeDrawn(this.selectedName, node).map((v) => v.toFixed(0)).join(' × ')}</span> mm `
                               + `<span style="display:inline-block;width:8px;height:8px;border:1px solid ${layerHex(GRID_LAYER)};vertical-align:middle;"></span>`
+                              + `<br><span data-facts="volume-from">${esc(this.volumeFrom(this.selectedName, node))}</span>`
                             : ''}
                     </div>`;
                 const at = camera ? ' title="Where its lens is"' : '';
@@ -10158,6 +10179,9 @@
                     this.machinesHere = found;
                     // Layers lists a row for each machine.
                     if (this.layersWidget) this.layersWidget.refresh();
+                    // A machine selected before the answer is said again as the kind it is.
+                    const selected = this.selectedName && this.renderNodeByKey[this.selectedName];
+                    if (selected && selected.build_volume && this.plannedMachineOf(this.selectedName)) this.renderSelectedPanel();
                 }
             }
             // The machine a path is, or stands in: itself or the nearest above it.
@@ -11354,6 +11378,12 @@
                 asked.then((where) => {
                     const fresh = where && where.printer && where.printer.frame;
                     if (this.marks[path] !== m || !fresh || fresh.volume_from !== 'controller') return;
+                    // A controller whose travel is not the site's figure: said once, with
+                    // what is drawn now and how the part is made to agree.
+                    const site = fresh.site_volume || [];
+                    if (site.length === 3 && site.some((v, i) => v !== fresh.volume[i])) {
+                        this.setStatus(`${path}'s controller says its travel is ${fresh.volume.map((v) => v.toFixed(0)).join(' × ')} mm, and the site has ${site.map((v) => v.toFixed(0)).join(' × ')}. The working volume is drawn as the controller says, on the machine as the part draws it (docs/cnc.md, The machine's size).`, 'success');
+                    }
                     this.whereByPort[port] = asked;
                     m.marks.destroy();
                     delete this.marks[path];
@@ -11433,11 +11463,13 @@
                 if (!node || !MACHINE_STATUSES.includes(node.status)) return null;
                 return [...new Set([node.status, ...MACHINE_WORDS[this.machineKindAt(path)].byHand])];
             }
-            // The kind of G-code machine at a node: a router once its board has said so; a
+            // The kind of G-code machine at a node: a router once its board has said so, or
+            // where no board is pinned and the site plans it as one (plannedMachineOf); a
             // printer otherwise, a board pinned and not yet asked among them.
             machineKindAt(path) {
                 const { row } = this.bindingFor(path);
-                return row && row.device && boardKindOf(row.device) === 'router' ? 'router' : 'printer';
+                if (row && row.device) return boardKindOf(row.device) === 'router' ? 'router' : 'printer';
+                return this.plannedMachineOf(path)?.kind === 'router' ? 'router' : 'printer';
             }
 
             pathOf(node) {

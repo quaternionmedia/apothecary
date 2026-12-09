@@ -251,10 +251,13 @@ export function makeMachineMarks(printer, { drawVolume = true, meshShown = true,
         const exaggeration = meshExaggeration(range);
         // Where the points lie: a router's map says (record.area, from the working area's
         // front-left corner, where its probe went), and so does a printer's probe that said
-        // where each point lies (G29 V3); any other printer's grid is placed by estimate.
-        const bounds = record.area
-            ? { min: { x: record.area.min.x, y: record.area.min.y }, max: { x: record.area.max.x, y: record.area.max.y } }
-            : meshBounds(frame.volume, record.probe_offset);
+        // where each point lies (G29 V3); any other printer's grid is where its profile
+        // measured it (frame.mesh_area), else placed by estimate from the reading's probe
+        // offset or the profile's: the order the shim maths takes them (bed_shims.grid_area).
+        const area = record.area || frame.mesh_area;
+        const bounds = area
+            ? { min: { x: area.min.x, y: area.min.y }, max: { x: area.max.x, y: area.max.y } }
+            : meshBounds(frame.volume, record.probe_offset || frame.probe_offset);
         const stepX = nCols > 1 ? (bounds.max.x - bounds.min.x) / (nCols - 1) : 0;
         const stepY = nRows > 1 ? (bounds.max.y - bounds.min.y) / (nRows - 1) : 0;
         // Vertices in the printer's frame: the bed at the volume's floor, the
