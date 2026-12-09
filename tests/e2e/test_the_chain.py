@@ -166,6 +166,29 @@ PICTURED = {
         "printer, where Print a part goes on. The picture is Measure. The measuring is "
         "left to the reader.",
     ),
+    "setup": (
+        "measure",
+        "Set up a machine: chosen, pinned, asked, measured and kept as it is built",
+        "A machine standing in a site for the first time is set up. cnc_router is chosen, "
+        "and Selected says the part it is built from and where its working area's figure "
+        "comes from. Pin is Pinned beside Selected, where Flash a board goes on for a "
+        "board never flashed. Ask is its Machine, with what its board answered. Measure "
+        "opens the router's own numbers in Parameters: its working area, its table and "
+        "its base. Keep is the same window, where ⇩ Keep here keeps what is staged for "
+        "this machine, in this site. Prove is its Cut window, where Calibrate a router "
+        "goes on. The picture is Measure. The tour types no number and keeps none.",
+    ),
+    "upgrade": (
+        "numbers",
+        "Upgrade a machine: what changed, its new numbers, and what to probe again",
+        "A machine already set up has changed. cnc_router is chosen, and Selected says "
+        "what is kept for it now. Numbers opens the router's own numbers in Parameters, "
+        "where a longer table or more travel is typed and Apply draws it. Keep is the "
+        "same window, where ⇩ Keep here replaces what was kept. Stale is its Machine: a "
+        "table map and a tool's allowance were measured on the machine as it was. Prove "
+        "is its Cut window, where Calibrate a router goes on. The picture is Numbers. "
+        "The tour types no number and keeps none.",
+    ),
     "compose": (
         "pick",
         "Compose a badge: a face or a word, in the Badge window",
@@ -367,6 +390,18 @@ STANDS = {
     ("level", "print"): lambda page: _shown(page, "machine-print"),
     ("level", "fit"): lambda page: _shown(page, "bed-runs"),
     ("level", "after"): lambda page: _shown(page, "bed-history"),
+    ("setup", "stand"): _selected("cnc_router"),
+    ("setup", "pin"): lambda page: _shown(page, "pinned"),
+    ("setup", "ask"): _on(ROUTER),
+    # The router's own numbers, its working area and its table among them.
+    ("setup", "measure"): lambda page: _says(page, "part-parameters", "work_y"),
+    ("setup", "keep"): lambda page: expect(page.locator("#keep-here-btn")).to_be_visible(),
+    ("setup", "prove"): lambda page: _shown(page, "machine-print"),
+    ("upgrade", "changed"): _selected("cnc_router"),
+    ("upgrade", "numbers"): lambda page: _says(page, "part-parameters", "table_y"),
+    ("upgrade", "keep"): lambda page: expect(page.locator("#part-own-btn")).to_be_visible(),
+    ("upgrade", "stale"): _on(ROUTER),
+    ("upgrade", "prove"): lambda page: _shown(page, "machine-print"),
     ("compose", "pick"): lambda page: (
         _selected("badge")(page),
         _says(page, "badge", "printed, or cut on the router"),
@@ -431,8 +466,13 @@ DID = {
         "bed_shims chosen",
         "bed_shims's cabinet in Part › Feedback",
     ],
+    "setup": [
+        "cnc_router's Machine opened",
+        "cnc_router's editor opened, as Part › Edit does",
+    ],
+    "upgrade": ["cnc_router framed in the world, as f does"],
     "compose": [
-        "apothecary opened, where Compose a badge stands (garage was open)",
+        "apothecary opened, where Design a part, a badge stands (garage was open)",
         "badge's editor opened, as Part › Edit does",
     ],
     "join": [
@@ -468,9 +508,11 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
             "watched by the family's members through a camera and a microphone at the "
             "printer. A photographed drawing is read into shapes, which stand up as "
             "parts to design. A printer's bed is levelled by shims computed from its "
-            "readings. A badge is composed in a window, as a face or a word. Two ends "
-            "are joined by an adapter the server derives between them. Each journey "
-            "hands the next what it made. Under each journey is what the Tour box said "
+            "readings. A machine is set up as it is built, its numbers kept for it, and "
+            "upgraded when it changes. Design a part has two worked examples, shown inside "
+            "it in the Tour box: a badge composed in a window, as a face or a word, and a "
+            "hose, two ends joined by an adapter the server derives between them. Each "
+            "journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said "
             "the page did to stand on each stage, then what the page said of it. "
             "[docs/tour.md](../docs/tour.md) is the reference."
         ),
@@ -507,16 +549,31 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
     assert [j["id"] for j in served] == [j.id for j in journeys.JOURNEYS]
 
     made = None
-    for at, journey in enumerate(journeys.JOURNEYS):
+    # The box lists each journey that is no worked example, and shows a worked example's
+    # stages inside the journey it is an example of, after that journey's own and any
+    # example before it, named for what it is of.
+    heads = [j for j in journeys.JOURNEYS if not j.example_of]
+    for journey in journeys.JOURNEYS:
         said_of = []
         done = []
+        parent = journeys.by_id(journey.example_of) if journey.example_of else journey
+        # A worked example is named for what it is of, its stages numbered from its first.
+        named = journey.example if journey.example_of else journey.name
+        chip = ".tour-pop-stages button[data-stage='{}']"
         for n, step in enumerate(journey.steps):
             # The journey chosen takes the page to its first stage; Next › each one after.
+            # A worked example's first stage is chosen among its journey's stages.
             if n == 0:
-                box.locator(".tour-pop-journeys").select_option(value=str(at))
+                box.locator(".tour-pop-journeys").select_option(value=str(heads.index(parent)))
+                if journey.example_of:
+                    _taken_to(page, parent.steps[0].id)
+                    box.locator(chip.format(f"{journey.id}/{step.id}")).click()
             else:
+                if "folded" in (box.get_attribute("class") or ""):
+                    said = did.all_text_contents()
+                    pytest.fail(f"the box is folded at {title.inner_text()}: it says {said}")
                 box.get_by_role("button", name="Next", exact=True).click()
-            expect(title).to_have_text(f"{journey.name} · {n + 1}. {step.label}")
+            expect(title).to_have_text(f"{named} · {n + 1}. {step.label}")
             _taken_to(page, step.id)
             expect(box.locator(".tour-pop-needs")).to_be_empty()
             _shown(page, step.forward[0])
@@ -534,8 +591,7 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
         # Back on the stage its picture is of: chosen among the journey's stages, the page
         # taken there again with nothing left to do but what its windows need.
         stage, heading, words = PICTURED[journey.id]
-        label = next(s.label for s in journey.steps if s.id == stage)
-        box.locator(".tour-pop-stages button", has_text=label).click()
+        box.locator(chip.format(f"{journey.id}/{stage}")).click()
         _taken_to(page, stage)
         STANDS[journey.id, stage](page)
         page.mouse.move(640, 700)

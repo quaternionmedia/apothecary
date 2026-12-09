@@ -40,6 +40,7 @@ const MARKUP = `
   <p class="tour-pop-words"><span class="tour-pop-said"></span>
     <button type="button" class="tour-pop-put" data-do="put" aria-label="Take the page here" title="Take the page here again: opens and chooses what this stage needs, and enters it">↻</button>
     <a class="tour-pop-page" target="_blank" rel="noopener" title="The walkthrough page that goes through this stage, at the step it names first, in a tab">its page</a></p>
+  <p class="tour-pop-on" hidden></p>
   <details class="tour-pop-more">
     <summary></summary>
     <ul class="tour-pop-did"></ul>
@@ -176,14 +177,50 @@ export function mountTourPopover({ base = '', stage, onShown = () => {}, settled
         journeys.replaceChildren(...state.journeys.map((j, i) => el('option', { value: String(i), textContent: `${j.name} · ${count(j.stages)}` })));
         journeys.value = String(at.of);
 
-        $('.tour-pop-stages').replaceChildren(...journey.stages.map((s, i) => {
+        $('.tour-pop-stages').replaceChildren(...journey.stages.flatMap((s, i) => {
             const b = el('button', { type: 'button', className: mark(s), textContent: `${i + 1} ${s.title}`, title: s.words });
             b.dataset.stage = s.id;
             if (s.id === at.id) b.setAttribute('aria-current', 'step');
-            return el('li', {}, b);
+            if (!s.example) {
+                // In a worked example, the journey's own stages are one button back to it.
+                if (!at.example) return [el('li', {}, b)];
+                if (i !== 0) return [];
+                b.textContent = '◂';
+                b.className = 'tour-pop-example';
+                b.title = `${journey.name}'s own stages`;
+                b.setAttribute('aria-label', `${journey.name}'s own stages`);
+                return [el('li', {}, b)];
+            }
+            // A worked example is one button, named for what it is an example of, until
+            // the reader is in it: then its stages are shown after its name. The box
+            // stays as small as the journey's own stages make it.
+            const first = journey.stages[i - 1]?.example !== s.example;
+            if (at.example !== s.example) {
+                // Another example is offered from the journey's own stages, not from here.
+                if (!first || at.example) return [];
+                const all = journey.stages.filter((x) => x.example === s.example);
+                b.textContent = `${s.example} ▸`;
+                b.className = 'tour-pop-example';
+                b.title = `A worked example of ${journey.name}: ${all.map((x) => x.title).join(', ')}`;
+                return [el('li', {}, b)];
+            }
+            // In the example, its stages are numbered from its own first.
+            b.textContent = `${i - journey.stages.findIndex((x) => x.example === s.example) + 1} ${s.title}`;
+            return [el('li', {}, b)];
         }));
 
-        $('.tour-pop-title').textContent = `${journey.name} · ${journey.stages.indexOf(at) + 1}. ${at.title}`;
+        // A worked example is named for what it is of, its stages numbered from its first;
+        // the journey it is an example of is the one chosen above.
+        const nth = journey.stages.indexOf(at) - (at.example ? journey.stages.findIndex((x) => x.example === at.example) : 0) + 1;
+        $('.tour-pop-title').textContent = `${at.example || journey.name} · ${nth}. ${at.title}`;
+        // Where the stage hands on: each a stage of another journey, by name.
+        const on = $('.tour-pop-on'), hands = at.hands_to || [];
+        on.hidden = !hands.length;
+        on.replaceChildren(...(hands.length ? [el('span', { textContent: 'Goes on: ' })] : []), ...hands.map((to) => {
+            const b = el('button', { type: 'button', className: 'tour-pop-hand', textContent: `${to.name} › ${to.title}`, title: `Go on with ${to.name}, at ${to.title}` });
+            b.dataset.stage = to.id;
+            return b;
+        }));
         // The stage's words, or what the page said in their place of a piece handed on.
         $('.tour-pop-said').textContent = state.did?.words || at.words;
         $('.tour-pop-put').disabled = state.busy;
@@ -226,8 +263,16 @@ export function mountTourPopover({ base = '', stage, onShown = () => {}, settled
     async function read() {
         const doc = await fetch(`${base}/tour`).then((r) => r.json());
         const id = here()?.id;
-        state.journeys = doc.journeys;
-        state.stages = doc.journeys.flatMap((j, i) => j.stages.map((s) => Object.assign(s, { of: i })));
+        // A worked example of a journey (its example_of) is shown inside that journey,
+        // after the journey's own stages: its stages keep their ids and their journey,
+        // which the page is taken to them by, and wear what they are an example of.
+        const own = doc.journeys.filter((j) => !j.example_of);
+        state.journeys = own.map((j) => ({
+            ...j,
+            stages: [...j.stages, ...doc.journeys.filter((e) => e.example_of === j.id)
+                .flatMap((e) => e.stages.map((s) => Object.assign(s, { example: e.example })))],
+        }));
+        state.stages = state.journeys.flatMap((j, i) => j.stages.map((s) => Object.assign(s, { of: i })));
         if (id) state.at = Math.max(0, state.stages.findIndex((s) => s.id === id));
     }
 

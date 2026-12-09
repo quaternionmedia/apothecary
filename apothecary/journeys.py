@@ -83,6 +83,11 @@ class Step:
     # The stage's words where ⚒ Make handed its piece on and the piece's file is chosen
     # already, in place of ``hint``. ``{part}`` is the piece.
     handed: str = ""
+    # Where the stage hands on: each a journey and a stage of it, by their ids, that goes
+    # on from here with what this stage made or changed. The Tour box offers each by
+    # name. Journeys are kept small and chained by these, so one does not repeat
+    # another's stages.
+    hands_to: Tuple[Tuple[str, str], ...] = ()
 
 
 # The verbs of a put. Each takes the page toward a stage as the reader would, and the
@@ -163,6 +168,13 @@ class Journey:
     # The tour opens this site first if another is open. It is the garage, or the
     # universe, where every part stands.
     site: str = SITE
+    # A worked example of another journey: that journey's id, and what the example is
+    # of, as in "a badge". The Tour box and docs/tour.md show its stages inside that
+    # journey, after the journey's own, and it is no journey of the list. It keeps its
+    # id, its stages, its site and its view, so the page is taken to its stages as
+    # before and what was said of them stays theirs.
+    example_of: str = ""
+    example: str = ""
 
 
 def _machine_view(*beside_the_machine: str, active: str) -> Layout:
@@ -268,6 +280,10 @@ DESIGN = Journey(
                 "13-status-and-progress.md",
                 "14-problems-and-solutions.md",
             ),
+            hands_to=(
+                ("make", "slice"),
+                ("cut", "toolpath"),
+            ),
         ),
     ),
 )
@@ -341,6 +357,7 @@ MAKE = Journey(
                 "50-a-printer-tuned-from-what-it-shows.md",
             ),
             puts=(("file", "footpedal"), ("feedback", "footpedal")),
+            hands_to=(("design", "numbers"),),
         ),
     ),
 )
@@ -431,6 +448,10 @@ CUT = Journey(
             owns=("part-feedback",),
             puts=(("file", "router_coupon"), ("feedback", "router_coupon")),
             shown_by=("56-a-router-calibrated-by-a-face.md#4", "20-a-part-through-the-router.md"),
+            hands_to=(
+                ("calibrate", "choose"),
+                ("design", "numbers"),
+            ),
         ),
     ),
 )
@@ -502,6 +523,7 @@ CALIBRATE = Journey(
             forward=("machine-print", "part-feedback"),
             puts=(("file", "router_emoji"),),
             shown_by=("56-a-router-calibrated-by-a-face.md#5",),
+            hands_to=(("cut", "toolpath"),),
         ),
     ),
 )
@@ -580,6 +602,7 @@ BOARD = Journey(
             forward=("machine-sketch", "machine-log"),
             owns=("machine-sketch", "machine-log"),
             shown_by=("05-firmware.md#4", "05-firmware.md#8"),
+            hands_to=(("setup", "ask"),),
         ),
     ),
 )
@@ -961,6 +984,7 @@ DRAWING = Journey(
                 "30-a-whiteboard-round-twice-through-the-page.md#5",
                 "29-a-whiteboard-round-twice.md",
             ),
+            hands_to=(("design", "choose"),),
         ),
     ),
 )
@@ -996,6 +1020,8 @@ COMPOSE = Journey(
         ]
     },
     name="Compose a badge",
+    example_of="design",
+    example="a badge",
     site=UNIVERSE,
     staged_on=(("edit", "badge"),),
     steps=(
@@ -1025,6 +1051,10 @@ COMPOSE = Journey(
             forward=("badge",),
             owns=("site",),
             shown_by=("57-a-badge-composed.md",),
+            hands_to=(
+                ("make", "slice"),
+                ("cut", "toolpath"),
+            ),
         ),
     ),
 )
@@ -1044,6 +1074,8 @@ JOIN = Journey(
     opened_by="a part's row in Site, and ⇄ Adapter in its Selected",
     view=PART.view,
     name="Join a hose",
+    example_of="design",
+    example="a hose",
     site=UNIVERSE,
     steps=(
         Step(
@@ -1075,6 +1107,7 @@ JOIN = Journey(
             owns=("part-readiness", "problems"),
             puts=(("edit", "hose_adapter"),),
             shown_by=("43-parts-that-meet.md",),
+            hands_to=(("make", "slice"),),
         ),
     ),
 )
@@ -1200,6 +1233,148 @@ LEVEL = Journey(
 # composed in a window to Print a part or Cut a part. Join a hose hands an adapter the
 # server designs between two ends to Print a part, as Design a part does. Join a hose is
 # the last of all.
+# Set up a machine. A machine standing in a site for the first time is chosen, its board
+# pinned and asked what it is, and the machine measured: its working area, its table or
+# bed, its base. The numbers are kept for it as it is built, in this site
+# (apothecary/as_built.py), so it is drawn and checked at them and its part is not
+# changed. It is proved by a piece it makes, which another journey goes through. The
+# journey is staged on the garage's router and is the same on a printer. It is small:
+# flashing a board, levelling a bed and calibrating a router are each a journey it hands
+# on to.
+SETUP = Journey(
+    id="setup",
+    title="Set up",
+    group="Machine",
+    requires="machine",
+    opened_by="a machine's badge or its row in Site",
+    view=_machine_view("machine-print", active="machine"),
+    name="Set up a machine",
+    staged_on=(("machine", "cnc_router"),),
+    steps=(
+        Step(
+            "stand",
+            "Stand",
+            "Choose the machine in Site. Selected says the part it is built from, its working "
+            "area and where that figure comes from.",
+            forward=("selected", "site"),
+            owns=("selected", "site"),
+            puts=(("fit", "cnc_router"),),
+        ),
+        Step(
+            "pin",
+            "Pin",
+            "Plug its board in and pin it to the machine in Selected's Device section. Pinned "
+            "lists every pin. A board that was never flashed is flashed first.",
+            forward=("pinned", "selected"),
+            owns=("pinned",),
+            hands_to=(("board", "pin"),),
+        ),
+        Step(
+            "ask",
+            "Ask",
+            "Its Machine says what the board answered: its firmware, how each axis homes and "
+            "how far it travels. Until a board answers, the Machine opens as the site plans it.",
+            forward=("machine",),
+            owns=("machine",),
+        ),
+        Step(
+            "measure",
+            "Measure",
+            "Measure the machine: its working area, its table or bed, its base. Type each in "
+            "Parameters where it is not the part's own. Apply draws the machine at them.",
+            forward=("part-parameters", "selected"),
+            owns=("part-parameters",),
+            puts=(("edit", "cnc_router"),),
+        ),
+        Step(
+            "keep",
+            "Keep",
+            "Press ⇩ Keep here. The numbers are kept for this machine, in this site. It is "
+            "drawn at them for everyone, and its working volume follows. The part is not "
+            "changed.",
+            forward=("part-parameters", "selected"),
+            puts=(("edit", "cnc_router"),),
+        ),
+        Step(
+            "prove",
+            "Prove",
+            "A machine set up is proved by a piece it makes. Calibrate a router cuts a face and "
+            "keeps the tool's allowance. Level a bed probes a printer's bed and makes its shims. "
+            "Drive a machine moves it by hand.",
+            forward=("machine-print", "machine"),
+            owns=("machine-print",),
+            hands_to=(("calibrate", "choose"), ("level", "heat"), ("hands", "deck")),
+        ),
+    ),
+)
+
+
+# Upgrade a machine. Something changed on a machine already set up: a longer table, more
+# travel, another base. The new numbers are staged and drawn beside the machine as it
+# was, kept in place of the old, and what the change made untrue is probed or measured
+# again in the journey that does it. The journey keeps new numbers. A component swapped
+# for another, a capability added and one taken off are not kept by the page yet, and its
+# first stage says so.
+UPGRADE = Journey(
+    id="upgrade",
+    title="Upgrade",
+    group="Machine",
+    requires="machine",
+    opened_by="a machine's badge or its row in Site",
+    view=_machine_view("machine-print", active="machine"),
+    name="Upgrade a machine",
+    staged_on=(("machine", "cnc_router"),),
+    steps=(
+        Step(
+            "changed",
+            "Changed",
+            "Choose the machine that changed. Selected says what is kept for it now. New numbers "
+            "are kept here: a longer table, more travel, another base. A component swapped and a "
+            "capability added or taken off are not kept by the page yet.",
+            forward=("selected", "site"),
+            owns=("selected", "site"),
+            puts=(("fit", "cnc_router"),),
+        ),
+        Step(
+            "numbers",
+            "Numbers",
+            "Type the new numbers in Parameters. Apply draws the machine at them, and Ghost "
+            "shows it as it was beside them.",
+            forward=("part-parameters", "selected"),
+            owns=("part-parameters",),
+            puts=(("edit", "cnc_router"),),
+        ),
+        Step(
+            "keep",
+            "Keep",
+            "Press ⇩ Keep here. The numbers kept before are replaced, and the machine is drawn "
+            "as it is built now for everyone. The part's own lets them go.",
+            forward=("part-parameters", "selected"),
+            puts=(("edit", "cnc_router"),),
+        ),
+        Step(
+            "stale",
+            "Stale",
+            "A change makes some of what was kept untrue. A table map and a bed's readings were "
+            "probed on the bed as it was: probe again. A tool's allowance is kept for the tool "
+            "it was measured with. A file kept for the old size is checked against the working "
+            "area when it is started.",
+            forward=("machine",),
+            owns=("machine",),
+        ),
+        Step(
+            "prove",
+            "Prove",
+            "The machine as it is now is proved by a piece it makes. Calibrate a router cuts a "
+            "face and keeps the tool's allowance. Level a bed probes a printer's bed again.",
+            forward=("machine-print", "machine"),
+            owns=("machine-print",),
+            hands_to=(("calibrate", "choose"), ("level", "heat")),
+        ),
+    ),
+)
+
+
 JOURNEYS: Tuple[Journey, ...] = (
     DESIGN,
     MAKE,
@@ -1211,6 +1386,8 @@ JOURNEYS: Tuple[Journey, ...] = (
     WATCH,
     DRAWING,
     LEVEL,
+    SETUP,
+    UPGRADE,
     COMPOSE,
     JOIN,
 )
@@ -1244,15 +1421,19 @@ def manifest(journeys: Tuple[Journey, ...] = JOURNEYS) -> List[Dict[str, Any]]:
             "requires": j.requires,
             "opened_by": j.opened_by,
             "view": j.view,
-            "name": j.name,
+            # A worked example is called by the journey it is an example of, and what of.
+            "name": f"{by_id(j.example_of).name}, {j.example}" if j.example_of else j.name,
             "staged_on": [_now(j.site, put) for put in j.staged_on],
             "site": j.site,
+            "example_of": j.example_of,
+            "example": j.example,
             "steps": [
                 {
                     "id": s.id,
                     "label": s.label,
                     "hint": s.hint,
                     "handed": s.handed,
+                    "hands_to": [list(to) for to in s.hands_to],
                     "forward": list(s.forward),
                     "owns": list(s.owns),
                     "draws": s.draws,

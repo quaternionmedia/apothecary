@@ -257,6 +257,19 @@ def feedback(path: Optional[Path] = None) -> Dict[str, dict]:
     return {now.get(record["stage"], record["stage"]): record for record in said(path)}
 
 
+def _handed_to(journey_id: str, step_id: str) -> dict:
+    """A stage a stage hands on to, as the box names it: its journey and its title."""
+    journey = next(j for j in journeys.JOURNEYS if j.id == journey_id)
+    step = next(s for s in journey.steps if s.id == step_id)
+    return {
+        "id": stage_id(journey_id, step_id),
+        "journey": journey_id,
+        "stage": step_id,
+        "name": journey.name,
+        "title": step.label,
+    }
+
+
 def document(root: Path = WALKTHROUGH_ROOT) -> dict:
     """The tour as the box reads it: the journeys in their order, each stage with its
     words, what to try on it and its feedback, and the commit the server runs. A
@@ -277,6 +290,9 @@ def document(root: Path = WALKTHROUGH_ROOT) -> dict:
             {
                 "id": journey.id,
                 "name": journey.name,
+                # A worked example of another journey, shown inside it (Journey.example_of).
+                "example_of": journey.example_of,
+                "example": journey.example,
                 "stages": [
                     {
                         "id": stage_id(journey.id, s.id),
@@ -286,6 +302,8 @@ def document(root: Path = WALKTHROUGH_ROOT) -> dict:
                         "words": s.hint,
                         "tries": _tries(s.shown_by, root),
                         "feedback": latest(stage_id(journey.id, s.id)),
+                        # Where the stage hands on: each journey and stage by name.
+                        "hands_to": [_handed_to(to, at) for to, at in s.hands_to],
                     }
                     for s in journey.steps
                 ],

@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A badge is composed in a window, as a face or a word. Two ends are joined by an adapter the server derives between them. Each journey hands the next what it made. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
+The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A machine is set up as it is built, its numbers kept for it, and upgraded when it changes. Design a part has two worked examples, shown inside it in the Tour box: a badge composed in a window, as a face or a word, and a hose, two ends joined by an adapter the server derives between them. Each journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
 
 **Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as the reader starts it. The server has a simulated printer, router, devkit and Stream Deck, the scripted firmware tools, and a script that answers as OrcaSlicer's command line does. Every Python process of that server refuses a real serial port.
 
@@ -48,7 +48,7 @@ The part goes to a machine. printer_1's Machine is opened and the footpedal chos
 2 Slice: footpedal chosen
     Print a part › 2 Slice (the tour): Open the machine's Print window. Choose the part under makes, then press Slice.
 3 See: footpedal chosen; footpedal sliced for printer_1, as Slice does: footpedal.gcode
-    Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer. bed_shims, standing there, is drawn see-through.
+    Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer. bed_shims, standing there, is not drawn while the path is.
 4 Print: footpedal chosen
     Print a part › 4 Print (the tour): Arm control in the Machine, then press ▶ Print. The job appears in Jobs.
 5 Measure: footpedal chosen; footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
@@ -86,7 +86,7 @@ The router that cut a part is trued by a piece made to be measured. cnc_router's
 1 Choose: router_emoji named under makes in cnc_router's Cut window; Calibrate a router entered, its windows laid out
     Calibrate a router › 1 Choose (the tour): Choose the 😮 under makes in the router's Cut window. Its face, eyes and mouth are circles calipers read across.
 2 Toolpath: router_emoji's toolpath written for cnc_router, as Toolpath does: router_emoji-cnc_router.nc
-    Calibrate a router › 2 Toolpath (the tour): router_emoji-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass. router_coupon, standing there, is drawn see-through.
+    Calibrate a router › 2 Toolpath (the tour): router_emoji-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass. router_coupon, standing there, is not drawn while the path is.
 3 Cut: nothing more to do
     Calibrate a router › 3 Cut (the tour): Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs. When it ends, the piece's drawer opens in Part › Feedback.
 4 Measure: router_emoji's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
@@ -215,34 +215,74 @@ A printer's bed is levelled on its mounts. printer_1's Machine is opened. Heat a
     Level a bed › 8 After (the tour): Differences shows after less before. History shows each reading's range against the bound for a stored mesh.
 ```
 
-## 11. Compose a badge: a face or a word, in the Badge window
+## 11. Set up a machine: chosen, pinned, asked, measured and kept as it is built
+
+A machine standing in a site for the first time is set up. cnc_router is chosen, and Selected says the part it is built from and where its working area's figure comes from. Pin is Pinned beside Selected, where Flash a board goes on for a board never flashed. Ask is its Machine, with what its board answered. Measure opens the router's own numbers in Parameters: its working area, its table and its base. Keep is the same window, where ⇩ Keep here keeps what is staged for this machine, in this site. Prove is its Cut window, where Calibrate a router goes on. The picture is Measure. The tour types no number and keeps none.
+
+![Set up a machine: chosen, pinned, asked, measured and kept as it is built](screenshots/39-11-set-up-a-machine-chosen-pinned-asked-measured-and-.png)
+
+```
+1 Stand: cnc_router's Machine opened; cnc_router framed in the world, as f does; Set up a machine entered, its windows laid out
+    Set up a machine › 1 Stand (the tour): Choose the machine in Site. Selected says the part it is built from, its working area and where that figure comes from.
+2 Pin: nothing more to do
+    Set up a machine › 2 Pin (the tour): Plug its board in and pin it to the machine in Selected's Device section. Pinned lists every pin. A board that was never flashed is flashed first.
+3 Ask: nothing more to do
+    Set up a machine › 3 Ask (the tour): Its Machine says what the board answered: its firmware, how each axis homes and how far it travels. Until a board answers, the Machine opens as the site plans it.
+4 Measure: cnc_router's editor opened, as Part › Edit does
+    Set up a machine › 4 Measure (the tour): Measure the machine: its working area, its table or bed, its base. Type each in Parameters where it is not the part's own. Apply draws the machine at them.
+5 Keep: nothing more to do
+    Set up a machine › 5 Keep (the tour): Press ⇩ Keep here. The numbers are kept for this machine, in this site. It is drawn at them for everyone, and its working volume follows. The part is not changed.
+6 Prove: nothing more to do
+    Set up a machine › 6 Prove (the tour): A machine set up is proved by a piece it makes. Calibrate a router cuts a face and keeps the tool's allowance. Level a bed probes a printer's bed and makes its shims. Drive a machine moves it by hand.
+```
+
+## 12. Upgrade a machine: what changed, its new numbers, and what to probe again
+
+A machine already set up has changed. cnc_router is chosen, and Selected says what is kept for it now. Numbers opens the router's own numbers in Parameters, where a longer table or more travel is typed and Apply draws it. Keep is the same window, where ⇩ Keep here replaces what was kept. Stale is its Machine: a table map and a tool's allowance were measured on the machine as it was. Prove is its Cut window, where Calibrate a router goes on. The picture is Numbers. The tour types no number and keeps none.
+
+![Upgrade a machine: what changed, its new numbers, and what to probe again](screenshots/39-12-upgrade-a-machine-what-changed-its-new-numbers-and.png)
+
+```
+1 Changed: cnc_router framed in the world, as f does; Upgrade a machine entered, its windows laid out
+    Upgrade a machine › 1 Changed (the tour): Choose the machine that changed. Selected says what is kept for it now. New numbers are kept here: a longer table, more travel, another base. A component swapped and a capability added or taken off are not kept by the page yet.
+2 Numbers: nothing more to do
+    Upgrade a machine › 2 Numbers (the tour): Type the new numbers in Parameters. Apply draws the machine at them, and Ghost shows it as it was beside them.
+3 Keep: nothing more to do
+    Upgrade a machine › 3 Keep (the tour): Press ⇩ Keep here. The numbers kept before are replaced, and the machine is drawn as it is built now for everyone. The part's own lets them go.
+4 Stale: nothing more to do
+    Upgrade a machine › 4 Stale (the tour): A change makes some of what was kept untrue. A table map and a bed's readings were probed on the bed as it was: probe again. A tool's allowance is kept for the tool it was measured with. A file kept for the old size is checked against the working area when it is started.
+5 Prove: nothing more to do
+    Upgrade a machine › 5 Prove (the tour): The machine as it is now is proved by a piece it makes. Calibrate a router cuts a face and keeps the tool's allowance. Level a bed probes a printer's bed again.
+```
+
+## 13. Compose a badge: a face or a word, in the Badge window
 
 A part is composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened as Part › Edit opens it. Pick is the Badge window, which holds six faces, each drawn after its emoji, and the word. Each is staged in the badge's editor and drawn. Shape is the badge's word and font, or its face's size, there, with its other numbers in Parameters. Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick. Choosing a face is left to the reader.
 
-![Compose a badge: a face or a word, in the Badge window](screenshots/39-11-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
+![Compose a badge: a face or a word, in the Badge window](screenshots/39-13-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
 
 ```
-1 Pick: apothecary opened, where Compose a badge stands (garage was open); badge's editor opened, as Part › Edit does; Compose a badge entered, its windows laid out
-    Compose a badge › 1 Pick (the tour): In the Badge window, choose a face or the word. Each is a cell of the badge's ring, Part › View › Badge.
+1 Pick: apothecary opened, where Design a part, a badge stands (garage was open); badge's editor opened, as Part › Edit does; Design a part, a badge entered, its windows laid out
+    Design a part, a badge › 1 Pick (the tour): In the Badge window, choose a face or the word. Each is a cell of the badge's ring, Part › View › Badge.
 2 Shape: nothing more to do
-    Compose a badge › 2 Shape (the tour): Type the word and choose its font, or set the face's size, in the Badge window. Set depth and plate in Parameters. The badge is drawn once the controls rest.
+    Design a part, a badge › 2 Shape (the tour): Type the word and choose its font, or set the face's size, in the Badge window. Set depth and plate in Parameters. The badge is drawn once the controls rest.
 3 Make: nothing more to do
-    Compose a badge › 3 Make (the tour): ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
+    Design a part, a badge › 3 Make (the tour): ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
 ```
 
-## 12. Join a hose: two ends, each one part at its numbers, and the adapter between them
+## 14. Join a hose: two ends, each one part at its numbers, and the adapter between them
 
 A part can be made between two others. In the universe, where every part stands, the dust port is chosen and its editor opened. Its presets stand above its numbers in Parameters: a hose's end, a port, a tool's stub. Each is typed over with what calipers read. ⇄ Adapter in Selected keeps one end. At the other end's numbers it asks the server for the adapter between them. Adapter is the adapter's editor, which says each end's fit. Ready is whether the adapter can be printed, and ⚒ Make takes it on. The picture is Ends. Keeping an end and measuring the numbers are left to the reader.
 
-![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-12-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
+![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-14-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
 
 ```
-1 Ends: dust_port's editor opened, as Part › Edit does; Join a hose entered, its windows laid out
-    Join a hose › 1 Ends (the tour): Each end is one part at its own numbers. Choose a preset in Parameters, or type what calipers read. ⇄ Adapter in Selected keeps the first end.
+1 Ends: apothecary opened, where Design a part, a hose stands (garage was open); dust_port's editor opened, as Part › Edit does; Design a part, a hose entered, its windows laid out
+    Design a part, a hose › 1 Ends (the tour): Each end is one part at its own numbers. Choose a preset in Parameters, or type what calipers read. ⇄ Adapter in Selected keeps the first end.
 2 Adapter: nothing more to do
-    Join a hose › 2 Adapter (the tour): Set the other end's numbers and press ⇄ Adapter again. The adapter between the two is derived and drawn, and Selected says how each end fits.
+    Design a part, a hose › 2 Adapter (the tour): Set the other end's numbers and press ⇄ Adapter again. The adapter between the two is derived and drawn, and Selected says how each end fits.
 3 Ready: hose_adapter's editor opened, as Part › Edit does
-    Join a hose › 3 Ready (the tour): Adjust the adapter's numbers. After Apply, each fit is said again, and whether it is ready to print. ⚒ Make takes it to a printer, where Print a part goes on.
+    Design a part, a hose › 3 Ready (the tour): Adjust the adapter's numbers. After Apply, each fit is said again, and whether it is ready to print. ⚒ Make takes it to a printer, where Print a part goes on.
 ```
 
 ## What this page does not show

@@ -57,3 +57,8 @@
     .tour-pop.docked .tour-pop-who { order: 3; }
     .tour-pop.docked .tour-pop-more { order: 4; }
 }
+/* A worked example's stages, named for what they are an example of, and where a stage hands on. */
+.tour-pop-stages li.tour-pop-example { align-self: center; opacity: 0.8; font-size: 0.85em; }
+.tour-pop-stages button.tour-pop-example { font-style: italic; }
+.tour-pop-on { margin: 0.25rem 0; display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: baseline; font-size: 0.9em; }
+.tour-pop-on button { padding: 0.1rem 0.4rem; }

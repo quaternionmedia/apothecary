@@ -284,34 +284,40 @@ def test_a_stage_frames_what_it_shows_where_the_box_does_not_cover_it(page: Page
 def test_the_box_closed_after_a_journey_in_another_site_opens_the_first_site_again(
     page: Page, url: str
 ):
-    """Join a hose stands in the universe: chosen in the box from the garage, the page
+    """A hose, of Design a part, stands in the universe: chosen in the box from the garage, the page
     opens it; the box closed, the garage is opened again and the status line says so."""
     open_garage(page, url, settle=False)
     page.locator("#tour-pop-open").click()
     expect(page.locator(BOX)).to_be_visible()
     journeys = httpx.get(f"{url}/tour", timeout=15.0).json()["journeys"]
-    at = next(i for i, j in enumerate(journeys) if j["name"] == "Join a hose")
+    # A hose is a worked example of Design a part: its stages are inside that journey.
+    at = next(i for i, j in enumerate(journeys) if j["name"] == "Design a part")
     page.locator(f"{BOX} .tour-pop-journeys").select_option(value=str(at))
+    expect(page.locator(BOX)).not_to_have_class(re.compile(r"\bbusy\b"), timeout=60000)
+    page.locator(f"{BOX} .tour-pop-stages button[data-stage='join/ends']").click()
     expect(page.locator(BOX)).not_to_have_class(re.compile(r"\bbusy\b"), timeout=60000)
     page.wait_for_function("() => window.fractalViewer.siteName !== 'garage'", timeout=30000)
     page.locator(f"{BOX} .tour-pop-close").click()
     page.wait_for_function("() => window.fractalViewer.siteName === 'garage'", timeout=30000)
     expect(status(page)).to_contain_text(
-        "Left Join a hose. garage is open again, where the page was before the tour."
+        "Left Design a part, a hose. garage is open again, where the page was before the tour."
     )
 
 
 @pytest.mark.e2e
 def test_a_site_a_person_chose_during_a_journey_stays_when_the_box_is_closed(page: Page, url: str):
-    """Join a hose chosen in the box from the garage opens the universe; theatre then
+    """A hose, of Design a part, chosen in the box from the garage opens the universe; theatre then
     selected in Site and stepped into: the box closed leaves the page on theatre, the
     site the person chose, and does not open the garage again."""
     open_garage(page, url, settle=False)
     page.locator("#tour-pop-open").click()
     expect(page.locator(BOX)).to_be_visible()
     journeys = httpx.get(f"{url}/tour", timeout=15.0).json()["journeys"]
-    at = next(i for i, j in enumerate(journeys) if j["name"] == "Join a hose")
+    # A hose is a worked example of Design a part: its stages are inside that journey.
+    at = next(i for i, j in enumerate(journeys) if j["name"] == "Design a part")
     page.locator(f"{BOX} .tour-pop-journeys").select_option(value=str(at))
+    expect(page.locator(BOX)).not_to_have_class(re.compile(r"\bbusy\b"), timeout=60000)
+    page.locator(f"{BOX} .tour-pop-stages button[data-stage='join/ends']").click()
     expect(page.locator(BOX)).not_to_have_class(re.compile(r"\bbusy\b"), timeout=60000)
     page.wait_for_function("() => window.fractalViewer.siteName !== 'garage'", timeout=30000)
     # Site opened lays its stack out again: its rows are pressed once they stand still.
@@ -322,7 +328,9 @@ def test_a_site_a_person_chose_during_a_journey_stays_when_the_box_is_closed(pag
     page.keyboard.press("PageDown")
     page.wait_for_function("() => window.fractalViewer.siteName === 'theatre'", timeout=30000)
     page.locator(f"{BOX} .tour-pop-close").click()
-    expect(status(page)).to_contain_text("Left Join a hose. The windows stay where they are.")
+    expect(status(page)).to_contain_text(
+        "Left Design a part, a hose. The windows stay where they are."
+    )
     assert page.evaluate("() => window.fractalViewer.siteName") == "theatre"
     assert page.evaluate("() => window.fractalViewer.siteBeforeTour") is None
 
