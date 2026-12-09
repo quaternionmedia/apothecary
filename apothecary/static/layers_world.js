@@ -13,7 +13,7 @@
  *                                   machine's bed's when one is stepped into -- the one rule
  *                                   every grid is drawn by: the alignment grid layer shown,
  *                                   and a level with a floor at all: the universe's own level,
- *                                   a sphere of shells a floor would cut through, has none
+ *                                   seen from the middle of its sphere, has none
  *   layersInView(facets, nodes)     what lies beneath the level in view, grouped: the shells
  *                                   its pieces are on, innermost first, then, as the site's
  *                                   facets list them (apothecary/facets.py), its Systems, its
@@ -114,14 +114,14 @@ export function layersSaid(what, { wallsSaid }) {
  *   nodeOf(key)           the node a key draws
  *   grid()                the level's grid as drawn now
  *   place()               { site, focusPath }: where the view is; `universe` the universe's name
- *   orbits(), anchors(), measure(), invalidate()   what is put again after the pieces, in
- *                         that order: the universe's orbitals, the badges, the measurement
+ *   sphere(), anchors(), measure(), invalidate()   what is put again after the pieces, in
+ *                         that order: the universe's continents and lines, the badges, the measurement
  *                         layer, and a frame asked for
  *   walls()               the Select walls tick set from the wall layer's
  *   redraw()              the level drawn again
  *   say(words)            the status line
  *   wallsSaid()           what Select walls says of itself */
-export function mountLayersWorld({ scope, meshes, overlays, volumes, readings = () => [], pieces = () => {}, pictures = () => {}, nodeOf, grid, place, universe, orbits, anchors, measure, invalidate, walls, redraw, say, wallsSaid }) {
+export function mountLayersWorld({ scope, meshes, overlays, volumes, readings = () => [], pieces = () => {}, pictures = () => {}, nodeOf, grid, place, universe, sphere, anchors, measure, invalidate, walls, redraw, say, wallsSaid }) {
     const wanted = () => gridWanted(scope, { ...place(), universe });
 
     // Every drawn thing put as the layers say: pieces and the outlines round them, the
@@ -144,7 +144,7 @@ export function mountLayersWorld({ scope, meshes, overlays, volumes, readings = 
         }
         pieces();
         pictures();
-        orbits();
+        sphere();
         const level = grid();
         level.visible = wanted();
         fadeTo(level, layerOpacity(GRID));

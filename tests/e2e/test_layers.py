@@ -1,11 +1,10 @@
 """Layers and depth: how deep a click reaches, and which layers are drawn and which a
 click can select (apothecary/static/pick_scope.js, the Layers window beside the world).
 
-In the universe -- a sphere of nested shells, seen from outside -- the shells are sparse,
-so the view is turned until a piece of an outer shell stands in front of one of an inner
-shell, as a person orbits to line them up; the nearest hit wins, and with the outer
-shell not selectable a click on it selects what is behind. A shell hidden is neither drawn
-nor hit. Depth 2 lets a click reach a piece of a piece. What was chosen is kept by the
+In the garage a piece stands in front of another; the nearest hit wins, and with the
+layer of the one in front not selectable a click on it selects what is behind. In the
+universe, seen from its middle, a shell hidden is neither drawn nor hit. Depth 2 lets a
+click reach a piece of a piece. What was chosen is kept by the
 browser over a reload, and Select walls is the wall layer's Selectable tick.
 Walkthrough page 40 is what it writes.
 
@@ -38,8 +37,9 @@ CHANGING = tuple(moments(".panel", "#status"))
 # A point of the world, in page pixels, where the nearest mesh a ray from the camera
 # meets, whatever the scope says, satisfies ``first``, and a mesh behind it satisfies
 # ``behind``: found by casting through a grid of points, as a click there would, where
-# nothing stands over the canvas. ``mode`` 'shell': the nearest is on a shell and a mesh
-# behind it is on an inner shell; 'wall': the nearest is a wall and another piece is
+# nothing stands over the canvas. ``mode`` 'layer': the nearest is a piece of the level
+# that is no wall, and a mesh behind it is a piece on another layer that is no wall;
+# 'shell': the nearest is on a shell; 'wall': the nearest is a wall and another piece is
 # behind or inside it.
 FIND = """(mode) => {
     const v = window.fractalViewer;
@@ -56,9 +56,12 @@ FIND = """(mode) => {
             const hits = v.raycaster.intersectObjects(meshes, false).map((h) => h.object.userData.key);
             const first = hits[0];
             if (!first) continue;
-            if (mode === 'shell' && shell(first) !== null) {
-                const behind = hits.find((k) => shell(k) !== null && shell(k) < shell(first));
-                if (behind) return { x, y, first, behind, shell: shell(first), inner: shell(behind) };
+            if (mode === 'shell' && shell(first) !== null) return { x, y, first, shell: shell(first) };
+            if (mode === 'layer') {
+                // Walls are passed, as a click passes them.
+                const solid = hits.filter((k) => node(k) && node(k).layer && node(k).category !== 'wall' && !k.includes('.'));
+                const behind = solid.find((k) => node(k).layer !== node(solid[0]).layer);
+                if (behind) return { x, y, first: solid[0], behind, layer: node(solid[0]).layer, under: node(behind).layer };
             }
             if (mode === 'wall' && node(first)?.category === 'wall') {
                 const behind = hits.find((k) => k !== first && !k.startsWith(first + '.'));
@@ -69,28 +72,26 @@ FIND = """(mode) => {
     return null;
 }"""
 
-# The view turned, as a person orbits it, until a piece of one shell stands in front of
-# a piece of the shell inside it: the camera on the line from the inner one's middle
-# through the outer one's, beyond the outer by half again its size, looking at the
-# inner. The two are the largest of the two innermost shells, so a grid of points finds
-# the one over the other. At the opening view the shells are too sparse for that.
+# The view turned, as a person orbits it, until one piece of the level stands in front
+# of a piece of another layer: the camera on the line from the far one's middle through
+# the near one's, beyond the near one by half again its size, looking at the far one.
+# The two are the largest two pieces of the level that are no wall and on two layers.
 LINE_UP = """() => {
     const v = window.fractalViewer;
     const on = Object.entries(v.renderNodeByKey)
-        .filter(([key, n]) => Number.isInteger(n.shell) && n.world_bounds && v.meshByName[key]);
+        .filter(([key, n]) => !key.includes('.') && n.layer && n.category !== 'wall' && n.world_bounds && v.meshByName[key]);
     const middle = (n) => v.sceneAt(...n.world_bounds.min.map((m, i) => (m + n.world_bounds.max[i]) / 2));
     const across = (n) => Math.hypot(...n.world_bounds.max.map((m, i) => m - n.world_bounds.min[i]));
-    const shells = [...new Set(on.map(([, n]) => n.shell))].sort((a, b) => a - b);
-    if (shells.length < 2) return null;
-    const largest = (s) => on.filter(([, n]) => n.shell === s).sort(([, a], [, b]) => across(b) - across(a))[0];
-    const [[innerKey, inner], [outerKey, outer]] = [largest(shells[0]), largest(shells[1])];
-    const from = middle(inner), through = middle(outer);
+    on.sort(([, a], [, b]) => across(b) - across(a));
+    const far = on[0], near = far && on.find(([, n]) => n.layer !== far[1].layer);
+    if (!near) return null;
+    const from = middle(far[1]), through = middle(near[1]);
     const ray = through.clone().sub(from).normalize();
     v.orbitControls.target.copy(from);
-    v.camera.position.copy(through.clone().addScaledVector(ray, 1.5 * across(outer)));
+    v.camera.position.copy(through.clone().addScaledVector(ray, 1.5 * across(near[1])));
     v.orbitControls.update();
     v.invalidate();
-    return { inner: innerKey, outer: outerKey };
+    return { far: far[0], near: near[0] };
 }"""
 
 # What the scope and the drawn world say, at once.
@@ -169,13 +170,10 @@ def _universe(page: Page, url: str) -> None:
     settled(page)
 
 
-def _lined_up(page: Page) -> dict:
-    """The view turned until an outer shell's piece stands in front of an inner one's,
-    and drawn so; where a click lands on the one in front, the other behind it."""
-    assert page.evaluate(LINE_UP), "the site has fewer than two shells"
-    settled(page)
+def _on_a_shell(page: Page) -> dict:
+    """A point of the universe's opening view where a click lands on a shell's piece."""
     spot = page.evaluate(FIND, "shell")
-    assert spot, "no point of the sphere where an outer shell stands in front of an inner one"
+    assert spot, "no point of the opening view where a shell's piece stands"
     return spot
 
 
@@ -187,26 +185,25 @@ def _tick(page: Page, layer: str, kind: str):
 
 
 @pytest.mark.e2e
-def test_with_the_outer_shell_not_selectable_a_click_on_it_selects_the_piece_behind(
+def test_with_a_layer_not_selectable_a_click_on_it_selects_the_piece_behind(
     page: Page, url: str, walkthrough
 ):
-    """A click where an outer shell's piece stands over
-    an inner shell's selects the outer one; with the outer shell's Selectable ticked off
-    in the Layers window it selects what is behind, the outer shell still drawn."""
+    """A click where one piece stands over another selects the one in front; with its
+    layer's Selectable ticked off in the Layers window it selects what is behind, the
+    layer still drawn."""
     story = walkthrough(
         ordinal="40",
         slug="layers-and-depth",
         title="Layers and depth",
         intro=(
-            "A click in the world selects the nearest thing under it. The universe is a "
-            "sphere of shells. Where the view lines a piece of an outer shell up in "
-            "front of a piece of an inner shell, the click selects the outer one. The "
+            "A click in the world selects the nearest thing under it. Where one piece "
+            "stands in front of another, the click selects the one in front. The "
             "Layers window, beside the world, says which layers a click may select, "
             "which layers the world draws, and how many levels down a click reaches. "
             "[docs/viewer.md](../docs/viewer.md#layers) is the reference."
         ),
         runtime=(
-            "It drives a real browser against a real server of its own, on the universe as "
+            "It drives a real browser against a real server of its own, on the garage as "
             "the code has it. The browser keeps what is chosen, as it keeps the reader's "
             "settings. Nothing is kept on the server."
         ),
@@ -216,23 +213,27 @@ def test_with_the_outer_shell_not_selectable_a_click_on_it_selects_the_piece_beh
         ],
         browser_suite_only=True,
     )
-    _universe(page, url)
+    open_garage(page, url)
     windows.from_the_windows_menu(page, "layers")
-    spot = _lined_up(page)
-    outer = f"shell:{spot['shell']}"
+    settled(page)
+    assert page.evaluate(LINE_UP), "the garage has no two pieces on two layers"
+    settled(page)
+    spot = page.evaluate(FIND, "layer")
+    assert spot, "no point of the garage where a piece stands in front of one of another layer"
+    front = spot["layer"]
 
     page.mouse.click(spot["x"], spot["y"])
     assert page.evaluate("() => window.fractalViewer.selectedName") == spot["first"]
     story.shows(
-        "A click on the outer shell picks the outer shell's piece",
-        "The Layers window is beside the world, with every layer shown and selectable. "
-        "The view is turned until an outer shell's piece stands in front of an inner "
-        "one. A click there selects the outer piece.",
+        "A click on the piece in front selects it",
+        "The Layers window is beside the world, with every layer shown and every layer "
+        "but the walls selectable. The view is turned until one piece stands in front "
+        "of another. A click there selects the piece in front.",
         blank=CHANGING,
     )
 
-    # The outer shell no longer selectable: still drawn, and the click passes through.
-    _tick(page, outer, "selectable").uncheck()
+    # Its layer no longer selectable: still drawn, and the click passes through.
+    _tick(page, front, "selectable").uncheck()
     said(page, "a click passes through it")
     assert page.evaluate(MESH, spot["first"])["drawn"] is True
     assert page.evaluate(PICK_AT, [spot["x"], spot["y"]]) not in (None, spot["first"])
@@ -240,13 +241,13 @@ def test_with_the_outer_shell_not_selectable_a_click_on_it_selects_the_piece_beh
     picked = page.evaluate("() => window.fractalViewer.selectedName")
     assert picked != spot["first"]
     assert picked is not None
-    shell = page.evaluate("(k) => window.fractalViewer.renderNodeByKey[k].shell", picked)
-    assert shell != spot["shell"], (picked, shell)
-    expect(_tick(page, outer, "shown")).to_be_checked()
+    layer = page.evaluate("(k) => window.fractalViewer.renderNodeByKey[k].layer", picked)
+    assert layer != front, (picked, layer)
+    expect(_tick(page, front, "shown")).to_be_checked()
     story.shows(
-        "With the outer shell not selectable, the click selects what is behind",
-        "The outer shell's Selectable is ticked off and its Shown is still on. The shell "
-        "is drawn as it was, and the same click selects the piece behind it.",
+        "With its layer not selectable, the click selects what is behind",
+        "The layer's Selectable is ticked off and its Shown is still on. The piece in "
+        "front is drawn as it was, and the same click selects the piece behind it.",
         blank=CHANGING,
     )
 
@@ -260,7 +261,8 @@ def test_a_hidden_shell_is_not_drawn_and_not_hit_and_the_choice_survives_a_reloa
     is the browser's own: after a reload the tick is still off."""
     _universe(page, url)
     windows.from_the_windows_menu(page, "layers")
-    spot = _lined_up(page)
+    settled(page)
+    spot = _on_a_shell(page)
     outer = f"shell:{spot['shell']}"
     assert page.evaluate(REACHED, spot["first"]) is True
 
@@ -295,7 +297,7 @@ def test_a_hidden_shell_is_not_drawn_and_not_hit_and_the_choice_survives_a_reloa
 @pytest.mark.e2e
 def test_a_shell_s_row_says_what_the_sphere_calls_it(page: Page, url: str):
     """Layers' row for a shell is worded as the world's label on that shell is
-    (orbits.js shellLabel): one name for one shell."""
+    (sphere.js shellLabel): one name for one shell."""
     _universe(page, url)
     windows.from_the_windows_menu(page, "layers")
     rows = page.locator(".layers-table tr[data-row^='shell:'] > th")
@@ -306,7 +308,7 @@ def test_a_shell_s_row_says_what_the_sphere_calls_it(page: Page, url: str):
     )
     sphere = page.evaluate(
         """async (shells) => {
-            const { shellLabel } = await import('/static/orbits.js');
+            const { shellLabel } = await import('/static/sphere.js');
             const v = window.fractalViewer;
             return shells.map((n) => shellLabel(n, v.sphereNodes()));
         }""",
@@ -332,7 +334,9 @@ def test_depth_two_lets_a_click_select_a_piece_of_a_piece(page: Page, url: str):
     # the window's buttons wear the page's controls, not the browser's own.
     expect(less).to_be_disabled()
     expect(less).to_have_attribute("aria-disabled", "true")
-    expect(less).to_have_attribute("title", re.compile(r"^Disabled: the depth is 1, .*One level less"))
+    expect(less).to_have_attribute(
+        "title", re.compile(r"^Disabled: the depth is 1, .*One level less")
+    )
     expect(less).to_have_css("opacity", "0.45")
     for button in (more, page.locator(".panel[data-panel='layers'] button[data-act='reset']")):
         expect(button).to_have_css("background-color", "rgb(35, 40, 35)")

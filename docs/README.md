@@ -59,7 +59,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [37 — Marks worn in the world](../walkthrough/37-marks-worn-in-the-world.md) | A whiteboard's marks sorted in the Marks window and worn over its picture in the world |
 | [38 — A whiteboard's corners](../walkthrough/38-a-whiteboard-s-corners.md) | A whiteboard's corners found on a photograph, one nudged with the arrow keys, and the whiteboard squared again |
 | [39 — The chain, a stage at a time](../walkthrough/39-the-chain-a-stage-at-a-time.md) | Every journey in the chain's order, the page taken to each stage by the tour on simulated machines, with nothing armed, started or made |
-| [40 — Layers and depth](../walkthrough/40-layers-and-depth.md) | A click selects the piece in front, then the piece behind once the outer shell is made not selectable in the Layers window |
+| [40 — Layers and depth](../walkthrough/40-layers-and-depth.md) | A click selects the piece in front, then the piece behind once the layer in front is made not selectable in the Layers window |
 | [41 — The deck while a print streams](../walkthrough/41-the-deck-while-a-print-streams.md) | The Stream Deck +'s six screens while a print streams on the simulated printer |
 | [42 — Measuring in the world](../walkthrough/42-measuring-in-the-world.md) | Measure in the Layers window: the calibration cube's size along its own axes, and the distance between two clicked corners |
 | [43 — Parts that meet](../walkthrough/43-parts-that-meet.md) | A dust hose adapter's interfaces, how each fits the hose and two ports, the three placed where they meet, and what is still a stub |
@@ -80,6 +80,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [59 — Members driven from their windows](../walkthrough/59-members-driven-from-their-windows.md) | joe and alfred driven from their windows: a microphone and a machine kept, a token handed by the hub, and alfred shut down and started up |
 | [60 — A picture in its cone](../walkthrough/60-a-picture-in-its-cone.md) | A camera's picture standing in its cone over the bench, the cone left where the picture was taken, its layers, and printer_1's kept frames chosen by the Workspace's slider |
 | [61 — A query sent to qmcp](../walkthrough/61-a-query-sent-to-qmcp.md) | What Ctrl+Enter in the ring sends: nothing without a qmcp; with one, the words recorded for apothecary as a page's; with a runtime and a clone, acted on once after consent on qmcp's queue, waiting there, approved and done, or held; against the simulated qmcp |
+| [62 — The universe from its middle](../walkthrough/62-the-universe-from-its-middle.md) | The universe as it opens, facing the garage's continent; a part chosen coming to the viewer; the part let go; the sphere pulled round by a drag; and a chosen part's line drawn bright |
 
 ## The checklists
 

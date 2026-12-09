@@ -224,4 +224,6 @@ rest, the badges' occlusion is tested where it came to rest, nothing is part
 way through an animation, and the canvas has drawn it. The orbit's easing after a
 turn or a pan is run to its end at once, by the same updates its frames would run,
 so the view rests where they would leave it and is drawn there once, not through a
-few hundred frames of software drawing.
+few hundred frames of software drawing. At the universe's own level the orbit is off and
+the view stands at the middle: a turn to a chosen node is left to its frames, and
+`settled` waits until it is over.

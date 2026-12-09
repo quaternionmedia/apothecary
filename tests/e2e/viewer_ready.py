@@ -22,7 +22,8 @@ STILL = """() => Promise.all(
 # updated, and the camera put back as it was once an update moves it less than the
 # orbit's own measure (the page's ORBIT_EPS) -- which leaves the view exactly where
 # those frames would, and draws it once. A re-centre (a glide, timed) is left to its
-# frames. Then the camera is watched until two frames in a row leave its place, its
+# frames, and so is a turn at the universe's own level, where the view stands at the
+# middle and the orbit is off (the page's `inside`). Then the camera is watched until two frames in a row leave its place, its
 # turn and its target where they were (or a few seconds of frames have passed), and
 # the frame it rests on is drawn whole: where frames are slow a turning view is drawn
 # coarser. Not its matrix: the orbit's update writes that from a place the page then
@@ -33,7 +34,7 @@ CAMERA_AT_REST = """() => new Promise((done) => {
     const c = v.camera, orbit = v.orbitControls, EPS = 0.000001;
     const at = c.position.clone(), turn = c.quaternion.clone(), aim = orbit.target.clone();
     const ease = () => {
-        if (v.glide || !orbit.enableDamping) return;
+        if (v.glide || v.inside || !orbit.enableDamping) return;
         for (let n = 0; n < 5000; n++) {
             at.copy(c.position); turn.copy(c.quaternion); aim.copy(orbit.target);
             orbit.update();
@@ -46,7 +47,8 @@ CAMERA_AT_REST = """() => new Promise((done) => {
     let last = null, still = 0, frames = 0;
     const look = () => {
         ease();
-        const now = [...c.position.toArray(), ...c.quaternion.toArray(), ...orbit.target.toArray()].join(',');
+        const now = [...c.position.toArray(), ...c.quaternion.toArray(), ...orbit.target.toArray(), c.zoom, Boolean(v.inside && v.inside.ease)].join(',');
+        if (v.inside && v.inside.ease) { last = null; still = 0; if (++frames > 300) return done(); requestAnimationFrame(look); return; }
         still = now === last ? still + 1 : 0;
         last = now;
         if ((still >= 2 && !v.coarse) || ++frames > 300) return done();
@@ -74,7 +76,9 @@ def settled(page: Page, frames: int = 2) -> None:
 # Where a piece's middle is, on the page and from the camera, beside the middle of the
 # world, how far the orbit's target is, and which way round each lies from the target
 # (radians about the vertical, as the orbit measures its own turn): its bounds' centre
-# (Z up) through the camera (three.js's Y up).
+# (Z up) through the camera (three.js's Y up). At the universe's own level the view
+# stands at the middle and only turns (`inside`), `zoom` is how many times nearer what is
+# ahead is brought, and `scale` is how many times its part's size the piece is drawn.
 SIGHTED = """(key) => {
     const v = window.fractalViewer;
     const node = v.renderNodeByKey[key] || v.nodeByPath(key);
@@ -91,7 +95,8 @@ SIGHTED = """(key) => {
              camera: Math.atan2(c.x - t.x, c.z - t.z), piece: Math.atan2(centre.x - t.x, centre.z - t.z),
              apart: Math.hypot(centre.x - t.x, centre.z - t.z),
              nearest: v.orbitControls.minDistance, zoomSpeed: v.orbitControls.zoomSpeed,
-             rotateSpeed: v.orbitControls.rotateSpeed };
+             rotateSpeed: v.orbitControls.rotateSpeed,
+             inside: !!v.inside, zoom: v.camera.zoom, scale: v.evenedScale(node) };
 }"""
 
 # Where a piece's own origin stands, in three.js's frame: its node's position through
@@ -172,8 +177,16 @@ def by_hand(page: Page, key: str, distance: float) -> None:
     are worked out here, as a hand works them out by eye.
 
     The orbit's easing is off while it frames: it changes how the view gets there, over
-    hundreds of frames of software GL after each drag, and not where it ends."""
+    hundreds of frames of software GL after each drag, and not where it ends.
+
+    At the universe's own level the view stands at the middle and nothing travels: a drag
+    pulls the piece to the middle of the world, and the wheel brings it as near as its
+    part, the size it is made, would look from ``distance`` mm, or as near as the wheel
+    brings anything."""
     settled(page)
+    if page.evaluate(SIGHTED, key)["inside"]:
+        _from_the_middle(page, key, distance)
+        return
     page.evaluate(EASING, False)
     try:
         _by_hand(page, key, distance)
@@ -188,6 +201,36 @@ EASING = """(on) => {
     if (!on) { window.__easing = orbit.enableDamping; orbit.enableDamping = false; }
     else if (window.__easing !== undefined) { orbit.enableDamping = window.__easing; }
 }"""
+
+
+# The nearest the wheel brings what is ahead at the universe's own level (the page's
+# SPHERE_NEAREST).
+NEAREST = 6
+
+
+def _from_the_middle(page: Page, key: str, distance: float) -> None:
+    import math
+
+    # Pulled to the middle of the world: what is under the hand comes with it.
+    for _ in range(6):
+        spot = page.evaluate(SIGHTED, key)
+        off = (spot["cx"] - spot["x"], spot["cy"] - spot["y"])
+        if abs(off[0]) < 0.5 and abs(off[1]) < 0.5:
+            break
+        _drag(page, (spot["cx"], spot["cy"]), off)
+    spot = page.evaluate(SIGHTED, key)
+    # As large as the part, its own size, looks from `distance`: the piece is drawn at a
+    # scale, where it stands.
+    wanted = max(spot["zoom"], min(NEAREST, spot["toPiece"] / spot["scale"] / distance))
+    per_notch = 0.95 ** (spot["zoomSpeed"] * NOTCH / 100)
+    notches = round(math.log(spot["zoom"] / wanted) / math.log(per_notch))
+    if notches > 0:
+        over = page.evaluate(FREE_SPOT, [spot["cx"], spot["cy"]])
+        assert over, "nowhere over the world to turn the wheel"
+        page.mouse.move(*over)
+        for _ in range(notches):
+            page.mouse.wheel(0, -NOTCH)
+    settled(page)
 
 
 def _by_hand(page: Page, key: str, distance: float) -> None:

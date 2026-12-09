@@ -923,7 +923,7 @@
         import { mountAnchors } from '/static/anchors.js';
         import { makePickScope, setOf, layersOf, WALL as WALL_LAYER, GRID as GRID_LAYER, MACHINE_BUTTONS as BUTTONS_LAYER, MEASURE as MEASURE_LAYER, BED_MESH as BED_MESH_LAYER } from '/static/pick_scope.js';
         import { takeLayerColours, layerColour, layerHex, layerOpacity, opacityOf, fadeTo, layerSettings, keptLook } from '/static/layer_colours.js';
-        import { shellsOf, ringsOf, clustersOf, capOutline, linksOf, nearestLoop, middleOf, shellLabel, clusterLabel, limbOf, facesEye, pieceNear } from '/static/orbits.js';
+        import { continentsOf, outlineOf, landOf, linksOf, aheadOf, fitZoom, middleOf, pieceNear, shellLabel, BUILT_FROM, STANDS_IN } from '/static/sphere.js';
         import { ownExtents, sizeFromSceneBox, turnedExtents, turnRowsInScene, turnedBounds, between, gap as gapBetween, nearestWithin, length as mmText, fieldMm, layLabels } from '/static/measure.js';
         import { ADAPTER, presetStaged, endOf, betweenBody, paramsKey, label as endLabel } from '/static/ends.js';
         import { mountMeasureWorld } from '/static/measure_world.js';
@@ -1169,20 +1169,32 @@
         // own volume, this far over the bed's plane (drawn 0.2 up) and under a reading's
         // relief (0.4 up).
         const BED_GRID_MM = 10;
-        // The universe's orbitals (drawOrbits): how faint a shell's rings, a cluster's outline
-        // and the line from a part to what it is built from are drawn, that line's colour,
-        // and how near a click must land to a ring or an outline to open its layer's ring.
-        const ORBIT_RING_OPACITY = 0.5;
-        const ORBIT_OUTLINE_OPACITY = 0.85;
-        const ORBIT_LINK_OPACITY = 0.5;
-        const ORBIT_LINK_COLOR = 0xb8c4b8;
-        const ORBIT_PICK_PX = 6;
-        // What names the sphere at the opening view: a shell's and a cluster's label, in pixels
-        // of text whatever the distance (laid by measure.js's layLabels), how near the pointer
-        // must be to a piece to name it, and how faint the edge of a shell's sphere is drawn.
-        const ORBIT_LABEL_PX = 12;
-        const ORBIT_NAME_PX = 14;
-        const ORBIT_LIMB_OPACITY = 0.5;
+        // The universe from its middle (drawSphere). Everything it draws of its own is one
+        // neutral: colour there says state alone (a problem, a variant, the chosen node).
+        // How faint a continent's outline, a site's land and a line between two nodes are
+        // drawn; a continent's name, in pixels of text whatever is brought near, and how
+        // near the pointer must be to a piece to name it.
+        const SPHERE_NEUTRAL = 0xb8c4b8;
+        const SPHERE_CHOSEN = 0x9cd2ff;
+        const SPHERE_NAME_COLOUR = '#d5ddd5';
+        const SPHERE_OUTLINE_OPACITY = 0.45;
+        const SPHERE_LAND_OPACITY = 0.1;
+        const SPHERE_LINK_OPACITY = 0.3;
+        const SPHERE_LABEL_PX = 12;
+        const SPHERE_NAME_PX = 14;
+        // The nearest the wheel or a choice brings what is ahead; how much wider than its
+        // continent the view a choice gives is; how long a turn to a choice takes; and how
+        // far an arrow key turns the sphere, as a share of the view's height.
+        const SPHERE_NEAREST = 6;
+        const SPHERE_FIT_MARGIN = 1.15;
+        const SPHERE_TURN_MS = 450;
+        const SPHERE_KEY_STEP = 0.12;
+        // How far from the middle of the view a continent may begin and still be the one
+        // ahead, whose nodes are named: this share of the view's narrower half.
+        const SPHERE_AHEAD_SHARE = 0.6;
+        // A part's mesh this share larger or smaller than its bounds say is evened by
+        // its mesh, not by its bounds.
+        const EVENED_APART = 0.02;
         const BED_GRID_LIFT_MM = 0.3;
         // How often the world polls a machine it draws while no Machine is open on it
         // (followMachines): a Machine's own default.
@@ -1255,9 +1267,9 @@
         const DETAIL_BOX = 'box';     // black box: its bounding box, nothing inside
         const DETAIL_DOT = 'dot';     // a marker at its center, minimal footprint
         const DETAIL_LABELS = { full: 'Full', box: 'Black box', dot: 'Dot' };
-        // A subassembly's outline: a neutral, the orbits' links', so it is read as no state
+        // A subassembly's outline: a neutral, the sphere's own, so it is read as no state
         // (amber is a variant applied and not saved, VARIANT_EDGE_COLOR) and no layer.
-        const COMPOUND_OVERLAY_COLOR = ORBIT_LINK_COLOR;
+        const COMPOUND_OVERLAY_COLOR = SPHERE_NEUTRAL;
         const OVERLAY_INFLATE = 1.02;  // keeps the outline off the node's own faces
         const DOT_RADIUS_FRACTION = 0.06;  // of the node's own span
         const DOT_MIN_RADIUS = 8;          // mm -- still clickable when zoomed out
@@ -1441,7 +1453,7 @@
                     pictures: () => { if (this.pictureMarks) this.pictureMarks.sync(); },
                     nodeOf: (key) => this.renderNodeByKey[key], grid: () => this.gridHelper,
                     place: () => ({ site: this.siteName, focusPath: this.focusPath }), universe: UNIVERSE,
-                    orbits: () => this.applyOrbits(), anchors: () => { this.wearButtons(); this.anchors.touch(); }, measure: () => this.measure.layersApplied(),
+                    sphere: () => this.applySphere(), anchors: () => { this.wearButtons(); this.anchors.touch(); }, measure: () => this.measure.layersApplied(),
                     invalidate: () => this.invalidate(),
                     walls: () => { if (this.wallsToggle) this.wallsToggle.checked = this.wallsSelectable; },
                     redraw: () => this.renderFocus(), say: (words) => this.setStatus(words, 'success'), wallsSaid: () => this.wallsSaid(),
@@ -1561,6 +1573,7 @@
                 this.editorFocusFrom = null;    // what had the focus when Part › Edit asked for it
                 this.nodeLoads = new Map();  // nodeKey() -> token of its newest load
                 this.waveDone = Promise.resolve();  // settles when the level's geometry has loaded
+                this.evenedBy = {};  // by part: the scale its saved mesh was evened at (evenedScale)
                 this.cameraHandles = null; // a selected camera's turn ring and tilt arc
                 this.cameraDrag = null;    // a turn or tilt under way: { kind, name, turn, tilt, angle, pose }
                 // Each part's SCAD editor, kept while another part is selected, so its
@@ -1679,7 +1692,7 @@
                 this.transformControls.addEventListener('dragging-changed', (event) => {
                     // Where the drag began, for Escape to put it back.
                     if (event.value) this.noteDragStart();
-                    this.orbitControls.enabled = !event.value;
+                    this.orbitControls.enabled = !event.value && !this.inside;
                 });
                 this.transformControls.addEventListener('objectChange', () => this.onGizmoDrag());
                 // The arrows light up under the pointer, which changes nothing in the
@@ -2553,6 +2566,8 @@
                 // Page Down and Page Up, or the keys Settings gives them, step a level in
                 // and out while the world has the keys; Backspace steps out.
                 window.addEventListener('keydown', (e) => this.onZoomKey(e));
+                // The arrows turn the universe's sphere while the world has the keys.
+                window.addEventListener('keydown', (e) => this.onSphereKey(e));
                 // Escape: a menu folded, then a drag in progress put back, then the
                 // selection let go (the ring, a maximised SCAD editor and the picture
                 // chosen in Pictures take theirs first).
@@ -2640,6 +2655,28 @@
                 this.invalidate();
             }
 
+            // One update of the orbit. True where the view moved.
+            // Each update the orbit divides its target by the target's length and multiplies
+            // it back, and for some targets that rounds to two neighbouring numbers in turn,
+            // forever. Its check of the target is exact, so it says something moved, every
+            // frame, and the camera it rebuilds from that target wobbles with it. The measure
+            // here is the orbit's own for the camera, for all three; under it nothing moved,
+            // and all three stay exactly as they were.
+            stepOrbit() {
+                const c = this.camera, aim = this.orbitControls.target;
+                this.cameraAt.copy(c.position);
+                this.cameraTurn.copy(c.quaternion);
+                this.cameraAim.copy(aim);
+                this.orbitControls.update();
+                if (c.position.distanceToSquared(this.cameraAt) > ORBIT_EPS
+                    || aim.distanceToSquared(this.cameraAim) > ORBIT_EPS
+                    || 8 * (1 - Math.abs(c.quaternion.dot(this.cameraTurn))) > ORBIT_EPS) return true;
+                c.position.copy(this.cameraAt);
+                c.quaternion.copy(this.cameraTurn);
+                aim.copy(this.cameraAim);
+                return false;
+            }
+
             // Each frame the browser offers: the world is drawn only when something
             // drawn changed -- the view turned or easing (the orbit's damping), a
             // mesh, a material or the handles changed, the canvas resized, a live
@@ -2659,26 +2696,13 @@
                 const slow = this.frameCost > SLOW_FRAME_MS;
                 let viewMoved = Boolean(this.glide);
                 this.stepGlide();
-                // Each update the orbit divides its target by the target's length and multiplies
-                // it back, and for some targets that rounds to two neighbouring numbers in turn,
-                // forever. Its check of the target is exact, so it says something moved, every
-                // frame, and the camera it rebuilds from that target wobbles with it. The measure
-                // here is the orbit's own for the camera, for all three; under it nothing moved,
-                // and all three stay exactly as they were.
-                const c = this.camera, aim = this.orbitControls.target;
-                this.cameraAt.copy(c.position);
-                this.cameraTurn.copy(c.quaternion);
-                this.cameraAim.copy(aim);
-                this.orbitControls.update();
-                if (c.position.distanceToSquared(this.cameraAt) > ORBIT_EPS
-                    || aim.distanceToSquared(this.cameraAim) > ORBIT_EPS
-                    || 8 * (1 - Math.abs(c.quaternion.dot(this.cameraTurn))) > ORBIT_EPS) {
+                const c = this.camera;
+                if (this.inside) {
+                    // At the universe's own level the view only turns (stepInside).
+                    if (this.stepInside()) { this.frameWanted = true; viewMoved = true; }
+                } else if (this.stepOrbit()) {
                     this.frameWanted = true;
                     viewMoved = true;
-                } else {
-                    c.position.copy(this.cameraAt);
-                    c.quaternion.copy(this.cameraTurn);
-                    aim.copy(this.cameraAim);
                 }
                 let byItself = false;
                 for (const [path, m] of Object.entries(this.marks)) {
@@ -2709,7 +2733,7 @@
                 if (byItself && !held) this.frameWanted = true;
                 this.sizeCameraHandles();
                 this.placeMeasure();
-                this.placeOrbitLabels();
+                this.placeSphereLabels();
                 if (this.frameWanted || (!held && this.sceneChanged())) {
                     this.frameWanted = false;
                     this.anchors.update();
@@ -2998,7 +3022,7 @@
                 const camera = this.cameraDrag;
                 if (camera) {
                     this.cameraDrag = null;
-                    this.orbitControls.enabled = true;
+                    this.orbitControls.enabled = !this.inside;
                     this.pictureMarks.posePreview(camera.name, null);
                     const cam = this.pictureMarks.camera(camera.name);
                     const mesh = this.meshByName[camera.name];
@@ -3403,12 +3427,16 @@
                 return !focus.children.length || !!focus.part_ref;
             }
 
-            // The level in view's own piece as it is made, not turned: a part stepped into
-            // from the universe's sphere, where it faces outward, stands upright at its
-            // place, its world bounds its footprint there (recomputeWorldBounds).
+            // The level in view's own piece as it is made, not turned and its own size: a
+            // part stepped into from the universe's sphere, where it faces the middle and
+            // is evened, stands upright at its place, its world bounds its footprint there
+            // (recomputeWorldBounds).
             upright(node) {
-                if (!node.turn || !node.footprint) return node;
-                const flat = { ...node, turn: null };
+                if ((!node.turn && !node.scale) || !node.footprint) return node;
+                // Its own size again: on the sphere its footprint is the evened one.
+                const s = node.scale || 1;
+                const footprint = { min: node.footprint.min.map((v) => v / s), max: node.footprint.max.map((v) => v / s) };
+                const flat = { ...node, turn: null, scale: null, footprint };
                 this.recomputeWorldBounds(flat);
                 return flat;
             }
@@ -3429,7 +3457,7 @@
                 // Before the meshes and the tree, which are both marked by it.
                 this.renderProblems({ list: false });
                 this.buildChildMeshes(renderNodes);
-                this.drawOrbits();
+                this.drawSphere();
                 this.renderBreadcrumb();
                 this.renderMinimap();
                 this.renderCategoryFilters();
@@ -3448,7 +3476,7 @@
 
             clearScene() {
                 this.hideHandles();
-                this.dropOrbits();
+                this.dropSphere();
                 this.dropGhostMesh();
                 for (const ref of Object.keys(this.failures)) this.clearFailure(ref);
                 if (this.comparing) this.closeComparison();
@@ -3466,53 +3494,50 @@
                 this.compoundOverlayByKey = {};
             }
 
-            // ---- The universe's orbitals --------------------------------------------------
+            // ---- The universe from its middle ---------------------------------------------
             //
-            // At the universe's own level the world draws what makes the sphere read as
-            // nested shells (static/orbits.js): each shell's rings, faint, in its layer's
-            // colour; round each Kind's cluster on a shell, an outline in the Kind's
-            // (apothecary/facets.py); and from a part to each part it is built from, a faint
-            // line. None is a piece: none is in meshByName, a ray passes through each, and a
-            // line hides nothing inside it. Each is drawn while the layers it is drawn for
-            // are shown -- an outline while its shell and any of its Kind's categories are,
-            // a link while both its pieces are drawn -- and a still click that meets no
-            // piece and lands on a ring or an outline opens that layer's ring, a Kind's its
-            // heading's.
+            // At the universe's own level the viewer stands at the middle of a sphere and
+            // never travels (static/sphere.js). Its nodes stand on continents round them: a
+            // site's has land under it, a shelf an outline, and each its name, always. A
+            // line joins a part to each part it is built from, and to each other site that
+            // holds it: faint, and the chosen node's bright, each kind a layer. None is a
+            // piece: none is in meshByName and a ray passes through each. A drag pulls the
+            // sphere round, with no up; the wheel brings near what is ahead; a node chosen
+            // turns to face the viewer and its continent comes nearer, and let go, it goes
+            // back. The names of the nodes are shown on the continent ahead.
             // The universe's own pieces, each with its key: what its sphere is drawn from.
             sphereNodes() {
                 return Object.entries(this.renderNodeByKey)
                     .filter(([key]) => !key.includes('.'))
                     .map(([key, node]) => ({ ...node, key }));
             }
-            drawOrbits() {
-                this.dropOrbits();
-                if (this.siteName !== UNIVERSE || this.focusPath.length || !this.tree) return;
+            insideLevel() {
+                return this.siteName === UNIVERSE && !this.focusPath.length && !!this.tree;
+            }
+            drawSphere() {
+                this.dropSphere();
+                if (!this.insideLevel()) return;
                 const nodes = this.sphereNodes();
                 const group = new THREE.Group();
-                const draw = (points, colour, opacity, closed) => {
+                const line = (points, closed, opacity = SPHERE_OUTLINE_OPACITY) => {
                     const geometry = new THREE.BufferGeometry().setFromPoints(points.map((p) => sceneAt(...p)));
-                    const material = new THREE.LineBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false });
-                    const line = closed ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material);
-                    line.raycast = () => {};
-                    group.add(line);
-                    return line;
+                    const material = new THREE.LineBasicMaterial({ color: SPHERE_NEUTRAL, transparent: true, opacity, depthWrite: false });
+                    const drawn = closed ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material);
+                    drawn.raycast = () => {};
+                    group.add(drawn);
+                    return drawn;
                 };
-                const loops = [], spheres = [], labels = [];
-                // A name hung on a loop of the sphere: its text in its layer's colour, a sprite
-                // the size of the page's text (placeOrbitLabels), never hit, drawn for the layers
-                // its loop is (every one of `layers`, and one of `anyOf` where it is given).
-                const label = (text, layer, layers, loopPoints, from, anyOf = null) => {
-                    const hex = layerHex(layer) || '#ffffff';
+                // A continent's name: a sprite the size of the page's text, never hit.
+                const name = (text) => {
                     const canvas = document.createElement('canvas');
                     const ctx = canvas.getContext('2d');
-                    const font = `600 ${ORBIT_LABEL_PX * 2}px sans-serif`;
+                    const font = `600 ${SPHERE_LABEL_PX * 2}px sans-serif`;
                     ctx.font = font;
                     canvas.width = Math.ceil(ctx.measureText(text).width) + 16;
-                    canvas.height = ORBIT_LABEL_PX * 2 + 10;
+                    canvas.height = SPHERE_LABEL_PX * 2 + 10;
                     ctx.font = font;
                     ctx.fillStyle = 'rgba(16,18,16,0.82)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.strokeStyle = hex; ctx.lineWidth = 2; ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
-                    ctx.fillStyle = hex; ctx.textBaseline = 'middle'; ctx.fillText(text, 8, canvas.height / 2 + 1);
+                    ctx.fillStyle = SPHERE_NAME_COLOUR; ctx.textBaseline = 'middle'; ctx.fillText(text, 8, canvas.height / 2 + 1);
                     const texture = new THREE.CanvasTexture(canvas);
                     texture.colorSpace = THREE.SRGBColorSpace;
                     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, sizeAttenuation: false }));
@@ -3520,138 +3545,109 @@
                     sprite.raycast = () => {};
                     sprite.userData = { w: canvas.width / 2, h: canvas.height / 2, text };
                     group.add(sprite);
-                    labels.push({ layers, anyOf, text, sprite, loop: loopPoints.map((p) => sceneAt(...p)), from: sceneAt(...from) });
+                    return sprite;
                 };
-                for (const { shell, radius } of shellsOf(nodes)) {
-                    const layer = `shell:${shell}`;
-                    const rings = ringsOf(radius);
-                    for (const ring of rings) {
-                        loops.push({ layer, layers: [layer], points: ring, object: draw(ring, layerColour(layer, DEFAULT_COLOR), ORBIT_RING_OPACITY, true) });
+                const continents = continentsOf(nodes).map((continent) => {
+                    const outline = outlineOf(continent);
+                    let land = null;
+                    if (continent.site) {
+                        const { points, triangles } = landOf(continent);
+                        const geometry = new THREE.BufferGeometry().setFromPoints(points.map((p) => sceneAt(...p)));
+                        geometry.setIndex(triangles.flat());
+                        land = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: SPHERE_NEUTRAL, transparent: true, opacity: SPHERE_LAND_OPACITY, side: THREE.DoubleSide, depthWrite: false }));
+                        land.raycast = () => {};
+                        land.renderOrder = -1;
+                        group.add(land);
                     }
-                    // The shell's sphere as its edge, the circle the eye sees it end at, placed
-                    // each frame (placeOrbitLabels): the shells nest at a glance, nothing inside
-                    // is tinted, and no face is filled. From inside a shell, none.
-                    const circle = [];
-                    for (let k = 0; k < 128; k++) circle.push(new THREE.Vector3(Math.cos((2 * Math.PI * k) / 128), Math.sin((2 * Math.PI * k) / 128), 0));
-                    const limb = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circle),
-                        new THREE.LineBasicMaterial({ color: layerColour(layer, DEFAULT_COLOR), transparent: true, opacity: ORBIT_LIMB_OPACITY, depthWrite: false }));
-                    limb.raycast = () => {};
-                    limb.visible = false;
-                    group.add(limb);
-                    spheres.push({ layers: [layer], object: limb, radius, shown: true });
-                    label(shellLabel(shell, nodes), layer, [layer], rings.flat(), [0, 0, 0]);
-                }
-                // A Kind's cluster is drawn in its heading's colour, while its shell and any of
-                // its categories are shown.
-                const kinds = this.facets && this.facets.by === 'kind' ? this.facets.values : [];
-                const clusters = clustersOf(nodes);
-                for (const cluster of clusters) {
-                    const kind = kinds.find((k) => k.name === cluster.kind);
-                    if (!kind) continue;
-                    const layer = kind.layer, shell = `shell:${cluster.shell}`;
-                    const anyOf = kind.words.map((word) => word.layer);
-                    const outline = capOutline(cluster);
-                    loops.push({ layer, layers: [shell], anyOf, points: outline, object: draw(outline, layerColour(layer, DEFAULT_COLOR), ORBIT_OUTLINE_OPACITY, true) });
-                    label(clusterLabel(cluster, clusters), layer, [shell], outline,
-                        cluster.centre.map((c) => c * cluster.radius * Math.cos(cluster.angle)), anyOf);
-                }
+                    return { ...continent, land, edge: line(outline, true), sprite: name(continent.name), loop: outline.map((p) => sceneAt(...p)) };
+                });
                 const links = linksOf(nodes).map((link) => ({
                     ...link,
-                    object: draw([middleOf(this.renderNodeByKey[link.from]), middleOf(this.renderNodeByKey[link.to])], ORBIT_LINK_COLOR, ORBIT_LINK_OPACITY, false),
+                    // Made whole: how faint it is drawn is said each time it is put (applySphere).
+                    object: line([middleOf(this.renderNodeByKey[link.from]), middleOf(this.renderNodeByKey[link.to])], false, 1),
                 }));
-                group.name = 'orbits';
+                group.name = 'sphere';
                 this.scene.add(group);
-                this.orbits = { group, loops, links, spheres, labels };
-                this.applyOrbits();
+                this.sphere = { group, continents, links, ahead: null };
+                this.applySphere();
             }
 
-            dropOrbits() {
-                if (!this.orbits) return;
-                this.scene.remove(this.orbits.group);
-                disposeDeep(this.orbits.group);
-                this.orbits = null;
+            dropSphere() {
+                if (!this.sphere) return;
+                this.scene.remove(this.sphere.group);
+                disposeDeep(this.sphere.group);
+                this.sphere = null;
             }
 
-            applyOrbits() {
-                if (!this.orbits) return;
+            // What the sphere draws put as the layers and the selection say: a continent's
+            // land, outline and name while any of its nodes is drawn; a line while its
+            // kind's layer is shown and both its nodes are drawn, in its layer's colour and
+            // faint, and bright where the chosen node is either end of it.
+            applySphere() {
+                if (!this.sphere) return;
                 const scope = this.pickScope;
-                const shownFor = (it) => it.layers.every((id) => scope.isShown(id)) && (!it.anyOf || it.anyOf.some((id) => scope.isShown(id)));
-                // Each drawn at the opacity of the layers it is drawn for, and a link at its
-                // fainter piece's.
-                const piecesOf = (link) => [link.from, link.to].map((key) => opacityOf(layersOf(this.renderNodeByKey[key])));
-                for (const loop of this.orbits.loops) { loop.object.visible = shownFor(loop); fadeTo(loop.object, opacityOf(loop.layers)); }
-                for (const link of this.orbits.links) {
-                    link.object.visible = [link.from, link.to].every((key) => scope.drawn(this.renderNodeByKey[key]));
-                    fadeTo(link.object, Math.min(...piecesOf(link)));
+                const drawn = (key) => scope.drawn(this.renderNodeByKey[key]);
+                for (const continent of this.sphere.continents) {
+                    continent.shown = continent.members.some(drawn);
+                    continent.edge.visible = continent.shown;
+                    if (continent.land) continent.land.visible = continent.shown;
                 }
-                for (const sphere of this.orbits.spheres) fadeTo(sphere.object, opacityOf(sphere.layers));
-                for (const label of this.orbits.labels) fadeTo(label.sprite, opacityOf(label.layers));
-                for (const sphere of this.orbits.spheres) sphere.shown = sphere.layers.every((id) => scope.isShown(id));
-                this.orbits.eye = null;  // the shells' edges placed again
-                for (const label of this.orbits.labels) label.shown = shownFor(label);
+                const chosen = this.selectedName;
+                let bright = 0;
+                for (const link of this.sphere.links) {
+                    link.object.visible = scope.isShown(link.kind) && drawn(link.from) && drawn(link.to);
+                    link.chosen = Boolean(chosen) && (link.from === chosen || link.to === chosen);
+                    link.object.material.color.set(link.chosen ? SPHERE_CHOSEN : layerColour(link.kind, SPHERE_NEUTRAL));
+                    fadeTo(link.object, (link.chosen ? 1 : SPHERE_LINK_OPACITY) * layerOpacity(link.kind));
+                    link.object.renderOrder = link.chosen ? 2 : 0;
+                    if (link.chosen && link.object.visible) bright += 1;
+                }
+                this.canvas.dataset.sphereLinksBright = String(bright);
             }
 
-            // Each frame, at the universe's own level: each shell's edge as the eye sees it
-            // (placeOrbitLimbs); each label of a shell or a cluster hung from its loop, on the
-            // side of the sphere that faces the eye and on the canvas, the size of the page's
-            // text, laid by measure.js's layLabels clear of the others, of the pieces drawn and
-            // of the hint and the depth ladder, and left out where no place is clear; and the
-            // names of the piece under the pointer and the one selected (syncPieceNames).
-            placeOrbitLabels() {
+            // Each frame, at the universe's own level: each continent's name hung from the
+            // top of its outline as the eye sees it, the size of the page's text, laid by
+            // measure.js's layLabels clear of the others and of the hint and the depth
+            // ladder; and the names of the nodes (syncPieceNames).
+            placeSphereLabels() {
+                const o = this.sphere;
+                if (o) o.ahead = this.continentAhead();
                 this.syncPieceNames();
-                this.placeOrbitLimbs();
-                const o = this.orbits;
-                if (!o || !o.labels.length) return;
+                if (!o) return;
                 const cam = this.camera, h = this.canvas.clientHeight || 1, w = this.canvas.clientWidth || 1;
+                cam.updateMatrixWorld();
+                const facing = new THREE.Vector3();
+                cam.getWorldDirection(facing);
                 const screen = (v) => { const s = v.clone().project(cam); return { x: ((s.x + 1) / 2) * w, y: ((1 - s.y) / 2) * h, z: s.z }; };
                 const onCanvas = (at) => at.z <= 1 && at.z >= -1 && at.x >= 0 && at.x <= w && at.y >= 0 && at.y <= h;
                 const shown = [], ends = [];
-                for (const label of o.labels) {
-                    label.sprite.visible = false;
-                    if (!label.shown) continue;
-                    // Hung from the top of its loop as the eye sees it: the highest point on the
-                    // canvas of the loop's side that faces the eye.
+                for (const continent of o.continents) {
+                    continent.sprite.visible = false;
+                    if (!continent.shown) continue;
                     let top = null;
-                    for (const p of label.loop) {
-                        if (!this.facesEye(p)) continue;
+                    for (const p of continent.loop) {
+                        if (p.dot(facing) <= 0) continue;  // behind the viewer
                         const at = screen(p);
                         if (onCanvas(at) && (top === null || at.y < top.y)) top = at;
                     }
                     if (!top) continue;
-                    const from = screen(label.from);
-                    shown.push(label);
-                    ends.push({ x: top.x, y: top.y, dx: top.x - from.x, dy: top.y - from.y, w: label.sprite.userData.w, h: label.sprite.userData.h, z: top.z });
+                    shown.push(continent);
+                    ends.push({ x: top.x, y: top.y, dx: 0, dy: -1, w: continent.sprite.userData.w, h: continent.sprite.userData.h, z: top.z });
                 }
-                const laid = layLabels(ends, { width: w, height: h, gap: 6, avoid: this.orbitLabelsAvoid(w, h), drop: true });
-                const k = (2 * Math.tan((cam.fov * Math.PI) / 360)) / h;
-                shown.forEach((label, i) => {
-                    if (!laid[i]) return;
-                    const sprite = label.sprite;
+                const laid = layLabels(ends, { width: w, height: h, gap: 6, avoid: this.sphereLabelsAvoid() });
+                const k = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (h * cam.zoom);
+                shown.forEach((continent, i) => {
+                    const sprite = continent.sprite;
                     sprite.visible = true;
                     sprite.position.copy(new THREE.Vector3((laid[i].cx / w) * 2 - 1, 1 - (laid[i].cy / h) * 2, Math.min(0.999, ends[i].z)).unproject(cam));
                     sprite.scale.set(sprite.userData.w * k, sprite.userData.h * k, 1);
                 });
             }
 
-            // What a shell's or a cluster's label keeps off, in the canvas's pixels: each piece
-            // drawn on the side of the sphere the eye sees, the box round the sphere that holds
-            // it, and the hint and the depth ladder over the world.
-            orbitLabelsAvoid(w, h) {
+            // What a continent's name keeps off, in the canvas's pixels: the hint and the
+            // depth ladder over the world.
+            sphereLabelsAvoid() {
                 const boxes = [];
-                const cam = this.camera, k = h / (2 * Math.tan((cam.fov * Math.PI) / 360));
-                for (const [key, node] of Object.entries(this.renderNodeByKey)) {
-                    const middle = key.includes('.') ? null : middleOf(node);
-                    const b = node.footprint || node.world_bounds;
-                    if (!middle || !b || !this.meshByName[key] || !this.pickScope.drawn(node)) continue;
-                    const at = sceneAt(...middle);
-                    if (!this.facesEye(at)) continue;
-                    const v = at.clone().project(cam);
-                    const far = at.distanceTo(cam.position);
-                    if (v.z > 1 || v.z < -1 || far <= 0) continue;
-                    const reach = (Math.hypot(...b.max.map((x, i) => x - b.min[i])) / 2) * (k / far);
-                    const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
-                    boxes.push({ l: x - reach, r: x + reach, t: y - reach, b: y + reach });
-                }
                 const base = this.canvas.getBoundingClientRect();
                 for (const el of [this.hintEl, this.minimapEl]) {
                     if (!el || el.hidden || !el.offsetWidth || parseFloat(getComputedStyle(el).opacity) <= 0.05) continue;
@@ -3661,38 +3657,181 @@
                 return boxes;
             }
 
-            // Each shell's edge, where the eye sees its sphere end (orbits.js limbOf): placed
-            // again when the eye has moved, drawn while its shell is shown and the eye is
-            // outside it.
-            placeOrbitLimbs() {
-                const o = this.orbits;
-                if (!o) return;
-                const eye = this.camera.position;
-                if (o.eye && o.eye.equals(eye)) return;
-                o.eye = eye.clone();
-                for (const sphere of o.spheres) {
-                    const limb = limbOf(sphere.radius, [eye.x, eye.y, eye.z]);
-                    sphere.object.visible = Boolean(sphere.shown && limb);
-                    if (!limb) continue;
-                    sphere.object.position.set(...limb.centre);
-                    sphere.object.scale.setScalar(limb.radius);
-                    sphere.object.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...limb.normal));
-                }
+            // The continent the view faces (sphere.js aheadOf), or null: the one the middle
+            // of the view is on, or the nearest that reaches the middle part of the view.
+            continentAhead() {
+                if (!this.sphere || !this.inside) return null;
+                const facing = new THREE.Vector3();
+                this.camera.getWorldDirection(facing);
+                const reach = SPHERE_AHEAD_SHARE * Math.atan(Math.tan(this.insideHalf()) / this.inside.zoom);
+                return aheadOf(this.sphere.continents.filter((c) => c.shown), siteAt(facing), reach);
             }
 
-            // Whether a point of the sphere (scene coordinates) is on the side the eye sees:
-            // past the horizon from the eye it is behind the sphere; an eye inside sees all.
-            facesEye(point) {
-                const eye = this.camera.position;
-                return facesEye([eye.x, eye.y, eye.z], [point.x, point.y, point.z]);
+            // ---- The view from the middle --------------------------------------------------
+            //
+            // At the universe's own level the camera stands at the middle and only turns:
+            // `inside` is { zoom, rest, ease, came } -- how many times nearer what is ahead
+            // is brought, what that was before a node was chosen (null with none chosen), a
+            // turn under way, and the chosen node that came (comeTo). OrbitControls is off while it holds; the view it had is
+            // kept for the way back (insideView).
+            enterInside(nodes) {
+                const cam = this.camera, arriving = !this.inside;
+                if (arriving) {
+                    this.inside = { zoom: 1, rest: null, ease: null, came: null };
+                    this.orbitControls.enabled = false;
+                    this.glide = null;
+                    cam.position.set(0, 0, 0);
+                    if (this.insideView) {
+                        cam.quaternion.copy(this.insideView.quaternion);
+                        this.inside.zoom = this.insideView.zoom;
+                    } else {
+                        // Opened facing the continent that holds the most, the first by name
+                        // of equals: its capital where it has one, else its middle.
+                        const most = [...continentsOf(nodes.map((n) => ({ ...n, key: nodeKey(n) })))]
+                            .sort((a, b) => b.members.length - a.members.length || (a.id < b.id ? -1 : 1))[0];
+                        const capital = most && nodes.find((n) => n.site_ref && n.continent === most.id && n.world_bounds);
+                        const toward = capital ? sceneAt(...middleOf(capital)) : most ? sceneAt(...most.centre) : new THREE.Vector3(0, 0, -1);
+                        cam.up.set(0, 1, 0);
+                        cam.lookAt(toward);
+                    }
+                    cam.zoom = this.inside.zoom;
+                    if (!this.insideLight) {
+                        // The nodes face the middle from every side: lit from there.
+                        this.insideLight = new THREE.PointLight(0xffffff, 1.4, 0, 0);
+                        this.scene.add(this.insideLight);
+                    }
+                    this.insideLight.visible = true;
+                }
+                let far = 1000;
+                for (const n of nodes) {
+                    const m = n.world_bounds ? middleOf(n) : null;
+                    if (m) far = Math.max(far, Math.hypot(...m));
+                }
+                cam.near = 10;
+                cam.far = far * 3;
+                cam.updateProjectionMatrix();
+                this.reach = null;
+                this.gridHelper.visible = false;
+                if (this.axesHelper) this.axesHelper.visible = false;
+                this.invalidate();
+                // Arrived with a piece selected -- a step out lands on what was left -- it
+                // comes to the viewer as one chosen here does.
+                if (arriving && this.selectedName) this.comeTo(this.selectedName);
+            }
+
+            leaveInside() {
+                if (!this.inside) return;
+                this.insideView = { quaternion: this.camera.quaternion.clone(), zoom: this.inside.rest ?? this.inside.zoom };
+                this.inside = null;
+                this.camera.zoom = 1;
+                this.camera.updateProjectionMatrix();
+                this.orbitControls.enabled = !this.inside;
+                if (this.insideLight) this.insideLight.visible = false;
+            }
+
+            // The narrower of the view's two half-angles, with nothing brought nearer.
+            insideHalf() {
+                const tan = Math.tan((this.camera.fov * Math.PI) / 360);
+                return Math.min(Math.atan(tan), Math.atan(tan * this.camera.aspect));
+            }
+
+            // A drag pulls the sphere: what was under the hand stays under it, round the
+            // viewer, about the view's own axes, so there is no up to keep.
+            pullSphere(dx, dy) {
+                const inside = this.inside, cam = this.camera;
+                if (!inside || (!dx && !dy)) return;
+                inside.ease = null;
+                const k = (2 * Math.atan(Math.tan((cam.fov * Math.PI) / 360) / inside.zoom)) / (this.canvas.clientHeight || 1);
+                cam.rotateY(dx * k);
+                cam.rotateX(dy * k);
+                this.frameWanted = true;
+            }
+
+            // The wheel brings near what is ahead, and puts it back: between as it stands
+            // and SPHERE_NEAREST times nearer.
+            nearByWheel(px) {
+                const inside = this.inside;
+                if (!inside || !px) return;
+                const scale = Math.pow(0.95, this.orbitControls.zoomSpeed * Math.abs(px) / 100);
+                inside.ease = null;
+                inside.zoom = THREE.MathUtils.clamp(px < 0 ? inside.zoom / scale : inside.zoom * scale, 1, SPHERE_NEAREST);
+                this.camera.zoom = inside.zoom;
+                this.camera.updateProjectionMatrix();
+                this.frameWanted = true;
+            }
+
+            // The view turned to face `toward` (three.js's frame; null to keep facing as it
+            // does) and what is ahead brought `zoom` times nearer, eased over
+            // SPHERE_TURN_MS, or at once where the system asks for less motion.
+            easeInside(toward, zoom) {
+                const inside = this.inside, cam = this.camera;
+                if (!inside) return;
+                let to = null;
+                if (toward && toward.lengthSq() > 1e-12) {
+                    const facing = new THREE.Vector3();
+                    cam.getWorldDirection(facing);
+                    to = new THREE.Quaternion().setFromUnitVectors(facing, toward.clone().normalize()).multiply(cam.quaternion);
+                }
+                const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                inside.ease = { from: cam.quaternion.clone(), to, zoomFrom: inside.zoom, zoomTo: zoom, start: performance.now(), ms: still ? 0 : SPHERE_TURN_MS };
+                this.invalidate();
+            }
+
+            // One frame of a turn under way. True while the view moved.
+            stepInside() {
+                const inside = this.inside, ease = inside && inside.ease;
+                if (!ease) return false;
+                const t = ease.ms ? Math.min(1, (performance.now() - ease.start) / ease.ms) : 1;
+                const eased = 1 - Math.pow(1 - t, 3);
+                if (ease.to) this.camera.quaternion.slerpQuaternions(ease.from, ease.to, eased);
+                inside.zoom = ease.zoomFrom * Math.pow(ease.zoomTo / ease.zoomFrom, eased);
+                this.camera.zoom = inside.zoom;
+                this.camera.updateProjectionMatrix();
+                if (t >= 1) inside.ease = null;
+                return true;
+            }
+
+            // A node chosen comes to the viewer: the view turns to face it and its
+            // continent is brought near enough to fill the view, never farther than it
+            // was. With nothing chosen, what was brought near goes back. The node that
+            // came is not brought again while it stays the selection, so the view a
+            // person turned or framed after choosing it is theirs.
+            comeTo(key) {
+                const inside = this.inside;
+                if (!inside) return;
+                const node = key && !String(key).includes('.') ? this.renderNodeByKey[key] : null;
+                const middle = node ? middleOf(node) : null;
+                if (!middle) {
+                    inside.came = null;
+                    if (inside.rest !== null) { this.easeInside(null, inside.rest); inside.rest = null; }
+                    return;
+                }
+                if (inside.came === key) return;
+                inside.came = key;
+                if (inside.rest === null) inside.rest = inside.zoom;
+                const continent = this.sphere ? this.sphere.continents.find((c) => c.id === node.continent) : null;
+                const zoom = continent ? Math.max(inside.rest, fitZoom(continent.angle * SPHERE_FIT_MARGIN, this.insideHalf(), SPHERE_NEAREST)) : inside.zoom;
+                this.easeInside(sceneAt(...middle), zoom);
+            }
+
+            // The arrows turn the sphere while the world has the keys, a step at a time.
+            onSphereKey(event) {
+                if (!this.inside || !mayAct(event) || !this.worldHasKeys()) return;
+                const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+                if (!step || event.ctrlKey || event.metaKey || event.altKey) return;
+                event.preventDefault();
+                const px = SPHERE_KEY_STEP * (this.canvas.clientHeight || 1);
+                this.pullSphere(-step[0] * px, -step[1] * px);
             }
 
             // The top-level piece under the pointer at any distance, by key: the one nearest it on
-            // screen within ORBIT_NAME_PX, among those drawn that face the eye. Null elsewhere.
+            // screen within SPHERE_NAME_PX, among those drawn ahead of the viewer. Null elsewhere.
             // It selects nothing and is no hit.
             nameAt(event) {
-                if (!this.orbits) return null;
+                if (!this.sphere) return null;
                 const rect = this.canvas.getBoundingClientRect();
+                const facing = new THREE.Vector3();
+                this.camera.getWorldDirection(facing);
                 const points = [];
                 for (const [key, node] of Object.entries(this.renderNodeByKey)) {
                     const middle = key.includes('.') ? null : middleOf(node);
@@ -3700,13 +3839,13 @@
                     const at = sceneAt(...middle);
                     const v = at.clone().project(this.camera);
                     points.push({ key, sx: ((v.x + 1) / 2) * rect.width, sy: ((1 - v.y) / 2) * rect.height, depth: v.z,
-                        off: v.z > 1 || v.z < -1 || !this.facesEye(at) });
+                        off: v.z > 1 || v.z < -1 || at.dot(facing) <= 0 });
                 }
-                return pieceNear(points, event.clientX - rect.left, event.clientY - rect.top, ORBIT_NAME_PX);
+                return pieceNear(points, event.clientX - rect.left, event.clientY - rect.top, SPHERE_NAME_PX);
             }
 
             onHoverName(event) {
-                if (!this.orbits || this.press || this.measureOn()) { if (this.hoverName) { this.hoverName = null; this.invalidate(); } return; }
+                if (!this.sphere || this.press || this.measureOn()) { if (this.hoverName) { this.hoverName = null; this.invalidate(); } return; }
                 const now = performance.now();
                 if (now - (this.hoverAt || 0) < 40) return;
                 this.hoverAt = now;
@@ -3714,52 +3853,35 @@
                 if (key !== (this.hoverName || null)) { this.hoverName = key; this.invalidate(); }
             }
 
-            // The name of the piece under the pointer and of the one selected, each a small
-            // badge on the piece at any distance, drawn at the universe's own level only (anchors.js:
-            // the page's badges, kept out of each other's way); never pickable.
+            // The names of the nodes, each a small badge on its piece, drawn at the
+            // universe's own level only (anchors.js: the page's badges, kept out of each
+            // other's way); never pickable. The selected piece's and the one under the
+            // pointer, wherever they are; and every node's of the continent ahead.
             syncPieceNames() {
                 const marks = this.nameMarks || (this.nameMarks = {});
                 const top = (key) => (key && !String(key).includes('.') && this.renderNodeByKey[key] ? key : null);
-                const selected = this.orbits ? top(this.selectedName) : null;
-                const wanted = { selected, hover: this.orbits && this.hoverName !== selected ? top(this.hoverName) : null };
+                const selected = this.sphere ? top(this.selectedName) : null;
+                const hover = this.sphere && this.hoverName !== selected ? top(this.hoverName) : null;
+                const wanted = { selected, hover };
+                const ahead = this.sphere && this.sphere.ahead;
+                for (const key of ahead ? ahead.members : []) {
+                    if (key !== selected && key !== hover && this.pickScope.drawn(this.renderNodeByKey[key])) wanted[`near:${key}`] = key;
+                }
+                for (const slot of Object.keys(marks)) if (!(slot in wanted)) wanted[slot] = null;
                 for (const [slot, key] of Object.entries(wanted)) {
                     // Kept while it stands; one taken away by another (the machines' badges are
                     // laid out afresh: syncWorldMarks) is put back.
-                    if ((marks[slot] || null) === key && (!key || this.anchors.has(`piece-name:${slot}`))) continue;
                     const mark = `piece-name:${slot}`;
+                    if ((marks[slot] || null) === key && (!key || this.anchors.has(mark))) continue;
+                    if (!key) { this.anchors.remove(mark); delete marks[slot]; continue; }
                     marks[slot] = key;
-                    if (!key) { this.anchors.remove(mark); continue; }
                     const node = this.renderNodeByKey[key];
                     const at = () => { const m = middleOf(this.renderNodeByKey[key] || node); return m ? sceneAt(...m) : null; };
-                    const el = this.anchors.badge(mark, at, { className: `piece-name ${slot}`, occlude: false, apart: true, offset: { x: 0, y: -30 }, selected: slot === 'selected' ? () => true : null });
+                    const kind = slot.startsWith('near:') ? 'near' : slot;
+                    const el = this.anchors.badge(mark, at, { className: `piece-name ${kind}`, occlude: false, apart: true, offset: { x: 0, y: -30 }, selected: slot === 'selected' ? () => true : null });
                     el.style.pointerEvents = 'none';
                     this.anchors.say(mark, { icon: node.site_ref ? `${node.site_ref} · site` : (node.part_ref || node.name), words: '' });
                 }
-            }
-
-            // The layer of the drawn ring or outline under the pointer, within ORBIT_PICK_PX
-            // of it on screen; null where none is drawn.
-            orbitAt(event) {
-                if (!this.orbits) return null;
-                const rect = this.canvas.getBoundingClientRect();
-                const shown = this.orbits.loops.filter((loop) => loop.object.visible);
-                const onScreen = shown.map((loop) => loop.points.map((p) => {
-                    const v = sceneAt(...p).project(this.camera);
-                    return { sx: ((v.x + 1) / 2) * rect.width, sy: ((1 - v.y) / 2) * rect.height, off: v.z > 1 || v.z < -1 };
-                }));
-                const at = nearestLoop(onScreen, event.clientX - rect.left, event.clientY - rect.top, ORBIT_PICK_PX);
-                return at === -1 ? null : shown[at].layer;
-            }
-
-            // A drawn ring or outline under a click that meets no piece: its layer's ring,
-            // where the click landed. False where there is none.
-            openLayerAt(event) {
-                const layer = this.orbitAt(event);
-                const ring = window.apothecaryRing;
-                if (!layer || !ring || !ring.openLayer) return false;
-                ring.openLayer(layer, { x: event.clientX, y: event.clientY });
-                this.setStatus(`${layerLabel(layer)}: its ring, drawn in its colour, as View › Layers holds it`, 'success');
-                return true;
             }
 
             // A box of the site's frame as three.js draws it: its size along three.js's
@@ -3935,7 +4057,9 @@
                 if (!mesh) return;
                 const isViolating = this.invalidPaths.has(key);
                 const isSelected = this.selectedName === key;
-                mesh.material.color.set(isViolating ? VIOLATION_COLOR : baseColorFor(node));
+                // On the universe's sphere a piece is one neutral, and the chosen one the one colour.
+                const onSphere = this.insideLevel() && !String(key).includes('.');
+                mesh.material.color.set(isViolating ? VIOLATION_COLOR : onSphere ? (isSelected ? SPHERE_CHOSEN : SPHERE_NEUTRAL) : baseColorFor(node));
                 // Drawn from a variant this tab applied, not the saved part: quietly so.
                 // The mesh says what it was loaded from (loadPartMesh), so a box still
                 // standing in for it, or the saved STL, never wears it.
@@ -3980,7 +4104,7 @@
             // (layers_world.js layersInView): the shells its pieces are on and its
             // Systems, Kinds with their categories and words. The rows of the Layers
             // window and Site's chips.
-            layerGroups() { return layersInView(this.facets, Object.values(this.renderNodeByKey || {})); }
+            layerGroups() { return { ...layersInView(this.facets, Object.values(this.renderNodeByKey || {})), lines: this.insideLevel() }; }
             // What the site has now that the world's layers have a finer row for: its
             // cameras, the places with a picture, its machines, and its printers, whose job
             // frames the Workspace stands in the world. The universe's printers and routers
@@ -4311,6 +4435,9 @@
             // (see api.py's _assembly_tree), so the true centre is framed even
             // far from the world origin.
             frameCameraForChildren(nodes) {
+                // The universe's own level is seen from its middle, and never framed.
+                if (this.insideLevel()) { this.enterInside(nodes); return; }
+                this.leaveInside();
                 if (!nodes.length) return;
                 const bounds = nodes.map((c, i) => this.boundsFor(c, i));
                 const minX = Math.min(...bounds.map((b) => b.min[0]));
@@ -4415,8 +4542,8 @@
                 const [gridX, gridZ] = [onCell(middle.x), onCell(middle.z)];
                 const floor = middle.floor || 0;
                 this.gridHelper.position.set(gridX, floor, gridZ);
-                // The universe's own level is a sphere of shells, which a floor would cut
-                // through: no grid there. A part stepped into stands on it, as any level.
+                // The universe's own level is seen from the middle of its sphere: no grid
+                // there. A part stepped into stands on it, as any level.
                 this.wearGrid();
                 this.scene.add(this.gridHelper);
 
@@ -4878,7 +5005,7 @@
             // rings are drawn in their layers' colours, so they are drawn again too, and so are
             // Site's chips and rows.
             looksChanged() {
-                if (this.orbits) this.drawOrbits();
+                if (this.sphere) this.drawSphere();
                 this.applyLayers();
                 if (this.tree) {
                     this.renderCategoryFilters();
@@ -4939,7 +5066,7 @@
                 if (id === null || id === 'dollyIn' || id === 'dollyOut') {
                     this.applyReach();
                     if (this.reach) this.updateCameraClipping(this.reach.span);
-                    this.orbitControls.update();
+                    if (!this.inside) this.orbitControls.update();
                     this.invalidate();
                 }
                 this.wheelPastLimit = 0;
@@ -5186,6 +5313,10 @@
                 this.renderContentsList(focus);
                 this.renderSelectedPanel();
                 for (const k of Object.keys(this.meshByName)) this.colorMesh(k, this.renderNodeByKey[k]);
+                // At the universe's own level the chosen node comes to the viewer, its lines
+                // bright; let go, what came near goes back.
+                this.applySphere();
+                this.comeTo(key);
                 // A camera's pyramid shows while it is selected.
                 this.pictureMarks.sync();
                 this.measureSoon(true);
@@ -5397,7 +5528,7 @@
                 const drag = this.cameraDrag;
                 if (!drag) return;
                 this.cameraDrag = null;
-                this.orbitControls.enabled = true;
+                this.orbitControls.enabled = !this.inside;
                 if (!drag.pose) return;
                 const said = drag.kind === 'turn' ? `turned to ${drag.pose.turn.toFixed(0)}°` : `tilted ${drag.pose.tilt.toFixed(0)}° from straight down`;
                 try {
@@ -7551,14 +7682,24 @@
                 return record?.measured ?? null;
             }
 
+            // How many times its part's size a leaf of the universe's sphere is drawn: the
+            // scale its saved mesh was evened at where that is not its bounds' (loadSTLMesh),
+            // else the tree's. 1 for any other node.
+            evenedScale(node) {
+                if (!node || !node.scale) return 1;
+                return this.evenedBy[node.part_ref] ?? node.scale;
+            }
+
             // A turned node's (a part on the universe's sphere) is the box round the measured
             // one turned about the node's origin, whose middle is where its mesh, turned
             // about its own middle, stands.
             placedBox(node, measured) {
                 if (!measured?.min_point || !measured?.max_point || !node?.position) return null;
                 const at = [node.position.x, node.position.y, node.position.z];
-                const low = [measured.min_point.x, measured.min_point.y, measured.min_point.z];
-                const high = [measured.max_point.x, measured.max_point.y, measured.max_point.z];
+                // Measured in the part's own size; a leaf evened on the universe's sphere is drawn scaled.
+                const s = this.evenedScale(node);
+                const low = [measured.min_point.x, measured.min_point.y, measured.min_point.z].map((v) => v * s);
+                const high = [measured.max_point.x, measured.max_point.y, measured.max_point.z].map((v) => v * s);
                 if (node.turn) return turnedBounds({ min: low, max: high }, node.turn, at);
                 return { min: low.map((v, i) => v + at[i]), max: high.map((v, i) => v + at[i]) };
             }
@@ -7584,14 +7725,18 @@
             // what that measures, the declared beside it.
             footprintText(node) {
                 const size = (b) => dims(...b.max.map((v, i) => v - b.min[i]));
-                const declared = node.footprint ? size(node.footprint) : '—';
+                // A leaf on the universe's sphere is evened: its own size is said, and that
+                // it is drawn at another.
+                const s = node.scale || 1;
+                const evened = node.scale ? ` · drawn here at ${this.evenedScale(node).toFixed(2)}× its size, evened with the others` : '';
+                const declared = node.footprint ? size({ min: node.footprint.min.map((v) => v / s), max: node.footprint.max.map((v) => v / s) }) : '—';
                 // Both in the part's own frame, so a part turned where it stands (on the
                 // universe's sphere) is compared along its own axes.
                 const measured = this.drawnMeasured(node);
-                if (!measured?.min_point || !measured?.max_point) return declared;
+                if (!measured?.min_point || !measured?.max_point) return declared + evened;
                 const xyz = (q) => [q.x, q.y, q.z];
                 const now = size({ min: xyz(measured.min_point), max: xyz(measured.max_point) });
-                return now === declared ? `${now}, as the variant drawn measures` : `${now}, as the variant drawn measures (declared ${declared})`;
+                return (now === declared ? `${now}, as the variant drawn measures` : `${now}, as the variant drawn measures (declared ${declared})`) + evened;
             }
 
             showFootprint() {
@@ -8427,6 +8572,15 @@
                 const sizes = bounds.max.map((v, i) => v - bounds.min[i]);
                 const span = Math.max(20, ...sizes);
                 const centre = sceneAt(...bounds.min.map((v, i) => (v + bounds.max[i]) / 2));
+                // From the universe's middle the view turns to the box and brings it near
+                // enough to fill the view; nothing travels.
+                if (this.inside) {
+                    const away = centre.length();
+                    if (away < 1e-6) return;
+                    const angle = Math.asin(Math.min(1, (Math.hypot(...sizes) / 2) / away)) * 1.25;
+                    this.easeInside(centre, fitZoom(angle, this.insideHalf(), SPHERE_NEAREST));
+                    return;
+                }
                 // Far enough that the piece's whole extent fits the narrower of the two
                 // angles of the room the Tour box leaves (the whole view where it leaves
                 // all of it), with a margin round it.
@@ -11344,7 +11498,7 @@
                     if (!response.ok) throw new Error(`${ref}'s ${piece}: ${response.status}`);
                     const body = await response.json();
                     const url = body.variant ? this.variantUrl(ref, body.variant) : `${BASE_URL}/parts/${encodeURIComponent(ref)}/stl`;
-                    return this.loadSTLMesh(node, url, body.measured);
+                    return this.loadSTLMesh(node, url, body.measured, { whole: false });
                 };
                 try {
                     const [still, ...moving] = await Promise.all([render(kinematics.fixed), ...kinematics.pieces.map((p) => render(p.piece))]);
@@ -11353,8 +11507,9 @@
                         const piece = moving[k];
                         // Hung from the still piece, in its frame: a turned machine's pieces
                         // are turned with it, once, by the still piece's own turn.
-                        piece.position.sub(still.position).applyQuaternion(still.quaternion.clone().invert());
+                        piece.position.sub(still.position).applyQuaternion(still.quaternion.clone().invert()).divideScalar(still.scale.x);
                         piece.quaternion.identity();
+                        piece.scale.setScalar(1);  // scaled with the still piece, once
                         piece.material.dispose();
                         piece.material = still.material;  // coloured, faded and selected with it
                         const own = piece.getObjectByName('edges');
@@ -11934,6 +12089,7 @@
                 if (event.button !== 0 && event.button !== 2) return;
                 this.press = {
                     id: event.pointerId, button: event.button, x: event.clientX, y: event.clientY, target: event.target, far: 0,
+                    lastX: event.clientX, lastY: event.clientY,
                     handles: event.button === 0 && (this.transformControls.dragging || !!this.cameraDrag),
                 };
             }
@@ -11942,6 +12098,11 @@
                 const press = this.press;
                 if (!press || event.pointerId !== press.id) return;
                 press.far = Math.max(press.far, Math.hypot(event.clientX - press.x, event.clientY - press.y));
+                // At the universe's own level a drag on the world pulls the sphere.
+                if (this.inside && press.target === this.canvas && !press.many && !press.handles) {
+                    this.pullSphere(event.clientX - press.lastX, event.clientY - press.lastY);
+                }
+                press.lastX = event.clientX; press.lastY = event.clientY;
             }
             // Let go having travelled no further than STILL_PX: a left click selects what it
             // lands on, or on empty space clears the selection; a right click re-centres
@@ -11983,6 +12144,8 @@
             // Eased over RECENTRE_MS: the pivot and the camera glide together, so the
             // distance and the angle stay as they were.
             glideTo(point) {
+                // From the universe's middle the view turns to face the point.
+                if (this.inside) { this.easeInside(point, this.inside.zoom); return; }
                 this.glide = { from: this.orbitControls.target.clone(), to: point.clone(), start: performance.now() };
                 this.invalidate();
             }
@@ -12014,7 +12177,7 @@
                 // The measurement layer shown, a click drops a point and selects nothing.
                 if (this.measureOn()) { this.measureClick(event); return; }
                 const hit = this.raycastPick(event);
-                if (!hit) { if (!this.openLayerAt(event)) this.deselect(); return; }
+                if (!hit) { this.deselect(); return; }
                 if (!hit.pick) { this.selectChild(hit.key); return; }
                 const { host, view, index } = hit.pick;
                 this.selectPlace(host);
@@ -12084,10 +12247,13 @@
                 const at = this.camera.position.clone(), target = this.orbitControls.target.clone();
                 const near = this.orbitControls.minDistance, far = this.orbitControls.maxDistance, reach = this.reach;
                 this.renderFocus();
-                this.camera.position.copy(at); this.orbitControls.target.copy(target);
-                this.orbitControls.minDistance = near; this.orbitControls.maxDistance = far;
-                if (reach) this.reach = reach;
-                this.orbitControls.update();
+                // The view from the universe's middle is kept by the level itself (enterInside).
+                if (!this.inside) {
+                    this.camera.position.copy(at); this.orbitControls.target.copy(target);
+                    this.orbitControls.minDistance = near; this.orbitControls.maxDistance = far;
+                    if (reach) this.reach = reach;
+                    this.orbitControls.update();
+                }
                 for (const m of this.openMachines()) if (m.handle) m.handle.print.loadChoices();
                 return this.pictureMarks.refresh();
             }
@@ -12115,15 +12281,17 @@
             onWheel(event) {
                 event.preventDefault();
                 const px = this.wheelPixels(event);
-                this.dollyByWheel(px);
+                const inside = this.inside;
+                if (inside) this.nearByWheel(px); else this.dollyByWheel(px);
                 const { autoZoom, autoZoomIn, autoZoomOut, wheelResistance } = this.settings.values();
                 const now = performance.now();
                 if (now - this.wheelAt > WHEEL_QUIET_MS) this.wheelPastLimit = 0;
                 this.wheelAt = now;
                 if (now < this.stepQuietUntil) { this.wheelPastLimit = 0; return; }
+                // From the universe's middle the limits are how near the wheel brings things.
                 const distance = this.orbitControls.getDistance();
-                const atMin = distance <= this.orbitControls.minDistance * 1.05;
-                const atMax = distance >= this.orbitControls.maxDistance * 0.95;
+                const atMin = inside ? inside.zoom >= SPHERE_NEAREST * 0.98 : distance <= this.orbitControls.minDistance * 1.05;
+                const atMax = inside ? inside.zoom <= 1.02 : distance >= this.orbitControls.maxDistance * 0.95;
                 const zoomingIn = px < 0 && autoZoomIn;
                 const zoomingOut = px > 0 && autoZoomOut;
 
@@ -12311,17 +12479,26 @@
             }
 
             // A site's piece in the universe (apothecary/universe.py): its site's top-level
-            // pieces as boxes, scaled into its cell by the server and coloured as the site
-            // colours them, a wall faded as a wall is. They stand inside one clear box of
+            // pieces as boxes, scaled into its cell by the server, each one neutral, a wall
+            // faded as a wall is, turned with the piece. They stand inside one clear box of
             // the piece's whole extent, which is what a click lands on and what wears the
             // selection's edges. Nothing is fetched: the tree carries the boxes.
             buildMiniatureMesh(node) {
-                const bounds = node.world_bounds;
-                if (!bounds || !(node.miniature || []).length) return null;  // its plain box stands for it
-                const { size, center } = this.boxFromBounds(bounds);
+                if (!node.world_bounds || !(node.miniature || []).length) return null;  // its plain box stands for it
+                // The piece as it would stand not turned: its footprint at its place, which
+                // is the frame the tree gives its boxes in. Turned, it turns about its middle,
+                // which its world bounds hold still.
+                const turn = turnQuaternion(node.turn);
+                const own = turn && node.footprint
+                    ? { min: node.footprint.min.map((v, i) => v + [node.position.x, node.position.y, node.position.z][i]),
+                        max: node.footprint.max.map((v, i) => v + [node.position.x, node.position.y, node.position.z][i]) }
+                    : node.world_bounds;
+                const { size, center } = this.boxFromBounds(own);
+                const stands = this.boxFromBounds(node.world_bounds).center;
                 const geometry = new THREE.BoxGeometry(size[0] || 1, size[1] || 1, size[2] || 1);
                 const mesh = new THREE.Mesh(geometry, new THREE.MeshPhongMaterial({ transparent: true, opacity: MINIATURE_CASE_OPACITY, depthWrite: false }));
-                mesh.position.set(center[0], center[1], center[2]);
+                mesh.position.set(stands[0], stands[1], stands[2]);
+                if (turn) mesh.quaternion.copy(turn);
                 const outline = new THREE.LineSegments(new THREE.EdgesGeometry(geometry), new THREE.LineBasicMaterial({ color: 0x000000 }));
                 outline.name = 'edges';
                 mesh.add(outline);
@@ -12329,8 +12506,9 @@
                     const inner = this.boxFromBounds(box.bounds);
                     const shape = new THREE.BoxGeometry(inner.size[0] || 0.1, inner.size[1] || 0.1, inner.size[2] || 0.1);
                     const wall = box.category === WALL_CATEGORY;
+                    // One neutral, whatever its site colours it: colour here says state alone.
                     const piece = new THREE.Mesh(shape, new THREE.MeshPhongMaterial({
-                        ...FACE_BEHIND_ITS_EDGES, color: baseColorFor(box),
+                        ...FACE_BEHIND_ITS_EDGES, color: SPHERE_NEUTRAL,
                         transparent: wall, opacity: wall ? WALL_OPACITY : 1, depthWrite: !wall,
                     }));
                     piece.position.set(inner.center[0] - center[0], inner.center[1] - center[1], inner.center[2] - center[2]);
@@ -12438,7 +12616,7 @@
 
             // An STL's mesh, standing where its node does: centred on the node's envelope
             // (the saved part), or placed by what it `measured` in the part's own frame.
-            loadSTLMesh(node, url, measured = null) {
+            loadSTLMesh(node, url, measured = null, { whole = true } = {}) {
                 return new Promise((resolve, reject) => {
                     this.stlLoader.load(
                         url,
@@ -12460,10 +12638,26 @@
                             const bounds = this.placedBox(node, measured) || envelopeBounds(node) || this.placeholderBounds(node, 0);
                             const { center } = this.boxFromBounds(bounds);
                             mesh.position.set(center[0], center[1], center[2]);
-                            // A turned node (a part facing outward in the universe) is its mesh
-                            // turned about its middle, which the node's world bounds hold still.
+                            // A turned node (a part facing the middle of the universe) is its mesh
+                            // turned about its middle, which the node's world bounds hold still;
+                            // an evened one is drawn at its scale about the same middle.
                             const turn = turnQuaternion(node.turn);
                             if (turn) mesh.quaternion.copy(turn);
+                            if (node.scale) {
+                                // The saved part, whole, whose mesh is not the size its bounds
+                                // say is evened as it is drawn: its box as far across as its
+                                // footprint's, and that scale kept for the part (evenedScale).
+                                // A variant, and a piece of a machine, are drawn at the part's
+                                // scale, so a variant grows from the saved part as it grew.
+                                const across = (b) => Math.hypot(...b.max.map((v, i) => v - b.min[i]));
+                                const box = geometry.boundingBox.getSize(new THREE.Vector3()).length();
+                                if (whole && !measured && node.footprint && box > 0) {
+                                    const drawn = across(node.footprint) / box;
+                                    if (Math.abs(drawn - node.scale) > EVENED_APART * node.scale) this.evenedBy[node.part_ref] = drawn;
+                                    else delete this.evenedBy[node.part_ref];
+                                }
+                                mesh.scale.setScalar(this.evenedScale(node));
+                            }
                             const edges = new THREE.EdgesGeometry(geometry, 30);
                             const wireframe = new THREE.LineSegments(
                                 edges, new THREE.LineBasicMaterial({ color: 0x000000, opacity: 0.3, transparent: true })
@@ -12721,9 +12915,7 @@
                 if (!opening) return 'world';
                 const key = viewer.raycastChild(event);
                 if (key) { viewer.selectChild(key); return nodeSpec(key, at); }
-                // A drawn ring or outline of the universe: its layer's ring.
-                const layer = viewer.orbitAt(event);
-                return layer ? { ...canvasSpec(at), into: `layer:${layer}` } : canvasSpec(at);
+                return canvasSpec(at);
             }
             return null;
         }

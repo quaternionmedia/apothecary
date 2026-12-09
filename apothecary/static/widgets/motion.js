@@ -204,6 +204,7 @@ export function mountMotion(root, world) {
                 centre = [0, 0, 0];
             }
             object.quaternion.identity();
+            object.scale.setScalar(1);  // drawn at the still piece's scale, which holds it
             object.name = `piece:${p.piece}`;
             for (const insert of p.inserts) seat(object, insert, centre);
             group.add(object);

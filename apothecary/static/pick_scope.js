@@ -2,7 +2,7 @@
  * which of those a click can select (docs/viewer.md, "Layers").
  *
  * A layer is a set of things the world draws, named by an id:
- *   shell:N          the parts of shell N of the universe's sphere (0 innermost)
+ *   shell:N          the parts of shell N of the universe's sphere (0 nearest its middle)
  *   system:NAME      a site's pieces in a System (apothecary/facets.py), the walls the
  *                    Building System's
  *   category:NAME    the pieces of a category: a part's, or a word no System holds
@@ -10,6 +10,9 @@
  *   machine-buttons  the badges standing on a machine in the world
  *   bed-mesh         a machine's bed reading laid over its bed: a printer's bed mesh, a
  *                    router's table map (machine_marks.js)
+ *   built-from, stands-in
+ *                    the lines the universe draws between its nodes (sphere.js): a part to
+ *                    each part it is built from, and to each other site that holds it
  *   measure          the measurement layer: dimension lines on the selection, and a click
  *                    in the world drops a point to measure between rather than selecting
  * A finer row is one thing of a world layer, named after a colon (docs/viewer.md, "Finer
@@ -68,7 +71,11 @@ export const PICTURE_CONES = "picture-cones";
 export const VIDEO = "video";
 // The pictures' layers, one set of their own.
 export const PICTURE_SET = [PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO];
-export const SHOWN_ONLY = new Set([GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, ...PICTURE_SET]);
+// The lines between the universe's nodes, one set of their own.
+export const BUILT_FROM = "built-from";
+export const STANDS_IN = "stands-in";
+export const LINE_SET = [BUILT_FROM, STANDS_IN];
+export const SHOWN_ONLY = new Set([GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, ...PICTURE_SET, ...LINE_SET]);
 // The world's own layers, one set: what Only this and All act among (setOf).
 const WORLD_SET = [GRID, MACHINE_BUTTONS, BED_MESH];
 // The layers with finer rows, one thing of each named after a colon.
@@ -134,6 +141,7 @@ export function setOf(id, { shells = [], layers = [], rows = [] } = {}) {
     if (isPieceLayer(id)) return [...new Set([...layers.filter(isPieceLayer), id])];
     if (WORLD_SET.includes(id)) return [...WORLD_SET];
     if (PICTURE_SET.includes(id)) return [...PICTURE_SET];
+    if (LINE_SET.includes(id)) return [...LINE_SET];
     return [id];
 }
 

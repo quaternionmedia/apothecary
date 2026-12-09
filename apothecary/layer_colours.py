@@ -8,7 +8,8 @@ of a world layer is one thing of it, named after a colon (``FINER``): a camera's
 (``picture-cones:camera_1``), a machine's (``bed-mesh:printer_1``), a place's
 (``pictures:place:workbench``, ``pictures:place:@floor``) or a printer's job frames
 (``pictures:frames:printer_1``). It wears its layer's colour until one is set for it. Its colour is used
-for what it draws in the world -- a shell's rings, a System's or a category's pieces, the
+for what it draws in the world -- a System's or a category's pieces, the lines between
+the universe's nodes, the
 outline round a cluster on a shell, the build volumes, the badges, the measurement, a bed
 reading's corner posts -- and for its cells of
 the ring and its row of the Layers window, so a person who sees a colour in one place knows
@@ -20,7 +21,8 @@ for a layer of the site (``layer_settings.py``) stands in that layer's place in 
   drawn in; the machines' buttons', the Machine group's own (``static/tokens.css``), since
   the badges it draws wear it; the measurement's; the bed mesh's, a level's yellow, the
   posts at a bed reading's corners (its relief wears its heights' blue and amber).
-- **A shell's**, by its number, innermost first, and from the first again past the last.
+- **A shell's**, by its number, nearest the universe's middle first, and from the first
+  again past the last.
 - **A System's, a Kind's and a category's** are the facets' (``facets.py``, their tokens):
   a category a shade of its kind's. A word neither facet holds (a picture's word is
   whatever the vocabulary holds) takes a colour from its name, the same every time.
@@ -52,6 +54,9 @@ PICTURE_SHAPES = "picture-shapes"
 PICTURE_CONES = "picture-cones"
 VIDEO = "video"
 SHELL = "shell:"
+# The lines the universe draws between its nodes (static/sphere.js).
+BUILT_FROM = "built-from"
+STANDS_IN = "stands-in"
 
 # The finer rows of the world's layers (docs/viewer.md, "Finer rows"): one thing of a
 # layer, named after a colon. A camera's under the four picture layers, a machine's under
@@ -116,10 +121,14 @@ WORLD: Dict[str, str] = {
     PICTURE_SHAPES: "#ffcc66",
     PICTURE_CONES: "#e6b85c",
     VIDEO: "#ff5c8a",
+    # One neutral for both: colour in the universe says state alone, and the chosen
+    # node's lines are drawn bright over these.
+    BUILT_FROM: "#b8c4b8",
+    STANDS_IN: "#b8c4b8",
 }
 
-# Innermost first. Bright and saturated, apart from the facets' quieter colours, so
-# a shell's rings are not read as a cluster's outline; and none the measurement's hue,
+# Nearest the universe's middle first. Bright and saturated, apart from the facets'
+# quieter colours; and none the measurement's hue,
 # which is drawn over them.
 SHELLS: Tuple[str, ...] = ("#3d7eff", "#b06cff", "#ff6a00", "#f2f2f2", "#c8ff3e", "#0099ff")
 

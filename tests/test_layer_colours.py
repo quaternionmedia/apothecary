@@ -188,6 +188,8 @@ def test_the_garage_has_its_systems_its_loose_parts_kinds_and_the_worlds_layers_
         "picture-shapes",
         "picture-cones",
         "video",
+        "built-from",
+        "stands-in",
     ]
     assert colours["system:building"] == "#9c8f7a"
     # A machine's System wears the Machines token's colour (apothecary/facets.py).

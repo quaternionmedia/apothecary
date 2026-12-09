@@ -14,10 +14,11 @@ Four sites are registered. `apothecary` is the universe, `datum_core` the sub-as
     >>> client.get("/sites").json()
     ['apothecary', 'datum_core', 'garage', 'theatre']
 
-The universe is a sphere of nested shells. Every registered part is a leaf on the shell
-its composition depth gives it. A part built from no other part is innermost, facing
-outward. Every other site is one piece on the outermost shell, drawn in miniature from
-boxes its tree carries. A building belongs to the site that holds it and is not a leaf:
+The universe is the inside of a sphere, seen from its middle. Every other site is one
+piece, drawn in miniature from boxes its tree carries, and the middle of a continent.
+Every registered part is a leaf on the continent of each site that holds it, or on its
+kind's shelf. A part built from no other part stands nearest the viewer. A building
+belongs to the site that holds it and is not a leaf:
 
     >>> tree = client.get("/sites/apothecary").json()["tree"]
     >>> sorted(piece["site_ref"] for piece in tree["children"] if piece["site_ref"])

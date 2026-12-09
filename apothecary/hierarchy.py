@@ -46,7 +46,7 @@ from .objects import SceneObject
 from .orbitals import turned
 from .primitives import Cylinder, Import
 from .scene import Scene
-from .transforms import Rotate, Translate
+from .transforms import Rotate, Scale, Translate
 
 
 def part_stl_path(part_ref: str) -> Optional[str]:
@@ -125,16 +125,19 @@ class Assembly(BaseModel):
     the part itself after it renders): a part's own geometry stays as it prints. The
     reported tree (``api._assembly_tree``) follows a turn for the node itself; a node
     that holds nodes of its own and is turned is compiled correctly, but the tree's
-    world frame does not carry the turn into what it holds, so only a node that holds
-    nothing is turned in the universe.
+    world frame does not carry the turn into what it holds, so a turned node is one that
+    holds nothing or one whose insides are no level (a site's piece in the universe,
+    whose boxes the tree gives in the piece's own frame).
 
     ``depth`` and ``shell``, when set, say where the universe (``universe.py``) lays the
     node: how deep its part is composed (0: built from no other registered part) and
-    which spherical shell that puts it on (0 innermost, a dense rank among the depths
-    that occur; the sites' pieces stand on the outermost). ``built_from`` names the
-    registered parts it is built from that the universe holds (``composition.py``), so
-    the universe can stand them under it and a viewer can draw what joins them. None
-    everywhere else.
+    that depth's rank among those that occur (0 nearest the middle; the sites' pieces
+    are on the rank outside every part's). ``built_from`` names the registered parts it
+    is built from that the universe holds (``composition.py``), so the universe can seat
+    them beside it and a viewer can draw what joins them. ``continent`` names the patch
+    of the universe's sphere it stands on: ``site:<name>`` or ``kind:<Kind>``.
+    ``scale`` is how many times its part's size a leaf is drawn there, about its own
+    origin, its ``footprint`` being the scaled one. None everywhere else.
 
     ``category``, when set, names the subsystem this node belongs to (a
     viewer's domain, e.g. "wall"/"furniture"/"mechanical"/"fluid"/
@@ -176,6 +179,8 @@ class Assembly(BaseModel):
     depth: Optional[int] = None
     shell: Optional[int] = None
     built_from: Optional[List[str]] = None
+    continent: Optional[str] = None
+    scale: Optional[float] = None
     footprint: Optional[BoundingBox3D] = None
     material: Optional[str] = None
     build_volume: Optional[Vector3D] = None
@@ -239,7 +244,8 @@ class Assembly(BaseModel):
         and reusing it directly would silently overwrite that inner label
         instead of nesting around it), subtract ``subtractions`` if any, tag
         the result with a ``"Role: name"`` comment, and wrap in a translate if
-        ``position`` is non-zero, after turning it about its own origin if it has a ``turn``.
+        ``position`` is non-zero, after scaling it by its ``scale`` and turning it by its
+        ``turn``, each about its own origin, where it has one.
         """
         positives: List[OpenSCADObject] = []
         if self.base is not None:
@@ -292,6 +298,8 @@ class Assembly(BaseModel):
             positive.comment = self.comment or label
             body = positive
 
+        if self.scale is not None and self.scale != 1.0:
+            body = Scale(v=Vector3D(x=self.scale, y=self.scale, z=self.scale), children=[body])
         if self.turn is not None and self.turn != Vector3D():
             body = Rotate(a=self.turn, children=[body])
         if self.position != Vector3D():

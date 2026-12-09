@@ -342,13 +342,16 @@ def test_a_variant_stands_where_it_grew_beside_a_ghost_of_what_was_before(
     expect(_summary(page)).to_contain_text("1 change staged, valid", timeout=10000)
     _applied(page)
     # Grown from where it stood, its own origin corner at its node's place, not centred on
-    # the envelope it had; the corner across from it a 30 mm cube's diagonal away, whichever
-    # way the universe's sphere turns it.
+    # the envelope it had; the corner across from it a 30 mm cube's diagonal away, at the
+    # scale the universe's sphere draws the cube at, whichever way the sphere turns it.
+    scale = page.evaluate("(k) => window.fractalViewer.renderNodeByKey[k].scale", PART)
+    assert scale > 2, "the cube is evened larger on the sphere"
     box = page.evaluate(MESH_BOX, PART)
     assert box["min"] == pytest.approx(origin(page, PART), abs=0.05)
-    assert math.dist(box["min"], box["max"]) == pytest.approx(30 * math.sqrt(3), abs=0.05)
+    assert math.dist(box["min"], box["max"]) == pytest.approx(30 * math.sqrt(3) * scale, abs=0.05)
     expect(page.locator("[data-facts='footprint']")).to_have_text(
         "30 × 30 × 30 mm, as the variant drawn measures (declared 10 × 10 × 10 mm)"
+        f" · drawn here at {scale:.2f}× its size, evened with the others"
     )
     # The ghost: the saved part, faint, and how much the size changed.
     page.locator("#ghost-toggle").check()
@@ -380,21 +383,31 @@ def test_a_variant_stands_where_it_grew_beside_a_ghost_of_what_was_before(
     page.keyboard.press("f")
     expect(_status(page)).to_contain_text(f"Framed {PART}; Selected and its editor stay open")
     settled(page)
+    # From the universe's middle the view turns to it: its middle is straight ahead.
     drawn = page.evaluate(MESH_BOX, PART)
     middle = [(a + b) / 2 for a, b in zip(drawn["min"], drawn["max"], strict=True)]
-    target = page.evaluate("() => window.fractalViewer.orbitControls.target.toArray()")
-    assert target == pytest.approx(middle, abs=0.1)
+    far = math.hypot(*middle)
+
+    def ahead() -> float:
+        """How nearly the view faces the cube's middle from the universe's middle: 1 is
+        straight at it."""
+        facing = page.evaluate(
+            "() => { const c = window.fractalViewer.camera; return c.getWorldDirection(c.position.clone()).toArray(); }"
+        )
+        assert page.evaluate("() => window.fractalViewer.camera.position.length()") == 0
+        return sum(f * m / far for f, m in zip(facing, middle, strict=True))
+
+    assert ahead() == pytest.approx(1, abs=1e-6)
     assert page.evaluate("() => window.fractalViewer.selectedName") == PART
     expect(page.locator(".part-editor[data-target='part:calibration_cube']")).to_be_visible()
-    page.evaluate(
-        "() => window.fractalViewer.frameCameraForChildren(window.fractalViewer.currentRenderNodes(window.fractalViewer.currentFocusNode()))"
-    )
+    # The sphere pulled round, the cube is off to one side; Fit turns the view to it again.
+    page.evaluate("() => window.fractalViewer.pullSphere(260, 120)")
     settled(page)
+    assert ahead() < 0.99
     _ring(page, "Part", "View", "Fit")
     expect(_status(page)).to_contain_text(f"Framed {PART}")
     settled(page)
-    target = page.evaluate("() => window.fractalViewer.orbitControls.target.toArray()")
-    assert target == pytest.approx(middle, abs=0.1)
+    assert ahead() == pytest.approx(1, abs=1e-6)
 
 
 @pytest.mark.e2e

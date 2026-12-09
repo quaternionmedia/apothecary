@@ -143,50 +143,90 @@ drawn as a part they name, and hold pieces of their own.
 
 ### Apothecary is the universe
 
-The site `apothecary` is a sphere of nested shells, the orbitals of complexity.
+The site `apothecary` is the inside of a sphere. The viewer stands at its middle and
+never travels. Everything else turns round the viewer.
 
-**Shells.** Every registered part is a leaf on the shell its composition depth gives
-it. A part built from no other registered part is on the innermost shell, and each
-shell outward holds the parts compounded from those inside it. Depth is read from a
-part's SCAD `include` and `use` of another registered part, and from sites that hold
-one part in another. A part's own `parts` list in `part.json` wins
+**Continents.** Every other site is a continent. Its piece stands at the continent's
+middle, and every registered part the site holds stands round the piece. A part no site
+holds stands on a shelf, a continent of its kind's ([facets](#layers),
+`apothecary/facets.py`). A part in several sites is shown once in each. The first site
+by name has the leaf named for the part, and each other site has one named
+`<part>-in-<site>`. A building is left out while a site's piece stands for it: the
+theatre is the theatre site's.
+
+**Places.** A continent's place on the sphere comes from its name
+(`apothecary/sphere.py`, `slots_of`). The lattice of places has more slots than
+continents, so a site added or taken off leaves the others where they were, unless it
+takes the slot one of them had. On a continent its nodes take the cells of a hexagonal
+lattice, nearest the middle first. A part and a part it is built from take neighbouring
+cells when both are on one continent.
+
+**Evened.** Each part is drawn at the scale that makes it as far across as any other,
+so a 10 mm part and a 1.2 m one take the same room. Selected says the part's own size
+and the scale it is drawn at. A site's piece is its miniature and is not scaled again.
+
+- The scale comes from the part's declared bounds. A part whose mesh is not the size
+  its bounds say is evened by its mesh, so it still takes one part's room.
+- A variant is drawn at its part's scale. It grows or shrinks from the saved part as
+  it did, from the part's own origin.
+- [Measure](#measure) reads a part's own size there, not the size it is drawn at.
+
+**Depth is distance.** A part's shell is the rank of its composition depth. A part
+built from no other registered part is on shell 0, nearest the viewer. Each shell out
+stands a step farther along the same ray, and the sites' pieces stand farthest. Depth
+is read from a part's SCAD `include` and `use` of another registered part, and from
+sites that hold one part in another. A part's own `parts` list in `part.json` wins
 ([parts-authoring.md](parts-authoring.md#what-a-part-is-built-from)).
 
-**Clusters.** On a shell the parts of one kind sit together. The kind is their
-category's ([facets](#layers), `apothecary/facets.py`). A part stands as nearly under
-the part built from it as its shell allows, and under the first by name of several
-(`apothecary/orbitals.py`).
-
-**The tree** gives each node its `shell`, its `depth`, its `built_from` (the parts it
-is built from, by name) and its `turn` (`[rx, ry, rz]` degrees, OpenSCAD's rotate
-order, null for a node not turned).
-
-**Sites.** Every other site is one piece, on the shell outside the parts'. A site added
-while the server runs gets its piece there, with no restart. A building is left out of
-the shells while a site's piece stands for it: the theatre is the theatre site's.
+**The tree** gives each node its `continent` (`site:<name>` or `kind:<Kind>`), its
+`shell`, its `depth`, its `built_from` (the parts it is built from, by name), its
+`scale` (null for a site's piece) and its `turn` (`[rx, ry, rz]` degrees, OpenSCAD's
+rotate order). A leaf's `footprint` is the evened one. Every node is turned to face the
+middle, so the viewer looks down on it.
 
 **The layout** is made again each time the universe is drawn, so a piece moved by hand
-returns. The page draws no floor grid there.
+returns. A site added while the server runs gets its continent with no restart. The
+page draws no floor grid there.
 
-**The orbitals.** At the universe's own level the page draws the orbitals
-(`apothecary/static/orbits.js`): three rings to a shell, an outline round each kind's
-cluster, a line from a part to each part it is built from, and each shell's edge
-(`limbOf`). None of them is a piece, and each is drawn while the layers it is drawn
-for are shown. A still click that meets no piece and lands on a ring or an outline
-opens that layer's ring ([Layers](#layers)), as Ctrl+right-click there does. An outline
-opens its kind's.
+**Moving.** These work at the universe's own level:
 
-**Labels.** Each shell wears its row's words in Layers: `Shell 0 · built from nothing`,
-`Shell 1 · built from those inside`, and `· sites` outermost. Each cluster's outline
-wears its kind's name, and its shell's where the kind has clusters on more than one
-shell (`Cameras · shell 1`). A label with no clear place is left out (`layLabels`,
-`apothecary/static/measure.js`). A label takes no hit and hides with its layer.
+| To | Do |
+|---|---|
+| Pull the sphere round | Drag in the world. What was under the pointer stays under it. There is no up, so a drag carries on over the top. |
+| Bring near what is ahead | Turn the wheel up. Turning it down puts it back. Nothing comes nearer than six times, or goes farther than it stands. |
+| Turn the sphere by keys | Press an arrow key while the world has the keys. |
+| Bring a node to you | Click it, choose its row in Site, or choose it in the ring. The view turns to face it and its continent comes near enough to fill the view. |
+| Put it back | Click empty space or press Escape. The continent goes back as far as it was. The view keeps facing where it faced. |
+| Face a point of a piece | Right-click it. |
 
-**Names.** The piece nearest the pointer and the selected piece each wear a badge with
-the part's name (`apothecary/static/anchors.js`). These badges take no click.
+The page reaches all of this by turning the camera where it stands and narrowing its
+view (`camera.zoom`). No node moves, so a node's place in the tree is its place in the
+world. A system that asks for less motion gets each turn at once.
 
-**A part stepped into** is drawn as it is made, upright and not turned as the sphere
-stands it.
+**What is drawn of its own.** At the universe's own level the page draws the
+continents and the lines (`apothecary/static/sphere.js`). A site's continent has land
+under it, a faint patch behind its nodes, and a shelf has an outline. None of them is a
+piece. A click on land or an outline lands on nothing and lets the selection go.
+
+**Names.** Each continent wears its name, always, hung from the top of its outline.
+Each node of the continent the view faces wears a badge with its name
+(`apothecary/static/anchors.js`). That is the continent the middle of the view is on,
+or the nearest one that reaches the middle part of the view. So do the selected piece and the piece nearest the
+pointer, wherever they are. These badges take no click.
+
+**Colour is state.** Every piece is drawn in one neutral, and so are a site's
+miniature, the land, the outlines and the lines. The chosen piece and its lines are
+drawn in the one colour. A piece in a problem keeps its red.
+
+**Lines.** A line joins a part to each part it is built from. When the other part is
+shown on the same continent the line goes to that showing, and otherwise to every
+showing. A line also joins a part to each other site that holds it, from each showing
+to the other site's piece. Both kinds are drawn faint, and the chosen node's are drawn
+bright. Each kind is a row of [Layers](#layers), **Built from** and **Stands in**, and
+a line is drawn while its row is shown and both its nodes are drawn.
+
+**A part stepped into** is drawn as it is made: upright, its own size, and seen from
+outside as any level is. A step out comes back to the view that was left.
 
 **A site's piece** is drawn in miniature from the site as it stands, with nothing
 rendered. The miniature is not to scale beside the parts, so Selected says it is a
@@ -195,6 +235,8 @@ and no move arrows.
 
 A double-click on it, Page Down, or "⤵ Step into" opens its site as the banner's site
 crumb would. The wheel steps within a site and never from one site to another.
+
+[Walkthrough 62](../walkthrough/62-the-universe-from-its-middle.md) goes through it.
 
 ### Zoom, keys, walls and badges
 
@@ -207,7 +249,8 @@ limits.
 
 **The world takes the keyboard's focus** from a press in it or Tab to it. While the
 world has the focus, the arrows pan the view, Shift+arrows turn it, and Page Up and
-Page Down step. Anywhere else they scroll.
+Page Down step. At the universe's own level the arrows turn the sphere. Anywhere else
+they scroll.
 
 **Escape** does one thing a press, the first of these that applies:
 
@@ -297,7 +340,7 @@ layer.
 
 | Layer | Is | A row holds |
 |---|---|---|
-| Shell N | The parts laid on shell N of the universe's sphere, 0 the innermost and the sites outermost | Shown, Selectable, colour, opacity |
+| Shell N | The universe's parts of shell N, 0 the nearest the viewer and the sites the farthest | Shown, Selectable, colour, opacity |
 | A System | A site's pieces in that System. The walls are the Building System's | Shown, Selectable (walls start unselectable), colour, opacity |
 | A Kind | A heading over its categories' rows, and no layer itself. Its ticks set or clear all its categories' | Shown, Selectable |
 | A category | The parts of that category, beneath its Kind: the universe's, and a site's parts standing loose. Also a site's piece whose word is a kind's category (datum_core's enclosure) | Shown, Selectable, colour, opacity |
@@ -310,6 +353,7 @@ layer.
 | Picture shapes | The shapes found in a picture and the marks read in it. Hidden, a click passes through them | Shown, colour, opacity |
 | Picture cones | A picture's cone, from the spot it was taken at, the picture across it. Live video's too | Shown, colour, opacity |
 | Live video | A camera's live video, laid where the camera looks | Shown, colour, opacity |
+| Built from, Stands in | The lines between the universe's nodes ([Apothecary is the universe](#apothecary-is-the-universe)). Their rows are listed at the universe's own level, under **Lines**, and they have no ring | Shown, colour, opacity |
 
 Six of the world's layers list a finer row beneath them for each thing of theirs the
 site has: each camera, each machine and each place with a picture
@@ -332,9 +376,11 @@ tells it ([surfaces.md](surfaces.md)). The site's answer carries the opacities s
 
 - **Colour.** A layer's colour box is the round swatch before its name. A colour chosen
   there is the layer's until another is. What the layer draws in its own colour is drawn in
-  it: a piece with no colour of its own, a shell's rings, the build volumes, the machine
-  buttons' badges, the measurement and the bed mesh's corner posts. A part's piece is
-  still drawn in the parts' green, and a machine in its state's colour. The picture
+  it: a piece with no colour of its own, the build volumes, the machine buttons' badges,
+  the measurement, the bed mesh's corner posts and the lines between the universe's
+  nodes. A part's piece is still drawn in the parts' green, and a machine in its state's
+  colour. At the universe's own level every piece is one neutral, whatever its layers'
+  colours. The picture
   layers' colours are their rows' and their rings', and the pictures keep the colours
   `static/picture_marks.js` draws them in.
 - **Opacity.** The slider on the line beneath the row runs from 10 % to 100 % in fives,
@@ -1340,7 +1386,7 @@ keeps nothing starts from the defaults, and a change holds until the page is lef
 | Shift+M | Opens the canvas ring |
 | Page Down | Steps in, while the world has the keys |
 | Page Up, or Backspace | Steps out a level, Page Up while the world has the keys |
-| Arrows, Shift+arrows | Pan, and turn, the view, while the world has the keyboard's focus |
+| Arrows, Shift+arrows | Pan, and turn, the view, while the world has the keyboard's focus. At the universe's own level the arrows turn the sphere |
 | `~` (or the key left of 1) | Shows the world alone, or every window back |
 | `o` | Makes the windows see-through, or solid again |
 | `P` | Takes a picture, with a camera selected |

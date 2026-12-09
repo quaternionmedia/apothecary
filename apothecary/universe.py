@@ -1,30 +1,36 @@
-"""The universe: a sphere of nested shells, every registered part a leaf on one and
-every other site one piece on the outermost.
+"""The universe: the inside of a sphere, a continent for each site and a shelf for each
+kind, round a viewer who stands at its middle.
 
 A prototype, under hierarchy.py's draft record. The universe is a Site in the same
 ``Assembly`` shape the garage example uses, so the fractal viewer reaches a part by
 navigating down to it and a site by stepping into its piece:
 
-- every registered part is a leaf (``role="part"``). Its **shell** is its composition
-  depth (``composition.py``, ``orbitals.py``): a part built from no other registered
-  part is innermost, and each shell outward holds the parts compounded from the shells
-  inside it. The shells are dense, so none is empty. A leaf stands on its shell facing
-  outward: its ``turn`` stands its up along the ray from the middle of the universe,
-  and its footprint's middle is on the shell. A leaf carries its part's ``category``,
-  and the leaves of one kind (``facets.py``) sit together on their shell; it carries what it is
-  ``built_from``, and each of those stands as nearly under it as its shell allows --
-  under the first by name, of the leaves that are built from one. The layout is a
-  catalog, not a build: nothing constrains it (``validate_universe``);
 - every other registered site is one piece (``role="site"``, ``site_ref`` naming it),
-  on the shell outside every part's, upright. It is drawn in miniature: its site's
-  top-level pieces as boxes, scaled to fit, never larger than they are. The boxes are
-  read from the site as it stands, so a piece follows its site (``represent``), and
-  nothing is rendered to draw one.
+  the capital of a **continent** of its own (``continent="site:<name>"``). It is drawn in
+  miniature: its site's top-level pieces as boxes, scaled to fit, never larger than
+  they are. The boxes are read from the site as it stands, so a piece follows its site
+  (``represent``), and nothing is rendered to draw one;
+- every registered part is a leaf (``role="part"``) on the continent of each site that
+  holds it, at any depth: **once in each place**. The first site by name has the leaf
+  named for the part, and each other site one named ``<part>-in-<site>``. A part no
+  site holds is on a **shelf**, a continent of its kind's (``continent="kind:<Kind>"``,
+  ``facets.py``; ``kind:Other`` for a category no kind holds);
+- a leaf is **evened**: drawn at the ``scale`` that makes the sphere round its footprint
+  ``EVEN`` across, its ``footprint`` the scaled one, so a 10 mm part and a 1.2 m one
+  take the same room;
+- a leaf's ``depth`` is its composition depth (``composition.py``, ``orbitals.py``) and
+  its ``shell`` that depth's rank among those that occur; the pieces are on the shell
+  outside every part's. **Depth is distance**: each shell stands a step farther from
+  the middle (``sphere.py``), a site's piece farthest, on its land;
+- a leaf carries what it is ``built_from``, and on one continent a leaf and one it is
+  built from take neighbouring cells where the continent's lattice allows;
+- every node faces the middle: its ``turn`` stands its up along the ray to the viewer.
 
-The layout is the whole answer to where anything stands: it is made again, from the
-footprints and depths, whenever the universe is drawn, so a piece moved by hand
-returns, and a site added that nests no part moves only what is on the outermost shell, and one that
-nests a part in another moves that one to the shell its depth then gives it.
+A continent's place is its name's (``sphere.slots_of``): a site added or taken off
+leaves the others where they were, unless it takes one's slot. The layout is a catalog, not a build: nothing constrains it
+(``validate_universe``). It is the whole answer to where anything stands: it is made
+again, from the sites as they stand, whenever the universe is drawn, so a piece moved by
+hand returns, and a part a site comes to hold moves to that site's continent.
 
 A site's piece is not a level: a step into it goes to its site. The universe does not
 hold itself.
@@ -37,12 +43,13 @@ from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Set
 
 from pydantic import PrivateAttr
 
+from . import sphere
 from .composition import nesting_fingerprint, nesting_of, scad_children, with_nesting
 from .facets import kind_of
 from .hierarchy import Assembly, LayoutReport
 from .models.bounds import BoundingBox3D
 from .models.vectors import Vector3D
-from .orbitals import composition_depths, dense_shells, lay_out, turned
+from .orbitals import composition_depths, dense_shells, turned
 from .primitives import Cube
 from .projects.parts.skeleton import ROOT
 from .projects.registry import load_parts
@@ -56,6 +63,18 @@ FALLBACK_BOUNDS = BoundingBox3D.for_cube(40.0)
 # The longest a site's piece is across the floor: its site is scaled to fit, and
 # a site smaller than this is drawn the size it is.
 PIECE_SPAN = 240.0
+
+# How far across the sphere round a leaf's footprint is drawn, whatever its part's size.
+EVEN = 200.0
+
+# A leaf's continent: a site's, or a kind's shelf; and the shelf of a category no kind holds.
+SITE_CONTINENT = "site:"
+KIND_CONTINENT = "kind:"
+NO_KIND = "Other"
+
+# The leaf of a part a second site holds is named for both, between them this: a part's
+# name holds no dash.
+SHOWN_IN = "-in-"
 
 # A site's piece is named for its site, behind this: a site and a part may share
 # a name (datum_core is both), and a part's name holds no dash.
@@ -179,43 +198,103 @@ def _bounding_radius(box: BoundingBox3D) -> float:
     return 0.5 * math.sqrt(box.width**2 + box.height**2 + box.depth**2)
 
 
-def arrange(universe: Assembly) -> None:
-    """Every leaf and every piece of ``universe`` on its shell, from their footprints.
+def _scaled(box: BoundingBox3D, scale: float) -> BoundingBox3D:
+    return BoundingBox3D(min_point=box.min_point * scale, max_point=box.max_point * scale)
 
-    A leaf's shell is its ``depth`` ranked among the depths that occur; the pieces
-    stand on the shell outside the last. On a shell the nodes of one kind -- their
-    ``category``'s (``facets.kind_of``) -- sit together, and a leaf another is
-    ``built_from`` stands under it -- under the first by
-    name, where several are built from it (``orbitals.lay_out``). Nothing already placed
-    is read, so a hand-moved node goes back, and the pieces, being outermost and built
-    into nothing, move no leaf."""
+
+def show(universe: Assembly, sites: Mapping[str, Assembly]) -> None:
+    """One leaf of ``universe`` for each place a part stands: on the continent of each
+    of ``sites`` that holds it, and on its kind's shelf where none does.
+
+    The first site by name has the leaf named for the part; each other site has one
+    named for both. Each is the part's leaf as it stands (its depth, what it is built
+    from), on its continent."""
+    held = {name: parts_held(site) for name, site in sites.items()}
+    standing = {leaf.name: leaf for leaf in universe.children if leaf.part_ref}
+    first: Dict[str, Assembly] = {}
+    for leaf in universe.children:
+        if leaf.part_ref:
+            first.setdefault(leaf.part_ref, standing.get(leaf.part_ref, leaf))
+    leaves: List[Assembly] = []
+    for part in sorted(first):
+        model = first[part]
+        places = sorted(name for name in held if part in held[name])
+        if not places:
+            shelf = kind_of(model.category) or NO_KIND
+            leaves.append(
+                model.model_copy(update={"name": part, "continent": f"{KIND_CONTINENT}{shelf}"})
+            )
+            continue
+        for index, site in enumerate(places):
+            name = part if index == 0 else f"{part}{SHOWN_IN}{site}"
+            leaves.append(
+                model.model_copy(update={"name": name, "continent": f"{SITE_CONTINENT}{site}"})
+            )
+    universe.children = [*(c for c in universe.children if not c.part_ref), *leaves]
+
+
+def continents_of(universe: Assembly) -> List[tuple]:
+    """The universe's continents, as ``sphere.lay_out`` takes them: each site's, by
+    name, its piece the capital; then each shelf, by kind. Each is its name, the names
+    of what stands on it, and its capital's name or None."""
+    on: Dict[str, List[str]] = {}
+    capital: Dict[str, str] = {}
+    for node in universe.children:
+        if node.footprint is None or not node.continent:
+            continue
+        on.setdefault(node.continent, []).append(node.name)
+        if node.site_ref:
+            capital[node.continent] = node.name
+    order = sorted(on, key=lambda name: (not name.startswith(SITE_CONTINENT), name))
+    return [(name, sorted(on[name]), capital.get(name)) for name in order]
+
+
+def joins_of(universe: Assembly) -> List[tuple]:
+    """Each leaf with each leaf on its continent that it is built from, by name."""
+    leaves = [c for c in universe.children if c.part_ref]
+    found = []
+    for leaf in leaves:
+        for part in leaf.built_from or ():
+            found.extend(
+                (leaf.name, other.name)
+                for other in leaves
+                if other.part_ref == part and other.continent == leaf.continent
+            )
+    return found
+
+
+def arrange(universe: Assembly) -> None:
+    """Every leaf and every piece of ``universe`` on its continent, from their footprints.
+
+    A leaf's shell is its ``depth`` ranked among the depths that occur; the pieces are
+    on the shell outside the last. A leaf is evened (``EVEN``). Each continent's nodes
+    take the cells of its patch, a leaf beside those on its continent it is built from
+    (``sphere.lay_out``), each a step farther from the middle for each shell and turned
+    to face the middle. Nothing already placed is read, so a hand-moved node goes
+    back."""
     leaves = [c for c in universe.children if c.part_ref and c.footprint is not None]
     pieces = [c for c in universe.children if c.site_ref and c.footprint is not None]
+    for piece in pieces:
+        piece.continent = f"{SITE_CONTINENT}{piece.site_ref}"
+    for leaf in leaves:
+        if not leaf.continent:
+            leaf.continent = f"{KIND_CONTINENT}{kind_of(leaf.category) or NO_KIND}"
+        # Evened once: a leaf with a scale has its footprint at it already.
+        if leaf.scale is None:
+            radius = _bounding_radius(leaf.footprint)
+            leaf.scale = EVEN / (2.0 * radius) if radius > 0 else 1.0
+            leaf.footprint = _scaled(leaf.footprint, leaf.scale)
     shells = dense_shells({leaf.name: leaf.depth or 0 for leaf in leaves})
     outermost = max(shells.values(), default=-1) + 1
     shell_of = {**shells, **{piece.name: outermost for piece in pieces}}
-    size_of = {node.name: _bounding_radius(node.footprint) for node in (*leaves, *pieces)}
-    category_of = {node.name: kind_of(node.category) for node in (*leaves, *pieces)}
-    built_into: dict = {}
-    for leaf in leaves:
-        for child in leaf.built_from or ():
-            built_into.setdefault(child, []).append(leaf.name)
-    parent_of = {child: min(parents) for child, parents in built_into.items()}
-    placed = lay_out(shell_of, size_of, category_of=category_of, parent_of=parent_of)
+    _, _, placed = sphere.lay_out(continents_of(universe), joins_of(universe), shell_of)
     for node in (*leaves, *pieces):
         where = placed[node.name]
-        # The middle of the footprint, turned with the node, lands on the shell's point.
-        turn = (
-            Vector3D(x=where.turn[0], y=where.turn[1], z=where.turn[2]) if node.part_ref else None
-        )
+        # The middle of the footprint, turned with the node, lands on its cell's point.
         middle = node.footprint.center
-        carried = (
-            turned((turn.x, turn.y, turn.z), (middle.x, middle.y, middle.z))
-            if turn is not None
-            else (middle.x, middle.y, middle.z)
-        )
-        node.turn = turn
-        node.shell = where.shell
+        carried = turned(where.turn, (middle.x, middle.y, middle.z))
+        node.turn = Vector3D(x=where.turn[0], y=where.turn[1], z=where.turn[2])
+        node.shell = shell_of[node.name]
         node.position = Vector3D(
             x=where.point[0] - carried[0],
             y=where.point[1] - carried[1],
@@ -263,9 +342,9 @@ def represent(universe: Assembly, sites: Mapping[str, Assembly]) -> None:
 
     A site new to the register gets its piece; a site that left it loses its piece; a
     piece already there is drawn again, so it follows a site whose pieces moved. Then
-    the universe is arranged (``arrange``): the pieces on the outermost shell, wherever
-    a piece stood before. The pieces come first among the universe's own, by their
-    sites' names."""
+    each part is given a leaf for each place it stands (``show``) and the universe is
+    arranged (``arrange``), wherever anything stood before. The pieces come first among
+    the universe's own, by their sites' names."""
     follow_nesting(universe, sites)
     standing = {child.site_ref: child for child in universe.children if child.site_ref}
     pieces: List[Assembly] = []
@@ -274,15 +353,16 @@ def represent(universe: Assembly, sites: Mapping[str, Assembly]) -> None:
         _draw(piece, sites[name])
         pieces.append(piece)
     universe.children = [*pieces, *(c for c in universe.children if not c.site_ref)]
+    show(universe, sites)
     arrange(universe)
 
 
 def create_universe_site(sites: Optional[Mapping[str, Assembly]] = None) -> Assembly:
-    """The universe: one leaf for each registered ``parts/`` entry, on the shell its
-    composition depth gives it, and one piece for each of ``sites``, the other
-    registered sites by their names, outside them. A building one of ``sites`` holds
-    is that site's, and no leaf. The depths follow the sites each time the universe is
-    arranged (``follow_nesting``)."""
+    """The universe: a leaf for each registered ``parts/`` entry in each place it
+    stands, and one piece for each of ``sites``, the other registered sites by their
+    names, each the capital of its continent. A building one of ``sites`` holds is that
+    site's, and no leaf. The depths and the places follow the sites each time the
+    universe is arranged (``follow_nesting``, ``show``)."""
     sites = sites or {}
     theirs = set().union(*(parts_held(site) for site in sites.values())) if sites else set()
     # A part that does not load is left off the grid; `apothecary problems` reports it.

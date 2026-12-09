@@ -55,7 +55,7 @@
 
 import { setReason } from "/static/can.js";
 import { OPACITY_FLOOR } from "/static/layer_colours.js";
-import { GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO, WALL, DEPTH_MAX, shellLayer, baseOf, cameraRow, machineRow, placeRow, framesRow } from "/static/pick_scope.js";
+import { BUILT_FROM, STANDS_IN, GRID, MACHINE_BUTTONS, BED_MESH, MEASURE, PICTURES, PICTURE_SHAPES, PICTURE_CONES, VIDEO, WALL, DEPTH_MAX, shellLayer, baseOf, cameraRow, machineRow, placeRow, framesRow } from "/static/pick_scope.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -97,6 +97,8 @@ export function layerLabel(id) {
     if (id === MACHINE_BUTTONS) return "Machine buttons";
     if (id === BED_MESH) return "Bed mesh";
     if (id === MEASURE) return "Measure";
+    if (id === BUILT_FROM) return "Built from";
+    if (id === STANDS_IN) return "Stands in";
     if (id === PICTURES) return "Pictures";
     if (id === PICTURE_SHAPES) return "Picture shapes";
     if (id === PICTURE_CONES) return "Picture cones";
@@ -113,7 +115,7 @@ export function layerLabel(id) {
 
 const NONE = { shells: [], systems: [], kinds: [], words: [] };
 
-// `shellLabel(n)`, where given, is what the world's sphere calls shell n (orbits.js
+// `shellLabel(n)`, where given, is what the universe's sphere calls shell n (sphere.js
 // shellLabel): a row says it in the same words.
 export function mountLayers(root, { scope, groups = () => NONE, rowsOf = () => [], readings = () => [], colourOf = () => null, opacityOf = () => 1, isSet = () => false, setLook = async () => {}, sets = () => [], wornSet = () => null, applySet = async () => ({ ok: false }), saveSet = async () => ({ ok: false }), forgetSet = async () => ({ ok: false }), addressOf = () => null, shellLabel = null }) {
     root.classList.add("layers-window");
@@ -250,10 +252,15 @@ export function mountLayers(root, { scope, groups = () => NONE, rowsOf = () => [
         if (box) typed = box.value;
         const kept = sets(), worn = wornSet();
         const depth = scope.depth();
-        const { shells: rows, systems, kinds, words } = { ...NONE, ...groups() };
+        const { shells: rows, systems, kinds, words, lines } = { ...NONE, ...groups() };
+        // The lines between the universe's nodes, where the level in view draws them.
+        const lineRows = lines ? [
+            row(BUILT_FROM, layerLabel(BUILT_FROM), "A line from a part to each part it is built from: faint, and the chosen node's bright", false),
+            row(STANDS_IN, layerLabel(STANDS_IN), "A line from a part to each other site that holds it, drawn where it crosses from one continent to another: faint, and the chosen node's bright", false),
+        ] : [];
         const last = rows.length - 1;
         const shellRows = rows.map((n, i) => {
-            const note = rows.length > 1 ? (i === 0 ? " (innermost)" : i === last ? " (outermost)" : "") : "";
+            const note = rows.length > 1 ? (i === 0 ? " (nearest)" : i === last ? " (farthest)" : "") : "";
             return row(shellLayer(n), shellLabel ? shellLabel(n) : `${layerLabel(shellLayer(n))}${note}`, "The parts laid on this shell of the sphere", true);
         });
         const systemRows = systems.map((value) => row(value.layer, value.name, value.layer === WALL
@@ -268,7 +275,7 @@ export function mountLayers(root, { scope, groups = () => NONE, rowsOf = () => [
     <button type="button" class="layers-depth-more" data-act="depth-more" aria-label="One level more">+</button>
 </div>
 <table class="layers-table"><thead><tr><th scope="col">Layer</th><th scope="col">Shown</th><th scope="col">Selectable</th></tr></thead>
-${section("Parts, by shell", shellRows)}${section("Systems", systemRows)}${section("Kinds", kindRows)}${section("Words", wordRows)}${section("The world", [
+${section("Parts, by shell", shellRows)}${section("Systems", systemRows)}${section("Kinds", kindRows)}${section("Words", wordRows)}${section("Lines", lineRows)}${section("The world", [
             row(GRID, layerLabel(GRID), "The machines' build volumes, drawn in this colour, and the floor grid, drawn in the faint greys a floor wears: this layer shows or hides both", false),
             row(MACHINE_BUTTONS, layerLabel(MACHINE_BUTTONS), "The badges a machine wears in the world", false) + finerOf(MACHINE_BUTTONS),
             row(MEASURE, layerLabel(MEASURE), "While shown, a click in the world drops a point to measure between and selects nothing, and reads the diameter or the wall under it; the selection reads its size", false),
