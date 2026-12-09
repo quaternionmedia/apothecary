@@ -27,6 +27,16 @@ x_axis = 200;   // [0:1:400] Where the tool stands along X, in work coordinates 
 y_axis = 300;   // [0:1:600] Where the table stands along Y, in work coordinates: the work's Y under the tool (mm)
 z_axis = 40;    // [0:1:80] Tool tip height above the table (mm)
 with_router = true;   // Draw the trim router in its clamp
+// The machine as it is built: its working area, its table and its base. A router
+// with a longer table or more travel is drawn by these (a site keeps them for its
+// own piece, apothecary/as_built.py); the defaults are the maker's figures below.
+work_x = 400;   // [100:10:1500] The working area along X (mm)
+work_y = 600;   // [100:10:1500] The working area along Y (mm)
+work_z = 80;    // [20:5:300] The working area along Z: the tool's travel over the table (mm)
+table_x = 460;  // [100:10:1600] The T-slot table, wide (mm)
+table_y = 680;  // [100:10:1600] The T-slot table, deep (mm)
+frame_w = 630;  // [200:10:1800] The base, wide outside its side beams (mm)
+frame_d = 930;  // [200:10:2400] The base, deep (mm)
 piece = "all";  // [all, fixed, table, x, z] What to draw: the whole machine, or one of what moves -- the table (Y), the X carriage with the Z motor (X), the Z slide with the clamp and the router (X and Z) -- or all that stands still
 
 /* [Hidden] */
@@ -35,7 +45,8 @@ eps = 0.5;   // how far a part sinks into what it stands on: a union of parts th
              // merely touch exports as a mesh OpenSCAD 2021.01 will not read back
 
 // --- published specifications (AnoleX) ---
-work_x = 400; work_y = 600; work_z = 80;   // the working area; Z is the 4030-Evo Ultra 2's, the same gantry
+// the working area is 400 x 600 x 80 (work_x, work_y, work_z above); Z is the
+// 4030-Evo Ultra 2's, the same gantry
 rail_w = 15; rail_h = 15;                  // HGH15 linear rail, two per axis
 block = [34, 61, 28];                      // an HGH15 carriage block: width, length, height over the rail's base
 screw_d = 12;                              // 1204 ball screw: 12 mm, 4 mm lead
@@ -45,11 +56,10 @@ router_d = 65; router_len = 150;           // the 800 W trim router: a 65 mm bod
 // --- the base: sized from the maker's listed 4030 footprint (24.8 in wide and
 // 20.47 in high) plus the 300 mm the 4060 base adds along Y; the maker lists no
 // overall size for the 4060 itself ---
-frame_w = 630;      // outer width of the base
-frame_d = 930;      // outer depth of the base
+// frame_w 630 and frame_d 930 above: the outer width and depth of the base
 beam = [40, 80];    // the side beams: aluminium profile, 40 wide and 80 tall
 cross_t = 20;       // the front and rear cross plates
-table = [460, 680, 20];        // the T-slot table, a little larger than the work area
+table = [table_x, table_y, 20]; // the T-slot table, a little larger than the work area
 table_top_z = beam[1] + 20;    // the table stands on supports above the beams' top
 
 // --- the gantry: chosen to clear 80 mm of Z travel over the table ---

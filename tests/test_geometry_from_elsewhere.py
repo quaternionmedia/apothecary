@@ -8,6 +8,7 @@ person would bring them.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 
 import pytest
@@ -286,7 +287,8 @@ def test_the_garage_router_is_an_anolex_4060_drawn_as_it_is(monkeypatch):
     # and draws its tool where its functions say it stands.
     scad = anolex.DEFAULT.source_file.read_text(encoding="utf-8")
     assert scad.count("published") >= 2
-    assert "work_x = 400; work_y = 600; work_z = 80;" in scad
+    for name, figure in (("work_x", 400), ("work_y", 600), ("work_z", 80)):
+        assert re.search(rf"^{name} = {figure};", scad, re.M), name
     assert (
         "function beam_y() = tool_y() + clamp_bore + clamp[1] / 2 + z_plate[1] + carriage[1]"
         " + block[2] + beam_x[0] / 2;"

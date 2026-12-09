@@ -146,6 +146,20 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
     # The staged numbers of a piece: changed on the sliders, then kept or not.
     "apply-btn": (WIDGET, WHAT_IS_THERE, "a button that rebuilds a piece with its staged numbers"),
     "revert-btn": (WIDGET, WHAT_YOU_SEE, "a button that puts the staged numbers back"),
+    # A piece's numbers kept as it is built, in one site, and let go
+    # (apothecary/as_built.py): Part › History › Keep here and The part's own.
+    "keep-here-btn": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps the numbers staged for a piece as it is built, in this site:"
+        " drawn so for everyone, a machine's working volume with it, the part unchanged",
+    ),
+    "part-own-btn": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that lets go of the numbers kept for a piece, which stands as its part"
+        " is shipped again",
+    ),
     # The staged numbers' undo and redo, and the ghost of what was drawn before:
     # Part › History and Part › View.
     "undo-btn": (
@@ -1325,6 +1339,8 @@ RING_BACKED: Dict[str, str] = {
     # the part editor's Defaults, Apply and Revert are Part's on its ring
     "apply-btn": "part:apply",
     "revert-btn": "part:revert",
+    "keep-here-btn": "part:built:keep",
+    "part-own-btn": "part:built:own",
     # the SCAD editor's Save, and a saved variant chosen, are too
     "scad-save": "part:save",
     "saved-variant": "part:variant:draw",

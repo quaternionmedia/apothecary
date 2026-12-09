@@ -16,7 +16,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from apothecary.models import BoundingBox3D, Color, Vector3D
 
@@ -94,13 +94,21 @@ KINEMATICS = {
 
 
 class Params(BaseModel):
-    """Where the axes stand, and whether the router is in its clamp."""
+    """Where the axes stand, whether the router is in its clamp, and the machine as it
+    is built: its working area, its table and its base, the maker's figures by default."""
 
-    x_axis: float = Field(200.0, ge=0, le=400, description="Tool X, in work coordinates (mm)")
-    y_axis: float = Field(
-        300.0, ge=0, le=600, description="Table Y: the work's Y under the tool (mm)"
+    x_axis: float = Field(200.0, ge=0, description="Tool X, in work coordinates (mm)")
+    y_axis: float = Field(300.0, ge=0, description="Table Y: the work's Y under the tool (mm)")
+    z_axis: float = Field(40.0, ge=0, description="Tool tip height above the table (mm)")
+    work_x: float = Field(WORK.x, ge=100, le=1500, description="The working area along X (mm)")
+    work_y: float = Field(WORK.y, ge=100, le=1500, description="The working area along Y (mm)")
+    work_z: float = Field(
+        WORK.z, ge=20, le=300, description="The working area along Z: the tool's travel (mm)"
     )
-    z_axis: float = Field(40.0, ge=0, le=80, description="Tool tip height above the table (mm)")
+    table_x: float = Field(TABLE.x, ge=100, le=1600, description="The T-slot table, wide (mm)")
+    table_y: float = Field(TABLE.y, ge=100, le=1600, description="The T-slot table, deep (mm)")
+    frame_w: float = Field(FRAME.x, ge=200, le=1800, description="The base, wide (mm)")
+    frame_d: float = Field(FRAME.y, ge=200, le=2400, description="The base, deep (mm)")
     with_router: bool = Field(True, description="The trim router in its clamp")
     piece: Literal["all", "fixed", "table", "x", "z"] = Field(
         "all",
@@ -109,16 +117,77 @@ class Params(BaseModel):
         "(X and Z)",
     )
 
+    @model_validator(mode="after")
+    def _the_machine_holds_together(self) -> "Params":
+        for axis in "xyz":
+            at, most = getattr(self, f"{axis}_axis"), getattr(self, f"work_{axis}")
+            if at > most:
+                raise ValueError(
+                    f"{axis}_axis {at:g} is past the working area's {most:g} mm along "
+                    f"{axis.upper()}: an axis stands within its travel"
+                )
+        if self.table_x < self.work_x or self.table_y < self.work_y:
+            raise ValueError(
+                f"a table {self.table_x:g} by {self.table_y:g} mm is smaller than the working "
+                f"area {self.work_x:g} by {self.work_y:g} cut on it: a larger table, or less travel"
+            )
+        if self.frame_w < self.table_x + 2 * BEAM.x:
+            raise ValueError(
+                f"a base {self.frame_w:g} mm wide does not hold a table {self.table_x:g} mm "
+                f"wide between its two {BEAM.x:g} mm beams: a base of "
+                f"{self.table_x + 2 * BEAM.x:g} mm or more"
+            )
+        if self.frame_d < self.table_y:
+            raise ValueError(
+                f"a base {self.frame_d:g} mm deep is shorter than its table, {self.table_y:g} mm"
+            )
+        return self
+
+
+def work_origin(p: Params) -> Vector3D:
+    """Where the working area starts in the model's frame, at these numbers, as the SCAD
+    places it: centred on the table, which is centred on the base."""
+    return Vector3D(
+        x=(p.frame_w - p.work_x) / 2,
+        y=(p.frame_d - p.table_y) / 2 + (p.table_y - p.work_y) / 2,
+        z=TABLE_TOP_Z,
+    )
+
+
+def kinematics_at(p: Params) -> Dict:
+    """``KINEMATICS`` with the axes' ranges and rest of a machine built at these numbers."""
+    return {
+        **KINEMATICS,
+        "rest": {"x": p.x_axis, "y": p.y_axis, "z": p.z_axis},
+        "range": {"x": [0.0, p.work_x], "y": [0.0, p.work_y], "z": [0.0, p.work_z]},
+    }
+
 
 class Anolex4060EvoUltra2Part(BasePart):
     def get_bounds(self, params: Optional[Dict] = None) -> BoundingBox3D:
         p = Params(**(params or {}))
+        # The motors stand past the base as they do on the machine as shipped.
+        over_x, over_y = OVERALL.x - FRAME.x, OVERALL.y - FRAME.y
         # The table rides out of the frame's front, or past its back, at the ends of Y.
-        table_front = (FRAME.y - TABLE.y) / 2 + BED_MOVES_Y - p.y_axis
+        table_front = (p.frame_d - p.table_y) / 2 + p.work_y / 2 - p.y_axis
         return BoundingBox3D(
             min_point=Vector3D(x=0.0, y=min(0.0, table_front), z=0.0),
-            max_point=Vector3D(x=OVERALL.x, y=max(OVERALL.y, table_front + TABLE.y), z=OVERALL.z),
+            max_point=Vector3D(
+                x=p.frame_w + over_x,
+                y=max(p.frame_d + over_y, table_front + p.table_y),
+                z=OVERALL.z,
+            ),
         )
+
+    def machine_at(self, params: Optional[Dict] = None) -> Dict:
+        p = Params(**(params or {}))
+        return {
+            "volume": Vector3D(x=p.work_x, y=p.work_y, z=p.work_z),
+            "origin": work_origin(p),
+            "kinematics": kinematics_at(p),
+            # The tool stands over the middle of the table's travel (the SCAD's y_rest).
+            "bed_moves_y": p.work_y / 2,
+        }
 
 
 def create(root: Path) -> BasePart:

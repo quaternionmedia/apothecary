@@ -473,7 +473,8 @@ def test_the_coupon_s_own_path_is_drawn_on_the_coupon_where_it_stands(page: Page
 def test_selected_says_where_a_machine_s_working_volume_comes_from(page: Page, url: str):
     """The router with no board: Selected says its working volume is the site's figure,
     from its part, that its controller's travel is drawn in its place once polled, and
-    that nothing in the page changes it. The printer's says where a slice is laid."""
+    that a router built otherwise keeps its own numbers. The printer's says where a slice
+    is laid."""
     page.goto(f"{url}/viewer/sites/garage")
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
     page.evaluate("() => window.fractalViewer.selectPath('cnc_router')")
@@ -484,10 +485,63 @@ def test_selected_says_where_a_machine_s_working_volume_comes_from(page: Page, u
     expect(page.locator("#selected-body")).to_contain_text("Working area:")
     expect(said).to_contain_text("The site's figure, from parts/anolex_4060_evo_ultra_2.")
     expect(said).to_contain_text("Its controller's travel ($130 to $132) is drawn in its place")
-    expect(said).to_contain_text("Nothing in the page changes the figure or the table drawn")
+    expect(said).to_contain_text("keeps its own numbers in Parameters (Keep here)")
     page.evaluate("() => window.fractalViewer.selectPath('printer_1')")
     expect(said).to_contain_text("The site's figure, from parts/ender3.", timeout=15000)
     expect(said).to_contain_text("the plate kept with Here (Bed › Fixes)")
+
+
+@pytest.mark.e2e
+def test_a_router_kept_with_a_longer_table_is_drawn_so_and_let_go(page: Page, url: str):
+    """cnc_router's numbers opened, a longer working area, table and base staged, Keep
+    here: the router is drawn at them, its working volume with it, Selected says they are
+    kept for it in this site, and another page opened on the garage sees the same. The
+    part's own lets them go."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    page.evaluate("() => window.fractalViewer.selectPath('cnc_router')")
+    staged = page.evaluate(
+        """async () => { const v = window.fractalViewer;
+            const target = await v.editorOn('cnc_router', { focus: false });
+            const stage = v.partStages[target.key];
+            Object.assign(stage.staged, { work_y: 800, table_y: 900, frame_d: 1150 });
+            return Object.keys(stage.staged).sort(); }"""
+    )
+    assert {"work_x", "work_y", "work_z", "table_x", "table_y", "frame_w", "frame_d"} <= set(staged)
+    try:
+        page.locator("#keep-here-btn").click()
+        expect(page.locator("#status")).to_contain_text(
+            "cnc_router is kept as it is built, in garage", timeout=DRAWN_MS
+        )
+        expect(page.locator("#status")).to_contain_text("frame_d 1150")
+        expect(page.locator("[data-facts='volume']")).to_have_text("400 × 800 × 80", timeout=15000)
+        expect(page.locator("[data-facts='volume-from']")).to_contain_text(
+            "Kept for cnc_router as it is built, in this site."
+        )
+        # Drawn at its numbers: the base 220 mm deeper than the part as shipped.
+        page.wait_for_function(
+            """() => { const v = window.fractalViewer, n = v.renderNodeByKey.cnc_router;
+                return n && n.params && n.params.frame_d === 1150
+                    && Math.abs((n.footprint.max[1] - n.footprint.min[1]) - 1241.5) < 0.6; }""",
+            timeout=DRAWN_MS,
+        )
+        # For everyone: a page opened afresh has it from the server.
+        other = page.context.new_page()
+        other.goto(f"{url}/viewer/sites/garage")
+        other.wait_for_function(
+            "() => window.fractalViewer?.renderNodeByKey?.cnc_router?.build_volume?.[1] === 800",
+            timeout=DRAWN_MS,
+        )
+        other.close()
+    finally:
+        page.evaluate("() => window.fractalViewer.forgetBuilt('cnc_router')")
+        page.wait_for_function(
+            "() => window.fractalViewer.renderNodeByKey?.cnc_router?.build_volume?.[1] === 600",
+            timeout=DRAWN_MS,
+        )
+    assert errors == [], errors
 
 
 @pytest.mark.e2e
