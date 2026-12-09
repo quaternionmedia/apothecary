@@ -1,7 +1,6 @@
 /* The colours of the layers the site in view has, as the server sends them with it
- * (apothecary/layer_colours.py, the one table): a shell's rings, a System's or a
- * category's pieces, a Kind's cluster's outline, the build volumes, the badges, the
- * measurement, and each one's cells of the ring and row of the Layers window. A colour set
+ * (apothecary/layer_colours.py, the one table): a System's or a category's pieces, the
+ * lines between the universe's nodes, the build volumes, the badges, the measurement, and each one's cells of the ring and row of the Layers window. A colour set
  * for the site (apothecary/layer_settings.py) is in its layer's place in that table. And
  * the opacity set for each layer, sent beside it: how much of what the layer draws is seen.
  * Read here, never written here.

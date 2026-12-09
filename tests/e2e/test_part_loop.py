@@ -121,7 +121,14 @@ BESIDE = """(part) => {
     const away = (n) => Math.hypot(...at(n).map((x, i) => x - c[i]));
     others.sort((a, b) => away(a) - away(b));
     // Framed together, and no closer: both stay in the world however narrow its
-    // window (the Part view's is a little under half the page).
+    // window (the Part view's is a little under half the page). At the universe's own
+    // level the view turns to the two from the middle, and brings them near.
+    if (v.inside) {
+        const boxes = [here, others[0]].map((n) => v.boundsFor(n, 0));
+        v.frameBox({ min: [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i]))),
+            max: [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i]))) });
+        return [others[0].name];
+    }
     v.frameCameraForChildren([here, others[0]]);
     v.orbitControls.update();
     return [others[0].name];
@@ -348,8 +355,34 @@ def _mark(page: Page):
     return page.locator(f".world-badge.variant-mark[data-part='{PART}']")
 
 
+# Whether the part's middle is in the world's canvas, ahead of the view.
+IN_VIEW = """(key) => {
+    const v = window.fractalViewer, b = v.renderNodeByKey[key].world_bounds;
+    const at = v.sceneAt(...[0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2));
+    const facing = v.camera.getWorldDirection(at.clone());
+    const p = at.clone().project(v.camera);
+    return at.clone().sub(v.camera.position).dot(facing) > 0 && Math.abs(p.x) < 0.9 && Math.abs(p.y) < 0.9;
+}"""
+
+
+def _turned_to_the_part(page: Page) -> None:
+    """The view facing the part with nothing selected, as it is once the part's row is
+    chosen and let go: the universe opens facing its largest continent, and the part
+    stands on another."""
+    if page.evaluate(IN_VIEW, PART):
+        return
+    was = page.evaluate("() => window.fractalViewer.selectedName")
+    page.locator(f"#contents-list .contents-item[data-path='{PART}']").click()
+    settled(page)
+    if was is None:
+        page.evaluate("() => window.fractalViewer.deselect()")
+        settled(page)
+
+
 def _marked_at_a_glance(page: Page) -> None:
-    """The dot is drawn, inside the world's canvas, with nothing selected needed."""
+    """The dot is drawn, inside the world's canvas, once the view faces the part, with
+    nothing selected needed."""
+    _turned_to_the_part(page)
     mark = _mark(page)
     expect(mark).to_be_visible(timeout=10000)
     box, canvas = mark.bounding_box(), page.locator("#viewer-canvas").bounding_box()
@@ -752,7 +785,7 @@ def test_designing_a_part_twice_round(
             "Windows › Part view. Parameters, under Selected, starts from what is drawn, "
             "the part's own STL as its params sidecar records it. What that STL measures is "
             "beside the envelope the part declares. Nothing marks the saved part. The view "
-            "is brought to the part by hand with Shift+drag and the wheel.",
+            "is brought to the part by hand, with a drag and the wheel.",
             shown=_envelope(page),
         ),
     )
@@ -788,9 +821,9 @@ def test_designing_a_part_twice_round(
     story.shows(
         "A reload draws what the tab applied, marked at a glance",
         "The tab's address keeps the variant, so a reload, a bookmark or a link draws it "
-        "again, and no other tab is touched. With nothing "
-        f"selected, the amber dot over {PART} says it is drawn from a variant and not the "
-        "saved part.",
+        "again, and no other tab is touched. The universe opens facing its largest "
+        f"continent, so the view is turned to {PART}. With nothing selected, the amber "
+        f"dot over {PART} says it is drawn from a variant and not the saved part.",
     )
     _edit(page)
     _shows_variant(page)

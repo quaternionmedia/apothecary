@@ -1664,6 +1664,11 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "keys (Page Down and Page Up while the world has the keys, Backspace) that step in and out",
     ),
+    "window:keydown:onSphereKey": (
+        GESTURE,
+        WHAT_YOU_SEE,
+        "the arrows, while the world has the keys, that turn the universe's sphere",
+    ),
     # A Machine's button that is a ring verb's, pressed: the sections that verb acts
     # on opened, as the ring's cell opens them (apothecary/systems.py's verbs).
     "btn:click:onVerb": (

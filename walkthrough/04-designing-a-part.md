@@ -19,7 +19,7 @@ Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its ser
 
 ## 1. Part › Edit opens the part's editor at what is drawn
 
-In the universe, /viewer/sites/apothecary, every part is a leaf. Choose calibration_cube's row in Site, then Part › Edit on its ring, then Panels › Windows › Part view. Parameters, under Selected, starts from what is drawn, the part's own STL as its params sidecar records it. What that STL measures is beside the envelope the part declares. Nothing marks the saved part. The view is brought to the part by hand with Shift+drag and the wheel.
+In the universe, /viewer/sites/apothecary, every part is a leaf. Choose calibration_cube's row in Site, then Part › Edit on its ring, then Panels › Windows › Part view. Parameters, under Selected, starts from what is drawn, the part's own STL as its params sidecar records it. What that STL measures is beside the envelope the part declares. Nothing marks the saved part. The view is brought to the part by hand, with a drag and the wheel.
 
 ![Part › Edit opens the part's editor at what is drawn](screenshots/04-01-part-edit-opens-the-part-s-editor-at-what-is-drawn.png)
 
@@ -51,7 +51,7 @@ envelope 30 × 30 × 30 mm · measured 30 × 30 × 30 mm
 
 ## 4. A reload draws what the tab applied, marked at a glance
 
-The tab's address keeps the variant, so a reload, a bookmark or a link draws it again, and no other tab is touched. With nothing selected, the amber dot over calibration_cube says it is drawn from a variant and not the saved part.
+The tab's address keeps the variant, so a reload, a bookmark or a link draws it again, and no other tab is touched. The universe opens facing its largest continent, so the view is turned to calibration_cube. With nothing selected, the amber dot over calibration_cube says it is drawn from a variant and not the saved part.
 
 ![A reload draws what the tab applied, marked at a glance](screenshots/04-04-a-reload-draws-what-the-tab-applied-marked-at-a-gl.png)
 

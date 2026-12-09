@@ -1,7 +1,8 @@
-"""The universe (apothecary/universe.py), a prototype: every registered part a leaf
-Assembly node on a spherical shell of its composition depth, and every other registered
-site one piece of it on the outermost shell, drawn in miniature from its top-level
-pieces' extents.
+"""The universe (apothecary/universe.py), a prototype: the inside of a sphere, every
+other registered site one piece of it, the capital of a continent, drawn in miniature
+from its top-level pieces' extents; every registered part a leaf on the continent of
+each site that holds it, or on its kind's shelf, evened in size, a step farther from
+the middle for each rank of its composition depth, and turned to face the middle.
 """
 
 import itertools
@@ -16,15 +17,19 @@ from apothecary.facets import kind_of
 from apothecary.hierarchy import Assembly, LayoutReport, Site, Structure
 from apothecary.models.bounds import BoundingBox3D
 from apothecary.models.vectors import Vector3D
-from apothecary.orbitals import GAP, turned
+from apothecary.orbitals import turned
 from apothecary.projects.parts.skeleton import ROOT
 from apothecary.projects.registry import load_parts, scan_projects
 from apothecary.site_names import UNIVERSE
 from apothecary.site_store import SiteStore
+from apothecary.sphere import PITCH, STEP, hex_cells
 from apothecary.universe import (
+    EVEN,
     PIECE_SPAN,
     boxes_of,
+    continents_of,
     create_universe_site,
+    joins_of,
     parts_held,
     piece_name,
     real_size,
@@ -117,7 +122,7 @@ def _reach(node):
     return 0.5 * math.sqrt(box.width**2 + box.height**2 + box.depth**2)
 
 
-def test_a_leaf_stands_on_the_shell_its_composition_depth_gives_it():
+def test_a_leafs_shell_is_the_rank_of_its_composition_depth():
     universe = sites.store.get(UNIVERSE)
     leaves = _leaves(universe)
     by_depth = {}
@@ -128,7 +133,7 @@ def test_a_leaf_stands_on_the_shell_its_composition_depth_gives_it():
     ranked = [next(iter(by_depth[d])) for d in sorted(by_depth)]
     assert ranked == list(range(len(ranked)))
     depth = {leaf.name: leaf.depth for leaf in leaves}
-    # built from nothing is innermost; what is built from another registered part is not
+    # built from nothing is nearest; what is built from another registered part is not
     assert depth["webcam"] == 0 and depth["webcam_desk_stand"] == 1
     assert depth["creality_v422"] == 0 and depth["ender3"] == 1
 
@@ -150,71 +155,132 @@ def _angle(a, b) -> float:
     return math.acos(max(-1.0, min(1.0, dot)))
 
 
-def test_the_leaves_of_a_kind_are_one_piece_of_their_shell():
-    """Each leaf joined to those of its kind (its category's, apothecary/facets.py) among
-    its six nearest on its shell, the neighbours a point of the lattice has about it:
-    every kind of every shell is one piece."""
-    universe = sites.store.get(UNIVERSE)
-    by_shell = {}
+# --- continents ---------------------------------------------------------------------------
+
+
+def test_a_part_a_site_holds_is_on_that_sites_continent_and_any_other_on_its_kinds_shelf():
+    others = _others()
+    universe = create_universe_site(others)
+    held = {name: parts_held(site) for name, site in others.items()}
     for leaf in _leaves(universe):
-        by_shell.setdefault(leaf.shell, []).append(leaf)
-    clusters = 0
-    for leaves in by_shell.values():
-        nearest = {
-            a.name: [
-                b.name
-                for b in sorted(
-                    (b for b in leaves if b is not a), key=lambda b: _angle(_middle(a), _middle(b))
-                )[:6]
-            ]
-            for a in leaves
-        }
-        kind = {leaf.name: kind_of(leaf.category) for leaf in leaves}
-        for category in set(kind.values()):
-            members = [n for n in kind if kind[n] == category]
-            seen, stack = {members[0]}, [members[0]]
-            while stack:
-                for m in nearest[stack.pop()]:
-                    if kind[m] == category and m not in seen:
-                        seen.add(m)
-                        stack.append(m)
-            assert seen == set(members), (category, sorted(members), sorted(seen))
-            clusters += len(members) > 1
-    assert clusters >= 3
+        places = sorted(name for name in held if leaf.part_ref in held[name])
+        if places:
+            assert leaf.continent in {f"site:{name}" for name in places}, leaf.name
+        else:
+            assert leaf.continent == f"kind:{kind_of(leaf.category) or 'Other'}", leaf.name
+    on = {leaf.name: leaf.continent for leaf in _leaves(universe)}
+    assert on["raspberry_pi_4"] == "site:garage" and on["ender3"] == "site:garage"
+    assert on["dryerknob"] == "kind:Things" and on["webcam_desk_stand"] == "kind:Cameras"
+    # A site's piece is the capital of its own.
+    assert {p.name: p.continent for p in _pieces(universe)} == {
+        piece_name(name): f"site:{name}" for name in others
+    }
 
 
-def test_a_leaf_stands_under_the_first_by_name_of_the_leaves_built_from_it():
-    """Of every node on the shell of the leaves built from it, the first of them by name
-    is the nearest above it: the webcam under webcam_ceiling_mount, of its three."""
+def test_a_part_in_several_sites_is_shown_once_in_each():
+    """The first site by name has the leaf named for the part, each other one named for
+    both; a part no site holds any longer goes back to its shelf."""
+    store = _store()
+    alone = {leaf.name: leaf.continent for leaf in _leaves(store.get("all"))}
+    assert alone["dryerknob"] == "kind:Things" and alone["badge"] == "kind:Things"
+    store.add("shed", lambda: _knobbed("shed"), lambda _s: LayoutReport())
+    store.add("attic", lambda: _knobbed("attic"), lambda _s: LayoutReport())
+    shown = {leaf.name: leaf for leaf in _leaves(store.get("all"))}
+    assert shown["dryerknob"].continent == "site:attic"
+    assert shown["dryerknob-in-shed"].continent == "site:shed"
+    assert shown["dryerknob-in-shed"].part_ref == "dryerknob"
+    assert shown["dryerknob-in-shed"].footprint == shown["dryerknob"].footprint
+    assert shown["dryerknob-in-shed"].scale == shown["dryerknob"].scale
+    assert shown["badge"].continent == "kind:Things"
+    assert len(shown) == len(alone) + 1
+    # Each showing stands at a place of its own.
+    assert _middle(shown["dryerknob"]) != _middle(shown["dryerknob-in-shed"])
+    store.remove("attic")
+    again = {leaf.name: leaf.continent for leaf in _leaves(store.get("all"))}
+    assert again["dryerknob"] == "site:shed" and "dryerknob-in-shed" not in again
+    store.remove("shed")
+    assert {leaf.name: leaf.continent for leaf in _leaves(store.get("all"))} == alone
+
+
+def test_a_leaf_is_evened_whatever_its_parts_size():
     universe = sites.store.get(UNIVERSE)
-    nodes = universe.children
-    into = {}
+    parts = {item.name: part for item, part in load_parts(ROOT).parts}
     for leaf in _leaves(universe):
-        for child in leaf.built_from or ():
-            into.setdefault(child, []).append(leaf)
-    assert len(into["webcam"]) == 3
-    for child, parents in into.items():
-        first = min(parents, key=lambda p: p.name)
-        around = [n for n in nodes if n.shell == first.shell]
-        below = _middle(next(n for n in nodes if n.name == child))
-        nearest = min(around, key=lambda n: _angle(_middle(n), below))
-        assert nearest.name == first.name, (child, nearest.name, first.name)
+        assert 2 * _reach(leaf) == pytest.approx(EVEN), leaf.name
+        own = parts[leaf.part_ref].get_bounds()
+        if own is not None:
+            assert leaf.footprint.width == pytest.approx(own.width * leaf.scale), leaf.name
+    scale = {leaf.name: leaf.scale for leaf in _leaves(universe)}
+    assert scale["whiteboard"] < 1 < scale["calibration_cube"]
+    # A site's piece is its miniature, and is not scaled again.
+    assert all(piece.scale is None for piece in _pieces(universe))
 
 
-def test_a_shell_is_a_sphere_about_the_origin_and_each_clears_the_one_inside():
-    leaves = _leaves(sites.store.get(UNIVERSE))
-    radius = {}
-    for leaf in leaves:
-        radius.setdefault(leaf.shell, []).append(math.dist((0, 0, 0), _middle(leaf)))
-    for shell, found in radius.items():
+def test_evening_a_leaf_again_changes_nothing():
+    store = _store()
+    first = {c.name: (c.scale, c.footprint) for c in _leaves(store.get("all"))}
+    assert {c.name: (c.scale, c.footprint) for c in _leaves(store.get("all"))} == first
+
+
+def test_depth_is_distance_each_shell_a_step_farther_from_the_middle():
+    universe = sites.store.get(UNIVERSE)
+    nodes = [*_leaves(universe), *_pieces(universe)]
+    far = {}
+    for node in nodes:
+        far.setdefault(node.shell, []).append(math.dist((0, 0, 0), _middle(node)))
+    for shell, found in far.items():
         assert max(found) - min(found) < 1e-6, shell
-    ordered = [radius[shell][0] for shell in sorted(radius)]
-    assert ordered == sorted(set(ordered))
+    ordered = [far[shell][0] for shell in sorted(far)]
+    for nearer, farther in itertools.pairwise(ordered):
+        assert farther - nearer == pytest.approx(STEP)
+    # A site's piece stands farthest: on the shell outside every part's.
+    assert {p.shell for p in _pieces(universe)} == {max(far)}
+
+
+def test_a_leaf_stands_beside_each_leaf_on_its_continent_it_is_built_from():
+    """On neighbouring cells of the continent's lattice: a pitch apart round the sphere,
+    whichever shell each is on. The universe as it stands has several such pairs."""
+    universe = sites.store.get(UNIVERSE)
+    at = {node.name: _middle(node) for node in universe.children}
+    joins = joins_of(universe)
+    assert ("ender3", "creality_v422") in joins and len(joins) >= 4
+    radius = min(math.dist((0, 0, 0), point) for point in at.values())
+    for a, b in joins:
+        # A pitch in the plane the continent's cells are laid in, and nearly on the sphere.
+        assert _angle(at[a], at[b]) * radius == pytest.approx(PITCH, rel=0.02), (a, b)
+    # One built from a leaf on another continent is joined to it by no cell.
+    on = {leaf.name: leaf.continent for leaf in _leaves(universe)}
+    assert all(on[a] == on[b] for a, b in joins)
+
+
+def test_a_leaf_built_from_one_on_another_continent_is_seated_by_no_join():
+    store = _store()
+    assert ("webcam_desk_stand", "webcam") in joins_of(store.get("all"))
+    store.add("shed", lambda: _knobbed("shed", "webcam"), lambda _s: LayoutReport())
+    universe = store.get("all")
+    on = {leaf.name: leaf for leaf in _leaves(universe)}
+    assert on["webcam_desk_stand"].built_from == ["webcam"]
+    assert on["webcam"].continent == "site:shed" != on["webcam_desk_stand"].continent
+    assert ("webcam_desk_stand", "webcam") not in joins_of(universe)
+
+
+def test_a_continents_nodes_stand_together_and_apart_from_every_other_continents():
+    universe = sites.store.get(UNIVERSE)
+    continents = continents_of(universe)
+    at = {node.name: _middle(node) for node in universe.children}
+    radius = min(math.dist((0, 0, 0), point) for point in at.values())
+    names = [name for name, _, _ in continents]
+    assert names == sorted(names, key=lambda n: (not n.startswith("site:"), n))
     reach = {}
-    for leaf in leaves:
-        reach[leaf.shell] = max(reach.get(leaf.shell, 0), _reach(leaf))
-    for inner, outer in zip(sorted(radius), sorted(radius)[1:], strict=False):
-        assert radius[outer][0] - radius[inner][0] >= reach[inner] + reach[outer] + GAP - 1e-6
+    for name, members, capital in continents:
+        cells = hex_cells(len(members))
+        reach[name] = max(math.hypot(*cell) for cell in cells) * PITCH / radius
+        centre = at[capital] if capital else None
+        if centre:
+            assert all(_angle(at[m], centre) <= reach[name] + 1e-9 for m in members), name
+    for (a, members_a, _), (b, members_b, _) in itertools.combinations(continents, 2):
+        nearest = min(_angle(at[m], at[n]) for m in members_a for n in members_b)
+        assert nearest * radius > PITCH, (a, b)
 
 
 def test_no_two_nodes_of_the_universe_overlap():
@@ -222,33 +288,41 @@ def test_no_two_nodes_of_the_universe_overlap():
     nodes = [*_leaves(universe), *_pieces(universe)]
     for a, b in itertools.combinations(nodes, 2):
         gap = math.dist(_middle(a), _middle(b)) - _reach(a) - _reach(b)
-        assert gap >= GAP - 1e-6, (a.name, b.name)
+        assert gap > 0, (a.name, b.name)
 
 
-def test_a_leaf_faces_outward_and_a_piece_is_upright():
+def test_every_node_faces_the_middle():
     universe = sites.store.get(UNIVERSE)
-    for leaf in _leaves(universe):
-        x, y, z = _middle(leaf)
+    for node in [*_leaves(universe), *_pieces(universe)]:
+        x, y, z = _middle(node)
         length = math.dist((0, 0, 0), (x, y, z))
-        up = turned((leaf.turn.x, leaf.turn.y, leaf.turn.z), (0, 0, 1))
-        assert up == pytest.approx((x / length, y / length, z / length), abs=1e-9), leaf.name
-    assert all(piece.turn is None for piece in _pieces(universe))
+        up = turned((node.turn.x, node.turn.y, node.turn.z), (0, 0, 1))
+        assert up == pytest.approx((-x / length, -y / length, -z / length), abs=1e-9), node.name
 
 
-def test_a_turned_leaf_holds_nothing_so_the_trees_frame_is_right_for_it():
-    # api._assembly_tree carries a turn for the node and not into what it holds
+def test_a_turned_leaf_holds_nothing_and_a_pieces_insides_are_no_level():
+    # api._assembly_tree carries a turn for the node and not into what it holds: a leaf
+    # holds nothing, and a piece's boxes are given in its own frame (its miniature).
     universe = sites.store.get(UNIVERSE)
     for leaf in _leaves(universe):
         assert leaf.turn is not None
         assert not (leaf.children or leaf.additions or leaf.subtractions)
+    tree = client.get(f"/sites/{UNIVERSE}").json()["tree"]
+    assert all(child["children"] == [] for child in tree["children"] if child["site_ref"])
+
+
+def test_a_leaf_is_compiled_at_its_scale():
+    universe = create_universe_site(_others())
+    leaf = next(leaf for leaf in _leaves(universe) if leaf.name == "whiteboard")
+    assert f"scale([{leaf.scale}" in leaf.to_scad_object().render()
 
 
 def test_the_universe_is_the_same_each_time_it_is_drawn():
     first = create_universe_site(_others())
     second = create_universe_site(_others())
-    assert [(c.name, c.position, c.turn, c.shell) for c in first.children] == [
-        (c.name, c.position, c.turn, c.shell) for c in second.children
-    ]
+    assert [
+        (c.name, c.position, c.turn, c.shell, c.continent, c.scale) for c in first.children
+    ] == [(c.name, c.position, c.turn, c.shell, c.continent, c.scale) for c in second.children]
 
 
 def test_validate_universe_is_always_valid():
@@ -260,7 +334,7 @@ def test_validate_universe_is_always_valid():
 # --- the other sites, one piece each -------------------------------------------------------
 
 
-def test_every_other_site_is_one_piece_on_the_outermost_shell_named_for_it():
+def test_every_other_site_is_one_piece_on_the_farthest_shell_named_for_it():
     sites = _others()
     universe = create_universe_site(sites)
     pieces = _pieces(universe)
@@ -312,6 +386,20 @@ def _bench() -> Assembly:
     )
 
 
+def _knobbed(name: str, part: str = "dryerknob") -> Assembly:
+    """A site that holds one registered part, the dryer knob unless another is named."""
+    return Site(
+        name,
+        structures=[
+            Structure(
+                "knob",
+                part_ref=part,
+                footprint=BoundingBox3D(max_point=Vector3D(x=40, y=40, z=30)),
+            )
+        ],
+    )
+
+
 def _store(registry=None) -> SiteStore:
     def valid(_site):
         return LayoutReport()
@@ -327,18 +415,20 @@ def test_a_site_added_to_the_register_gets_its_piece_and_one_taken_off_loses_it(
     """With no hand work: the register is what the universe is drawn from."""
     store = _store()
     assert [p.site_ref for p in _pieces(store.get("all"))] == ["bench"]
-    leaves = {c.name: (c.position, c.turn, c.shell) for c in _leaves(store.get("all"))}
+    leaves = {c.name: (c.continent, c.shell) for c in _leaves(store.get("all"))}
+    stood = {c.name: (c.position, c.turn) for c in _leaves(store.get("all"))}
 
     store.add("attic", _bench, lambda _site: LayoutReport())
     pieces = _pieces(store.get("all"))
     assert [p.site_ref for p in pieces] == ["attic", "bench"]
     assert len({_middle(p) for p in pieces}) == 2
-    # No part moved: the pieces stand outside them.
-    assert {c.name: (c.position, c.turn, c.shell) for c in _leaves(store.get("all"))} == leaves
+    # No part changed its continent or its shell: the new site holds none.
+    assert {c.name: (c.continent, c.shell) for c in _leaves(store.get("all"))} == leaves
 
     store.remove("attic")
     assert [p.site_ref for p in _pieces(store.get("all"))] == ["bench"]
-    assert {c.name: (c.position, c.turn, c.shell) for c in _leaves(store.get("all"))} == leaves
+    # Taken off, every part stands where it did.
+    assert {c.name: (c.position, c.turn) for c in _leaves(store.get("all"))} == stood
 
 
 def _nester(outer: str, inner: str) -> Assembly:
@@ -382,12 +472,19 @@ def test_depths_follow_the_sites_as_they_stand_with_no_restart():
     assert {c.name: (c.position, c.turn) for c in _leaves(again)} == leaves
 
 
-def test_a_site_that_nests_no_part_in_another_moves_no_part():
+def test_a_site_that_holds_no_part_moves_no_continent_whose_slot_it_does_not_take():
+    """A continent's place is its name's: the leaves' shells, depths and continents stay,
+    and so does where each stands, but for a continent the new site's took the slot of
+    and for the sphere growing to hold the new one."""
     store = _store()
-    leaves = {c.name: (c.position, c.turn, c.shell, c.depth) for c in _leaves(store.get("all"))}
+    before = {c.name: (c.shell, c.depth, c.continent) for c in _leaves(store.get("all"))}
+    at = {c.name: _middle(c) for c in _leaves(store.get("all"))}
     store.add("flat", _bench, lambda _s: LayoutReport())
-    after = {c.name: (c.position, c.turn, c.shell, c.depth) for c in _leaves(store.get("all"))}
-    assert after == leaves
+    after = store.get("all")
+    assert {c.name: (c.shell, c.depth, c.continent) for c in _leaves(after)} == before
+    turned_away = [c.name for c in _leaves(after) if _angle(_middle(c), at[c.name]) > 1e-6]
+    moved = {before[name][2] for name in turned_away}
+    assert len(moved) <= 2, sorted(moved)
 
 
 def test_depths_are_read_again_only_when_what_the_sites_nest_changes(monkeypatch):
@@ -410,7 +507,9 @@ def test_depths_are_read_again_only_when_what_the_sites_nest_changes(monkeypatch
 
 def test_a_part_that_says_its_own_list_ignores_a_sites_nesting():
     store = _store()
-    store.add("nester", lambda: _nester("matboard_cutter_mount", "solderfan"), lambda _s: LayoutReport())
+    store.add(
+        "nester", lambda: _nester("matboard_cutter_mount", "solderfan"), lambda _s: LayoutReport()
+    )
     mount = next(c for c in _leaves(store.get("all")) if c.name == "matboard_cutter_mount")
     assert mount.built_from == ["v_slot"]
 
@@ -500,8 +599,11 @@ def test_the_tree_carries_a_pieces_miniature_and_no_level_beneath_it():
     assert garage["children"] == [] and garage["part_ref"] is None
     real = real_size(sites.store.get("garage"))
     assert garage["site_size"] == [real.x, real.y, real.z]
-    # Each box inside the piece's own bounds, where the piece stands.
-    low, high = garage["world_bounds"]["min"], garage["world_bounds"]["max"]
+    # Each box inside the piece's own bounds where it stands, as if it were not turned:
+    # the viewer turns the boxes with the piece.
+    at = [garage["position"][axis] for axis in "xyz"]
+    low = [v + at[i] for i, v in enumerate(garage["footprint"]["min"])]
+    high = [v + at[i] for i, v in enumerate(garage["footprint"]["max"])]
     assert garage["miniature"]
     for box in garage["miniature"]:
         for axis in range(3):
@@ -511,10 +613,13 @@ def test_the_tree_carries_a_pieces_miniature_and_no_level_beneath_it():
     # A part's leaf says nothing of a site.
     leaf = next(child for child in tree["children"] if child["part_ref"])
     assert "miniature" not in leaf and leaf.get("site_ref") is None
-    # ... but where it stands: its shell, its depth, and the turn that faces it outward.
+    # ... but where it stands: its continent, its shell, its depth, the scale it is evened
+    # at and the turn that faces it to the middle.
     assert isinstance(leaf["shell"], int) and isinstance(leaf["depth"], int)
+    assert leaf["continent"].split(":")[0] in ("site", "kind") and leaf["scale"] > 0
     assert len(leaf["turn"]) == 3
-    assert garage["turn"] is None and garage["shell"] > leaf["shell"]
+    assert garage["continent"] == "site:garage" and garage["scale"] is None
+    assert len(garage["turn"]) == 3 and garage["shell"] > leaf["shell"]
 
 
 def test_reading_the_universe_starts_no_process(monkeypatch):

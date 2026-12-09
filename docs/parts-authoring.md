@@ -97,7 +97,8 @@ its overrides are checked against the SCAD file's own top-level variables.
 
 ## What a part is built from
 
-The universe lays parts out on shells by composition depth (`apothecary/orbitals.py`).
+The universe stands a part farther from the viewer the deeper it is composed
+(`apothecary/orbitals.py`, `apothecary/sphere.py`).
 The registry holds no part-to-part relation, so `apothecary/composition.py` reads it
 from two places:
 

@@ -49,7 +49,7 @@
  *   pairWords({ edge, angle })     an edge between two points, and the angle of two faces
  *   featureBrief(feature), hintAfter(feature)   what a first click read and how to get the
  *                                  other readings, as the status line says them
- *   statusOf({ points, pair })     the status line's words for the points: short, the
+ *   statusOf({ points, pair, partFrame })   the status line's words for the points: short, the
  *                                  whole reading in Layers
  *   dimensionLabel(name, mm, token, reading)   a dimension's label: its size, where that
  *                                  comes from, and its newest reading
@@ -169,7 +169,7 @@ export function hintAfter(f) {
     return "a curved face reads a diameter, a flat face a wall, a second click the distance";
 }
 
-export function statusOf({ points, pair = {} }) {
+export function statusOf({ points, pair = {}, partFrame = false }) {
     const p = points;
     if (p.length === 1) {
         const f = p[0].feature;
@@ -177,7 +177,8 @@ export function statusOf({ points, pair = {} }) {
         return `point 1 on ${p[0].key}; click a second point (Escape starts again)`;
     }
     if (p.length === 2) {
-        const d = between(p[0].site, p[1].site);
+        // On one piece of the universe's sphere, drawn evened: the distance in its part's frame.
+        const d = partFrame ? between(p[0].own, p[1].own) : between(p[0].site, p[1].site);
         const what = pair.edge ? ", an edge of the mesh" : pair.angle ? `, the faces ${pair.angle.parallel ? "parallel" : `at ${degrees(pair.angle.angle)}`}` : "";
         return `${mmText(d.length)} from point 1 to point 2${what} (the rest in Layers)`;
     }
@@ -265,7 +266,8 @@ export function readingsOf({ points, selection, selectedKey, nodeOf, envelopeOf,
         // On one piece of the sphere, its components in its part's frame; else the site's.
         const inPart = p[0].key === p[1].key && own(p[0]) && p[0].own && p[1].own;
         const d = between(p[0].site, p[1].site), c = inPart ? between(p[0].own, p[1].own) : d;
-        lines.push(`${mmText(d.length)} between ${named(p[0], 0)} and ${named(p[1], 1)}: dx ${mmText(c.dx)}, dy ${mmText(c.dy)}, dz ${mmText(c.dz)} (${inPart ? "its part's own frame" : "site frame"}; a reading of the model, a ${p.map((q) => q.kind).join(" and a ")} point)`);
+        // On one piece of the sphere the distance is its part's too: the piece is drawn evened.
+        lines.push(`${mmText(c.length)} between ${named(p[0], 0)} and ${named(p[1], 1)}: dx ${mmText(c.dx)}, dy ${mmText(c.dy)}, dz ${mmText(c.dz)} (${inPart ? "its part's own frame" : "site frame"}; a reading of the model, a ${p.map((q) => q.kind).join(" and a ")} point)`);
         lines.push(...pairWords(pair));
         const [a, b] = p.map((q) => envelopeOf(nodeOf(q.key)));
         if (p[0].key !== p[1].key && a && b) {
@@ -287,7 +289,9 @@ export function readingsOf({ points, selection, selectedKey, nodeOf, envelopeOf,
         lines.push(line);
         // A site's piece is its site drawn small: the reading says so, and how large.
         if (node.site_ref && node.site_size) lines.push(`${key} is the site ${node.site_ref} in miniature, not to scale beside the parts: the site itself measures ${sized({ x: node.site_size[0], y: node.site_size[1], z: node.site_size[2] })} (its pieces' extent)`);
-        if (node.footprint && source.startsWith("the drawn mesh")) lines.push(`${key} declares ${sized(ownExtents(node.footprint))} (declared footprint); the mesh above is what is drawn, and the two can differ`);
+        // A leaf evened on the sphere declares its part's own size: its footprint less its scale.
+        const declares = (b) => { const o = ownExtents(b), s = node.scale || 1; return { x: o.x / s, y: o.y / s, z: o.z / s }; };
+        if (node.footprint && source.startsWith("the drawn mesh")) lines.push(`${key} declares ${sized(declares(node.footprint))} (declared footprint); the mesh above is what is drawn, and the two can differ`);
         const frame = frameOf(key, node);
         if (frame && frame.volume) lines.push(`${key}'s working volume ${frame.volume.map(mmText).join(" × ")} (its frame, from ${frame.volume_from === "controller" ? "the machine's controller" : "the site's declaration"})`);
         lines.push(...dimensionLines(key, dims, marked));
@@ -360,7 +364,7 @@ export function mountMeasureWorld({ scope, scene, camera, canvas, pick, nodeOf, 
     // How many millimetres a pixel of the canvas spans at a point of the world.
     const perPixel = (at) => {
         const cam = camera(), h = canvas().clientHeight || 1;
-        return (2 * Math.tan((cam.fov * Math.PI) / 360) * at.distanceTo(cam.position)) / h;
+        return (2 * Math.tan((cam.fov * Math.PI) / 360) * at.distanceTo(cam.position)) / (h * (cam.zoom || 1));
     };
 
     function click(event) {
@@ -532,7 +536,10 @@ export function mountMeasureWorld({ scope, scene, camera, canvas, pick, nodeOf, 
             box.union(piece.geometry.boundingBox.clone().applyMatrix4(piece.matrix));
         }
         mesh.updateWorldMatrix(true, false);
-        const sceneSize = [0, 1, 2].map((i) => (box.max.getComponent(i) - box.min.getComponent(i)) * Math.abs(mesh.scale.getComponent(i)));
+        // A leaf evened on the universe's sphere is read at its part's own size: its mesh as
+        // it is made, and its stand-in box, which is its evened footprint, less its scale.
+        const evened = node.scale ? (mesh.userData.isPlaceholder ? node.scale : Math.abs(mesh.scale.x)) : 1;
+        const sceneSize = [0, 1, 2].map((i) => (box.max.getComponent(i) - box.min.getComponent(i)) * Math.abs(mesh.scale.getComponent(i)) / evened);
         const source = sourceOf({ placeholder: mesh.userData.isPlaceholder, moving: moving.length, footprint: node.footprint, envelope: !node.footprint && envelopeOf(node) });
         const corner = box.min.clone().applyMatrix4(mesh.matrixWorld);
         const edges = [0, 1, 2].map((i) => {
@@ -703,7 +710,8 @@ export function mountMeasureWorld({ scope, scene, camera, canvas, pick, nodeOf, 
             m.group = group;
             m.lines = readings(sel, dims, marked);
             // The status line says the points' reading short; Layers has it whole.
-            m.status = statusOf({ points: p, pair });
+            const partFrame = p.length === 2 && p[0].key === p[1].key && !!p[0].own && !!p[1].own && onTheSphere(nodeOf(p[0].key));
+            m.status = statusOf({ points: p, pair, partFrame });
             place();
         }
         refresh();
@@ -727,7 +735,7 @@ export function mountMeasureWorld({ scope, scene, camera, canvas, pick, nodeOf, 
             return { x: b.x, y: b.y, dx: b.x - a.x, dy: b.y - a.y, w: sprite.userData.w, h: sprite.userData.h, z: b.z };
         });
         const laid = layLabels(ends, { width: w, height: h, gap: 6 });
-        const k = (2 * Math.tan((cam.fov * Math.PI) / 360)) / h;
+        const k = (2 * Math.tan((cam.fov * Math.PI) / 360)) / (h * (cam.zoom || 1));
         m.boxes = [];
         m.labels.forEach((sprite, i) => {
             const at = laid[i], z = Math.min(0.999, ends[i].z);

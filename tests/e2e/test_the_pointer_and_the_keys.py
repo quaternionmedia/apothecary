@@ -76,6 +76,15 @@ AT_THE_MIDDLE = """() => {
 # The camera put at the dolly's limit, nearest or farthest, looking as it looked.
 TO_THE_LIMIT = """(which) => {
     const v = window.fractalViewer, o = v.orbitControls;
+    // At the universe's own level the limits are how near the wheel brings what is ahead.
+    if (v.inside) {
+        v.inside.ease = null;
+        v.inside.zoom = which === 'in' ? 6 : 1;
+        v.camera.zoom = v.inside.zoom;
+        v.camera.updateProjectionMatrix();
+        v.invalidate();
+        return v.inside.zoom;
+    }
     const away = v.camera.position.clone().sub(o.target);
     away.setLength(which === 'in' ? o.minDistance : o.maxDistance);
     v.camera.position.copy(o.target).add(away);

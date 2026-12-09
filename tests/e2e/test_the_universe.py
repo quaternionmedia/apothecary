@@ -1,6 +1,6 @@
-"""The universe in a browser (apothecary/universe.py): the site ``apothecary``, a sphere
-of nested shells, every registered part a leaf of it on the shell its composition depth
-gives it, facing outward, and every other site one piece on the outermost.
+"""The universe in a browser (apothecary/universe.py): the site ``apothecary``, seen from
+the middle of a sphere, every other site one piece of it and every registered part a
+leaf, each turned to face the middle.
 
 A site's piece is drawn in miniature from boxes the site's tree carries, with nothing
 rendered for it; Selected says it is a site and how large the site really is, and
@@ -8,6 +8,7 @@ offers the step in; it has no parameters and wears no move arrows. A double-clic
 it, Page Down or that button opens its site, so Back returns; Page Up or Backspace at
 a site's own level goes back to the universe, the site's piece selected there. A site
 reached that way is the site: a machine stepped into is drawn as its part.
+tests/e2e/test_the_sphere.py holds how the view turns and what it draws of its own.
 """
 
 from __future__ import annotations
@@ -90,60 +91,40 @@ def opened(module_page: Page, base_url: str):
     return module_page, asked
 
 
-# The sphere as the page holds it: how far each node's middle is from the site's origin,
-# where the camera stands, how near it may come, whether the whole of it is in view, and
-# whether the floor grid is drawn.
-SPHERE = """() => {
-    const v = window.fractalViewer;
-    const nodes = Object.values(v.renderNodeByKey).filter((n) => n.world_bounds);
-    const middle = (n) => n.world_bounds.min.map((m, i) => (m + n.world_bounds.max[i]) / 2);
-    const radius = (n) => Math.hypot(...middle(n));
-    const radii = nodes.map(radius);
-    const inView = nodes.every((n) => {
-        const p = v.sceneAt(...middle(n)).project(v.camera);
-        return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z <= 1;
-    });
-    return {
-        outermost: Math.max(...radii),
-        innermost: Math.min(...radii),
-        camera: v.camera.position.length(),
-        nearest: v.orbitControls.minDistance,
-        inView,
-        grid: v.gridHelper.visible,
-    };
-}"""
-
-# A turned leaf's mesh: whether its up (three.js's +y) points along the ray from the
-# middle of the universe, which is where sceneAt puts the site's origin.
-FACES_OUT = """(key) => {
+# A turned node's mesh: whether its up (three.js's +y) points along the ray to the middle
+# of the universe, which is where sceneAt puts the site's origin.
+FACES_IN = """(key) => {
     const v = window.fractalViewer, mesh = v.meshByName[key];
-    const q = mesh.quaternion, dir = mesh.position.clone().normalize();
+    const q = mesh.quaternion, dir = mesh.position.clone().normalize().negate();
     const up = mesh.position.clone().set(0, 1, 0).applyQuaternion(q);
     return { dot: up.dot(dir), turned: !(q.x === 0 && q.y === 0 && q.z === 0 && q.w === 1) };
 }"""
 
 
 @pytest.mark.e2e
-def test_the_universe_opens_as_a_whole_sphere_seen_from_outside_and_the_camera_may_enter(opened):
-    page, _ = opened
-    seen = page.evaluate(SPHERE)
-    assert seen["camera"] > seen["outermost"], f"the camera starts inside the sphere: {seen}"
-    assert seen["inView"], f"some of the sphere is out of the opening view: {seen}"
-    assert seen["nearest"] < seen["innermost"], f"the camera may not come inside: {seen}"
-    assert seen["grid"] is False, "the floor grid cuts through the sphere"
-
-
-@pytest.mark.e2e
-def test_a_part_faces_outward_and_a_site_stands_upright(opened, base_url: str):
+def test_a_part_and_a_sites_piece_each_face_the_middle(opened, base_url: str):
     page, _ = opened
     tree = _tree(page, base_url)
-    leaves = [c for c in tree["children"] if c["part_ref"] and c["turn"][1] > 1]
-    assert leaves, "no leaf is turned"
+    leaves = [c for c in tree["children"] if c["part_ref"]]
     for leaf in leaves[:6]:
-        facing = page.evaluate(FACES_OUT, leaf["name"])
+        facing = page.evaluate(FACES_IN, leaf["name"])
         assert facing["turned"] and facing["dot"] > 0.999, f"{leaf['name']} faces {facing}"
     garage = next(c for c in tree["children"] if c["site_ref"] == "garage")
-    assert not page.evaluate(FACES_OUT, garage["name"])["turned"]
+    facing = page.evaluate(FACES_IN, garage["name"])
+    assert facing["turned"] and facing["dot"] > 0.999, f"the garage's piece faces {facing}"
+    # Its boxes are turned with it: each stands inside the piece's own box.
+    inside = page.evaluate(
+        """(key) => { const mesh = window.fractalViewer.meshByName[key];
+            mesh.geometry.computeBoundingBox();
+            const outer = mesh.geometry.boundingBox;
+            return mesh.children.filter((c) => c.isMesh).every((c) => {
+                c.geometry.computeBoundingBox();
+                const b = c.geometry.boundingBox.clone().translate(c.position);
+                return outer.clone().expandByScalar(0.01).containsBox(b);
+            }); }""",
+        garage["name"],
+    )
+    assert inside, "a box of the garage's miniature stands outside its piece"
 
 
 @pytest.mark.e2e
@@ -213,10 +194,8 @@ def _by_its_row(page: Page) -> None:
 
 
 def _by_the_world(page: Page) -> None:
-    # At the opening view the sphere's inner shells and the near side of its outer ones
-    # stand between the camera and most pieces: the piece is framed first, as f does.
+    # Chosen, the piece comes to the middle of the view.
     select(page, PIECE)
-    page.evaluate("() => window.fractalViewer.fitSelected()")
     settled(page)
     on_it = page.evaluate(ON_PIECE, PIECE)
     assert on_it, "the garage's piece is nowhere under the pointer"

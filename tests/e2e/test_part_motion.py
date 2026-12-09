@@ -20,6 +20,7 @@ import pytest
 import windows
 from playwright.sync_api import Page, expect
 from rings import labels, on_row
+from viewer_ready import settled
 
 PANEL = ".panel[data-panel='motion']"
 RENDERS = ("/stl/generate", "/draft/render", "/draft/check")
@@ -34,7 +35,9 @@ def _open(page: Page, url: str, part: str) -> None:
     page.goto(f"{url}/viewer/sites/apothecary")
     expect(page.locator("#status")).to_contain_text("Loaded", timeout=20000)
     page.evaluate("() => localStorage.removeItem('apothecary.layout')")
-    page.wait_for_function("() => !!window.apothecaryRing && !!window.apothecaryPanels", timeout=15000)
+    page.wait_for_function(
+        "() => !!window.apothecaryRing && !!window.apothecaryPanels", timeout=15000
+    )
     page.locator(f"#contents-list .contents-item[data-path='{part}']").click()
 
 
@@ -62,17 +65,17 @@ def _pose_of(page: Page, part: str, piece: str) -> dict:
 
 
 # How the part is framed and drawn: how far off its own up (the axis its pieces turn
-# about) the view looks, how tall its still piece stands on the canvas, and how the still
-# piece and a moving one are drawn.
+# about) the view looks at it, how tall its still piece stands on the canvas, however
+# near the view brings it, and how the still piece and a moving one are drawn.
 FRAMED = """([part, piece]) => {
     const v = window.fractalViewer, m = v.meshByName[part], cam = v.camera;
     m.updateWorldMatrix(true, false);
     const e = m.matrixWorld.elements, scale = Math.hypot(e[4], e[5], e[6]);
     const up = cam.position.clone().set(e[4], e[5], e[6]).normalize();
-    const look = cam.position.clone().sub(v.orbitControls.target).normalize();
     m.geometry.computeBoundingSphere();
     const s = m.geometry.boundingSphere, c = s.center.clone().applyMatrix4(m.matrixWorld);
-    const across = (2 * s.radius * scale) / (2 * c.distanceTo(cam.position) * Math.tan((cam.fov * Math.PI) / 360));
+    const look = cam.position.clone().sub(c).normalize();
+    const across = cam.zoom * (2 * s.radius * scale) / (2 * c.distanceTo(cam.position) * Math.tan((cam.fov * Math.PI) / 360));
     const moving = m.getObjectByName(`piece:${piece}`);
     return { along: up.dot(look), across,
         still: { transparent: m.material.transparent, opacity: m.material.opacity },
@@ -81,11 +84,15 @@ FRAMED = """([part, piece]) => {
 
 
 def _moved(a: dict, b: dict) -> bool:
-    return any(abs(x - y) > 1e-6 for x, y in zip(a["at"] + a["turn"], b["at"] + b["turn"], strict=True))
+    return any(
+        abs(x - y) > 1e-6 for x, y in zip(a["at"] + a["turn"], b["at"] + b["turn"], strict=True)
+    )
 
 
 @pytest.mark.e2e
-def test_the_cycloidal_disc_plays_its_pieces_move_its_marks_travel_and_nothing_renders(page: Page, url: str):
+def test_the_cycloidal_disc_plays_its_pieces_move_its_marks_travel_and_nothing_renders(
+    page: Page, url: str
+):
     """Part › View › Motion › Play on the cycloidal disc: the window opens, the stator and
     the disc are drawn once, and while it plays the disc moves and turns, the gap's marks
     travel, and no request for a render is made."""
@@ -93,13 +100,16 @@ def test_the_cycloidal_disc_plays_its_pieces_move_its_marks_travel_and_nothing_r
     expect(windows.tab(page, "motion")).to_have_count(0)
     on_row(page, "cycloidal_disc", "Part", "View", "Motion", "Play")
     _drawn(page, "cycloidal_disc")
-    # Framed, from the whole sphere, looking down the axis it turns about (20 degrees off
-    # it), the still piece seen through and the disc solid.
+    # Framed, from the middle of the universe's sphere, where the part faces the viewer:
+    # looking down the axis it turns about, the still piece seen through and the disc solid.
+    # The view eases to it, so it is read once the view rests.
+    settled(page)
     framed = page.evaluate(FRAMED, ["cycloidal_disc", "disc"])
     seen = {
         "looking down its axis": framed["along"] > 0.9,
         "across a third of the view": framed["across"] > 0.25,
-        "the still piece seen through": framed["still"]["transparent"] and framed["still"]["opacity"] < 0.5,
+        "the still piece seen through": framed["still"]["transparent"]
+        and framed["still"]["opacity"] < 0.5,
         "the disc solid": framed["moving"]["opacity"] == 1 and not framed["moving"]["transparent"],
     }
     assert seen == dict.fromkeys(seen, True), framed
@@ -143,7 +153,9 @@ def test_the_number_shown_is_the_servers_at_each_sample(page: Page, url: str):
     expect(envelope.locator(".measured")).not_to_be_empty(timeout=20000)
     seen = {
         "Pause while it plays": bool(re.fullmatch(r"Pause( · ⌗\d+)?", playing or "")),
-        "Play when paused": bool(re.fullmatch(r"Play( · ⌗\d+)?", play.get_attribute("title") or "")),
+        "Play when paused": bool(
+            re.fullmatch(r"Play( · ⌗\d+)?", play.get_attribute("title") or "")
+        ),
         "the slider wears no address": slider.get_attribute("data-address") is None
         and "⌗" not in (slider.get_attribute("title") or ""),
         "measured as it rests": "as it rests" in envelope.locator(".measured").inner_text(),
@@ -154,7 +166,9 @@ def test_the_number_shown_is_the_servers_at_each_sample(page: Page, url: str):
 
     def shown(sample: int) -> None:
         page.wait_for_function(
-            "(v) => Math.abs(window.apothecaryMotion.state().value - v) < 1e-9", arg=table["samples"][sample], timeout=5000
+            "(v) => Math.abs(window.apothecaryMotion.state().value - v) < 1e-9",
+            arg=table["samples"][sample],
+            timeout=5000,
         )
         for gap in table["gaps"]:
             row = panel.locator(f"[data-gap='{gap['name']}']")
@@ -194,7 +208,9 @@ def test_the_flexures_leaves_are_drawn_from_the_model_at_each_swing(page: Page, 
     at_rest, hub_at_rest = leaves(), _pose_of(page, "flexure_rotor", "hub")
     for _ in range(8):
         panel.locator(".motion-step").click()
-    page.wait_for_function("() => Math.abs(window.apothecaryMotion.state().value + 6) < 1e-9", timeout=5000)
+    page.wait_for_function(
+        "() => Math.abs(window.apothecaryMotion.state().value + 6) < 1e-9", timeout=5000
+    )
     assert leaves() != at_rest
     hub = _pose_of(page, "flexure_rotor", "hub")
     # The hub turns about the axis it is centred on: it turns, and stays where it is.

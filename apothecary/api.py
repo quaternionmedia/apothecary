@@ -1730,6 +1730,10 @@ def _assembly_tree(
         # in the world's axes). world_bounds is the box that contains the turned footprint.
         "depth": node.depth,
         "shell": node.shell,
+        # Where a universe's node stands: the continent it is on, and how many times its
+        # part's size a leaf is drawn (its footprint is the scaled one). None elsewhere.
+        "continent": node.continent,
+        "scale": node.scale,
         # The parts a universe's leaf is built from, by name, each another leaf: what a
         # viewer joins it to. None for any other node.
         "built_from": node.built_from,
@@ -1777,8 +1781,9 @@ def _site_piece(node: Assembly, world_position: Vector3D) -> Dict[str, object]:
     """What the tree says of a site's piece in the universe beside what it says of
     any node: how large its site really is (None for one that holds nothing with a
     size, or is gone), and the boxes it is drawn as --
-    its site's top-level pieces, scaled into its cell, each where it stands in the
-    universe's frame. The viewer builds the boxes itself: nothing is rendered."""
+    its site's top-level pieces, scaled into its cell, each where it would stand in
+    the universe's frame were the piece not turned: the viewer builds the boxes itself
+    and turns them with the piece, about the piece's origin. Nothing is rendered."""
     try:
         size = real_size(sites.store.get(node.site_ref))
     except KeyError:

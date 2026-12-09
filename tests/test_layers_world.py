@@ -83,7 +83,7 @@ let place = { site: "garage", focusPath: [] };
 const world = mountLayersWorld({
     scope, meshes: () => meshes, overlays: () => overlays, volumes: () => volumes, readings: () => [reading], nodeOf: (k) => nodes[k],
     grid: () => grid, place: () => place, universe: "apothecary",
-    orbits: () => calls.push("orbits"), anchors: () => calls.push("anchors"), measure: () => calls.push("measure"),
+    sphere: () => calls.push("sphere"), anchors: () => calls.push("anchors"), measure: () => calls.push("measure"),
     invalidate: () => calls.push("invalidate"), walls: () => calls.push("walls"), redraw: () => calls.push("redraw"),
     say: (words) => calls.push(`say: ${words}`), wallsSaid: walls,
 });
@@ -170,20 +170,35 @@ def test_each_change_is_said_in_its_own_words(result):
 def test_the_world_is_put_as_the_layers_say_pieces_first_then_the_rest_in_order(result):
     applied = result["applied"]
     assert applied["drawn"] == {
-        "a": True, "b": True, "inner": True, "outline": True, "volume": True, "grid": True,
+        "a": True,
+        "b": True,
+        "inner": True,
+        "outline": True,
+        "volume": True,
+        "grid": True,
         "bedMesh": True,
     }
-    assert applied["calls"] == ["orbits", "anchors", "measure", "invalidate"]
+    assert applied["calls"] == ["sphere", "anchors", "measure", "invalidate"]
 
 
 def test_a_shell_hidden_hides_its_pieces_and_their_outlines_and_nothing_else(result):
     hidden = result["shellHidden"]
     assert hidden["drawn"] == {
-        "a": False, "b": True, "inner": True, "outline": False, "volume": True, "grid": True,
+        "a": False,
+        "b": True,
+        "inner": True,
+        "outline": False,
+        "volume": True,
+        "grid": True,
         "bedMesh": True,
     }
     assert hidden["calls"] == [
-        "walls", "orbits", "anchors", "measure", "invalidate", "say: Shell 1: hidden, and a click passes through it"
+        "walls",
+        "sphere",
+        "anchors",
+        "measure",
+        "invalidate",
+        "say: Shell 1: hidden, and a click passes through it",
     ]
 
 
@@ -198,7 +213,12 @@ def test_the_bed_mesh_hidden_hides_each_machines_reading_and_nothing_else(result
     drawn later (machine_marks.js showMesh); the pieces and the grid are as they were."""
     hidden = result["bedMeshHidden"]
     assert hidden["drawn"] == {
-        "a": False, "b": True, "inner": True, "outline": False, "volume": False, "grid": False,
+        "a": False,
+        "b": True,
+        "inner": True,
+        "outline": False,
+        "volume": False,
+        "grid": False,
         "bedMesh": False,
     }
     assert hidden["calls"][-1] == "say: Bed mesh: hidden, and a click passes through it"
@@ -207,7 +227,12 @@ def test_the_bed_mesh_hidden_hides_each_machines_reading_and_nothing_else(result
 
 def test_a_depth_draws_the_level_again_before_the_layers_are_put(result):
     assert result["deeper"]["calls"] == [
-        "walls", "redraw", "orbits", "anchors", "measure", "invalidate",
+        "walls",
+        "redraw",
+        "sphere",
+        "anchors",
+        "measure",
+        "invalidate",
         "say: Depth: 2 levels below this one, drawn and reached by a click",
     ]
 
@@ -238,7 +263,7 @@ const world = mountLayersWorld({
     scope: makePickScope({ storage: store() }), meshes: () => ({}), overlays: () => overlays, volumes: () => volumes,
     readings: () => [reading], pieces: () => calls.push("pieces"), pictures: () => calls.push("pictures"), nodeOf: (k) => nodes[k],
     grid: () => grid, place: () => ({ site: "garage", focusPath: [] }), universe: "apothecary",
-    orbits: () => {}, anchors: () => {}, measure: () => {}, invalidate: () => {}, walls: () => {}, redraw: () => {},
+    sphere: () => {}, anchors: () => {}, measure: () => {}, invalidate: () => {}, walls: () => {}, redraw: () => {},
     say: () => {}, wallsSaid: () => "",
 });
 takeLayerColours({
