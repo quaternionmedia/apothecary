@@ -200,7 +200,9 @@ def _matrix_to_turn(m: Matrix) -> Vector3D:
     else:  # straight up or down: x and z turn about the same axis, so x takes none
         rx = 0.0
         rz = math.atan2(-m[0][1], m[1][1])
-    return Vector3D(**{k: _clean(math.degrees(v)) for k, v in zip("xyz", (rx, ry, rz), strict=True)})
+    return Vector3D(
+        **{k: _clean(math.degrees(v)) for k, v in zip("xyz", (rx, ry, rz), strict=True)}
+    )
 
 
 def _clean(angle: float) -> float:

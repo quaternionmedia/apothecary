@@ -245,7 +245,10 @@ def problems_of(p: Params) -> List[str]:
     if p.hole / 2 + WALL > rotor_r:
         out.append(f"the centre hole leaves less than {WALL:g} of rotor")
     if p.pole_insert > 0:
-        if p.pole_insert / 2 + WALL > p.pole_width / 2 or p.pole_insert / 2 + WALL > p.pole_depth / 2:
+        if (
+            p.pole_insert / 2 + WALL > p.pole_width / 2
+            or p.pole_insert / 2 + WALL > p.pole_depth / 2
+        ):
             out.append(
                 f"a {p.pole_insert:g} pocket leaves less than {WALL:g} of a {p.pole_width:g} "
                 f"by {p.pole_depth:g} tooth round it"
@@ -267,7 +270,9 @@ def _rim_problems(p: Params, rotor_r: float, output_r: float) -> List[str]:
         out.append(f"the rim's pockets leave less than {WALL:g} round the centre hole")
     n = p.rim_inserts
     if n > 1 and 2 * r * math.sin(math.pi / n) - p.rim_insert < WALL:
-        out.append(f"{n} pockets of {p.rim_insert:g} round the rim leave less than {WALL:g} between them")
+        out.append(
+            f"{n} pockets of {p.rim_insert:g} round the rim leave less than {WALL:g} between them"
+        )
     if p.outputs:
         for k in range(n):
             a = 360 * (k + 0.5) / n

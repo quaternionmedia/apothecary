@@ -194,7 +194,7 @@ def _sizes_agree(
             "the places disagree, which is what a coincidence looks like"
         )
     return True, (
-        f"and the shared shapes are the right size for that ({middle:.2f} against " f"{scale:.2f})"
+        f"and the shared shapes are the right size for that ({middle:.2f} against {scale:.2f})"
     )
 
 
@@ -377,7 +377,7 @@ def kinship_between(left: Signature, right: Signature) -> Kinship:
             because.append(f"{len(looked_alike)} shape(s) look alike, but {sizes_said}")
             if alike is not None and alike >= SEAM_TONE_AT:
                 against.append(
-                    f"the light is {alike:.0%} alike, so they may still have been " "taken together"
+                    f"the light is {alike:.0%} alike, so they may still have been taken together"
                 )
                 return finish(CANNOT_TELL, 0.3)
             return finish(UNRELATED, 0.7)

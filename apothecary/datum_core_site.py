@@ -201,9 +201,7 @@ def _standoffs() -> List[Assembly]:
                 base=Translate(
                     v=Vector3D(x=0, y=0, z=-0.1),
                     children=[
-                        Cylinder(
-                            h=STANDOFF_H + 0.2, r=SCREW_D / 2, center=False, fn=CURVE_FACETS
-                        )
+                        Cylinder(h=STANDOFF_H + 0.2, r=SCREW_D / 2, center=False, fn=CURVE_FACETS)
                     ],
                 ),
                 comment=f"Pilot hole, {SCREW_D} mm",
@@ -248,9 +246,7 @@ def _contact_openings() -> List[Assembly]:
                 base=Translate(
                     v=Vector3D(x=sx * CONTACT_PITCH_X / 2, y=sy * CONTACT_PITCH_Y / 2, z=-0.1),
                     children=[
-                        Cylinder(
-                            h=LID_H + 0.2, r=CONTACT_D / 2, center=False, fn=CURVE_FACETS
-                        )
+                        Cylinder(h=LID_H + 0.2, r=CONTACT_D / 2, center=False, fn=CURVE_FACETS)
                     ],
                 ),
                 footprint=BoundingBox3D(

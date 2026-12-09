@@ -103,7 +103,9 @@ def _octahedron() -> List[Triangle]:
     return out
 
 
-def _import_case(name: str, mesh: Callable[[], List[Triangle]], wrap=None) -> Callable[[Path], Scene]:
+def _import_case(
+    name: str, mesh: Callable[[], List[Triangle]], wrap=None
+) -> Callable[[Path], Scene]:
     def build(workdir: Path) -> Scene:
         path = Path(workdir) / f"{name}.stl"
         meshes.write_stl(mesh(), path)
@@ -124,9 +126,7 @@ def _rounded_box() -> SceneObject:
     """Four corner cylinders hulled: an enclosure shell's shape."""
     corners = [(1, 1), (9, 1), (1, 7), (9, 7)]
     return Hull(
-        children=[
-            Translate(v=v(x, y, 0), children=[Cylinder(h=4, r=1, fn=24)]) for x, y in corners
-        ]
+        children=[Translate(v=v(x, y, 0), children=[Cylinder(h=4, r=1, fn=24)]) for x, y in corners]
     )
 
 
@@ -280,7 +280,12 @@ CASES: Tuple[Case, ...] = (
             "nested_intersection",
             Intersection(
                 children=[
-                    Union(children=[Cube(size=10), Translate(v=v(6, 6, 6), children=[Sphere(r=5, fn=24)])]),
+                    Union(
+                        children=[
+                            Cube(size=10),
+                            Translate(v=v(6, 6, 6), children=[Sphere(r=5, fn=24)]),
+                        ]
+                    ),
                     Difference(
                         children=[
                             Cube(size=v(20, 20, 20), center=True),
@@ -832,7 +837,9 @@ def run_reference(cases: Sequence[Case], workdir: Path, openscad: Path) -> List[
     refs = []
     for case in cases:
         scene = case.scene(workdir)
-        stl, seconds = render_reference(scene, Path(workdir) / "reference" / f"{case.name}.stl", openscad)
+        stl, seconds = render_reference(
+            scene, Path(workdir) / "reference" / f"{case.name}.stl", openscad
+        )
         refs.append(Reference(case, meshes.read_stl(stl.read_bytes()), seconds))
     return refs
 

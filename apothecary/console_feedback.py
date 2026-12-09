@@ -124,7 +124,9 @@ class ConsoleState:
         """Keep the latest arguments of each ``/eos/out/...`` message: the console's own status."""
         with self._lock:
             for address, args in messages:
-                if address.startswith("/eos/out/") and (address in self._status or len(self._status) < MAX_STATUS):
+                if address.startswith("/eos/out/") and (
+                    address in self._status or len(self._status) < MAX_STATUS
+                ):
                     self._status[address] = args
                     self._seq += 1
                     self._last = time.monotonic()
@@ -162,7 +164,9 @@ class ConsoleState:
             return
         with self._lock:
             now = self.clock()
-            if not self._pending or (self._told_at is not None and now - self._told_at < TELL_EVERY):
+            if not self._pending or (
+                self._told_at is not None and now - self._told_at < TELL_EVERY
+            ):
                 return
             self._pending, self._told_at = False, now
         try:
@@ -245,7 +249,9 @@ class SacnReceiver(_Receiver):
         for universe in sorted(self.universes):
             group = socket.inet_aton(f"239.255.{universe >> 8}.{universe & 0xFF}")
             try:
-                sock.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, group + struct.pack("!I", 0))
+                sock.setsockopt(
+                    socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, group + struct.pack("!I", 0)
+                )
             except OSError:
                 self.failed.append(universe)
 

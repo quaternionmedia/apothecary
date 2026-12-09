@@ -487,7 +487,14 @@ def motion_of(p: Params, step: float = 0.25) -> Motion:
                 lambda swing: [leaf_outline(p, a, swing) for a in leaf_angles(p)],
             ),
         ),
-        gaps=(Gap("flank", "a lobe's flank to its post", p.height / 2, lambda swing: flank_marks(p, swing)),),
+        gaps=(
+            Gap(
+                "flank",
+                "a lobe's flank to its post",
+                p.height / 2,
+                lambda swing: flank_marks(p, swing),
+            ),
+        ),
         note="The hub turns rigidly on its leaves. Each leaf is drawn at each swing as the "
         "model's cubic of a beam built in at both ends: the drawing's shape, not a simulation "
         "of the bending, and nothing here says how far a pull swings it.",
@@ -550,7 +557,9 @@ class FlexureRotorPart(BasePart):
                 source="drawn",
                 notes="a pocket from the top for a disc magnet or a steel slug, as the bench chooses",
             )
-            for name, (x, y) in zip(names, pocket_centres(p, 0.0 if p.piece == "hub" else None), strict=True)
+            for name, (x, y) in zip(
+                names, pocket_centres(p, 0.0 if p.piece == "hub" else None), strict=True
+            )
             if name in keep
         ]
 

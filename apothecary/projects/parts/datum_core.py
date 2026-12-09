@@ -163,11 +163,7 @@ def params_for(board: BlackBox, **overrides: float) -> Params:
         if board.mounts
         else Params.model_fields["mount_inset"].default
     )
-    hole = (
-        board.mounts[0].hole_diameter
-        if board.mounts
-        else Params.model_fields["screw_d"].default
-    )
+    hole = board.mounts[0].hole_diameter if board.mounts else Params.model_fields["screw_d"].default
 
     values: Dict[str, float] = {
         "board_x": env.width,

@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from apothecary.models import BoundingBox3D, Color, Vector3D
 
-from .base import BasePart
+from .base import BasePart, Slot
 from .skeleton import ROOT
 
 # The model's frame, in mm, as the SCAD file states it. A site places the
@@ -109,6 +109,11 @@ class Params(BaseModel):
     table_y: float = Field(TABLE.y, ge=100, le=1600, description="The T-slot table, deep (mm)")
     frame_w: float = Field(FRAME.x, ge=200, le=1800, description="The base, wide (mm)")
     frame_d: float = Field(FRAME.y, ge=200, le=2400, description="The base, deep (mm)")
+    tool_diameter: float = Field(
+        6.0, ge=0.5, le=12, description="The end mill fitted, across (mm): every toolpath's"
+    )
+    tool_flutes: int = Field(2, ge=1, le=4, description="The end mill's flutes")
+    touch_plate: bool = Field(True, description="A touch plate, which Probe Z touches off on")
     with_router: bool = Field(True, description="The trim router in its clamp")
     piece: Literal["all", "fixed", "table", "x", "z"] = Field(
         "all",
@@ -190,6 +195,42 @@ class Anolex4060EvoUltra2Part(BasePart):
         }
 
 
+SLOTS = (
+    Slot(
+        id="tool",
+        name="End mill",
+        feeds="Every toolpath written for this router is cut with it: its width, a pass no "
+        "deeper than half of it, and feeds slower the smaller it is. The tool's allowance "
+        "is kept for its diameter, so another tool is calibrated again.",
+        params={"diameter": "tool_diameter", "flutes": "tool_flutes"},
+    ),
+    Slot(
+        id="spindle",
+        name="Trim router",
+        feeds="Drawn in its clamp. With none fitted the router cuts nothing: Toolpath is "
+        "refused, saying so.",
+        fitted="with_router",
+        needs=("toolpath",),
+    ),
+    Slot(
+        id="touch_plate",
+        name="Touch plate",
+        feeds="Probe Z touches the tool off on it. Its thickness is kept for the board, in "
+        "its Machine.",
+        fitted="touch_plate",
+        needs=("probe-z",),
+    ),
+    Slot(
+        id="controller",
+        name="Controller",
+        feeds="The board its port is pinned to, and what Flash a board flashes.",
+        at="frame_system.controller",
+        part="anolex_grbl_esp32",
+    ),
+)
+"""What the router is fitted with, that is changed on it (``BasePart.slots``)."""
+
+
 def create(root: Path) -> BasePart:
     return Anolex4060EvoUltra2Part(
         name="anolex_4060_evo_ultra_2",
@@ -203,6 +244,7 @@ def create(root: Path) -> BasePart:
         machine="router",
         bed_moves_y=BED_MOVES_Y,
         kinematics=KINEMATICS,
+        slots=SLOTS,
         tags=["router", "cnc", "anolex", "grbl"],
         readme_path=root / "parts" / "anolex_4060_evo_ultra_2" / "README.md",
         preview_color=Color(r=0.72, g=0.74, b=0.78),

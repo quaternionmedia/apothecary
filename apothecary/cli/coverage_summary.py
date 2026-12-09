@@ -138,7 +138,9 @@ def said(measured: Measured, since: str) -> str:
     ]
     lines += [f"    not run: {path} {ranges(numbers)}" for path, numbers in measured.missed.items()]
     if measured.newer:
-        lines.append(f"  changed since the run, so read as the run saw them: {', '.join(measured.newer)}")
+        lines.append(
+            f"  changed since the run, so read as the run saw them: {', '.join(measured.newer)}"
+        )
     return "\n".join(lines)
 
 
@@ -150,9 +152,11 @@ def markdown(measured: Measured, since: str) -> str:
         f"`{since}`, {measured.run} of {measured.changed} ({measured.share()})."
     )
     if measured.missed:
-        text += " Not run: " + "; ".join(
-            f"`{path}` {ranges(numbers)}" for path, numbers in measured.missed.items()
-        ) + "."
+        text += (
+            " Not run: "
+            + "; ".join(f"`{path}` {ranges(numbers)}" for path, numbers in measured.missed.items())
+            + "."
+        )
     if measured.newer:
         text += f" Changed since the run: {', '.join(f'`{path}`' for path in measured.newer)}."
     return text

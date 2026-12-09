@@ -84,6 +84,46 @@ def scad_variables(path: Path, text: Optional[str] = None) -> Set[str]:
     return set(re.findall(r"^(\$?\w+)\s*=", text, re.M))
 
 
+class Slot(BaseModel):
+    """One thing a machine is fitted with, that is changed on it: its tool, its spindle,
+    its probe, its board. The part says which it has (``BasePart.slots``). What fills
+    one is numbers of the part, as its size is: ``params`` names them, each by what it
+    says of the slot ("diameter") and the part's parameter that holds it
+    ("tool_diameter"). ``fitted`` names the parameter that says whether the machine has
+    it at all, for a slot that can stand empty, which is a capability the machine has
+    or has not. So a machine standing in a site keeps what it is fitted with as it
+    keeps any number of its own (``apothecary/as_built.py``), and the slot says what
+    those numbers are of.
+
+    ``at`` is where in the machine the piece that fills it stands, a path under the
+    machine's node, and ``part`` the part that piece is built from as shipped.
+    ``feeds`` says, as the page says it, what follows from what fills the slot.
+    ``needs`` is what of the page needs the slot filled: the ids the page gates by
+    it."""
+
+    id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    name: str
+    feeds: str
+    params: Dict[str, str] = Field(default_factory=dict)
+    fitted: Optional[str] = None
+    at: Optional[str] = None
+    part: Optional[str] = None
+    needs: Tuple[str, ...] = ()
+
+    def names(self) -> Tuple[str, ...]:
+        """The part's parameters this slot is said in."""
+        return tuple([*self.params.values(), *([self.fitted] if self.fitted else [])])
+
+    def filled(self, values: Mapping[str, Any]) -> Dict[str, Any]:
+        """What fills the slot, read from the part's parameters at ``values`` (every
+        one, its defaults among them): whether it is fitted, and each of its numbers."""
+        out: Dict[str, Any] = {"fitted": bool(values[self.fitted]) if self.fitted else True}
+        out.update({said: values[held] for said, held in self.params.items()})
+        if self.part is not None:
+            out["part"] = self.part
+        return out
+
+
 class BasePart(BaseModel):
     """Base metadata wrapper for a single SCAD part."""
 
@@ -108,6 +148,9 @@ class BasePart(BaseModel):
     # axis of the part's frame per millimetre of each machine axis, e.g. a table that
     # carries Y: {"piece": "table", "follows": {"y": -1}}. None: drawn as one.
     kinematics: Optional[Dict[str, Any]] = None
+    # What a machine is fitted with, that is changed on it (``Slot``): each as shipped.
+    # Empty for a part that is no machine, or one that names none.
+    slots: Tuple[Slot, ...] = ()
     tags: List[str] = Field(default_factory=list)
     # The registered parts this one is built from, when that is not what its SCAD's
     # include/use lines and the sites that hold it say (apothecary/composition.py).

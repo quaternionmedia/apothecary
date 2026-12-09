@@ -8,6 +8,12 @@ state folder, ``built/<site>.json``, by the path the program builds the piece at
 stood in the site each time it is built (``stand``), as a node's name and a camera are
 (``apothecary/renames.py``).
 
+A machine is also fitted with things that are changed on it: its tool, its spindle, its
+probe, its board. Its part says which (``BasePart.slots``), each as shipped, and what
+fills one is kept here too (``fit``), where it is not the part's own. Every keeping,
+fitting and letting go is written in the piece's record with its date (``record``): what
+it was, and what it is now.
+
 A piece's numbers are its node's ``params`` (``apothecary/hierarchy.py``): what the site
 says of it over the part's defaults, with what is kept here over that. Its footprint is
 the part's bounds at them, and a machine's working volume and where it starts are the
@@ -51,7 +57,8 @@ def _all(site: str) -> Dict[str, Dict[str, Any]]:
 
 def kept(site: str, path: str) -> Optional[Dict[str, Any]]:
     """What is kept for the piece at ``path`` (as it is named now): its ``params``, the
-    ``part`` they are numbers of and when they were ``kept``. None where nothing is."""
+    ``part`` they are numbers of and when they were ``kept``, and its dated record
+    (``log``). None where nothing is."""
     return _all(site).get(renames.written(site, path))
 
 
@@ -88,14 +95,98 @@ def apply(node: Assembly, params: Dict[str, Any], own: Optional[Assembly] = None
         node.build_volume, node.build_origin = own.build_volume, own.build_origin
 
 
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _write(site_name: str, pieces: Dict[str, Dict[str, Any]]) -> None:
+    write_whole(_file(site_name), json.dumps({"pieces": pieces}, indent=2, sort_keys=True))
+
+
+def _noted(record: Dict[str, Any], what: str, was: Any, now: Any) -> None:
+    """A line of the piece's dated record: what changed, what it was and what it is."""
+    record.setdefault("log", []).append({"at": _now(), "what": what, "was": was, "now": now})
+
+
+def record(site: str, path: str) -> list:
+    """The piece's dated record, oldest first: each keeping, fitting and letting go."""
+    return list((kept(site, path) or {}).get("log") or [])
+
+
+def _values(part, params: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Every parameter of ``part`` at ``params``: its defaults with them over."""
+    if part.params_model is None:
+        return dict(params or {})
+    return part.params_model(**(params or {})).model_dump()
+
+
+def slots(part_ref: Optional[str], params: Optional[Dict[str, Any]]) -> list:
+    """Each slot of a machine built from ``part_ref`` and standing at ``params`` (its
+    node's): its part's slot, what fills it, and whether that is this machine's own or
+    as the part ships it."""
+    if not part_ref:
+        return []
+    part = _part(part_ref)
+    now, shipped = _values(part, params), _values(part, None)
+    out = []
+    for slot in part.slots:
+        filled = slot.filled(now)
+        own = filled != slot.filled(shipped)
+        out.append({**slot.model_dump(), "filled": filled, "from": "kept" if own else "part"})
+    return out
+
+
+def fitted(
+    part_ref: Optional[str], params: Optional[Dict[str, Any]], slot_id: str
+) -> Optional[Dict[str, Any]]:
+    """What fills ``slot_id`` of a machine built from ``part_ref`` and standing at
+    ``params``. None where its part names no such slot."""
+    return next((s["filled"] for s in slots(part_ref, params) if s["id"] == slot_id), None)
+
+
+def fit(
+    site_name: str,
+    site: Assembly,
+    programmed: Assembly,
+    path: str,
+    slot_id: str,
+    filling: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """``filling`` kept as what fills ``slot_id`` of the machine at ``path``: whether it
+    is fitted and its numbers, as the slot says them, or with ``None`` the slot as its
+    part ships it. They are kept as the machine's own numbers are (``keep``), beside
+    the rest of what is kept for it. What is kept for the machine is answered."""
+    node = find_node_by_path(site, path)
+    if node is None:
+        raise Refused(f"{site_name} has no piece at {path}")
+    if not node.part_ref:
+        raise Refused(f"{path} is built from no part, and has nothing fitted to keep")
+    part = _part(node.part_ref)
+    slot = next((s for s in part.slots if s.id == slot_id), None)
+    if slot is None:
+        names = ", ".join(s.id for s in part.slots) or "none"
+        raise Refused(f"{node.part_ref} has no {slot_id} to fit: it has {names}")
+    said = {**slot.params, **({"fitted": slot.fitted} if slot.fitted else {})}
+    unknown = sorted(set(filling or {}) - set(said))
+    if unknown:
+        takes = ", ".join(sorted(said)) or "nothing to set"
+        raise Refused(f"{slot.name} takes {takes}, not {', '.join(unknown)}")
+    now = dict((kept(site_name, path) or {}).get("params") or {})
+    for held in slot.names():
+        now.pop(held, None)
+    now.update({said[name]: value for name, value in (filling or {}).items()})
+    return keep(site_name, site, programmed, path, now)
+
+
 def keep(
     site_name: str, site: Assembly, programmed: Assembly, path: str, params: Dict[str, Any]
 ) -> Dict[str, Any]:
-    """``params`` kept for the piece at ``path`` and stood in ``site``: the whole of what
-    is kept for it, replacing what was. ``programmed`` is the site as the program builds
-    it, with nothing kept stood in it (``SiteStore.programmed``). The part checks them as it checks any
-    (``validate_overrides``), and they are kept as it read them, without those that are
-    the part's own."""
+    """``params`` kept for the piece at ``path`` and stood in ``site``: the whole of the
+    numbers kept for it, replacing what were. ``programmed`` is the site as the program
+    builds it, with nothing kept stood in it (``SiteStore.programmed``). The part checks
+    them as it checks any (``validate_overrides``), and they are kept as it read them,
+    without those that are the part's own. What a machine is fitted with is among them.
+    Its dated record stays."""
     node = find_node_by_path(site, path)
     if node is None:
         raise Refused(f"{site_name} has no piece at {path}")
@@ -111,48 +202,51 @@ def keep(
     if part.params_model is not None:
         defaults = part.params_model().model_dump()
         checked = {k: v for k, v in checked.items() if defaults.get(k) != v}
-    if not checked:
-        was = forget(site_name, site, programmed, path)
-        return was or {"params": {}, "part": node.part_ref, "kept": None}
-    record = {
-        "part": node.part_ref,
-        "params": checked,
-        "kept": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }
     pieces = _all(site_name)
-    pieces[renames.written(site_name, path)] = record
-    write_whole(_file(site_name), json.dumps({"pieces": pieces}, indent=2, sort_keys=True))
+    key = renames.written(site_name, path)
+    held = pieces.get(key) or {"part": node.part_ref, "params": {}, "kept": None}
+    was = dict(held.get("params") or {})
+    held["part"], held["params"] = node.part_ref, checked
+    held["kept"] = _now() if checked else None
+    # Its dated record: each slot whose filling changed by its name, the rest as numbers.
+    before, after = _values(part, was), _values(part, checked)
+    of_slots = {name for slot in part.slots for name in slot.names()}
+    for slot in part.slots:
+        if slot.filled(before) != slot.filled(after):
+            _noted(held, slot.name, slot.filled(before), slot.filled(after))
+    plain = lambda values: {k: v for k, v in values.items() if k not in of_slots}  # noqa: E731
+    if plain(was) != plain(checked):
+        _noted(held, "its numbers", plain(was), plain(checked))
+    pieces[key] = held
+    _write(site_name, pieces)
     apply(node, checked, find_node_by_path(programmed, path))
-    return record
+    return held
 
 
 def forget(
     site_name: str, site: Assembly, programmed: Assembly, path: str
 ) -> Optional[Dict[str, Any]]:
-    """What is kept for the piece at ``path`` let go, and the piece stood as the program
-    builds it. What was kept, or None where nothing was."""
-    pieces = _all(site_name)
-    was = pieces.pop(renames.written(site_name, path), None)
+    """The numbers kept for the piece at ``path`` let go, and the piece stood at its
+    part's own, as it is fitted among them. Its record says they were let go. The numbers
+    that were kept, or None where none were."""
+    was = (kept(site_name, path) or {}).get("params") or None
     if was is None:
         return None
-    write_whole(_file(site_name), json.dumps({"pieces": pieces}, indent=2, sort_keys=True))
-    node, own = find_node_by_path(site, path), find_node_by_path(programmed, path)
-    if node is not None and own is not None:
-        node.params, node.footprint = own.params, own.footprint
-        node.build_volume, node.build_origin = own.build_volume, own.build_origin
+    keep(site_name, site, programmed, path, {})
     return was
 
 
 def stand(site_name: str, site: Assembly) -> None:
-    """Every piece of ``site`` stood at the numbers kept for it. A record whose piece is
-    gone, or is built from another part now, or whose numbers its part no longer takes,
-    is left where it is and not stood: the site is built as the program has it."""
-    for written, record in _all(site_name).items():
+    """Every piece of ``site`` stood at the numbers kept for it and as it is fitted. A
+    record whose piece is gone, or is built from another part now, or whose numbers its
+    part no longer takes, is left where it is and not stood: the site is built as the
+    program has it."""
+    for written, held in _all(site_name).items():
         node = find_node_by_path(site, renames.current(site_name, written))
-        if node is None or node.part_ref != record.get("part"):
+        if node is None or node.part_ref != held.get("part"):
             continue
         try:
-            checked = _part(node.part_ref).validate_overrides(record.get("params") or {})
+            checked = _part(node.part_ref).validate_overrides(held.get("params") or {})
         except ValueError:
             continue
         apply(node, checked)

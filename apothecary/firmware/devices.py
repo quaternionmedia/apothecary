@@ -346,7 +346,9 @@ class FirmwareState:
         records = [rec for rec in self.flashes() if rec.port == port]
         return max(records, key=lambda rec: rec.flashed_at, default=None)
 
-    def last_found(self, identity: str) -> Tuple[Optional[str], Optional[DeviceInfo], Optional[dict]]:
+    def last_found(
+        self, identity: str
+    ) -> Tuple[Optional[str], Optional[DeviceInfo], Optional[dict]]:
         """Where the board ``identity`` names was last found: the port, its record
         there and what the port list said of that port; Nones for a board never
         found. Read whether or not it is plugged in now (``cached_device`` is not)."""

@@ -162,7 +162,9 @@ def file_problem(file: Any, file_id: str) -> Optional[str]:
     return None
 
 
-def print_start_blocked(port: str, printing: Any, leveling: Any, tuning: Any = None) -> Optional[str]:
+def print_start_blocked(
+    port: str, printing: Any, leveling: Any, tuning: Any = None
+) -> Optional[str]:
     """A job already has the machine: a print, a bed reading, a loop's experiment."""
     for running in (printing, leveling):
         if running and running.finished is None:
@@ -171,7 +173,9 @@ def print_start_blocked(port: str, printing: Any, leveling: Any, tuning: Any = N
     return tune_holds(port, tuning)
 
 
-def level_start_blocked(port: str, leveling: Any, printing: Any, tuning: Any = None) -> Optional[str]:
+def level_start_blocked(
+    port: str, leveling: Any, printing: Any, tuning: Any = None
+) -> Optional[str]:
     running = leveling
     if running and running.finished is None:
         return holding(port, running.what, running.stage)
@@ -298,7 +302,9 @@ def facts_of(port: str, state=None, links=None, runner=None) -> Facts:
 
 def _offline(f: Facts) -> Optional[Refusal]:
     if f.link is None and f.last is not None and f.last.state == "offline":
-        return Refusal("offline", f"{who(f.port)}: no printer link -- the last poll said it is offline")
+        return Refusal(
+            "offline", f"{who(f.port)}: no printer link -- the last poll said it is offline"
+        )
     return None
 
 

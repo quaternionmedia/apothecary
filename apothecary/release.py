@@ -59,8 +59,8 @@ def _git(*args: str, timeout: int = 30) -> Optional[str]:
 def declared_version() -> str:
     """The version this repository claims, from pyproject.
 
-        >>> declared_version().count(".") >= 1
-        True
+    >>> declared_version().count(".") >= 1
+    True
     """
     text = (REPO / "pyproject.toml").read_text(encoding="utf-8")
     match = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
@@ -108,15 +108,13 @@ def readiness() -> Readiness:
     if dirty:
         reasons.append("the working tree has uncommitted changes")
 
-    return Readiness(
-        releasable=not reasons, reasons=reasons, version=version, published=published
-    )
+    return Readiness(releasable=not reasons, reasons=reasons, version=version, published=published)
 
 
 def consumers_waiting() -> List[str]:
     """Downstreams that pin this repository and are affected by a release.
 
-        >>> consumers_waiting()
-        ['quaternionmedia/datum']
+    >>> consumers_waiting()
+    ['quaternionmedia/datum']
     """
     return list(KNOWN_CONSUMERS)

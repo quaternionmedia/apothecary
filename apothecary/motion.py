@@ -180,7 +180,9 @@ def bracket(samples: Sequence[float], value: float) -> Tuple[int, float]:
     return lo, (value - samples[lo]) / (samples[lo + 1] - samples[lo])
 
 
-def interpolate(samples: Sequence[float], rows: Sequence[Sequence[float]], value: float) -> List[float]:
+def interpolate(
+    samples: Sequence[float], rows: Sequence[Sequence[float]], value: float
+) -> List[float]:
     """A row at ``value``, each of its numbers taken in proportion between the two rows
     either side: the page's way between samples, which ``part_motion.js`` mirrors."""
     i, t = bracket(samples, value)
@@ -207,7 +209,9 @@ def _moved_by(a: Sequence[float], b: Sequence[float], reach: float) -> float:
     return shift + 2 * reach * abs(math.sin(math.radians(a[2] - b[2]) / 2))
 
 
-def interpolation_error(motion: Motion, samples: Optional[Sequence[float]] = None) -> Tuple[float, float]:
+def interpolation_error(
+    motion: Motion, samples: Optional[Sequence[float]] = None
+) -> Tuple[float, float]:
     """The farthest any point of a moving piece, or of a bent one's outline, stands from
     where the wrapper puts it, when the page takes it in proportion between two rows:
     the worst over the middle of every step, in mm, and the value where it is."""
@@ -303,7 +307,9 @@ def table(motion: Motion, params: Mapping[str, Any]) -> Dict[str, Any]:
                 "name": b.name,
                 "label": b.label,
                 "z": [b.z0, b.z1],
-                "outlines": [[[_point(p) for p in shape] for shape in b.outlines(v)] for v in samples],
+                "outlines": [
+                    [[_point(p) for p in shape] for shape in b.outlines(v)] for v in samples
+                ],
             }
             for b in motion.bent
         ],

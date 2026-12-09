@@ -110,7 +110,9 @@ def load_rig(patches_csv: Path, params_csv: Path) -> LightingRig:
                     universe=universe,
                     addresses=addresses,
                     location=_vector(row["LOCATION_X"], row["LOCATION_Y"], row["LOCATION_Z"]),
-                    orientation=_vector(row["ORIENTATION_X"], row["ORIENTATION_Y"], row["ORIENTATION_Z"]),
+                    orientation=_vector(
+                        row["ORIENTATION_X"], row["ORIENTATION_Y"], row["ORIENTATION_Z"]
+                    ),
                 )
             )
     return LightingRig(types=types, patches=patches)
@@ -123,28 +125,40 @@ def validate_rig(rig: LightingRig) -> LayoutReport:
     for p in rig.patches:
         where = f"ch{p.channel} {p.label or p.fixture_type}"
         if p.fixture_type not in rig.types:
-            violations.append(LayoutViolation(
-                kind="unknown_type", structures=[where],
-                message=f"{where}: fixture type {p.fixture_type!r} is not in the parameter export",
-            ))
+            violations.append(
+                LayoutViolation(
+                    kind="unknown_type",
+                    structures=[where],
+                    message=f"{where}: fixture type {p.fixture_type!r} is not in the parameter export",
+                )
+            )
         dmx = DMX_MAPS.get(p.fixture_type)
         if dmx is not None and p.addresses and len(dmx) != len(p.addresses):
-            violations.append(LayoutViolation(
-                kind="dmx_map_length", structures=[where],
-                message=f"{where}: DMX map has {len(dmx)} slots but the patch spans {len(p.addresses)}",
-            ))
+            violations.append(
+                LayoutViolation(
+                    kind="dmx_map_length",
+                    structures=[where],
+                    message=f"{where}: DMX map has {len(dmx)} slots but the patch spans {len(p.addresses)}",
+                )
+            )
         for address in p.addresses:
             if not 1 <= address <= DMX_CHANNELS:
-                violations.append(LayoutViolation(
-                    kind="address_range", structures=[where],
-                    message=f"{where}: address {address} is outside 1-{DMX_CHANNELS}",
-                ))
+                violations.append(
+                    LayoutViolation(
+                        kind="address_range",
+                        structures=[where],
+                        message=f"{where}: address {address} is outside 1-{DMX_CHANNELS}",
+                    )
+                )
             key = (p.universe, address)
             if key in claimed:
-                violations.append(LayoutViolation(
-                    kind="address_overlap", structures=[claimed[key], where],
-                    message=f"universe {p.universe} address {address} is used by {claimed[key]} and {where}",
-                ))
+                violations.append(
+                    LayoutViolation(
+                        kind="address_overlap",
+                        structures=[claimed[key], where],
+                        message=f"universe {p.universe} address {address} is used by {claimed[key]} and {where}",
+                    )
+                )
             else:
                 claimed[key] = where
     return LayoutReport(violations=violations)
@@ -163,7 +177,9 @@ def decode(rig: LightingRig, universes: Mapping[int, bytes]) -> Dict[int, Dict[s
         if not dmx or not p.addresses or slots is None:
             continue
         levels: Dict[str, float] = {}
-        for name, address in zip(dmx, p.addresses, strict=False):  # validate_rig reports a length mismatch
+        for name, address in zip(
+            dmx, p.addresses, strict=False
+        ):  # validate_rig reports a length mismatch
             if name is not None:
                 levels[name] = slots[address - 1] / 255 if address <= len(slots) else 0.0
         out[p.channel] = levels

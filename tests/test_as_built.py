@@ -102,7 +102,14 @@ def test_any_piece_of_a_part_keeps_numbers_of_its_own(garage):
     assert coupon["footprint"]["max"][0] == 150.0
     # The part's own numbers are not kept: kept again at them, nothing is.
     again = client.put("/sites/garage/nodes/router_coupon/built", json={"params": {"plate_x": 120}})
-    assert again.json()["kept"] is None and as_built.kept("garage", "router_coupon") is None
+    assert again.json()["kept"] is None
+    # Its dated record stays: kept, then let go.
+    held = as_built.kept("garage", "router_coupon")
+    assert not held["params"]
+    assert [(line["what"], line["was"], line["now"]) for line in held["log"]] == [
+        ("its numbers", {}, {"plate_x": 150.0}),
+        ("its numbers", {"plate_x": 150.0}, {}),
+    ]
 
 
 def test_the_part_itself_is_not_changed(garage):
@@ -113,3 +120,94 @@ def test_the_part_itself_is_not_changed(garage):
         0.0,
         600.0,
     ]
+
+
+def _slot(slots: list, slot_id: str) -> dict:
+    return next(slot for slot in slots if slot["id"] == slot_id)
+
+
+def test_a_machine_says_what_it_is_fitted_with_as_its_part_ships_it(garage):
+    router = client.get("/sites/garage/nodes/cnc_router/slots").json()
+    assert [slot["id"] for slot in router["slots"]] == [
+        "tool",
+        "spindle",
+        "touch_plate",
+        "controller",
+    ]
+    tool = _slot(router["slots"], "tool")
+    assert tool["filled"] == {"fitted": True, "diameter": 6.0, "flutes": 2}
+    assert tool["from"] == "part" and "Every toolpath" in tool["feeds"]
+    assert _slot(router["slots"], "controller")["filled"]["part"] == "anolex_grbl_esp32"
+    assert router["record"] == []
+    printer = client.get("/sites/garage/nodes/printer_1/slots").json()
+    assert [slot["id"] for slot in printer["slots"]] == ["probe", "mainboard"]
+    # A piece that is no machine has nothing fitted.
+    assert client.get("/sites/garage/nodes/router_coupon/slots").json()["slots"] == []
+
+
+def test_a_tool_fitted_to_a_router_cuts_every_toolpath_written_for_it(garage):
+    """The coupon names no tool of its own: it is cut with the one fitted to the router,
+    a pass no deeper than half of it and its feeds slower."""
+    asked = {"part": "router_coupon", "site": "garage", "router": "cnc_router"}
+    shipped = client.post("/cam/cut", json=asked).json()
+    assert shipped["tool"]["diameter"] == 6.0 and shipped["feeds"]["cut"] == 800.0
+
+    fitted = client.put(
+        "/sites/garage/nodes/cnc_router/slots/tool", json={"filling": {"diameter": 3}}
+    )
+    assert fitted.status_code == 200, fitted.text
+    tool = _slot(fitted.json()["slots"], "tool")
+    assert tool["filled"]["diameter"] == 3.0 and tool["from"] == "kept"
+    (line,) = fitted.json()["record"]
+    assert line["what"] == "End mill"
+    assert line["was"]["diameter"] == 6.0 and line["now"]["diameter"] == 3.0
+
+    cut = client.post("/cam/cut", json=asked)
+    assert cut.status_code == 200, cut.text
+    assert cut.json()["tool"] == {"diameter": 3.0, "flutes": 2, "label": "3 mm two-flute end mill"}
+    # What a machine is fitted with is among its own numbers, kept as they are.
+    assert _tree("cnc_router")["params"] == {"tool_diameter": 3.0}
+    assert cut.json()["feeds"]["cut"] == 400.0
+    # A badge drawn for another tool is refused, saying which is fitted and what to do.
+    badge = client.post("/cam/cut", json={**asked, "part": "badge"})
+    assert badge.status_code == 400
+    assert (
+        "drawn for a 6 mm end mill, and cnc_router has a 3 mm one fitted" in badge.json()["detail"]
+    )
+    # Let go, the router has the tool its part ships with.
+    back = client.delete("/sites/garage/nodes/cnc_router/slots/tool")
+    assert _slot(back.json()["slots"], "tool")["from"] == "part"
+    assert len(back.json()["record"]) == 2
+    assert client.post("/cam/cut", json=asked).json()["tool"]["diameter"] == 6.0
+
+
+def test_a_slot_takes_only_what_it_is_and_a_capability_can_be_taken_off(garage):
+    wide = client.put(
+        "/sites/garage/nodes/cnc_router/slots/tool", json={"filling": {"diameter": 40}}
+    )
+    assert wide.status_code == 400 and "tool_diameter" in wide.json()["detail"]
+    off = client.put(
+        "/sites/garage/nodes/cnc_router/slots/tool", json={"filling": {"fitted": False}}
+    )
+    assert off.status_code == 400 and "End mill takes diameter, flutes" in off.json()["detail"]
+    none = client.put("/sites/garage/nodes/cnc_router/slots/laser", json={"filling": {}})
+    assert none.status_code == 400 and "has no laser to fit" in none.json()["detail"]
+    # The trim router taken off: the machine is drawn without it, and cuts nothing.
+    bare = client.put(
+        "/sites/garage/nodes/cnc_router/slots/spindle", json={"filling": {"fitted": False}}
+    )
+    assert bare.status_code == 200, bare.text
+    assert _tree("cnc_router")["params"] == {"with_router": False}
+    cut = client.post(
+        "/cam/cut", json={"part": "router_coupon", "site": "garage", "router": "cnc_router"}
+    )
+    assert cut.status_code == 400
+    assert "cnc_router has no trim router fitted, and cuts nothing" in cut.json()["detail"]
+    # What is fitted stands when the site is built again, and beside numbers kept: its
+    # numbers are the whole of what is kept for it, what it is fitted with among them.
+    client.put(
+        "/sites/garage/nodes/cnc_router/built", json={"params": {**LONGER, "with_router": False}}
+    )
+    sites.store._sites.pop("garage", None)
+    node = _node("cnc_router")
+    assert node.params == {**{k: float(v) for k, v in LONGER.items()}, "with_router": False}

@@ -182,8 +182,9 @@ PICTURED = {
         "numbers",
         "Upgrade a machine: what changed, its new numbers, and what to probe again",
         "A machine already set up has changed. cnc_router is chosen, and Selected says "
-        "what is kept for it now. Numbers opens the router's own numbers in Parameters, "
-        "where a longer table or more travel is typed and Apply draws it. Keep is the "
+        "what is kept for it now and what it is fitted with. Numbers opens the router's "
+        "own numbers in Parameters, where a longer table or another end mill is typed "
+        "and Apply draws it. Keep is the "
         "same window, where ⇩ Keep here replaces what was kept. Stale is its Machine: a "
         "table map and a tool's allowance were measured on the machine as it was. Prove "
         "is its Cut window, where Calibrate a router goes on. The picture is Numbers. "

@@ -1281,7 +1281,8 @@ SETUP = Journey(
             "measure",
             "Measure",
             "Measure the machine: its working area, its table or bed, its base. Type each in "
-            "Parameters where it is not the part's own. Apply draws the machine at them.",
+            "Parameters where it is not the part's own, and what it is fitted with: its end "
+            "mill, and a tick for each thing it has. Apply draws the machine at them.",
             forward=("part-parameters", "selected"),
             owns=("part-parameters",),
             puts=(("edit", "cnc_router"),),
@@ -1312,9 +1313,10 @@ SETUP = Journey(
 # Upgrade a machine. Something changed on a machine already set up: a longer table, more
 # travel, another base. The new numbers are staged and drawn beside the machine as it
 # was, kept in place of the old, and what the change made untrue is probed or measured
-# again in the journey that does it. The journey keeps new numbers. A component swapped
-# for another, a capability added and one taken off are not kept by the page yet, and its
-# first stage says so.
+# again in the journey that does it. What a machine is fitted with is among its numbers
+# (its part's slots): another end mill, a spindle, a touch plate or a probe fitted or
+# taken off. A board swapped for another kind of board is not kept by the page yet, and
+# its first stage says so.
 UPGRADE = Journey(
     id="upgrade",
     title="Upgrade",
@@ -1328,9 +1330,10 @@ UPGRADE = Journey(
         Step(
             "changed",
             "Changed",
-            "Choose the machine that changed. Selected says what is kept for it now. New numbers "
-            "are kept here: a longer table, more travel, another base. A component swapped and a "
-            "capability added or taken off are not kept by the page yet.",
+            "Choose the machine that changed. Selected says what is kept for it now and lists "
+            "what it is fitted with. A change is one of its numbers: a longer table, another "
+            "end mill, a probe fitted or taken off. A board swapped for another kind is not "
+            "kept by the page yet.",
             forward=("selected", "site"),
             owns=("selected", "site"),
             puts=(("fit", "cnc_router"),),
@@ -1338,8 +1341,8 @@ UPGRADE = Journey(
         Step(
             "numbers",
             "Numbers",
-            "Type the new numbers in Parameters. Apply draws the machine at them, and Ghost "
-            "shows it as it was beside them.",
+            "Type the new numbers in Parameters: its size, its end mill's diameter, or a tick "
+            "for what it has. Apply draws the machine at them, and Ghost shows it as it was.",
             forward=("part-parameters", "selected"),
             owns=("part-parameters",),
             puts=(("edit", "cnc_router"),),

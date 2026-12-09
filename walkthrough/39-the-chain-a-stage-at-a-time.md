@@ -229,7 +229,7 @@ A machine standing in a site for the first time is set up. cnc_router is chosen,
 3 Ask: nothing more to do
     Set up a machine › 3 Ask (the tour): Its Machine says what the board answered: its firmware, how each axis homes and how far it travels. Until a board answers, the Machine opens as the site plans it.
 4 Measure: cnc_router's editor opened, as Part › Edit does
-    Set up a machine › 4 Measure (the tour): Measure the machine: its working area, its table or bed, its base. Type each in Parameters where it is not the part's own. Apply draws the machine at them.
+    Set up a machine › 4 Measure (the tour): Measure the machine: its working area, its table or bed, its base. Type each in Parameters where it is not the part's own, and what it is fitted with: its end mill, and a tick for each thing it has. Apply draws the machine at them.
 5 Keep: nothing more to do
     Set up a machine › 5 Keep (the tour): Press ⇩ Keep here. The numbers are kept for this machine, in this site. It is drawn at them for everyone, and its working volume follows. The part is not changed.
 6 Prove: nothing more to do
@@ -238,15 +238,15 @@ A machine standing in a site for the first time is set up. cnc_router is chosen,
 
 ## 12. Upgrade a machine: what changed, its new numbers, and what to probe again
 
-A machine already set up has changed. cnc_router is chosen, and Selected says what is kept for it now. Numbers opens the router's own numbers in Parameters, where a longer table or more travel is typed and Apply draws it. Keep is the same window, where ⇩ Keep here replaces what was kept. Stale is its Machine: a table map and a tool's allowance were measured on the machine as it was. Prove is its Cut window, where Calibrate a router goes on. The picture is Numbers. The tour types no number and keeps none.
+A machine already set up has changed. cnc_router is chosen, and Selected says what is kept for it now and what it is fitted with. Numbers opens the router's own numbers in Parameters, where a longer table or another end mill is typed and Apply draws it. Keep is the same window, where ⇩ Keep here replaces what was kept. Stale is its Machine: a table map and a tool's allowance were measured on the machine as it was. Prove is its Cut window, where Calibrate a router goes on. The picture is Numbers. The tour types no number and keeps none.
 
 ![Upgrade a machine: what changed, its new numbers, and what to probe again](screenshots/39-12-upgrade-a-machine-what-changed-its-new-numbers-and.png)
 
 ```
 1 Changed: cnc_router framed in the world, as f does; Upgrade a machine entered, its windows laid out
-    Upgrade a machine › 1 Changed (the tour): Choose the machine that changed. Selected says what is kept for it now. New numbers are kept here: a longer table, more travel, another base. A component swapped and a capability added or taken off are not kept by the page yet.
+    Upgrade a machine › 1 Changed (the tour): Choose the machine that changed. Selected says what is kept for it now and lists what it is fitted with. A change is one of its numbers: a longer table, another end mill, a probe fitted or taken off. A board swapped for another kind is not kept by the page yet.
 2 Numbers: nothing more to do
-    Upgrade a machine › 2 Numbers (the tour): Type the new numbers in Parameters. Apply draws the machine at them, and Ghost shows it as it was beside them.
+    Upgrade a machine › 2 Numbers (the tour): Type the new numbers in Parameters: its size, its end mill's diameter, or a tick for what it has. Apply draws the machine at them, and Ghost shows it as it was.
 3 Keep: nothing more to do
     Upgrade a machine › 3 Keep (the tour): Press ⇩ Keep here. The numbers kept before are replaced, and the machine is drawn as it is built now for everyone. The part's own lets them go.
 4 Stale: nothing more to do

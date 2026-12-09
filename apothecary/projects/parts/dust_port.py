@@ -69,8 +69,7 @@ class Params(BaseModel):
         0.0,
         ge=0,
         json_schema_extra=MM,
-        description="how much wider a spigot is at its base than at its tip; 0 for a "
-        "straight one",
+        description="how much wider a spigot is at its base than at its tip; 0 for a straight one",
     )
     wall: float = Field(
         3.0, gt=0, json_schema_extra=MM, description="the stand-in's wall round the end"

@@ -195,9 +195,7 @@ def running() -> coordinator.Coordinator:
         if _running is None or wanted != _read:
             if _running is not None:
                 _running.close()
-            _running = _told(
-                coordinator.from_table(wanted, local=hosted.receivers(), table=TABLE)
-            )
+            _running = _told(coordinator.from_table(wanted, local=hosted.receivers(), table=TABLE))
             _read = wanted
         return _running
 
