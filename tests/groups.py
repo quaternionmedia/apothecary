@@ -298,6 +298,7 @@ GROUPS = {
             "test_datum_assembly.py",
             "test_examples.py",
             "test_garage_workbench.py",
+            "test_one_source.py",
             "test_hierarchy.py",
             "test_jscad_renderer.py",
             "test_kernel_comparison.py",

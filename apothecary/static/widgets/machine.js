@@ -982,7 +982,12 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     async function selectPort(port) {
         clearTimeout(miss.timer); miss.timer = null; miss.asked++;
         $("c-missing-card").hidden = true;
-        if (state.port && state.port !== port) model.unwatch(state.port, who);
+        if (state.port && state.port !== port) {
+            // The port let go keeps no path of this Machine's, and the next is told its own.
+            emit("apothecary:toolpath", { port: state.port, path: null, preview: null, upto: 0, origin: null });
+            pv.told = null;
+            model.unwatch(state.port, who);
+        }
         if (flash && flash.port !== port) { flash.build.destroy(); flash.tasks.destroy(); flash = null; }
         state.port = port; state.kind = null; state.history = []; state.listening = false;
         applyControlState(null);

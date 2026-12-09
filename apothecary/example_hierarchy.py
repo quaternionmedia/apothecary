@@ -58,7 +58,14 @@ from .models.bounds import BoundingBox3D
 from .models.vectors import Vector3D
 from .primitives import Cube, Cylinder
 from .projects.parts import anolex_4060_evo_ultra_2 as anolex
-from .projects.parts import bed_shims, ender3, stream_deck_plus, whiteboard
+from .projects.parts import (
+    bed_shims,
+    ender3,
+    footpedal,
+    router_coupon,
+    stream_deck_plus,
+    whiteboard,
+)
 from .transforms import Translate
 
 # Bench dimensions (mm)
@@ -130,7 +137,8 @@ BENCH_MOUNTED_STRUCTURES = {
 # published drawing (parts/boards/). All inside the 600 mm bench depth.
 ESP32_BLINK_SIZE = Vector3D(x=55.0, y=28.0, z=16.0)  # a DevKitC standing on its pins
 ESP32_BLINK_POSITION = Vector3D(x=1640.0, y=150.0, z=BENCH_TOP_Z)
-FOOTPEDAL_SIZE = Vector3D(x=180.0, y=100.0, z=30.0)  # FootpedalParams defaults
+_PEDAL = footpedal.FootpedalParams()
+FOOTPEDAL_SIZE = Vector3D(x=_PEDAL.x, y=_PEDAL.y, z=_PEDAL.z)
 FOOTPEDAL_POSITION = Vector3D(x=1620.0, y=20.0, z=BENCH_TOP_Z)
 # The Stream Deck + (parts/stream_deck_plus, from the maker's published size) at the
 # bench's right end, behind the boards and facing the front, within reach of a person
@@ -858,8 +866,9 @@ def _build_bench_board(name: str, part: str, position: Vector3D, size: Vector3D)
 # The router coupon (parts/router_coupon) on the router's table: its stock's
 # front-left top corner at the router's work zero, the plate the toolpath leaves
 # standing stock_margin in from it on each side (the part's own defaults).
-ROUTER_COUPON_SIZE = Vector3D(x=120.0, y=80.0, z=10.0)
-ROUTER_COUPON_MARGIN = 10.0
+_COUPON = router_coupon.Params()
+ROUTER_COUPON_SIZE = Vector3D(x=_COUPON.plate_x, y=_COUPON.plate_y, z=_COUPON.thickness)
+ROUTER_COUPON_MARGIN = _COUPON.stock_margin
 # The sacrificial board a through cut goes into, which the garage does not draw: the
 # router's Z travel ends at its table, so a cut through stock lying on the table would
 # leave the travel.

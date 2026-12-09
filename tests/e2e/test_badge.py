@@ -470,6 +470,27 @@ def test_the_coupon_s_own_path_is_drawn_on_the_coupon_where_it_stands(page: Page
 
 
 @pytest.mark.e2e
+def test_selected_says_where_a_machine_s_working_volume_comes_from(page: Page, url: str):
+    """The router with no board: Selected says its working volume is the site's figure,
+    from its part, that its controller's travel is drawn in its place once polled, and
+    that nothing in the page changes it. The printer's says where a slice is laid."""
+    page.goto(f"{url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    page.evaluate("() => window.fractalViewer.selectPath('cnc_router')")
+    said = page.locator("[data-facts='volume-from']")
+    expect(page.locator("[data-facts='volume']")).to_have_text("400 × 600 × 80", timeout=15000)
+    # A router no board is pinned to is a router by the site's plan: its volume is its
+    # working area, as its Machine calls it.
+    expect(page.locator("#selected-body")).to_contain_text("Working area:")
+    expect(said).to_contain_text("The site's figure, from parts/anolex_4060_evo_ultra_2.")
+    expect(said).to_contain_text("Its controller's travel ($130 to $132) is drawn in its place")
+    expect(said).to_contain_text("Nothing in the page changes the figure or the table drawn")
+    page.evaluate("() => window.fractalViewer.selectPath('printer_1')")
+    expect(said).to_contain_text("The site's figure, from parts/ender3.", timeout=15000)
+    expect(said).to_contain_text("the plate kept with Here (Bed › Fixes)")
+
+
+@pytest.mark.e2e
 def test_the_shims_ride_printer_1_s_bed_where_it_is_drawn(page: Page, url: str):
     """printer_1 with no board is drawn at its part's own axes, its bed forward of where
     its frame has it. The shims standing on that bed are drawn the same way forward, so
