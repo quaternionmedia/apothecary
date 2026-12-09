@@ -4,10 +4,17 @@ and the word are also the part's presets, each its numbers over the part's defau
 
 A face is made on either machine: printed, or cut on the router -- its eyes and an open
 mouth bored, a smile, a frown, a line or a wink a groove the tool's width, then the face
-cut around from outside (``cuts``). A word is printed alone: OpenSCAD draws it in a
+cut around from outside (``cuts``), with the end mill the badge names (``tool``), so a
+small face is cut with a small tool. A word is printed alone: OpenSCAD draws it in a
 font's outlines, which the router's one end mill cannot follow, so its toolpath is
 refused, saying so. The fonts offered are the Liberation family, which OpenSCAD's own
 manual says it includes, so a word draws the same wherever the part renders.
+
+A badge is made at any size from a charm to a sign. ``sized`` gives the numbers that go
+with a face's diameter: the widest end mill its eyes take, a plate and an engraving in
+proportion, a hole to hang it by, and a skin left under a small face so the router does
+not throw it when it is cut free. ``SIZES`` names four of them, which the Badge window
+offers.
 
 Its SCAD places every hole and stroke as ``eyes_at``, ``mouth_at`` and ``strokes`` here
 do, as shares of the face's radius, so what is cut is what is drawn.
@@ -71,8 +78,57 @@ MOUTH_DOWN, MOUTH = 0.4, 0.5
 ARC, ARC_SEGMENTS = 0.55, 12
 FROWN_DOWN = 0.95
 LINE_HALF, LINE_DOWN = 0.3, 0.4
-# What a word keeps clear of its plate's edge, in millimetres.
+# What a word keeps clear of its plate's edge, in millimetres, and the share of a low
+# plate's height it keeps where that is less.
 WORD_MARGIN = 3.0
+WORD_MARGIN_SHARE = 6
+# A hanging hole: how far its edge is in from the plate's, at least, and what it keeps
+# clear of a face's eyes.
+HANG_EDGE = 1.0
+HANG_CLEAR = 0.2
+# The end mills a face is sized for, widest first, and the faces the Badge window offers
+# by name, each its diameter.
+TOOLS = (6.0, 3.0, 2.0, 1.0)
+SIZES: Dict[str, float] = {"tiny": 12.0, "small": 20.0, "medium": 40.0, "large": 80.0}
+
+
+def word_margin(height: float) -> float:
+    """What a word keeps clear of its plate's edge: ``WORD_MARGIN``, or less on a low plate."""
+    return min(WORD_MARGIN, height / WORD_MARGIN_SHARE)
+
+
+def hang_edge(hole: float) -> float:
+    """How far a hanging hole's edge is in from the plate's: as far as its own radius."""
+    return max(HANG_EDGE, hole / 2)
+
+
+def hang_at(radius: float, hole: float) -> Tuple[float, float]:
+    """A face's hanging hole's centre, from the face's centre: at the top, over the eyes."""
+    return (0.0, round(radius - hang_edge(hole) - hole / 2, 3))
+
+
+def sized(diameter: float) -> Dict[str, float]:
+    """The numbers that go with a face ``diameter`` across, so it is made as drawn on
+    either machine: the widest end mill its eyes take, its strokes that wide, a plate and
+    an engraving in proportion, a hole to hang a face under 50 mm by, a skin left under
+    it so it stays in its stock when cut around, and stock for the tool to go round it."""
+    eye = EYE * diameter / 2
+    # No wider than an eye, which it bores, or a tenth of the face, which its strokes cross.
+    tool = next((t for t in TOOLS if t <= min(eye, diameter / 10) + 1e-9), TOOLS[-1])
+    small = diameter < 50
+    hole = (
+        0.0 if not small else max(tool, 3.0 if diameter >= 25 else 2.0 if diameter >= 15 else 1.5)
+    )
+    return {
+        "diameter": diameter,
+        "tool": tool,
+        "stroke": tool,
+        "thickness": 6.0 if not small else 3.0 if diameter >= 25 else 2.0,
+        "depth": 2.0 if not small else 1.0 if diameter >= 25 else 0.6,
+        "hang_hole": hole,
+        "skin": 0.3 if small else 0.0,
+        "stock_margin": 10.0 if not small else max(5.0, 2 * tool),
+    }
 
 
 def eyes_at(radius: float, face: str) -> Tuple[Tuple[float, float], ...]:
@@ -130,19 +186,19 @@ class Params(BaseModel):
     )
     font: Font = Field("Liberation Sans:style=Bold", description="The word's font")
     diameter: float = Field(
-        80.0, ge=50, le=200, description="The face, across", json_schema_extra=MM
+        80.0, ge=10, le=200, description="The face, across", json_schema_extra=MM
     )
     width: float = Field(
-        120.0, ge=30, le=220, description="A word's plate, wide", json_schema_extra=MM
+        120.0, ge=10, le=220, description="A word's plate, wide", json_schema_extra=MM
     )
     height: float = Field(
-        40.0, ge=15, le=120, description="A word's plate, high", json_schema_extra=MM
+        40.0, ge=6, le=120, description="A word's plate, high", json_schema_extra=MM
     )
     text_size: float = Field(
-        16.0, ge=4, le=80, description="The word's letters, high", json_schema_extra=MM
+        16.0, ge=2, le=80, description="The word's letters, high", json_schema_extra=MM
     )
     thickness: float = Field(
-        6.0, ge=2, le=40, description="The plate's thickness", json_schema_extra=MM
+        6.0, ge=0.6, le=40, description="The plate's thickness", json_schema_extra=MM
     )
     depth: float = Field(
         2.0,
@@ -153,9 +209,31 @@ class Params(BaseModel):
     )
     stroke: float = Field(
         6.0,
-        ge=1,
+        ge=0.4,
         le=12,
         description="A face's strokes, wide: the router cuts them its tool's width",
+        json_schema_extra=MM,
+    )
+    tool: float = Field(
+        6.0,
+        ge=0.5,
+        le=12,
+        description="The router's end mill, across: a small face takes a small one",
+        json_schema_extra=MM,
+    )
+    hang_hole: float = Field(
+        0.0,
+        ge=0,
+        le=10,
+        description="A hole through the plate to hang it by, across: 0 for none",
+        json_schema_extra=MM,
+    )
+    skin: float = Field(
+        0.0,
+        ge=0,
+        le=1,
+        description="Left under a face cut around, so a small one stays in its stock: "
+        "0 cuts it free (the router's)",
         json_schema_extra=MM,
     )
     stock_margin: float = Field(
@@ -184,6 +262,33 @@ class Params(BaseModel):
             raise ValueError(
                 f"engraved {self.depth:g} mm into a {self.thickness:g} mm plate goes through it: "
                 "a shallower depth, or a thicker plate"
+            )
+        if self.skin >= self.thickness:
+            raise ValueError(
+                f"a skin of {self.skin:g} mm under a {self.thickness:g} mm plate leaves "
+                "nothing cut: a thinner skin, or a thicker plate"
+            )
+        return self
+
+    @model_validator(mode="after")
+    def _the_hanging_hole_clear_of_what_is_drawn(self) -> "Params":
+        hole = self.hang_hole
+        if not hole:
+            return self
+        if self.kind == "face":
+            r = self.diameter / 2
+            low = hang_at(r, hole)[1] - hole / 2
+            eyes = (EYE_UP + EYE / 2) * r + HANG_CLEAR
+            if low < eyes:
+                most = r - eyes - hang_edge(hole) if hole / 2 <= HANG_EDGE else (r - eyes) / 1.5
+                raise ValueError(
+                    f"a {hole:g} mm hanging hole reaches the eyes of a {self.diameter:g} mm "
+                    f"face: a hole of {max(most, 0):.1f} mm or less, or a wider face"
+                )
+        elif 2 * hang_edge(hole) + hole > min(self.height, self.width / 2):
+            raise ValueError(
+                f"a {hole:g} mm hanging hole does not fit a plate {self.width:g} by "
+                f"{self.height:g} mm: a smaller hole, or a larger plate"
             )
         return self
 
@@ -223,12 +328,15 @@ class BadgePart(BasePart):
     def cuts(self, params: Optional[Mapping[str, object]] = None):
         """A face from its stock: the face's square plus its margin on every side, the work
         zero at the stock's front-left top corner. The eyes and an open mouth bored to the
-        depth, each stroke a groove to it, then the face cut around, through. A word is
-        refused, and a stroke other than the tool's width."""
-        from apothecary.cam.models import Cuts, Disc, Groove, Hole, Stock, Tool
+        depth, each stroke a groove to it, a hanging hole bored through, then the face cut
+        around: through, or down to its skin. The tool is the badge's own (``tool``), a
+        pass no deeper than half its width, fed slower the smaller it is. A word is
+        refused, and a stroke other than the tool's width, and an eye or a hanging hole
+        narrower than the tool, each saying what would cut it."""
+        from apothecary.cam.models import Cuts, Disc, Feeds, Groove, Hole, Stock, Tool
 
         p = Params(**(params or {}))
-        tool = Tool()
+        tool = Tool(diameter=p.tool, label=f"{p.tool:g} mm two-flute end mill")
         if p.kind == "word":
             raise Refused(
                 "a word is printed, not cut: its letters are a font's outlines, which the "
@@ -238,9 +346,22 @@ class BadgePart(BasePart):
         if abs(p.stroke - tool.diameter) > 1e-6:
             raise Refused(
                 f"a face's strokes are {p.stroke:g} mm wide and the router cuts them its "
-                f"{tool.diameter:g} mm tool's width: stroke {tool.diameter:g} to cut it"
+                f"{tool.diameter:g} mm tool's width: stroke {tool.diameter:g} to cut it, or "
+                f"tool {p.stroke:g}"
             )
         r = p.diameter / 2
+        if EYE * r < tool.diameter - 1e-6:
+            raise Refused(
+                f"the eyes of a {p.diameter:g} mm face are {EYE * r:g} mm across, narrower than "
+                f"the {tool.diameter:g} mm tool: a tool of {EYE * r:g} mm or less, or a face "
+                f"{2 * tool.diameter / EYE:g} mm or more across"
+            )
+        if p.hang_hole and p.hang_hole < tool.diameter - 1e-6:
+            raise Refused(
+                f"the hanging hole is {p.hang_hole:g} mm across, narrower than the "
+                f"{tool.diameter:g} mm tool: a hole of {tool.diameter:g} mm or more, or a "
+                "smaller tool"
+            )
         cx = cy = p.stock_margin + r
         operations = [
             Hole(x=round(cx + ex, 3), y=round(cy + ey, 3), diameter=EYE * r, depth=p.depth)
@@ -257,10 +378,29 @@ class BadgePart(BasePart):
                     points=[(round(cx + x, 3), round(cy + y, 3)) for x, y in line], depth=p.depth
                 )
             )
-        operations.append(Disc(x=cx, y=cy, diameter=p.diameter, depth=p.thickness + 0.5))
+        if p.hang_hole:
+            hx, hy = hang_at(r, p.hang_hole)
+            operations.append(
+                Hole(
+                    x=round(cx + hx, 3),
+                    y=round(cy + hy, 3),
+                    diameter=p.hang_hole,
+                    depth=p.thickness + 0.5,
+                )
+            )
+        around = p.thickness - p.skin if p.skin else p.thickness + 0.5
+        operations.append(Disc(x=cx, y=cy, diameter=p.diameter, depth=around))
         side = p.diameter + 2 * p.stock_margin
+        # A small tool takes less at a pass and is fed slower: the defaults are the 6 mm's.
+        share = min(1.0, tool.diameter / 6.0)
         return Cuts(
-            stock=Stock(x=side, y=side, thickness=p.thickness), tool=tool, operations=operations
+            stock=Stock(x=side, y=side, thickness=p.thickness),
+            tool=tool,
+            feeds=Feeds(
+                cut=round(800.0 * max(share, 0.25)), plunge=round(300.0 * max(share, 0.25))
+            ),
+            operations=operations,
+            step_down=min(2.0, tool.diameter / 2),
         )
 
 

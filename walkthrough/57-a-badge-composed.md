@@ -57,7 +57,44 @@ width, so a face composed with thinner strokes for a printer is refused there:
 
     >>> DEFAULT.cuts({"face": "smile", "stroke": 3})
     Traceback (most recent call last):
-    apothecary.projects.parts.badge.Refused: a face's strokes are 3 mm wide and the router cuts them its 6 mm tool's width: stroke 6 to cut it
+    apothecary.projects.parts.badge.Refused: a face's strokes are 3 mm wide and the router cuts them its 6 mm tool's width: stroke 6 to cut it, or tool 3
+
+## A small face
+
+A badge is made from a charm to a sign. The badge names its own end mill (`tool`), so a
+small face is cut with a small tool. `sized` gives the numbers that go with a face's
+diameter, and the Badge window offers four of them by name:
+
+    >>> from apothecary.projects.parts.badge import SIZES, sized
+    >>> for name, across in SIZES.items():
+    ...     n = sized(across)
+    ...     print(name, "|", f"{across:g} mm | tool {n['tool']:g} | plate {n['thickness']:g} | hole {n['hang_hole']:g} | skin {n['skin']:g}")
+    tiny | 12 mm | tool 1 | plate 2 | hole 1.5 | skin 0.3
+    small | 20 mm | tool 2 | plate 2 | hole 2 | skin 0.3
+    medium | 40 mm | tool 3 | plate 3 | hole 3 | skin 0.3
+    large | 80 mm | tool 6 | plate 6 | hole 0 | skin 0
+
+The tool is the widest that is no wider than an eye, which it bores, or a tenth of the
+face. A face under 50 mm gets a hole to hang it by, bored through at its top. It is cut
+around down to a skin, so the router does not throw a piece that small when it comes
+free. The skin is cut with a knife. A small tool takes less at a pass and is fed slower:
+
+    >>> small = DEFAULT.cuts({**sized(20.0), "face": "wink"})
+    >>> (small.stock.x, small.tool.label, small.step_down, small.feeds.cut)
+    (30.0, '2 mm two-flute end mill', 1.0, 267.0)
+    >>> for op in toolpath.write(small, "badge").operations:
+    ...     print(op.index, "|", op.words, "|", op.passes, "pass" if op.passes == 1 else "passes")
+    1 | hole 3 mm at 11.5,18, 0.6 deep | 1 pass
+    2 | groove of 12 strokes from 10.495,11.845, 0.6 deep | 1 pass
+    3 | groove of 1 stroke from 17,18, 0.6 deep | 1 pass
+    4 | hole 2 mm at 15,23, 2.5 deep | 3 passes
+    5 | disc 20 mm at 15,15, 1.7 deep | 2 passes
+
+A face too small for the tool it names is refused, saying what would cut it:
+
+    >>> DEFAULT.cuts({"diameter": 20})
+    Traceback (most recent call last):
+    apothecary.projects.parts.badge.Refused: the eyes of a 20 mm face are 3 mm across, narrower than the 6 mm tool: a tool of 3 mm or less, or a face 40 mm or more across
 
 ## A word, printed
 

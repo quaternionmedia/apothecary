@@ -986,6 +986,12 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_IS_THERE,
         "a button that stages a face of the badge, or the word, and draws it",
     ),
+    "badge-size": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that stages a face's size, tiny to large, with the tool, plate, hanging"
+        " hole and skin that go with it, and draws it",
+    ),
     "badge-make": (
         WIDGET,
         WHAT_IS_THERE,
@@ -1143,6 +1149,7 @@ RING_BACKED: Dict[str, str] = {
     # part's Slice and Toolpath cells do on the first machine of their kind that makes it,
     # as ⚒ Make does across sites.
     "badge-face": "part:badge:face:smile",
+    "badge-size": "part:badge:size:small",
     "badge-make": "slice:piece:printer_1",
     "badgeEl:click:clicked": "part:badge:face:smile",
     "motionEl:click:clicked": "part:motion:play",

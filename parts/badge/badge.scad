@@ -18,19 +18,25 @@
 //   depth         how deep the face or the word is engraved (mm)
 //   stroke        a face's strokes, wide: the router cuts them its tool's width (mm)
 //   stock_margin  stock beyond a face on each side: the toolpath's, not drawn
+//   tool          the router's end mill, across: the toolpath's, not drawn
+//   hang_hole     a hole through the plate to hang it by, across; 0 for none (mm)
+//   skin          left under a face cut around: the toolpath's, not drawn
 
 kind = "face";
 face = "smile";
 text = "HELLO";
 font = "Liberation Sans:style=Bold";
-diameter = 80;         // [50:5:200]
-width = 120;           // [30:5:220]
-height = 40;           // [15:5:120]
-text_size = 16;        // [4:1:80]
-thickness = 6;         // [2:1:40]
-depth = 2;             // [0.5:0.5:20]
-stroke = 6;            // [1:0.5:12]
+diameter = 80;         // [10:1:200]
+width = 120;           // [10:1:220]
+height = 40;           // [6:1:120]
+text_size = 16;        // [2:0.5:80]
+thickness = 6;         // [0.6:0.2:40]
+depth = 2;             // [0.2:0.2:20]
+stroke = 6;            // [0.4:0.2:12]
 stock_margin = 10;     // [0:1:50]
+tool = 6;              // [0.5:0.5:12]
+hang_hole = 0;         // [0:0.5:10]
+skin = 0;              // [0:0.1:1]
 
 /* [Hidden] */
 $fn = 96;
@@ -41,8 +47,14 @@ EYE_OUT = 0.35; EYE_UP = 0.3; EYE = 0.3;
 MOUTH_DOWN = 0.4; MOUTH = 0.5;
 ARC = 0.55; ARC_SEGMENTS = 12; FROWN_DOWN = 0.95;
 LINE_HALF = 0.3; LINE_DOWN = 0.4;
-// What a word keeps clear of its plate's edge.
-WORD_MARGIN = 3;
+// What a word keeps clear of its plate's edge, or the share of a low plate's height.
+WORD_MARGIN = 3; WORD_MARGIN_SHARE = 6;
+word_margin = min(WORD_MARGIN, height / WORD_MARGIN_SHARE);
+// A hanging hole: its edge this far in from the plate's at least, or its own radius.
+HANG_EDGE = 1;
+hang_edge = max(HANG_EDGE, hang_hole / 2);
+// Where a word's letters begin along X: past the hanging hole, where there is one.
+word_from = hang_hole > 0 ? 2 * hang_edge + hang_hole : 0;
 
 function arc(cy, r, a0, a1) =
     [for (k = [0:ARC_SEGMENTS]) let (a = a0 + (a1 - a0) * k / ARC_SEGMENTS) [r * cos(a), cy + r * sin(a)]];
@@ -75,6 +87,8 @@ module face_badge() {
         difference() {
             cylinder(r = r, h = thickness);
             translate([0, 0, thickness - depth]) linear_extrude(depth + 1) face_marks(r);
+            if (hang_hole > 0)
+                translate([0, r - hang_edge - hang_hole / 2, -1]) cylinder(d = hang_hole, h = thickness + 2);
         }
 }
 
@@ -89,10 +103,13 @@ module word_badge() {
         translate([0, 0, thickness - depth])
             linear_extrude(depth + 1)
                 intersection() {
-                    offset(delta = -WORD_MARGIN) plate();
-                    translate([width / 2, height / 2])
+                    offset(delta = -word_margin) plate();
+                    translate([word_from, 0]) square([width - word_from, height]);
+                    translate([(word_from + width) / 2, height / 2])
                         text(text, size = text_size, font = font, halign = "center", valign = "center");
                 }
+        if (hang_hole > 0)
+            translate([hang_edge + hang_hole / 2, height / 2, -1]) cylinder(d = hang_hole, h = thickness + 2);
     }
 }
 
