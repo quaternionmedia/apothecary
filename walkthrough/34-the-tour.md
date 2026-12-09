@@ -60,7 +60,7 @@ Choose See among the journey's stages. The stage draws the chosen file's path, a
 ```
 footpedal chosen
 footpedal sliced for printer_1, as Slice does: footpedal.gcode
-Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer. bed_shims, standing there, is drawn see-through.
+Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer. bed_shims, standing there, is not drawn while the path is.
 ```
 
 ## 5. ✗ Off keeps what is off, and only with it

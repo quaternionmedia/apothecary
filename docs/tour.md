@@ -17,7 +17,7 @@ the chain the page manages, and each journey hands the next what it made.
 
 | Journey | What it does |
 |---|---|
-| Design a part | A part is designed |
+| Design a part | A part is designed. Two worked examples are inside it: a badge, composed as a face or a word to print or cut, and a hose, two ends joined by the adapter the server derives between them |
 | Print a part | The part is made on the printer |
 | Cut a part | Or it is cut on the router |
 | Calibrate a router | The router is trued by a piece it cut, measured by hand |
@@ -27,8 +27,23 @@ the chain the page manages, and each journey hands the next what it made.
 | Watch a print | The family's members watch a print through a camera and a microphone at the printer |
 | Read a drawing | A photographed drawing is read into shapes, which stand up as parts to design |
 | Level a bed | The shims that level a printer's bed are computed from its readings, and are a part to print |
-| Compose a badge | A badge is composed, a face or a word, to print or cut |
-| Join a hose | Two ends are joined by the adapter the server derives between them, a part to print |
+| Set up a machine | A machine standing in a site is chosen, pinned, asked and measured, and its numbers are kept for it as it is built |
+| Upgrade a machine | A machine that changed has its new numbers kept in place of the old, and what was measured on it before is measured again |
+
+**Worked examples.** A journey can have worked examples: the same journey on one
+particular thing, with stages of its own. The box shows an example inside the journey it is
+an example of, after the journey's own stages, as one button named for what it is of.
+Pressed, it goes to the example's first stage. There the box shows the example's
+stages, numbered from its first, and ◂ back to the journey's own. *Design a
+part* has two, a badge and a hose. An example keeps its own id in
+`apothecary/journeys.py` (`compose`, `join`, with `example_of`), so a link to one of its
+stages and a word kept on it are as they were.
+
+**Handing on.** Journeys are kept small, and a stage says where it goes on
+(`hands_to`): the box offers each by name under the stage's words, as *Goes on: Print a
+part › Slice*. *Set up a machine* hands on to *Flash a board* for a board never
+flashed, and to *Calibrate a router*, *Level a bed* and *Drive a machine* to prove the
+machine. It repeats none of their stages.
 
 The box has no words of its own. A stage's line is its step's `hint` in
 `apothecary/journeys.py`, written as [the voice guide](voice.md#a-stage-of-the-tour)
