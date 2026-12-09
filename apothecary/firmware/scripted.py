@@ -43,10 +43,13 @@ def _flash(port, sketch):
         json.dump(boards, f)
 """
 
-FAKE_ARDUINO_CLI = textwrap.dedent(r"""
+FAKE_ARDUINO_CLI = textwrap.dedent(
+    r"""
     #!/usr/bin/env python3
     import json, os, sys
-    """ + textwrap.indent(FAKE_BOARD, "    ") + r"""
+    """
+    + textwrap.indent(FAKE_BOARD, "    ")
+    + r"""
     args = sys.argv[1:]
     if "--config-file" in args:
         i = args.index("--config-file"); del args[i:i + 2]
@@ -123,7 +126,8 @@ FAKE_ARDUINO_CLI = textwrap.dedent(r"""
             _flash(port, os.path.basename(args[-1].rstrip("/")))
     else:
         print("unknown: " + " ".join(args), file=sys.stderr); sys.exit(2)
-    """).lstrip()
+    """
+).lstrip()
 
 
 # A scripted cargo, standing in for the Xtensa toolchain's: a build must be
@@ -172,10 +176,13 @@ FAKE_CARGO = textwrap.dedent(r"""
 # A scripted espflash: `flash` writes the ELF it is given to the port's simulated
 # board (fake-boards.json, shared with the scripted arduino-cli), saying what the
 # real one says when it is done.
-FAKE_ESPFLASH = textwrap.dedent(r"""
+FAKE_ESPFLASH = textwrap.dedent(
+    r"""
     #!/usr/bin/env python3
     import json, os, sys
-    """ + textwrap.indent(FAKE_BOARD, "    ") + r"""
+    """
+    + textwrap.indent(FAKE_BOARD, "    ")
+    + r"""
     args = sys.argv[1:]
     with open(__file__ + ".calls", "a") as f:
         f.write(json.dumps(args) + "\n")
@@ -205,7 +212,8 @@ FAKE_ESPFLASH = textwrap.dedent(r"""
         _flash(port, os.path.basename(elf))
     else:
         print("fake espflash: unknown " + " ".join(args), file=sys.stderr); sys.exit(2)
-    """).lstrip()
+    """
+).lstrip()
 
 
 def _write_script(path: Path, text: str) -> Path:

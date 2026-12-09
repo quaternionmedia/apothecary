@@ -992,11 +992,7 @@ def document(
 def _tuning_now(words: Dict[str, str]) -> Dict[str, object]:
     """Each port's experiment, the running one or the last: its ``snapshot``, no samples."""
     port = words.get("port")
-    return {
-        "tuning": [
-            job.snapshot() for p, job in sorted(_TUNING.items()) if port in (None, p)
-        ]
-    }
+    return {"tuning": [job.snapshot() for p, job in sorted(_TUNING.items()) if port in (None, p)]}
 
 
 def _loop_of(experiment_id: str) -> Dict[str, object]:

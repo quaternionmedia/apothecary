@@ -1740,6 +1740,13 @@ def _assembly_tree(
         # with what is kept for it as built over them (apothecary/as_built.py). A viewer
         # draws the part at them.
         "params": jsonable_encoder(node.params) if node.params else None,
+        # What a machine is fitted with (its part's slots), as it stands: what fills
+        # each, and whether that is its own or as its part ships it.
+        "slots": (
+            jsonable_encoder(as_built.slots(node.part_ref, node.params))
+            if node.build_volume and node.part_ref
+            else None
+        ),
         "build_volume": (
             [node.build_volume.x, node.build_volume.y, node.build_volume.z]
             if node.build_volume
@@ -3009,7 +3016,7 @@ def _built_row(name: str, site, path: str) -> Dict[str, Any]:
         "site": name,
         "path": path,
         "part": node.part_ref if node is not None else None,
-        "kept": record.get("params") if record else None,
+        "kept": (record.get("params") or None) if record else None,
         "kept_at": record.get("kept") if record else None,
         "params": jsonable_encoder(node.params) if node is not None and node.params else None,
     }
@@ -3022,7 +3029,8 @@ def built_pieces(name: str):
     site = sites.store.get(name)
     return [
         _built_row(name, site, renames.current(name, written))
-        for written in sorted(as_built.pieces(name))
+        for written, held in sorted(as_built.pieces(name).items())
+        if held.get("params")
     ]
 
 
@@ -3059,6 +3067,64 @@ def forget_built(name: str, path: str):
         raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
     as_built.forget(name, site, sites.store.programmed(name), path)
     return _built_row(name, site, path)
+
+
+class FitRequest(BaseModel):
+    """What fills one slot of a machine: whether it is fitted, and its numbers. The
+    whole of what is kept for that slot."""
+
+    filling: Dict[str, Any]
+
+
+def _slots_row(name: str, site, path: str) -> Dict[str, Any]:
+    node = find_node_by_path(site, path)
+    return {
+        "site": name,
+        "path": path,
+        "part": node.part_ref,
+        "slots": as_built.slots(node.part_ref, node.params),
+        "record": as_built.record(name, path),
+    }
+
+
+@app.get("/sites/{name}/nodes/{path}/slots")
+def machine_slots(name: str, path: str):
+    """What a machine is fitted with: each slot its part names (its tool, its spindle,
+    its probe, its board), what fills it now, whether that is kept for this machine or
+    the part's own, and the machine's dated record of what was kept, fitted and let
+    go."""
+    site = sites.store.get(name)
+    if find_node_by_path(site, path) is None:
+        raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
+    return _slots_row(name, site, path)
+
+
+@app.put("/sites/{name}/nodes/{path}/slots/{slot}")
+def fit_slot(name: str, path: str, slot: str, body: FitRequest):
+    """Keep what fills a slot of a machine, in this site: the whole of what is kept for
+    it. A toolpath, the drawing and what the page offers follow it. 400 in the slot's
+    own words where it does not take that."""
+    site = sites.store.get(name)
+    if find_node_by_path(site, path) is None:
+        raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
+    try:
+        as_built.fit(name, site, sites.store.programmed(name), path, slot, body.filling)
+    except as_built.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _slots_row(name, site, path)
+
+
+@app.delete("/sites/{name}/nodes/{path}/slots/{slot}")
+def unfit_slot(name: str, path: str, slot: str):
+    """Let go of what is kept for a slot: it is filled as the part ships it again."""
+    site = sites.store.get(name)
+    if find_node_by_path(site, path) is None:
+        raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{name}'")
+    try:
+        as_built.fit(name, site, sites.store.programmed(name), path, slot, None)
+    except as_built.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _slots_row(name, site, path)
 
 
 def _default_site() -> str:

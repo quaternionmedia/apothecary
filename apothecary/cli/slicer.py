@@ -193,7 +193,9 @@ def _variant_at(name: str, param_pairs, log) -> Optional[str]:
             f"{name} at {params} was not rendered: {made.error_message or made.failure}"
         )
     if made.key:
-        log(f"{name}: the variant {made.key} at {params}" + (" (rendered)" if made.rendered else ""))
+        log(
+            f"{name}: the variant {made.key} at {params}" + (" (rendered)" if made.rendered else "")
+        )
     return made.key
 
 

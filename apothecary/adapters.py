@@ -123,7 +123,12 @@ def _meets(mate: InterfaceBase) -> Dict[str, Any]:
     if isinstance(mate, Socket):
         taper, length = HOSE if mate.stretch > 0 else FITTING
         # It touches the bore halfway along itself: within the depth the bore holds over.
-        return {"socket": False, "d": mate.diameter, "length": min(length, 2 * mate.depth), "taper": taper}
+        return {
+            "socket": False,
+            "d": mate.diameter,
+            "length": min(length, 2 * mate.depth),
+            "taper": taper,
+        }
     middle = (mate.d_base + mate.d_tip) / 2
     return {"socket": True, "d": middle, "length": mate.length, "taper": FITTING[0]}
 
@@ -247,9 +252,7 @@ def between(x: End, y: End, params: Optional[Mapping[str, Any]] = None) -> Adapt
     if derived:
         already = fit(x.interface, y.interface)
         if already.seats:
-            raise Refused(
-                f"{x.label} and {y.label} meet without an adapter: {already.reason}"
-            )
+            raise Refused(f"{x.label} and {y.label} meet without an adapter: {already.reason}")
         params, swapped = derive(x, y)
         if swapped:
             a_side, b_side = y, x

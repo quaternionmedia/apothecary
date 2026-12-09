@@ -369,9 +369,7 @@ def load(site: str, path: str) -> Optional[Calibration]:
 def save(calibration: Calibration) -> Calibration:
     """Keep a machine's calibration in place of the one it had."""
     with _LOCK:
-        kept = [
-            c for c in _load() if (c.site, c.path) != (calibration.site, calibration.path)
-        ]
+        kept = [c for c in _load() if (c.site, c.path) != (calibration.site, calibration.path)]
         kept.append(calibration)
         write_whole(
             _records_file(),

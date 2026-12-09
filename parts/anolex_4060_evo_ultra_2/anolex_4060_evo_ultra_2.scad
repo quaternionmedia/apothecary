@@ -37,6 +37,11 @@ table_x = 460;  // [100:10:1600] The T-slot table, wide (mm)
 table_y = 680;  // [100:10:1600] The T-slot table, deep (mm)
 frame_w = 630;  // [200:10:1800] The base, wide outside its side beams (mm)
 frame_d = 930;  // [200:10:2400] The base, deep (mm)
+// What the router is fitted with. The end mill is the toolpath's, and Probe Z needs the
+// touch plate; neither is drawn. The trim router is with_router, above.
+tool_diameter = 6;   // [0.5:0.5:12] The end mill fitted, across (mm)
+tool_flutes = 2;     // [1:1:4] The end mill's flutes
+touch_plate = true;  // A touch plate, which Probe Z touches off on
 piece = "all";  // [all, fixed, table, x, z] What to draw: the whole machine, or one of what moves -- the table (Y), the X carriage with the Z motor (X), the Z slide with the clamp and the router (X and Z) -- or all that stands still
 
 /* [Hidden] */

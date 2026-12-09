@@ -81,7 +81,9 @@ ROOM = 1.0
 class Params(BaseModel):
     """The SCAD's top-level assignments, with its defaults."""
 
-    pins: int = Field(11, ge=4, le=41, description="pins round the ring; the disc has one lobe fewer")
+    pins: int = Field(
+        11, ge=4, le=41, description="pins round the ring; the disc has one lobe fewer"
+    )
     pin_circle: float = Field(
         30.0,
         ge=10,
@@ -104,7 +106,9 @@ class Params(BaseModel):
         description="how far the disc's flank stands back from each pin, as drawn",
         json_schema_extra=MM,
     )
-    thickness: float = Field(7.0, ge=2, le=40, description="the disc's thickness", json_schema_extra=MM)
+    thickness: float = Field(
+        7.0, ge=2, le=40, description="the disc's thickness", json_schema_extra=MM
+    )
     crank: float = Field(
         0.0,
         ge=0,
@@ -346,7 +350,10 @@ def problems_of(p: Params) -> List[str]:
             )
         if p.output_circle - r - WALL < p.bearing / 2:
             out.append(f"the output holes leave less than {WALL:g} round the centre hole")
-        if p.outputs > 1 and 2 * p.output_circle * math.sin(math.pi / p.outputs) - p.output_d < WALL:
+        if (
+            p.outputs > 1
+            and 2 * p.output_circle * math.sin(math.pi / p.outputs) - p.output_d < WALL
+        ):
             out.append(f"the {p.outputs} output holes leave less than {WALL:g} between them")
     if p.lobe_insert > 0:
         out += _lobe_problems(p)
@@ -380,25 +387,36 @@ def _lobe_problems(p: Params) -> List[str]:
 
 def pin_centres(p: Params) -> List[Point]:
     """The pins, in the stator's frame, the first on +x."""
-    return [(p.pin_circle * _c(360 * k / p.pins), p.pin_circle * _s(360 * k / p.pins)) for k in range(p.pins)]
+    return [
+        (p.pin_circle * _c(360 * k / p.pins), p.pin_circle * _s(360 * k / p.pins))
+        for k in range(p.pins)
+    ]
 
 
 def output_centres(p: Params) -> List[Point]:
     """The output holes' centres in the disc's own frame."""
     n = p.outputs
-    return [(p.output_circle * _c(360 * k / n), p.output_circle * _s(360 * k / n)) for k in range(n)]
+    return [
+        (p.output_circle * _c(360 * k / n), p.output_circle * _s(360 * k / n)) for k in range(n)
+    ]
 
 
 def lobe_insert_centres(p: Params) -> List[Point]:
     """The lobes' pockets in the disc's own frame, one under each lobe's tip."""
     n = p.lobes
-    return [(p.lobe_insert_r * _c(180 * (2 * k + 1) / n), p.lobe_insert_r * _s(180 * (2 * k + 1) / n)) for k in range(n)]
+    return [
+        (p.lobe_insert_r * _c(180 * (2 * k + 1) / n), p.lobe_insert_r * _s(180 * (2 * k + 1) / n))
+        for k in range(n)
+    ]
 
 
 def pole_insert_centres(p: Params) -> List[Point]:
     """The wall's pockets, halfway between each two pins."""
     n = p.pins
-    return [(p.pole_insert_r * _c(180 * (2 * k + 1) / n), p.pole_insert_r * _s(180 * (2 * k + 1) / n)) for k in range(n)]
+    return [
+        (p.pole_insert_r * _c(180 * (2 * k + 1) / n), p.pole_insert_r * _s(180 * (2 * k + 1) / n))
+        for k in range(n)
+    ]
 
 
 def turn(p: Params, crank: Optional[float] = None) -> float:
@@ -427,7 +445,9 @@ def print_offset(p: Params) -> float:
 # ---- what is measured --------------------------------------------------------------------
 
 
-def pin_marks(p: Params, crank: Optional[float] = None, placed: Optional[Pose] = None) -> List[Mark]:
+def pin_marks(
+    p: Params, crank: Optional[float] = None, placed: Optional[Pose] = None
+) -> List[Mark]:
     """Each pin's gap to the disc at ``crank`` (or with the disc where ``placed`` puts it),
     least first: its centre's distance to the disc's rim less its radius, negative where
     it stands in the disc, with the point on the pin and the point on the disc."""
@@ -439,7 +459,11 @@ def pin_marks(p: Params, crank: Optional[float] = None, placed: Optional[Pose] =
         into = inside(c, rim)
         ux, uy = (foot[0] - c[0]) / d, (foot[1] - c[1]) / d
         sign = -1 if into else 1
-        marks.append(Mark(d - r if not into else -(d + r), (c[0] + sign * r * ux, c[1] + sign * r * uy), foot))
+        marks.append(
+            Mark(
+                d - r if not into else -(d + r), (c[0] + sign * r * ux, c[1] + sign * r * uy), foot
+            )
+        )
     return sorted(marks, key=lambda m: m.gap)
 
 
@@ -447,7 +471,9 @@ def least_gap(p: Params, crank: Optional[float] = None, placed: Optional[Pose] =
     return pin_marks(p, crank, placed)[0].gap
 
 
-def free_turn(p: Params, crank: Optional[float] = None, reach: float = 2.0, tol: float = 1e-7) -> Tuple[float, float]:
+def free_turn(
+    p: Params, crank: Optional[float] = None, reach: float = 2.0, tol: float = 1e-7
+) -> Tuple[float, float]:
     """How far the disc can turn about its own centre either way from where ``pose`` puts
     it at ``crank`` before it meets a pin, in degrees: (back, on), the first not above 0
     and the second not below. Halved toward each touch from as far as ``reach``
@@ -509,7 +535,9 @@ def motion_of(p: Params, step: float = 2.0) -> Motion:
     disc followed at each sample."""
     top = p.height
     # Bought pins are drawn as what is bought; printed ones are the stator's own.
-    pins = () if p.printed_pins else tuple(Insert("pin", c, 0.0, top, p.pin) for c in pin_centres(p))
+    pins = (
+        () if p.printed_pins else tuple(Insert("pin", c, 0.0, top, p.pin) for c in pin_centres(p))
+    )
     poles = tuple(
         Insert("pole insert", c, top - p.insert_depth, top, p.pole_insert - INSERT_FIT)
         for c in (pole_insert_centres(p) if p.pole_insert > 0 else [])
@@ -518,11 +546,19 @@ def motion_of(p: Params, step: float = 2.0) -> Motion:
         Insert("lobe insert", c, top - p.insert_depth, top, p.lobe_insert - INSERT_FIT)
         for c in (lobe_insert_centres(p) if p.lobe_insert > 0 else [])
     )
-    outputs = tuple(Insert("output pin", c, p.base, top + 3.0, p.output_pin) for c in output_centres(p))
+    outputs = tuple(
+        Insert("output pin", c, p.base, top + 3.0, p.output_pin) for c in output_centres(p)
+    )
     moving = [Piece("disc", "the disc", reach=p.tip_r, inserts=lobes)]
     if outputs:
         moving.append(
-            Piece("output", "the output's pins", reach=p.output_circle + p.output_pin / 2, inserts=outputs, drawn=False)
+            Piece(
+                "output",
+                "the output's pins",
+                reach=p.output_circle + p.output_pin / 2,
+                inserts=outputs,
+                drawn=False,
+            )
         )
     return Motion(
         param="crank",
@@ -536,7 +572,14 @@ def motion_of(p: Params, step: float = 2.0) -> Motion:
         still=Piece("stator", "the stator and its pins", reach=p.outer_r, inserts=pins + poles),
         moving=tuple(moving),
         pose=lambda crank: {"disc": pose(p, crank), "output": output_pose(p, crank)},
-        gaps=(Gap("pins", "each pin to the disc", p.base + p.thickness / 2, lambda crank: pin_marks(p, crank)),),
+        gaps=(
+            Gap(
+                "pins",
+                "each pin to the disc",
+                p.base + p.thickness / 2,
+                lambda crank: pin_marks(p, crank),
+            ),
+        ),
         note=f"The lobes on the pins turn the disc back one pin's pitch each turn of the crank: "
         f"{p.pins - 1} turns of the crank turn the output once. Each fixed pin's contact slides "
         "along the flank of a lobe; nothing here says how hard it presses or what that costs.",
@@ -579,37 +622,74 @@ class CycloidalDiscPart(BasePart):
         if p.piece != "disc":
             for k, (x, y) in enumerate([] if p.printed_pins else pin_centres(p)):
                 found.append(
-                    Socket(name=f"pin_{k + 1}", position=Vector3D(x=x, y=y, z=p.base), diameter=p.pin,
-                           depth=p.base, notes="a pin pressed down through the floor", **kw)
+                    Socket(
+                        name=f"pin_{k + 1}",
+                        position=Vector3D(x=x, y=y, z=p.base),
+                        diameter=p.pin,
+                        depth=p.base,
+                        notes="a pin pressed down through the floor",
+                        **kw,
+                    )
                 )
             if p.shaft > 0:
                 found.append(
-                    Socket(name="shaft", position=Vector3D(x=0.0, y=0.0, z=p.base), diameter=p.shaft,
-                           depth=p.base, notes="the crank's shaft, through the floor", **kw)
+                    Socket(
+                        name="shaft",
+                        position=Vector3D(x=0.0, y=0.0, z=p.base),
+                        diameter=p.shaft,
+                        depth=p.base,
+                        notes="the crank's shaft, through the floor",
+                        **kw,
+                    )
                 )
             for k, (x, y) in enumerate(pole_insert_centres(p) if p.pole_insert > 0 else []):
                 found.append(
-                    Socket(name=f"pole_{k + 1}", position=Vector3D(x=x, y=y, z=p.height), diameter=p.pole_insert,
-                           depth=p.insert_depth, floor=0.0, notes="a pocket from the top of the wall for a bought insert", **kw)
+                    Socket(
+                        name=f"pole_{k + 1}",
+                        position=Vector3D(x=x, y=y, z=p.height),
+                        diameter=p.pole_insert,
+                        depth=p.insert_depth,
+                        floor=0.0,
+                        notes="a pocket from the top of the wall for a bought insert",
+                        **kw,
+                    )
                 )
         if p.piece == "stator":
             return found
         x0 = print_offset(p)
         if p.bearing > 0:
             found.append(
-                Socket(name="bearing", position=Vector3D(x=x0, y=0.0, z=p.thickness), diameter=p.bearing,
-                       depth=p.thickness, notes="the bearing on the crank's eccentric", **kw)
+                Socket(
+                    name="bearing",
+                    position=Vector3D(x=x0, y=0.0, z=p.thickness),
+                    diameter=p.bearing,
+                    depth=p.thickness,
+                    notes="the bearing on the crank's eccentric",
+                    **kw,
+                )
             )
         for k, (x, y) in enumerate(output_centres(p) if p.outputs else []):
             found.append(
-                Socket(name=f"output_{k + 1}", position=Vector3D(x=x0 + x, y=y, z=p.thickness),
-                       diameter=round(p.output_d, 6), depth=p.thickness,
-                       notes=f"a {p.output_pin:g} pin of the output runs round in it", **kw)
+                Socket(
+                    name=f"output_{k + 1}",
+                    position=Vector3D(x=x0 + x, y=y, z=p.thickness),
+                    diameter=round(p.output_d, 6),
+                    depth=p.thickness,
+                    notes=f"a {p.output_pin:g} pin of the output runs round in it",
+                    **kw,
+                )
             )
         for k, (x, y) in enumerate(lobe_insert_centres(p) if p.lobe_insert > 0 else []):
             found.append(
-                Socket(name=f"lobe_{k + 1}", position=Vector3D(x=x0 + x, y=y, z=p.thickness), diameter=p.lobe_insert,
-                       depth=p.insert_depth, floor=0.0, notes="a pocket from the top of a lobe for a bought insert", **kw)
+                Socket(
+                    name=f"lobe_{k + 1}",
+                    position=Vector3D(x=x0 + x, y=y, z=p.thickness),
+                    diameter=p.lobe_insert,
+                    depth=p.insert_depth,
+                    floor=0.0,
+                    notes="a pocket from the top of a lobe for a bought insert",
+                    **kw,
+                )
             )
         return found
 
@@ -617,30 +697,60 @@ class CycloidalDiscPart(BasePart):
         """The pins, the crank's bearing, the output's pins and an insert for each pocket,
         sized here; the inserts' material the owner's."""
         p = Params(**(params or {}))
-        out = [] if p.printed_pins else [
-            Bought(name="pin", count=p.pins, diameter=p.pin, length=p.height,
-                   goes_in=[f"pin_{k + 1}" for k in range(p.pins)],
-                   notes="a dowel or ground rod, at least as long as the floor and the disc; "
-                   "the disc's lobes run on them")
-        ]
+        out = (
+            []
+            if p.printed_pins
+            else [
+                Bought(
+                    name="pin",
+                    count=p.pins,
+                    diameter=p.pin,
+                    length=p.height,
+                    goes_in=[f"pin_{k + 1}" for k in range(p.pins)],
+                    notes="a dowel or ground rod, at least as long as the floor and the disc; "
+                    "the disc's lobes run on them",
+                )
+            ]
+        )
         if p.bearing > 0:
-            out.append(Bought(name="bearing", count=1, diameter=p.bearing, length=p.thickness, goes_in=["bearing"],
-                              notes="a ball bearing no wider than the disc, on the crank's eccentric, "
-                              f"{p.eccentricity:g} off its shaft"))
+            out.append(
+                Bought(
+                    name="bearing",
+                    count=1,
+                    diameter=p.bearing,
+                    length=p.thickness,
+                    goes_in=["bearing"],
+                    notes="a ball bearing no wider than the disc, on the crank's eccentric, "
+                    f"{p.eccentricity:g} off its shaft",
+                )
+            )
         if p.outputs:
-            out.append(Bought(name="output pin", count=p.outputs, diameter=p.output_pin,
-                              goes_in=[f"output_{k + 1}" for k in range(p.outputs)],
-                              notes="on an output disc that turns on the axis; each runs round the wall "
-                              "of its hole once a turn of the crank"))
+            out.append(
+                Bought(
+                    name="output pin",
+                    count=p.outputs,
+                    diameter=p.output_pin,
+                    goes_in=[f"output_{k + 1}" for k in range(p.outputs)],
+                    notes="on an output disc that turns on the axis; each runs round the wall "
+                    "of its hole once a turn of the crank",
+                )
+            )
         for name, d, places in (
             ("lobe insert", p.lobe_insert, [f"lobe_{k + 1}" for k in range(p.lobes)]),
             ("pole insert", p.pole_insert, [f"pole_{k + 1}" for k in range(p.pins)]),
         ):
             if d > 0:
-                out.append(Bought(name=name, count=len(places), diameter=round(d - INSERT_FIT, 6),
-                                  length=p.insert_depth, goes_in=places,
-                                  notes="a round insert for a pocket from the top: what carries the flux "
-                                  "the plastic does not, of a material the bench chooses"))
+                out.append(
+                    Bought(
+                        name=name,
+                        count=len(places),
+                        diameter=round(d - INSERT_FIT, 6),
+                        length=p.insert_depth,
+                        goes_in=places,
+                        notes="a round insert for a pocket from the top: what carries the flux "
+                        "the plastic does not, of a material the bench chooses",
+                    )
+                )
         return out
 
     def motion(self, params: Optional[Mapping[str, Any]] = None) -> Motion:

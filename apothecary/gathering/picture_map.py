@@ -335,9 +335,9 @@ def as_html(gathering: Gathering, *, title: str = "Which pictures went together"
 </div>
 <svg viewBox="0 0 {width:.0f} {height:.0f}" width="{width:.0f}" height="{height:.0f}"
      role="img" aria-label="{html.escape(headline)}">
-  <g>{''.join(rings)}</g>
-  <g>{''.join(edges)}</g>
-  <g>{''.join(dots)}</g>
+  <g>{"".join(rings)}</g>
+  <g>{"".join(edges)}</g>
+  <g>{"".join(dots)}</g>
 </svg>
 <table><caption>Every picture handed in</caption>
 <thead><tr><th>Picture</th><th>Readable</th><th>Ended up</th></tr></thead>

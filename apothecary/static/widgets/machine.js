@@ -430,7 +430,7 @@ const OLD_MS = 5000;
 // the markup, which carries none of its own.
 
 
-export function mountMachine(root, { base = "", port = "", host = "world", boards = null, kind = null, inPrinter = false, pin = null, name = null, machineAt = null, say = null, padWindow = null, variantFor = null, sections = {}, onVerb = null, onKind = null, afterPrint = null, afterHello = null, onFound = null, openDrawer = null, stockOf = null } = {}) {
+export function mountMachine(root, { base = "", port = "", host = "world", boards = null, kind = null, inPrinter = false, pin = null, name = null, machineAt = null, say = null, padWindow = null, variantFor = null, sections = {}, onVerb = null, onKind = null, afterPrint = null, afterHello = null, onFound = null, openDrawer = null, stockOf = null, fittedOf = null } = {}) {
     const BASE = base;
     const model = boards || mountBoards({ base });
     root.classList.add("machine", `host-${host}`);
@@ -1258,10 +1258,30 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (knob.now && knob.now.can && knob.now.can.here) out.here = knob.now.can.here;
         return out;
     }
+    // What needs something the machine is fitted with (its part's slots, `needs`): each
+    // is greyed while that is not fitted, saying what the machine has not and where it
+    // is fitted. After the board's own answer, which it does not loosen.
+    const GATED = { "probe-bed": ["#level-probe"], "probe-z": ["button[data-cmd^='PROBE-PLATE']"] };
+    // Why what needs `need` is not offered: the slot the machine has nothing fitted in, in
+    // words; null where it is fitted, or nothing says.
+    function unfitted(need) {
+        const slot = ((fittedOf && fittedOf()) || []).find((x) => !x.filled.fitted && (x.needs || []).includes(need));
+        return slot ? { id: slot.id, said: `${name || (machineAt && machineAt.path) || "this machine"} has no ${slot.name.toLowerCase()} fitted. Set it in the machine's numbers (Part › Edit) and press Keep here, as Upgrade a machine does` } : null;
+    }
+    function gateByFits() {
+        for (const [need, selectors] of Object.entries(GATED)) {
+            const off = unfitted(need);
+            if (!off) continue;
+            for (const sel of selectors) for (const el of everywhere) {
+                for (const b of el.querySelectorAll(sel)) { b.disabled = true; b.title = off.said; b.dataset.unfitted = off.id; }
+            }
+        }
+    }
     function renderCan() {
         askStart();
         const c = localCan();
         for (const el of everywhere) applyCan(el, c);
+        gateByFits();
         // The Print window's first line reads the same answer: said again with it.
         const next = $("print-next");
         if (next) next.textContent = nextSaid();
@@ -1838,7 +1858,10 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("print-offset-row").hidden = !words().slice || !part || !(prt.offset && prt.offset.named);
         $("print-parking-row").hidden = !words().slice || !part || !(prt.parking && prt.parking.named);
         if (words().slice) sayTheOwn(part);
-        setReason($("print-slice"), slc.running ? "a slice is running; its log is in this window, with its Cancel" : null, slicerOk
+        // A router with no trim router fitted writes no toolpath (its part's spindle slot).
+        const noSpindle = words().slice ? null : unfitted("toolpath");
+        if (noSpindle) $("print-slice").dataset.unfitted = noSpindle.id; else delete $("print-slice").dataset.unfitted;
+        setReason($("print-slice"), slc.running ? "a slice is running; its log is in this window, with its Cancel" : noSpindle ? noSpindle.said : null, slicerOk
             ? words().prepareTitle
             : `No slicer: ${(slc.status && slc.status.why) || "asking"}. Panels › Tools › Bench › Install › OrcaSlicer installs it`);
         const went = !!(job && (running || job.stage));
@@ -1909,6 +1932,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         try { prt.files = await api("/firmware/printers/prints"); } catch (e) { prt.files = []; }
         try { prt.slices = Object.fromEntries((await api("/slicer/slices")).map((r) => [r.file_id, r])); } catch (e) { prt.slices = {}; }
         try { for (const r of await api("/cam/cuts")) prt.slices[r.file_id] = { ...r, toolpath: true }; } catch (e) { /* no toolpaths kept */ }
+        // A Machine closed while its files were read (the site drawn again under it) has
+        // no card to fill.
+        if (!$("print-pick")) return;
         const sel = $("print-pick"), had = pick || sel.value;
         // The files kept are every machine's. What was chosen stays chosen, but the
         // other kind of machine's file gives way to the newest of this kind; with
@@ -2011,12 +2037,15 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     const machinePath = () => `/sites/${encodeURIComponent(machineAt.site)}/machines/${encodeURIComponent(machineAt.path)}`;
     async function loadChoicesAndFiles() {
         await Promise.all([loadChoices(), loadPrintFiles()]);
+        if (!$("print-part")) return;
         await loadPlan();
     }
     async function loadPlan() {
         if (!machineAt) { renderPlan(); return; }
         let r = null;
         try { r = await api(machinePath()); } catch (e) { r = null; }
+        // Closed while its plan was read (the site drawn again under it): nothing to fill.
+        if (!$("print-part")) return;
         pl.plan = (r && r.plan) || null;
         if (pl.plan && !pl.applied && pl.plan.kind === state.kind) {
             pl.applied = true;

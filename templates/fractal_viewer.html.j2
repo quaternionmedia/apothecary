@@ -401,6 +401,11 @@
         .prop-readonly { font-size: 0.78rem; color: #888; margin-top: 0.4rem; line-height: 1.5; }
         /* Device section of the Selected panel: which board is pinned to this node, and what it says */
         .device-section { margin-top: 0.7rem; padding-top: 0.55rem; border-top: 1px solid #2a2a2a; font-size: 0.78rem; }
+        /* What a machine is fitted with, in Selected: each slot of its part, and what fills it */
+        .fitted { margin-top: 0.45rem; }
+        .fitted .fitted-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #777; }
+        .fitted .fitted-row.off { color: var(--warn); }
+        .fitted .fitted-how { color: #888; font-size: 0.72rem; }
         .device-section .device-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: #777; margin-bottom: 0.3rem; }
         .device-section .device-line { color: #bbb; line-height: 1.5; }
         .device-section .device-line b { color: #ddd; font-weight: 600; }
@@ -4241,6 +4246,13 @@
                 fadeTo(mesh, layerOpacity(GRID_LAYER));
             }
 
+            // What fills a slot of a machine, as Selected says it: not fitted, or its numbers
+            // and the part that fills it.
+            fittedSaid(slot) {
+                if (!slot.filled.fitted) return 'not fitted';
+                const numbers = Object.entries(slot.filled).filter(([k]) => k !== 'fitted' && k !== 'part').map(([k, v]) => `${k} ${v}`);
+                return [...numbers, slot.filled.part ? `parts/${slot.filled.part}` : ''].filter(Boolean).join(', ') || 'fitted';
+            }
             // A machine's working volume as it is drawn: its frame's, which is its
             // controller's travel once a poll has said it, else the site's figure.
             volumeDrawn(path, node) {
@@ -5855,6 +5867,7 @@
                               + `<span style="display:inline-block;width:8px;height:8px;border:1px solid ${layerHex(GRID_LAYER)};vertical-align:middle;"></span>`
                               + `<br><span data-facts="volume-from">${esc(this.volumeFrom(this.selectedName, node))}</span>`
                             : ''}
+                        ${(node.slots || []).length ? `<div class="fitted" data-facts="fitted"><div class="fitted-title">Fitted</div>${node.slots.map((slot) => `<div class="fitted-row${slot.filled.fitted ? '' : ' off'}" data-slot="${esc(slot.id)}" title="${esc(slot.feeds)}"><b>${esc(slot.name)}</b> ${esc(this.fittedSaid(slot))}${slot.from === 'kept' ? ' · kept here' : ''}</div>`).join('')}<div class="fitted-how">Each is one of the machine's numbers: change it in Parameters, then Keep here.</div></div>` : ''}
                     </div>`;
                 const at = camera ? ' title="Where its lens is"' : '';
                 // A machine's name is a field: a name typed renames it, its path with it,
@@ -10795,6 +10808,8 @@
                             machineAt: anchor && (planned || this.plannedMachineOf(anchor)) ? { site: this.siteName, path: anchor } : null,
                             sections: sectionEls,
                             stockOf: (parts) => this.stockStanding(anchor, parts),
+                            // What the machine is fitted with, which its Machine gates by.
+                            fittedOf: () => (anchor && this.plannedMachineOf(anchor) && this.renderNodeByKey[this.plannedMachineOf(anchor).path]?.slots) || this.renderNodeByKey[anchor]?.slots || [],
                             onVerb: (action) => { if (this.machine === machine) this.openSectionsFor(action); },
                             onKind: (kind) => {
                                 machine.kind = kind;

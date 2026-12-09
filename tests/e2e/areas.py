@@ -219,6 +219,7 @@ AREAS = {
             "test_router_table_map.py",
             "test_toolpath_preview.py",
             "test_machine_plans.py",
+            "test_machine_fitted.py",
             "test_missing_board.py",
             "test_rename_a_machine.py",
             "test_projector_page.py",

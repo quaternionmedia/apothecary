@@ -699,7 +699,9 @@ def build(
         designed.note = d.note
         why = refused(designed) if refused is not None else None
         if why:
-            designed.note = "; ".join(x for x in (d.note, f"the board's line refuses them: {why}") if x)
+            designed.note = "; ".join(
+                x for x in (d.note, f"the board's line refuses them: {why}") if x
+            )
     doc.controller = Controller(designed=designed, on_machine=on_machine)
     step_time = float(p["settle_s"]) if experiment.kind == "step" and "settle_s" in p else None
     doc.groups = figures(doc, step_of=experiment.id, step_time=step_time)

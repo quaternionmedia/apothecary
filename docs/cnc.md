@@ -73,6 +73,29 @@ volume drawn is its controller's travel, `$130` to `$132`, whatever is kept. Sel
 says so, and says what the part and the piece say where they differ. A controller whose
 own travel is wrong is set from a GRBL terminal. Apothecary sends no `$` setting.
 
+**What it is fitted with.** A machine's part names what is changed on it, its slots
+(`BasePart.slots`): the router's end mill, its trim router, its touch plate and its
+controller; the printer's bed probe and its mainboard. What fills a slot is among the
+machine's numbers, so it is set in Parameters and kept with **⇩ Keep here** like its
+size: `tool_diameter` and `tool_flutes`, and a tick for each thing it has
+(`with_router`, `touch_plate`, the printer's `probe`). Selected lists each slot under
+**Fitted**, with what fills it, whether that is kept here, and in its title what follows
+from it. `GET /sites/{site}/nodes/{path}/slots` answers the same, with the machine's
+dated record: every keeping and letting go, what it was and what it is now.
+
+- **The end mill** cuts every toolpath written for the router: its width, a pass no
+  deeper than half of it, and feeds slower the smaller it is. The tool's allowance is
+  kept for its diameter, so another tool is calibrated again. A part drawn for a tool
+  of its own, as a small badge is, is refused where another is fitted, saying which
+  to fit or what to draw it for.
+- **No trim router fitted**: the router is drawn without one, Toolpath is greyed in
+  its Cut window and refused by the server, each saying so.
+- **No touch plate**: Probe Z to plate is greyed. **No bed probe**: a printer's Probe
+  bed is greyed.
+
+A board swapped for another kind of board is not kept by the page yet. Its slot names
+the piece and the part it is built from.
+
 Any piece built from a part keeps numbers of its own the same way: a coupon cut wider, a
 pedal made longer. The printer has one more number: the plate a slice is laid on is
 kept with **Here** in Bed › Fixes ([docs/bed-shims.md](bed-shims.md)).

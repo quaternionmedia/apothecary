@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from apothecary.models import BoundingBox3D, Color, Vector3D
 
-from .base import BasePart
+from .base import BasePart, Slot
 from .skeleton import ROOT
 
 # The model's frame, in mm, as the SCAD file states it. A site places the
@@ -63,6 +63,7 @@ class Params(BaseModel):
     y_axis: float = Field(110.0, ge=0, le=220, description="Bed Y, in bed coordinates (mm)")
     with_spool: bool = Field(True, description="A spool on the holder")
     with_lcd: bool = Field(True, description="The LCD and its bracket")
+    probe: bool = Field(True, description="A bed probe, which Probe bed and Probe hot touch with")
     piece: Literal["all", "fixed", "bed", "gantry", "hotend"] = Field(
         "all",
         description="The whole printer, or one piece of it: what stands still, the bed "
@@ -81,6 +82,26 @@ class Ender3Part(BasePart):
         )
 
 
+SLOTS = (
+    Slot(
+        id="probe",
+        name="Bed probe",
+        feeds="Probe bed and Probe hot touch the bed with it, and a slice can probe first. "
+        "With none fitted, neither is offered. Its offset from the nozzle is the profile's.",
+        fitted="probe",
+        needs=("probe-bed",),
+    ),
+    Slot(
+        id="mainboard",
+        name="Mainboard",
+        feeds="The board its port is pinned to, and what Flash a board flashes.",
+        at="frame_system.mainboard",
+        part="creality_v422",
+    ),
+)
+"""What the printer is fitted with, that is changed on it (``BasePart.slots``)."""
+
+
 def create(root: Path) -> BasePart:
     return Ender3Part(
         name="ender3",
@@ -92,6 +113,7 @@ def create(root: Path) -> BasePart:
         machine="printer",
         bed_moves_y=0.0,  # the bed carries Y; the nozzle stands at the build area's front edge
         kinematics=KINEMATICS,
+        slots=SLOTS,
         tags=["printer", "ender3", "creality", "fdm"],
         readme_path=root / "parts" / "ender3" / "README.md",
         preview_color=Color(r=0.75, g=0.75, b=0.78),

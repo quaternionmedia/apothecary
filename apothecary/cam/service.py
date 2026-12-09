@@ -64,10 +64,72 @@ def part_cuts(name: str, variant: Optional[str] = None):
     return part, params, cuts
 
 
+def fitted_to(cuts, router: CutFor):
+    """``cuts`` as ``router`` cuts them: with the end mill fitted to it
+    (``apothecary/as_built.py``, its part's ``tool`` slot), a pass no deeper than half
+    the tool and its feeds slower the smaller it is. A part that names its own tool
+    (a badge sized for a small one) is cut only where that is the tool fitted, and
+    refused otherwise, saying which. A router with no spindle fitted cuts nothing.
+    Unchanged for a router that is no piece of a site, or whose part names no tool."""
+    if not router.site or not router.path:
+        return cuts
+    from .. import as_built, sites
+    from ..hierarchy import find_node_by_path
+    from .models import Feeds, Tool
+
+    node = find_node_by_path(sites.store.get(router.site), router.path)
+    ref, numbers = (node.part_ref, node.params) if node is not None else (None, None)
+    spindle = as_built.fitted(ref, numbers, "spindle")
+    if spindle is not None and not spindle["fitted"]:
+        raise CamError(
+            f"{router.name} has no trim router fitted, and cuts nothing: fit one "
+            "(Upgrade a machine), then Toolpath"
+        )
+    tool = as_built.fitted(ref, numbers, "tool")
+    if tool is None:
+        return cuts
+    width, flutes = float(tool["diameter"]), int(tool["flutes"])
+    named = "tool" in cuts.model_fields_set
+    if named and abs(cuts.tool.diameter - width) > 1e-6:
+        raise CamError(
+            f"it is drawn for a {cuts.tool.diameter:g} mm end mill, and {router.name} has a "
+            f"{width:g} mm one fitted: fit a {cuts.tool.diameter:g} mm (Upgrade a machine), "
+            f"or draw it for {width:g}"
+        )
+    if named:
+        return cuts
+    share = max(min(1.0, width / Tool().diameter), 0.25)
+    return cuts.model_copy(
+        update={
+            "tool": Tool(
+                diameter=width,
+                flutes=flutes,
+                label=f"{width:g} mm {_FLUTES.get(flutes, f'{flutes}-flute')} end mill",
+            ),
+            "step_down": min(cuts.step_down, width / 2),
+            "feeds": cuts.feeds
+            if "feeds" in cuts.model_fields_set
+            else Feeds(
+                cut=round(cuts.feeds.cut * share),
+                plunge=round(cuts.feeds.plunge * share),
+                rpm=cuts.feeds.rpm,
+            ),
+        }
+    )
+
+
+_FLUTES = {1: "single-flute", 2: "two-flute", 3: "three-flute", 4: "four-flute"}
+
+
 def cut_into(name: str, router: CutFor, variant: Optional[str] = None) -> CutRecord:
-    """Write the part's toolpath for ``router``, with the allowance kept for it and its
-    tool where one is, keep it as a cut file and record it."""
+    """Write the part's toolpath for ``router``, with the end mill fitted to it and the
+    allowance kept for it and that tool where one is, keep it as a cut file and record
+    it."""
     part, params, cuts = part_cuts(name, variant)
+    try:
+        cuts = fitted_to(cuts, router)
+    except CamError as exc:
+        raise CamError(f"{name}: {exc}") from exc
     allowance, unapplied = measured.applied(router.site, router.path, cuts.tool.diameter)
     written = toolpath.write(cuts, name, allowance=allowance.value if allowance else 0.0)
     if unapplied:

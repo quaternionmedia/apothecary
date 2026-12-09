@@ -95,7 +95,9 @@ def _held_now() -> Dict[str, Dict[str, Any]]:
     except FileNotFoundError:
         pass
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        aside = path.with_name(f"{path.stem}.unreadable-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}.json")
+        aside = path.with_name(
+            f"{path.stem}.unreadable-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}.json"
+        )
         with suppress(OSError):
             path.replace(aside)
         log.error("carlos holds: %s did not read (%s): kept aside as %s", path, exc, aside.name)

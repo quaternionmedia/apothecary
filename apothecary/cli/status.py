@@ -99,4 +99,3 @@ def iterate(items: Iterable, label: str):
         return
     with click.progressbar(items, label=click.style(label, bold=True), show_eta=True) as bar:
         yield from bar
-

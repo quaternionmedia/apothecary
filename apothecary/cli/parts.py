@@ -542,11 +542,7 @@ def parts_fit(a: str, b: str, json_out: bool):
 
     part_a, ours = _interfaces_named(a)
     part_b, theirs = _interfaces_named(b)
-    fits = [
-        (f"{part_a}.{x.name}", f"{part_b}.{y.name}", fit(x, y))
-        for x in ours
-        for y in theirs
-    ]
+    fits = [(f"{part_a}.{x.name}", f"{part_b}.{y.name}", fit(x, y)) for x in ours for y in theirs]
     fits.sort(key=lambda f: not f[2].seats)
     if json_out:
         click.echo(
@@ -592,7 +588,10 @@ def _pair(pair: str):
 
 def _pairs(params: dict) -> str:
     """Parameters as the ``-p`` pairs that set them."""
-    shown = (str(v).lower() if isinstance(v, bool) else f"{v:g}" if isinstance(v, float) else v for v in params.values())
+    shown = (
+        str(v).lower() if isinstance(v, bool) else f"{v:g}" if isinstance(v, float) else v
+        for v in params.values()
+    )
     return " ".join(f"-p {k}={v}" for k, v in zip(params, shown, strict=True))
 
 
@@ -653,7 +652,11 @@ def parts_adapter(a: str, b: str, a_pairs, b_pairs, param_pairs, json_out: bool)
         body = made.model_dump(mode="json")
         body["a"]["label"], body["b"]["label"] = made.a.label, made.b.label
         body["placed"] = [
-            {"name": c.name, "position": c.position.to_list(), "turn": c.turn.to_list() if c.turn else None}
+            {
+                "name": c.name,
+                "position": c.position.to_list(),
+                "turn": c.turn.to_list() if c.turn else None,
+            }
             for c in placed.children
         ]
         click.echo(json.dumps(body, indent=2))
