@@ -449,7 +449,7 @@ def test_view_machine_opens_the_selected_machine_and_lands_on_its_file_s_path(
 
     said = status(page)
     expect(said).to_contain_text(f"{machine.file}'s path is drawn on {machine.node} and framed")
-    expect(said).to_contain_text(f"the preview slider in its {machine.ring} goes through each")
+    expect(said).to_contain_text(f"The preview slider in {machine.node}'s {machine.ring} window steps through each")
     expect(said).to_contain_text(machine.word)
     expect(said).not_to_have_class(re.compile(r"\berror\b"))
     # Framed: the view turns about the path's middle, from near enough to read it.

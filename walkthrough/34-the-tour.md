@@ -60,7 +60,7 @@ Choose See among the journey's stages. The stage draws the chosen file's path, a
 ```
 footpedal chosen
 footpedal sliced for printer_1, as Slice does: footpedal.gcode
-Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it: the preview slider in its Print goes through each layer
+Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer.
 ```
 
 ## 5. ✗ Off keeps what is off, and only with it
@@ -102,7 +102,7 @@ Print a part · 4. Print
 Choose Cut a part. Its stages are on the router's Machine, and this server's router is not connected. The Machine opens all the same, as its badge opens it. What the router makes is planned there, with its toolpath written and drawn. ▶ Cut works once the board is connected.
 
 ```
-cnc_router's Machine opened, not connected: what it makes is planned there
+cnc_router's Machine opened. cnc_router is not connected, so what it makes is planned there.
 router_coupon chosen
 router_coupon named under makes in cnc_router's Cut window
 Cut a part entered, its windows laid out
@@ -135,7 +135,7 @@ make/see	works	Ada
 Press the box's ✕, or Tour in the header again. The journey is left. Its windows stay where they are and the address names no journey. The status line says so, and says where to go next. Tour opens the box again on the stage it showed. The page is on no journey until ↻ or a stage takes it to one.
 
 ```
-Left Flash a board: its windows stay where they are. Tour takes it up again, ⚙ View › Reset layout puts the page's own back
+Left Flash a board. The windows stay where they are. Press Tour to take it up again. ⚙ View › Reset layout puts the page's own layout back.
 ```
 
 ## 13. An address that names a journey and a stage opens the box on it
@@ -169,7 +169,7 @@ Print a part · 2. Slice
 On the canvas ring, Panels › Windows › Dock tour does what ⇲ and ⇱ do. It floats the box over the page again where it was left. Its window is gone and the world is as tall as it was. Docked again, the Tour window's own ✕ closes the tour and leaves the journey, with its windows where they are.
 
 ```
-Left Print a part: its windows stay where they are. Tour takes it up again, ⚙ View › Reset layout puts the page's own back
+Left Print a part. The windows stay where they are. Press Tour to take it up again. ⚙ View › Reset layout puts the page's own layout back.
 ```
 
 ## What this page does not show

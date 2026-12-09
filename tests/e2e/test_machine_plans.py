@@ -55,7 +55,7 @@ def test_the_router_is_planned_with_no_board_connected(page: Page, url: str):
     # Its Machine, with no board pinned: its plan, not a refusal.
     assert page.evaluate("() => window.fractalViewer.openMachine('cnc_router')") is True
     expect(page.locator("#status")).to_contain_text(
-        "Opened cnc_router's Machine, not connected"
+        "Opened cnc_router's Machine. cnc_router is not connected."
     )
     windows.machine_ready(page, "router")
     expect(windows.in_machine(page, "#print-slice")).to_have_text("Toolpath", timeout=10000)
@@ -74,7 +74,7 @@ def test_the_router_is_planned_with_no_board_connected(page: Page, url: str):
     page.wait_for_function(DRAWN, timeout=10000)
     assert page.evaluate("() => window.fractalViewer.marks['cnc_router'].plan") is True
     expect(windows.in_machine(page, "#print-preview-said")).to_contain_text(
-        "its zero is set at the machine"
+        "The work's zero is set at the machine."
     )
     # Kept as its plan.
     windows.in_machine(page, "#print-plan").click()

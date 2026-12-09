@@ -153,7 +153,7 @@ def slice_(w: Walk) -> None:
     expect(machine.locator("#print-slice-said")).to_contain_text(
         f"{piece} sliced for printer_1 by OrcaSlicer", timeout=300000
     )
-    _said(w.page, f"{piece}.gcode kept and chosen")
+    _said(w.page, f"{piece}.gcode is kept and chosen")
 
 
 def print_(w: Walk) -> None:

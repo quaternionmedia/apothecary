@@ -97,7 +97,8 @@ tool, they are bored in circles, and the preview has the moves to show it.
 
 The Print and Cut card has one slider. At the left it is off, and nothing is asked of
 the server. Moved off the left, it draws the chosen file's path in the world on its
-machine, through each layer or pass, with all of it at the right. What makes the part is
+machine, through each layer or pass, with all of it at the right. A toolpath that
+Toolpath writes is drawn as it is kept. What makes the part is
 in colour, and moves through the air are dim. A printer's file stands at its bed. A
 router's stands at its work zero and moves with it, so a zero set in the wrong place
 shows before the cut.

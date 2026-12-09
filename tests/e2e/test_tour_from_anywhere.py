@@ -48,7 +48,7 @@ def _sliced(page: Page, part: str) -> None:
     windows.in_machine(page, "#print-part").select_option(part)
     windows.in_machine(page, "#print-slice").click()
     expect(page.locator("#status")).to_contain_text(
-        f"{part}.gcode kept and chosen", timeout=SLICED_MS
+        f"{part}.gcode is kept and chosen", timeout=SLICED_MS
     )
 
 
@@ -156,7 +156,9 @@ def test_a_stage_opens_a_planned_machine_once_its_site_s_machines_answer(page: P
     held[0].continue_()
     _taken_to(page, "choose")
     assert page.locator(f"{BOX} .tour-pop-needs").text_content() == ""
-    planned = "printer_1's Machine opened, not connected: what it makes is planned there"
+    planned = (
+        "printer_1's Machine opened. printer_1 is not connected, so what it makes is planned there."
+    )
     assert planned in _did(page)
     assert page.evaluate("() => window.fractalViewer.selectedName") == "footpedal"
     assert errors == []

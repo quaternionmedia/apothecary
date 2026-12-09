@@ -82,7 +82,7 @@ Choose Device › Open on printer_1's ring. Its Machine is a tab beside Pictures
 ![Slice, in printer_1's Machine, slices the piece and chooses its G-code](screenshots/03-07-slice-in-printer-1-s-machine-slices-the-piece-and-.png)
 
 ```
-disc_1.gcode kept and chosen: sliced from disc_1 for printer_1, 1h 2m 3s, 0.79 g of filament, 15 layers; ▶ Print prints it
+disc_1.gcode is kept and chosen. It is sliced from disc_1 for printer_1: 1h 2m 3s, 0.79 g of filament, 15 layers. ▶ Print prints it.
 ```
 
 ## 8. Print starts a job that names the piece
@@ -134,7 +134,7 @@ plate_1's ring ends with Print and Slice, since a printer is pinned in the garag
 ![Slice, on the piece's ring, slices it in printer_1's Machine](screenshots/03-12-slice-on-the-piece-s-ring-slices-it-in-printer-1-s.png)
 
 ```
-plate_1.gcode kept and chosen: sliced from plate_1 for printer_1, 1h 2m 3s, 0.79 g of filament, 15 layers; ▶ Print prints it
+plate_1.gcode is kept and chosen. It is sliced from plate_1 for printer_1: 1h 2m 3s, 0.79 g of filament, 15 layers. ▶ Print prints it.
 ```
 
 ## 13. Send file prints the second, and both jobs name their pieces

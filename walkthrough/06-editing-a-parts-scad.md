@@ -100,7 +100,7 @@ Type a line that does not read at the end, then reload the page. The browser ask
 ![A draft is kept over a reload, and put back](screenshots/06-11-a-draft-is-kept-over-a-reload-and-put-back.png)
 
 ```
-Put back from before the reload: its SCAD edited from short-top. Apply draws it; Revert lets it go.
+Put back from before the reload: its SCAD edited from short-top. Apply draws it. Revert discards it.
 ```
 
 ## 12. The draft put back is checked, and the editor keeps its undo while another part is edited

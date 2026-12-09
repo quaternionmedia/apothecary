@@ -306,11 +306,11 @@ def test_a_bed_levelled_through_the_tour(page: Page, simulated, walkthrough):
     # Make these says what it did, and the slice's own line takes its place once the
     # file is kept; the picture waits for that line, the last the status bar changes.
     expect(page.locator("#status")).to_contain_text(
-        re.compile(r"chosen in printer_1's Print window and sliced|bed_shims\.gcode kept"),
+        re.compile(r"chosen in printer_1's Print window and sliced|bed_shims\.gcode is kept"),
         timeout=60000,
     )
     expect(page.locator("#status")).to_contain_text(
-        "bed_shims.gcode kept and chosen", timeout=60000
+        "bed_shims.gcode is kept and chosen", timeout=60000
     )
     expect(windows.panel(page, "machine-print")).to_contain_text("bed_shims", timeout=60000)
     # The file is of the shims drawn: the variant the piece shows, never the part's defaults.

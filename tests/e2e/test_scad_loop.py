@@ -608,7 +608,7 @@ def test_editing_a_parts_scad_twice_round(
     # marked, which the editor does a moment after it says the check's words. The focus
     # is taken from wherever the editor's opening left it, the code or the first control
     # by which was built first, so no control wears a ring in one run and not the next.
-    expect(_status(page)).to_contain_text("put back from before the reload, its SCAD edited", timeout=10000)
+    expect(_status(page)).to_contain_text("put back from before the reload: its SCAD edited", timeout=10000)
     expect(page.locator(".scad-editor .cm-line:has(.cm-lintRange-error)")).to_be_in_viewport(timeout=10000)
     page.evaluate("() => document.activeElement?.blur()")
     settled(page)

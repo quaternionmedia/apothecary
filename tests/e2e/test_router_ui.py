@@ -216,7 +216,7 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     )
 
     # 3. Toolpath: the file kept and chosen, the card saying what it holds, the file's
-    # row, the preview and ▶ Cut there; the preview moved to the right draws the path.
+    # row, the preview and ▶ Cut there; the path it wrote drawn, and framed by the Machine view.
     card.locator("#print-slice").click()
     expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=15000)
     expect(card.locator("#print-pick option:checked")).to_contain_text(
@@ -242,9 +242,9 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
         "Toolpath writes the cut from what the coupon declares, in GRBL's dialect, then "
         "keeps and chooses it. The file's row, its ✕, the preview and ▶ Cut are there now, "
         "with ▶ Cut greyed until control is armed. The card says each operation with its "
-        "passes and what it bored to the tool. The Machine view, pressed again, lands on "
-        "the file. All of its path is drawn on the table from the router's work zero, and "
-        "the world is framed on it.",
+        "passes and what it bored to the tool. Toolpath draws the path it wrote, all of "
+        "it, on the table from the router's work zero. The Machine view, pressed again, "
+        "frames the world on it.",
         blank=CHANGING,
     )
 
@@ -444,8 +444,8 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     # and in the card.
     card.locator("#print-slice").click()
     expect(page.locator("#status")).to_contain_text(
-        "▶ Cut cuts it, then measure its eye, mouth and face across, under measured in "
-        "Part › Feedback",
+        "▶ Cut cuts it. Then measure its eye, mouth and face across, under measured in "
+        "Part › Feedback.",
         timeout=15000,
     )
     said = card.locator("#print-slice-said")

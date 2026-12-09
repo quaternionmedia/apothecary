@@ -11,7 +11,8 @@ of tabs, and a ``row`` or ``column`` of stacks. The world's window is
 ``{"world": True}``. A window the page does not have when the view is laid out is left
 out of the view. A board's Machine is such a window while no Machine is open.
 
-A journey is chosen and stepped in the Tour box, and nowhere else. The box's code is in
+A journey is chosen and stepped in the Tour box. ⚒ Make pressed on a journey of
+another site moves the box on to the journey of the machine the piece went to. The box's code is in
 static/widgets/tour_popover.js and tour.py. The box numbers the journey's stages and
 marks the one the reader is on. ‹ and › go to the stage before and after. Entering a
 stage brings its windows forward, the one it is about first. Choosing a window the
@@ -79,6 +80,9 @@ class Step:
     # puts are done all the same. Flash a board's Bench is one. It builds a sketch with
     # no board there, so a missing board is not its need.
     stands_alone: bool = False
+    # The stage's words where ⚒ Make handed its piece on and the piece's file is chosen
+    # already, in place of ``hint``. ``{part}`` is the piece.
+    handed: str = ""
 
 
 # The verbs of a put. Each takes the page toward a stage as the reader would, and the
@@ -148,7 +152,8 @@ class Journey:
     steps: Tuple[Step, ...] = ()
     # What the tour does for every stage of the journey, before the stage's own
     # ``puts``. It names the machine whose window the tour opens and the piece the tour
-    # chooses.
+    # chooses. A part ⚒ Make took to that machine, still under makes, stands in for the
+    # journey's own part in these and in each stage's puts.
     staged_on: Tuple[Tuple[str, str], ...] = ()
     # The ids of the journeys this one was made of. It keeps their stages under the
     # stages' own ids. tour.feedback shows a verdict kept on one of their stages on this
@@ -299,6 +304,8 @@ MAKE = Journey(
             "Open the machine's Print window. Choose the part under makes, then press Slice.",
             forward=("machine-print",),
             owns=("machine-print",),
+            handed="{part} is under makes in the machine's Print window, and it is sliced. "
+            "Slice slices it again.",
             shown_by=("03-a-picture-to-a-print.md#7",),
         ),
         Step(
@@ -374,6 +381,8 @@ CUT = Journey(
             "Open the router's Cut window. Choose the part under makes, then press Toolpath.",
             forward=("machine-print",),
             owns=("machine-print",),
+            handed="{part} is under makes in the router's Cut window, and its toolpath is "
+            "written. Toolpath writes it again.",
             shown_by=("24-a-cut-from-the-card.md#1", "24-a-cut-from-the-card.md#2"),
         ),
         Step(
@@ -1100,9 +1109,9 @@ LEVEL = Journey(
         Step(
             "heat",
             "Heat",
-            "Arm control in the Machine and heat the bed to the loaded filament's printing "
-            "temperature. Let it soak about ten minutes: the plate and the probe move as they "
-            "warm.",
+            "Arm control in the Machine. ▤ Probe hot, in the next stage, heats the bed to the "
+            "loaded filament's bed temperature and holds it there for the seconds typed beside "
+            "it. The bed is held because the plate and the probe move as they warm.",
             forward=("machine",),
             owns=("machine",),
             shown_by=("52-shims-that-level-a-bed.md",),
@@ -1163,7 +1172,7 @@ LEVEL = Journey(
             "Fit",
             "With Measure shown in Layers, click each shim's thickness on bed_shims and type what"
             " calipers read in Part › Feedback. Fit each shim on the mount its label names, slot "
-            "first, tab out. Then heat, soak and probe twice again.",
+            "first, tab out. Then press ▤ Probe hot in Runs again.",
             forward=("bed-runs",),
             puts=(("feedback", "bed_shims"),),
             shown_by=("53-a-bed-levelled-in-the-page.md#6", "52-shims-that-level-a-bed.md"),
@@ -1242,6 +1251,7 @@ def manifest(journeys: Tuple[Journey, ...] = JOURNEYS) -> List[Dict[str, Any]]:
                     "id": s.id,
                     "label": s.label,
                     "hint": s.hint,
+                    "handed": s.handed,
                     "forward": list(s.forward),
                     "owns": list(s.owns),
                     "draws": s.draws,

@@ -298,7 +298,8 @@ Slice is a step of the loop from a picture to a print
   forward with the piece chosen under **makes** and slices it there. A host, a camera,
   the printer and what is inside it have no Slice.
 - **⚒ Make, in the header.** The piece chosen, or the part stepped into, is made on
-  its first machine of any site, a printer whose board is connected first. Its Machine
+  the first machine of any site that makes it, in the order
+  [the viewer](viewer.md#the-header) gives. Its Machine
   opens, and the part is chosen under **makes** and sliced there, as the cells do
   ([the viewer](viewer.md#the-header)).
 - **In the Print window.** **makes** lists the site's pieces, then every part of the

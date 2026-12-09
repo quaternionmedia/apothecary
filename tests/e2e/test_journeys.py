@@ -217,8 +217,8 @@ def test_a_window_chosen_moves_the_box_and_the_box_closed_leaves_the_journey(pag
     expect(page).not_to_have_url(re.compile(r"[?&](journey|step)="))
     # What happened, and where to go next.
     expect(status(page)).to_contain_text(
-        "Left Print a part: its windows stay where they are. Tour takes it up again, "
-        "⚙ View › Reset layout puts the page's own back"
+        "Left Print a part. The windows stay where they are. Press Tour to take it up again. "
+        "⚙ View › Reset layout puts the page's own layout back."
     )
     assert windows.state(page, "machine-print")["shown"] is True
 
@@ -297,7 +297,7 @@ def test_the_box_closed_after_a_journey_in_another_site_opens_the_first_site_aga
     page.locator(f"{BOX} .tour-pop-close").click()
     page.wait_for_function("() => window.fractalViewer.siteName === 'garage'", timeout=30000)
     expect(status(page)).to_contain_text(
-        "Left Join a hose: garage opened again, where the page was before the tour"
+        "Left Join a hose. garage is open again, where the page was before the tour."
     )
 
 
@@ -322,7 +322,7 @@ def test_a_site_a_person_chose_during_a_journey_stays_when_the_box_is_closed(pag
     page.keyboard.press("PageDown")
     page.wait_for_function("() => window.fractalViewer.siteName === 'theatre'", timeout=30000)
     page.locator(f"{BOX} .tour-pop-close").click()
-    expect(status(page)).to_contain_text("Left Join a hose: its windows stay where they are")
+    expect(status(page)).to_contain_text("Left Join a hose. The windows stay where they are.")
     assert page.evaluate("() => window.fractalViewer.siteName") == "theatre"
     assert page.evaluate("() => window.fractalViewer.siteBeforeTour") is None
 
