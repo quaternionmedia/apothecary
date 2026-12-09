@@ -60,7 +60,7 @@ Choose See among the journey's stages. The stage draws the chosen file's path, a
 ```
 footpedal chosen
 footpedal sliced for printer_1, as Slice does: footpedal.gcode
-Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer.
+Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer. bed_shims, standing there, is drawn see-through.
 ```
 
 ## 5. ✗ Off keeps what is off, and only with it
@@ -105,6 +105,7 @@ Choose Cut a part. Its stages are on the router's Machine, and this server's rou
 cnc_router's Machine opened. cnc_router is not connected, so what it makes is planned there.
 router_coupon chosen
 router_coupon named under makes in cnc_router's Cut window
+cnc_router framed in the world
 Cut a part entered, its windows laid out
 Cut a part › 1 Choose (the tour): Choose a part in Site that says how it is cut.
 ```

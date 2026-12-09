@@ -48,7 +48,7 @@ The part goes to a machine. printer_1's Machine is opened and the footpedal chos
 2 Slice: footpedal chosen
     Print a part › 2 Slice (the tour): Open the machine's Print window. Choose the part under makes, then press Slice.
 3 See: footpedal chosen; footpedal sliced for printer_1, as Slice does: footpedal.gcode
-    Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer.
+    Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer. bed_shims, standing there, is drawn see-through.
 4 Print: footpedal chosen
     Print a part › 4 Print (the tour): Arm control in the Machine, then press ▶ Print. The job appears in Jobs.
 5 Measure: footpedal chosen; footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
@@ -62,7 +62,7 @@ The same path runs through another machine. cnc_router's Machine is opened in fr
 ![Cut a part: its toolpath written for the router, drawn on the table](screenshots/39-03-cut-a-part-its-toolpath-written-for-the-router-dra.png)
 
 ```
-1 Choose: cnc_router's Machine opened; router_coupon chosen; router_coupon named under makes in cnc_router's Cut window; Cut a part entered, its windows laid out
+1 Choose: cnc_router's Machine opened; router_coupon chosen; router_coupon named under makes in cnc_router's Cut window; cnc_router framed in the world; Cut a part entered, its windows laid out
     Cut a part › 1 Choose (the tour): Choose a part in Site that says how it is cut.
 2 Toolpath: router_coupon chosen
     Cut a part › 2 Toolpath (the tour): Open the router's Cut window. Choose the part under makes, then press Toolpath.
@@ -86,7 +86,7 @@ The router that cut a part is trued by a piece made to be measured. cnc_router's
 1 Choose: router_emoji named under makes in cnc_router's Cut window; Calibrate a router entered, its windows laid out
     Calibrate a router › 1 Choose (the tour): Choose the 😮 under makes in the router's Cut window. Its face, eyes and mouth are circles calipers read across.
 2 Toolpath: router_emoji's toolpath written for cnc_router, as Toolpath does: router_emoji-cnc_router.nc
-    Calibrate a router › 2 Toolpath (the tour): router_emoji-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass.
+    Calibrate a router › 2 Toolpath (the tour): router_emoji-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass. router_coupon, standing there, is drawn see-through.
 3 Cut: nothing more to do
     Calibrate a router › 3 Cut (the tour): Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs. When it ends, the piece's drawer opens in Part › Feedback.
 4 Measure: router_emoji's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
@@ -207,7 +207,7 @@ A printer's bed is levelled on its mounts. printer_1's Machine is opened. Heat a
     Level a bed › 4 Measure (the tour): In bed_shims' Parameters, choose the bed screw, M3 or M4, and type the mount's outer diameter where it meets the bed as the ring. ⇩ Keep mount in Fixes keeps both as printer_1's.
 5 Shims: printer_1 framed in the world, as f does
     Level a bed › 5 Shims (the tour): Press Home all in printer_1's Machine, jog the nozzle over each screw and press ⌖ Here in Fixes. Fixes lists each corner's shim, drawn at its screw. The highest corner gets none, and a shim thinner than a layer is skipped.
-6 Print: nothing more to do
+6 Print: bed_shims named under makes in printer_1's Print window
     Level a bed › 6 Print (the tour): Press Make these in Fixes. The shims are rendered and sliced in the printer's Print window. The slice probes first, because the bed is not yet level. The tour does not press ▶ Print.
 7 Fit: bed_shims's cabinet in Part › Feedback, nothing made of it yet, as Part › View › Feedback does
     Level a bed › 7 Fit (the tour): With Measure shown in Layers, click each shim's thickness on bed_shims and type what calipers read in Part › Feedback. Fit each shim on the mount its label names, slot first, tab out. Then press ▤ Probe hot in Runs again.

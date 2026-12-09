@@ -8,6 +8,8 @@ its neighbors.
 
 import itertools
 
+import pytest
+
 from apothecary.example_hierarchy import (
     BENCH_DEPTH,
     BENCH_MOUNTED_STRUCTURES,
@@ -173,7 +175,9 @@ def test_validate_garage_layout_catches_overlap():
 def test_validate_garage_layout_catches_overhang():
     site = create_example_site()
     printer_1 = site.children[1]
-    printer_1.position = Vector3D(x=BENCH_WIDTH - 10, y=printer_1.position.y, z=printer_1.position.z)
+    printer_1.position = Vector3D(
+        x=BENCH_WIDTH - 10, y=printer_1.position.y, z=printer_1.position.z
+    )
 
     report = validate_garage_layout(site)
     assert not report.is_valid
@@ -236,3 +240,19 @@ def test_validate_garage_layout_skips_structures_with_no_footprint():
     )
     report = validate_garage_layout(site)
     assert report.is_valid  # not in BENCH_MOUNTED_STRUCTURES -- nothing to check it against
+
+
+def test_the_bed_shims_stand_at_the_middle_of_printer_1_s_bed_where_a_slice_lays_them():
+    """The slicer lays a part at the middle of the bed, so the piece the garage stands
+    on the bed is there too, and the piece and its slice's path are in one place."""
+    from apothecary.example_hierarchy import create_example_site
+    from apothecary.projects.parts import ender3
+
+    site = create_example_site()
+    shims = next(piece for piece in site.children if piece.name == "bed_shims")
+    printer = next(piece for piece in site.children if piece.name == "printer_1")
+    size = shims.footprint.max_point
+    for axis in "xy":
+        bed = getattr(printer.position, axis) + getattr(ender3.BUILD_ORIGIN, axis)
+        middle = getattr(shims.position, axis) + getattr(size, axis) / 2 - bed
+        assert middle == pytest.approx(getattr(ender3.BUILD, axis) / 2)

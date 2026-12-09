@@ -37,12 +37,13 @@ Unplug every board. Nothing here opens a port, and nothing can move.
 - [ ] **Plan the router.** Choose `cnc_router`, then ⚙ View › Machine view. Its Machine
       opens not connected, with its Cut card alone. Under *makes* choose `router_coupon`
       and press **Toolpath**. The file is kept, chosen and listed with its source. The
-      preview slider draws its passes over the table, from the working area's front-left
-      corner. ▶ Cut stays refused, and its title says ▶ Cut is the board's. Press **Keep
+      preview slider draws its passes on the coupon where it stands on the table, and
+      the coupon is seen through with the passes in it. ▶ Cut stays refused, and its title says ▶ Cut is the board's. Press **Keep
       as plan**. The card says the plan is kept.
 - [ ] **Plan the printer.** Choose `printer_1`, open its Machine, choose a part under
-      *makes* and press **Slice**. The preview draws the layers over the bed. Press
-      **Keep as plan**.
+      *makes* and press **Slice**. The preview draws the layers over the bed. With
+      `bed_shims` under *makes*, the layers lie on the shims at the middle of the bed,
+      and no second set of shims is drawn. Press **Keep as plan**.
 - [ ] Close each Machine and open it again. The plan's part and file are chosen.
 - [ ] Read both cards' file lists. The router's lists the printer's sliced file as
       *kept for a printer*, and ▶ Cut stays refused for it. The printer's lists the

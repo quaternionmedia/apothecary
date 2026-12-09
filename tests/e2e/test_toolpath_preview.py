@@ -262,6 +262,19 @@ def test_a_router_s_file_stands_at_its_work_zero_and_on_the_coupon_once_zeroed_t
         assert zero == pytest.approx(getattr(ROUTER_COUPON_POSITION, axis) - ROUTER_COUPON_MARGIN)
     top = placed["machine"]["z"] + placed["volume"]["z"] + placed["origin"]["z"]
     assert top == pytest.approx(ROUTER_COUPON_POSITION.z + COUPON.cuts().stock.thickness)
+    # The table has carried the work to the tool, and the path with it. The coupon rides
+    # the table too, so the path is still on it: it is the path's own piece, seen through.
+    page.wait_for_function(
+        "() => window.fractalViewer.ownPath.has('router_coupon')", timeout=2 * WITHIN_A_POLL
+    )
+    rode = page.evaluate(
+        """() => { const v = window.fractalViewer, m = v.marks.cnc_router.marks;
+            return { bed: m.bedOffset(), rides: v.meshByName.router_coupon.userData.rides,
+                     under: v.underPath.has('router_coupon') }; }"""
+    )
+    assert rode["bed"] != 0, rode
+    assert rode["rides"] == pytest.approx(-rode["bed"]), rode
+    assert not rode["under"], rode
 
 
 # --- a router's zero, before its controller's settings are read ---------------------------
@@ -449,7 +462,9 @@ def test_view_machine_opens_the_selected_machine_and_lands_on_its_file_s_path(
 
     said = status(page)
     expect(said).to_contain_text(f"{machine.file}'s path is drawn on {machine.node} and framed")
-    expect(said).to_contain_text(f"The preview slider in {machine.node}'s {machine.ring} window steps through each")
+    expect(said).to_contain_text(
+        f"The preview slider in {machine.node}'s {machine.ring} window steps through each"
+    )
     expect(said).to_contain_text(machine.word)
     expect(said).not_to_have_class(re.compile(r"\berror\b"))
     # Framed: the view turns about the path's middle, from near enough to read it.

@@ -73,6 +73,28 @@ Moves that make the part are drawn in the page's green, amber and red, and a mov
 through the air in a dimmer blue. The card says each kind's length in the colour it is
 drawn in. The path follows the file chosen, and goes when the Machine closes.
 
+A piece of the site that stands in the machine's working volume, such as the coupon on
+the router's table or the shims on the printer's bed, is that machine's stock. The garage
+stands each where its own file's path is drawn: the coupon with its stock's corner at the
+working area's, and the shims at the middle of the bed, where the slicer lays a part. A
+router that is planned, with no board to say where its work zero is, draws a file's path
+with its z 0 at the top of the piece the file was made from.
+
+A machine's stock rides its bed. A bed that carries Y is drawn where the tool's Y puts
+it, or at the part's own axes while no position is known, and the path and the marks
+ride it. A piece standing on that bed is drawn the same distance along Y, so it stays
+where it lies on the bed. Its place in the site does not change.
+
+While a path is drawn, one piece of the stock can be the path's own: the part the file
+was made from, with most of what the path makes lying over it. It is drawn see-through
+with the path in it. A file chosen from the disk names no part, so place alone decides
+for it. Any other piece of the stock is not drawn, whether or not it is selected, because
+the path is what the machine is about to make and the piece would be a second part in the
+same place. That holds for the file's own part standing somewhere else on the bed, as it
+does when a router's work zero is set away from the piece, or a slice is laid on a plate
+of another size. The piece is drawn again once the path goes, as it does with the preview
+slider at off. The machine's own pieces stay.
+
 **Where the path stands.** A printer's file is in the bed's coordinates, so it stands
 at the bed. A router's counts from its work zero, so it stands where the controller's
 last poll says that is (`machine_marks.fileOrigin`), and moves when the zero does.

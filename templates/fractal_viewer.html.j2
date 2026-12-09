@@ -923,6 +923,8 @@
         import { ADAPTER, presetStaged, endOf, betweenBody, paramsKey, label as endLabel } from '/static/ends.js';
         import { mountMeasureWorld } from '/static/measure_world.js';
         import { mountLayersWorld, hideFor as hideForReason, BY_LAYER, layersInView, pieceLayers, layersSaid as layersSaidOf } from '/static/layers_world.js';
+        // Why a piece standing where a machine's path is drawn is hidden (fadeUnderPaths).
+        const UNDER_PATH = 'under-path';
         import { mountPanels } from '/static/panels.js';
         import { setReason } from '/static/can.js';
         import { clock, stamp, dims } from '/static/format.js';
@@ -1493,6 +1495,10 @@
                 this.isValid = true;
                 this.selectedName = null;     // nodeKey() of the selected rendered node
                 this.meshByName = {};         // nodeKey() -> mesh
+                // The pieces standing in a machine's working volume while its chosen
+                // file's path is drawn there (fadeUnderPaths): not drawn.
+                this.underPath = new Set();
+                this.ownPath = new Set();
                 this.renderNodeByKey = {};    // nodeKey() -> node data for every node in the
                                               // hierarchy tree (not just what's rendered),
                                               // rebuilt each renderFocus()
@@ -2594,6 +2600,7 @@
                         const its = (ev.detail.port && ev.detail.port === m.port) || (ev.detail.path && ev.detail.path === key);
                         if (m.marks && its) m.marks.setToolpath(ev.detail.preview, ev.detail);
                     }
+                    this.fadeUnderPaths();
                     this.invalidate();
                 });
                 window.addEventListener('apothecary:position', (ev) => {
@@ -3910,6 +3917,7 @@
 
                     this.colorMesh(key, child);
                     this.updateBuildVolumeIndicator(child);
+                    this.fadeUnderPathsSoon();
                 });
             }
 
@@ -3941,8 +3949,11 @@
                 }
                 // A wall is drawn faded, and solid again while it is the selection. Every
                 // piece is drawn at its layers' opacity, selected or not.
-                this.fadeMesh(mesh, this.isWall(node) && !isSelected, opacityOf(layersOf(node)));
+                this.fadeMesh(mesh, (this.isWall(node) && !isSelected) || this.ownPath.has(key), opacityOf(layersOf(node)));
                 this.hideByLayer(mesh, !this.pickScope.drawn(node));
+                // A piece standing where a machine's path is drawn is not drawn, and the piece
+                // the path was made from is seen through (fadeUnderPaths).
+                hideForReason(mesh, UNDER_PATH, this.underPath.has(key));
                 if (key === this.selectedName && this.measure.group) this.measureSoon(false);  // a mesh in, the size is its
             }
 
@@ -4056,6 +4067,103 @@
 
             isWall(node) { return !!node && node.category === WALL_CATEGORY; }
 
+            // The pieces of the site standing in the working volume of the machine at
+            // `path`, read from the site and the machine's frame where they were placed:
+            // that machine's stock. Not the machine, its own pieces, or what it stands in.
+            stockOn(path) {
+                const at = this.renderNodeByKey[path], frame = at && this.frameOf(path, at);
+                if (!frame || !frame.volume) return [];
+                const axes = ['x', 'y', 'z'], floor = axes.map((a, i) => at.position[a] + frame.origin[i]), roof = floor.map((v, i) => v + frame.volume[i]);
+                const stock = [];
+                for (const [key, node] of Object.entries(this.renderNodeByKey)) {
+                    const b = node.world_bounds;
+                    if (!b || key === path || key.startsWith(`${path}.`) || path.startsWith(`${key}.`)) continue;
+                    const mid = b.min.map((v, i) => (v + b.max[i]) / 2);
+                    if (mid.every((v, i) => v >= floor[i] - 2 && v <= roof[i] + 2)) stock.push(key);
+                }
+                return stock;
+            }
+            // A machine's stock rides its bed. A bed that carries Y is drawn where the
+            // tool's Y puts it (bedOffsetOf), and the path, the marks and the wire box
+            // ride it, so a piece standing on that bed is drawn the same way along Y from
+            // where the site has it. The node keeps its place in the site: only where its
+            // mesh is drawn moves. A mesh placed again by anything else is found by where
+            // it was left, and rides again from there.
+            rideBeds() {
+                const want = {};
+                for (const [path, node] of Object.entries(this.renderNodeByKey)) {
+                    const frame = this.frameOf(path, node);
+                    if (!frame || !frame.volume) continue;
+                    const offset = this.bedOffsetOf(path, frame);
+                    for (const key of this.stockOn(path)) want[key] = offset;
+                }
+                let moved = false;
+                for (const [key, mesh] of Object.entries(this.meshByName)) {
+                    const to = -(want[key] || 0);  // the site's +Y is the scene's -Z
+                    const rode = mesh.userData.rodeTo === mesh.position.z ? (mesh.userData.rides || 0) : 0;
+                    if (to === rode) continue;
+                    mesh.position.z += to - rode;
+                    const overlay = this.compoundOverlayByKey[key];
+                    if (overlay) overlay.position.z += to - rode;
+                    mesh.userData.rides = to;
+                    mesh.userData.rodeTo = mesh.position.z;
+                    moved = true;
+                }
+                if (moved) this.invalidate();
+            }
+            // A path drawn on a machine is what the machine is about to make, and its
+            // stock (stockOn) is another thing in the same place. Stock the path is not
+            // on is not drawn while the path is, selected or not, and is drawn again once
+            // the path is gone: seen through, it still read as a second part on the bed.
+            // The one piece that stays is the path's own: the part the file was made
+            // from, where that is known, with most of what the path makes lying over it
+            // (toolpathShareOver).
+            // It is drawn see-through so the path shows in it. A piece of the file's part
+            // standing somewhere else on the bed is not the path's own: it would be the
+            // same part in two places.
+            fadeUnderPaths() {
+                this.rideBeds();
+                const under = new Set(), own = new Set(), by = {};
+                for (const [path, m] of Object.entries(this.marks)) {
+                    const told = this.toolpathByPath[path] || (m.port && this.toolpathByPort[m.port]);
+                    if (!told?.preview || !m.marks) continue;
+                    for (const key of this.stockOn(path)) {
+                        const mesh = this.meshByName[key];
+                        if (!mesh || mesh.userData.isDot) continue;
+                        // A file whose part is not known (one chosen from the disk) is
+                        // its piece's by place alone.
+                        const named = told.of || [], of = !named.length || named.includes(this.renderNodeByKey[key]?.part_ref);
+                        const on = of && m.marks.toolpathShareOver(new THREE.Box3().setFromObject(mesh).expandByScalar(5)) >= 0.6;
+                        if (on) own.add(key);
+                        else { under.add(key); (by[path] ||= []).push(key); }
+                    }
+                }
+                const changed = [...new Set([...under, ...this.underPath, ...own, ...this.ownPath])].filter((key) => under.has(key) !== this.underPath.has(key) || own.has(key) !== this.ownPath.has(key));
+                this.underPath = under;
+                this.ownPath = own;
+                for (const key of changed) if (this.renderNodeByKey[key]) this.colorMesh(key, this.renderNodeByKey[key]);
+                if (changed.length) this.invalidate();
+                // By machine: the pieces not drawn under each one's path.
+                return by;
+            }
+            // The piece of the machine's stock (stockOn) that one of `parts` draws: its name
+            // and how far its top is above the working volume's floor, in mm. Null where
+            // none stands there. A planned router's path is drawn with its z 0 there
+            // (machine.js, previewOrigin). Read from the site's tree, so it is known
+            // before the machine's marks are.
+            stockStanding(path, parts) {
+                const at = this.renderNodeByKey[path], frame = at && this.frameOf(path, at);
+                if (!frame || !parts?.length) return null;
+                const key = this.stockOn(path).find((k) => parts.includes(this.renderNodeByKey[k].part_ref));
+                const node = key && this.renderNodeByKey[key];
+                return node ? { name: node.name, top: Math.round((node.world_bounds.max[2] - at.position.z - frame.origin[2]) * 1000) / 1000 } : null;
+            }
+            // Asked again a moment after a mesh or a machine's marks come in, once for many.
+            fadeUnderPathsSoon() {
+                clearTimeout(this.underPathTimer);
+                this.underPathTimer = setTimeout(() => this.fadeUnderPaths(), 300);
+            }
+
             // Whether a click in the world picks a wall: the wall layer's selectable tick.
             get wallsSelectable() { return this.pickScope.isSelectable(WALL_LAYER); }
 
@@ -4159,6 +4267,7 @@
                 const box = node && this.buildVolumeMeshByName[node.name];
                 if (box && box.userData.path === path) this.updateBuildVolumeIndicator(node);
                 if (this.gridHelper && this.gridHelper.userData.path === path) this.placeBedGrid(path);
+                this.rideBeds();
             }
 
             // Frames every axis, not just the horizontal footprint, and
@@ -9029,7 +9138,9 @@
                 const node = this.renderNodeByKey[this.selectedName];
                 const mesh = this.meshByName[this.selectedName];
                 if (!node || !mesh || !node.footprint) return;
-                const [atX, atY, atZ] = siteAt(mesh.position);
+                // Stock riding a bed is drawn the ride along from its place in the site.
+                mesh.userData.rodeTo = mesh.position.z;
+                const [atX, rodeY, atZ] = siteAt(mesh.position), atY = rodeY + (mesh.userData.rides || 0);
                 // A camera is dragged by its lens, which its mesh stands at: its
                 // pyramid, its live video and its handles follow as it goes.
                 if (mesh.userData.camera) {
@@ -10239,7 +10350,10 @@
                 // The world has the room its view left it: framed at that size.
                 this.onResize();
                 this.frameBox(siteBox(box));
-                return { drawn: true, said: `${found.file}'s path is drawn on ${who} and framed, ${found.where}. The preview slider in ${who}'s ${found.card} window steps through each ${found.word}.` };
+                // What stands where the path is drawn, and is not what the file makes.
+                const under = this.fadeUnderPaths()[machine.path] || [];
+                const faint = under.length ? ` ${under.join(' and ')}, standing there, ${under.length > 1 ? 'are' : 'is'} not drawn while the path is.` : '';
+                return { drawn: true, said: `${found.file}'s path is drawn on ${who} and framed, ${found.where}. The preview slider in ${who}'s ${found.card} window steps through each ${found.word}.${faint}` };
             }
             // ---- journeys (apothecary/journeys.py) ----------------------------------
             // A step of the journey the Tour box is on entered, the one on included: its
@@ -10361,6 +10475,7 @@
                     if (done.did) did.push(done.did);
                 }
                 const entered = this.journey?.id !== id;
+                const before = (JOURNEYS.find((j) => j.id === this.journey?.id)?.staged_on || []).find(([verb]) => verb === 'machine')?.[1];
                 if (entered && !this.viewRefusal(id)) await this.openView(id, { label: journey.name });
                 // The world laid out at its new size: a box over most of it is folded to its
                 // head, and what a put framed before the layout is framed again in it.
@@ -10372,6 +10487,9 @@
                         if (free.w * free.h < 0.5) { this.tourPop.fold(true); did.push('The Tour box is folded to its head because the world beside it is narrow. Press its title to unfold it.'); }
                     }
                     if (this.lastFrame && this.lastFrame.at >= started) this.frameBox(this.lastFrame.bounds, this.lastFrame.along);
+                    // Come from a journey on another machine with nothing framed on the way:
+                    // the world goes to this journey's machine, not left on the other's.
+                    else if (on && before && before !== on && this.renderNodeByKey[on]) { this.frameNode(on); did.push(`${on} framed in the world`); }
                 }
                 this.journey = { id, step: step.id };
                 const entry = await this.enterStep(step.id, { follows });
@@ -10644,6 +10762,7 @@
                             // The machine's node, whose plan it keeps (machine_plans.py).
                             machineAt: anchor && (planned || this.plannedMachineOf(anchor)) ? { site: this.siteName, path: anchor } : null,
                             sections: sectionEls,
+                            stockOf: (parts) => this.stockStanding(anchor, parts),
                             onVerb: (action) => { if (this.machine === machine) this.openSectionsFor(action); },
                             onKind: (kind) => {
                                 machine.kind = kind;
@@ -10905,6 +11024,9 @@
                 // A path told while the marks were on their way is drawn on them now.
                 const told = this.toolpathByPath[planned.path];
                 if (told && told.preview) marks.setToolpath(told.preview, told);
+                // And told again by its Machine, which places it by these marks' frame.
+                if (this.machine?.path === planned.path) this.machine.handle?.print?.tellAgain?.();
+                this.fadeUnderPathsSoon();
                 this.invalidate();
             }
             // The Bench's body: its three modules over one task log. A task's end asks
@@ -11119,6 +11241,7 @@
                     this.followBed(path);
                     const toolpath = this.toolpathByPort[port];
                     if (toolpath) marks.setToolpath(toolpath.preview, toolpath);
+                    this.fadeUnderPathsSoon();
                     this.refreshReading(path);
                 });
             }
