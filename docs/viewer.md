@@ -65,7 +65,7 @@ every site's machines that make the part (`GET /sites/{name}/makers`), in this o
 Pressing ⚒ Make opens that site and the machine's Machine, chooses the part under
 **makes**, and slices the part or writes its toolpath. With no journey entered it lays
 out the Machine view round the machine, with the machine selected. With the Tour box
-on a journey, the box [goes on to the journey of that machine](tour.md#a-stage-and-the-page-taken-there).
+on a journey of another site, the box [goes on to the journey of that machine](tour.md#a-stage-and-the-page-taken-there).
 The part is made as the variant drawn where one is applied, and the
 Machine's **Slice** or **Toolpath** there makes the same variant again, not the part as
 saved.
@@ -155,9 +155,9 @@ by name has the leaf named for the part, and each other site has one named
 theatre is the theatre site's.
 
 **Places.** A continent's place on the sphere comes from its name
-(`apothecary/sphere.py`, `slots_of`). The lattice of places has more slots than
+(`apothecary/sphere.py`, `slots_of`). The sphere has more places than
 continents, so a site added or taken off leaves the others where they were, unless it
-takes the slot one of them had. On a continent its nodes take the cells of a hexagonal
+takes the place one of them had. On a continent its nodes take the cells of a hexagonal
 lattice, nearest the middle first. A part and a part it is built from take neighbouring
 cells when both are on one continent.
 
@@ -947,11 +947,14 @@ It has Play, Back, Step, Reset, a slider and a Bought tick
 ([airgap.md](airgap.md#the-motion-view)).
 
 **A badge composed.** The Badge window composes the selected badge, `parts/badge`, in
-the universe. ⊞ Windows, or *Compose a badge*'s stages, opens it.
+the universe. ⊞ Windows, or a stage of *Design a part*'s worked example a badge, opens
+it.
 
 - **Its buttons** are six faces (😮 🙂 😐 😉 🙁 😀) and the word. Each is a cell of the
   badge's ring, Part › View › Badge, and stages the face or the word in the badge's
   editor.
+- **Its sizes** are tiny, small, medium and large. Each sets the face's diameter and
+  the end mill that cuts it.
 - **⚒ Print** and **⚒ Cut** make the badge drawn on the first printer or router of any
   site that makes it, as ⚒ Make does. ⚒ Cut is greyed for a word, which the router does
   not cut ([parts/badge](../parts/badge/README.md)).
@@ -982,6 +985,15 @@ Site's own windows are tabs beside it, and Panels › Site reaches each too:
 4. Its Device line, where a board belongs: on a board, a printer, a piece that names a
    sketch, or anything a board is pinned to already.
 5. What a camera or a picture's piece knows.
+6. A machine's working volume and where that figure comes from. Selected calls it
+   Build volume on a printer and Working area on a router. Under **Fitted** it lists
+   what fills each of the machine's slots
+   ([cnc.md](cnc.md#the-machines-size-and-changing-it)).
+
+A piece can keep numbers of its own *as built*: the numbers of that one piece in this
+site, where they differ from its part's. In the part's editor, **⇩ Keep here** keeps the
+staged numbers for the piece, and **The part's own** lets them go. The part's source is
+not changed ([cnc.md](cnc.md#the-machines-size-and-changing-it)).
 
 **The tabs** below them are **Pictures**, the **Bench**, **Settings**, and the
 **Machine** of the board opened.
@@ -1038,8 +1050,16 @@ The journeys are in the order of the chain the page manages.
 | **Watch a print** (`watching`) | 1 Tokens, 2 Mic, 3 Camera, 4 Home, 5 Square, 6 Print, 7 Heard | a print on printer_1 heard by joe and recorded by a camera, which alfred reads ([working-space.md](working-space.md#a-jobs-recording)) |
 | **Read a drawing** (`drawing`) | 1 Board, 2 Picture, 3 Shapes, 4 Marks, 5 Models, 6 Pieces | shapes that stand up as pieces: parts, to design |
 | **Level a bed** (`level`) | 1 Heat, 2 Probe, 3 Compare, 4 Measure, 5 Shims, 6 Print, 7 Fit, 8 After | the shims that level printer_1's bed on its mounts ([bed-shims.md](bed-shims.md#in-the-page)) |
-| **Compose a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face or a word, for Print a part or Cut a part ([above](#the-windows)) |
-| **Join a hose** (`join`) | 1 Ends, 2 Adapter, 3 Ready | the adapter between two ends, for Print a part ([above](#presets-and-the-adapter-between-two-ends)) |
+| **Set up a machine** (`setup`) | 1 Stand, 2 Pin, 3 Ask, 4 Measure, 5 Keep, 6 Prove | a machine's numbers kept as it is built ([cnc.md](cnc.md#the-machines-size-and-changing-it)) |
+| **Upgrade a machine** (`upgrade`) | 1 Changed, 2 Numbers, 3 Keep, 4 Stale, 5 Prove | a changed machine's new numbers, and what to measure on it again |
+
+*Design a part* has two worked examples, each with stages of its own
+([tour.md](tour.md#what-it-takes-and-in-what-order)).
+
+| Worked example | Its stages | What it hands on |
+|---|---|---|
+| **a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face or a word, for Print a part or Cut a part ([above](#the-windows)) |
+| **a hose** (`join`) | 1 Ends, 2 Adapter, 3 Ready | the adapter between two ends, for Print a part ([above](#presets-and-the-adapter-between-two-ends)) |
 
 Each stage names the windows it brings forward and the windows it owns, in
 `apothecary/journeys.py`. Only the tour lays out a journey's view.
