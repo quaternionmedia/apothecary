@@ -1768,6 +1768,7 @@
                     defaultRoot: PAGE_LAYOUT,
                     known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', ...knownWindows(SYSTEMS)],
                     transient: ['control', 'lighting', 'tour', ...KEPT_MACHINES, ...transientWindows(SYSTEMS)],
+                    onWorldAlone: (alone) => this.setStatus(this.worldAloneSaid(alone), 'success'),
                 });
                 // Pinned is mounted the first time it is in front of a person, and listed
                 // again each time it is in front again.
@@ -2978,6 +2979,11 @@
                     undo: () => this.placeAt(key, before),
                     redo: () => this.placeAt(key, after),
                 });
+            }
+
+            // What ~ and the ring's World alone say once pressed.
+            worldAloneSaid(alone) {
+                return alone ? 'The world alone: ~ brings every window back' : 'Every window back beside the world';
             }
 
             // ? shows the hint bar again, or puts it away -- unless a person is typing.
@@ -13206,7 +13212,7 @@
                 // page's own layout again.
                 if (action === 'panel:world:toggle') {
                     const alone = viewer.panels.worldAlone(!viewer.panels.isWorldAlone());
-                    viewer.setStatus(`${alone ? 'The world alone: ~ brings every window back' : 'Every window back beside the world'}${tail}`, 'success');
+                    viewer.setStatus(`${viewer.worldAloneSaid(alone)}${tail}`, 'success');
                     return;
                 }
                 // Panels › Windows › a view: its windows laid out together.
