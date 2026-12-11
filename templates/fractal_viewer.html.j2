@@ -6153,7 +6153,11 @@
                         if (this.editorTarget?.key === target.key && this.editorTarget.checklistUrl) this.loadPartChecklist(this.editorTarget);
                         const scad = this.scadStages[target.key];
                         if (scad && body.sentScad !== undefined) scad.drawnText = body.sentScad ?? scad.own;
-                        if (scad && scad.text === scad.drawnText) scad.typedPending = false;
+                        if (scad && scad.text === scad.drawnText) {
+                            scad.typedPending = false;
+                            // Its note said the text was still to be rendered or applied: it is drawn.
+                            if (scad.text !== null && this.scadTarget?.key === target.key) this.scadEditor?.say('Checked: it reads, and it is what is drawn.', 'valid');
+                        }
                         this.syncFromText(target);
                         if (!again) this.noteApplied(target, body, params ?? {});
                         this.showMeasured(body.measured, body.measured_from, body.pose);

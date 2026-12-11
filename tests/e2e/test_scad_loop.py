@@ -686,6 +686,8 @@ def test_after_a_scad_edit_defaults_then_apply_draws_the_saved_part(
         # The edit is what is drawn: nothing is staged, and nothing to apply.
         expect(page.locator("#stage-summary")).to_have_text("No staged changes")
         expect(page.locator("#apply-btn")).to_be_disabled()
+        # And the editor's note says so: nothing in it is still to be rendered or applied.
+        expect(_scad_said(page)).not_to_contain_text(re.compile("rendered next|Apply draws it"))
         if from_the_ring:
             _ring(page, "Part", "Defaults")
             expect(_status(page)).to_contain_text(
@@ -716,6 +718,7 @@ def test_after_a_scad_edit_defaults_then_apply_draws_the_saved_part(
         assert _text(page) == own
         expect(page.locator("#stage-summary")).to_have_text("No staged changes")
         expect(page.locator("#apply-btn")).to_be_disabled()
+        expect(_scad_said(page)).not_to_contain_text(re.compile("rendered next|Apply draws it"))
 
 
 @pytest.mark.e2e
