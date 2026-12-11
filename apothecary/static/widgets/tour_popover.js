@@ -98,6 +98,8 @@ export function mountTourPopover({ base = '', stage, onShown = () => {}, settled
     const who = $('.tour-pop-by');
     who.value = kept().by || '';
     who.addEventListener('change', function named() { keep({ by: who.value.trim() }); });
+    // Enter keeps the name and goes on to what is off, where a verdict is typed.
+    who.addEventListener('keydown', (e) => { if (e.key === 'Enter') { keep({ by: who.value.trim() }); $('.tour-pop-note').focus(); } });
 
     const here = () => state.stages[state.at];
     const journeyOf = (s) => state.journeys[s.of];
@@ -305,6 +307,13 @@ export function mountTourPopover({ base = '', stage, onShown = () => {}, settled
         if (!by) {
             $('.tour-pop-feedback').textContent = 'Not kept: say who you are, once, in the field below.';
             who.focus();
+            return;
+        }
+        // ✗ Off with nothing said is not sent (the server refuses it in these words):
+        // the caret goes to the field, so what is typed next is what is off.
+        if (verdict === 'off' && !note.trim()) {
+            $('.tour-pop-feedback').textContent = 'Not kept: say what is off.';
+            $('.tour-pop-note').focus();
             return;
         }
         const r = await fetch(`${base}/tour/feedback`, {

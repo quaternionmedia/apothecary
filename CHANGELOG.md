@@ -347,6 +347,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- ✗ Off with nothing typed puts the caret in the Tour box's field for what is off, so the next words typed are the note, and sends nothing to be refused. Enter in the name field keeps the name and goes on to that field. From the ring the caret stayed where it was, and a note typed next went into the name. ([doc](docs/tour.md))
 - *Design a part › Choose* says Selected shows the part's footprint, the word Selected uses. It said "envelope", which the window nowhere says. ([walkthrough 39](walkthrough/39-the-chain-a-stage-at-a-time.md))
 - Readiness is headed as `apothecary parts checklist` words it: "Not ready: 2 unanswered", a count of none left out. It read "Not ready — 0 blocking, 2 unanswered". ([walkthrough 12](walkthrough/12-ready-to-build.md))
 - A question answered Cancel leaves a line saying so. ▶ Print, ▶ Cut, a probe of the bed, and the Bench's Upload and Raw flash each ask before they act, and the status line says the question was answered Cancel and that nothing is started or sent. A declined question left the status line as it was. ([doc](docs/firmware.md#what-a-command-would-be-refused-for))

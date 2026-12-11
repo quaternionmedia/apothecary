@@ -281,11 +281,16 @@ def test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word(
     )
 
     # 5. ✗ Off keeps what is off, and only with it.
+    refused = []
+    page.on("response", lambda r: refused.append(r.url) if r.status == 422 else None)
     box.get_by_role("button", name="✗ Off").click()
     expect(box.locator(".tour-pop-feedback")).to_have_text("Not kept: say what is off.")
     assert _feedback(url)["make/see"] is None
-    box.locator(".tour-pop-note").fill(NOTE)
-    box.get_by_role("button", name="✗ Off").click()
+    # The caret is in the field, so what is typed next is what is off, and Enter keeps it.
+    expect(box.locator(".tour-pop-note")).to_be_focused()
+    assert refused == [], "✗ Off with nothing said was sent to be refused"
+    page.keyboard.type(NOTE)
+    page.keyboard.press("Enter")
     expect(title).to_have_text("Print a part · 4. Print")
     _taken_to(page, "print")
     see = _feedback(url)["make/see"]
