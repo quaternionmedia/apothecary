@@ -295,6 +295,27 @@ def test_ctrl_right_click_opens_the_ring_and_so_does_the_key(page: Page, url: st
 
 
 @pytest.mark.e2e
+def test_settings_lists_the_keys_the_page_holds_under_its_shortcuts(page: Page, url: str):
+    """The keys no shortcut can be given are listed with what each does, after the
+    shortcuts a person may change: Escape, the tilde, undo and redo among them."""
+    _open(page, url)
+    held = _settings(page).locator(".settings-held")
+    expect(held.locator(".k")).to_have_text("Keys the page holds")
+    rows = dict(
+        zip(
+            held.locator(".setting-name").all_inner_texts(),
+            held.locator(".setting-held").all_inner_texts(),
+            strict=True,
+        )
+    )
+    assert rows["Undo"] == "Ctrl+Z or Meta+Z"
+    assert rows["The world alone, or every window back"] == "~ or `"
+    assert rows["Escape: close, put back, let go"] == "Esc"
+    assert rows["Show or hide the hint bar"] == "?"
+    assert held.locator("button, input, select").count() == 0  # said, not set
+
+
+@pytest.mark.e2e
 def test_the_modifier_and_the_key_changed_in_settings_open_it_and_the_old_ones_do_not(
     page: Page, url: str
 ):

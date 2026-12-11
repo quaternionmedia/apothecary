@@ -1366,6 +1366,10 @@ it.
 Each row's ↺ puts it back to its default, and **Reset all** puts every one back. A
 change applies at once, with no reload.
 
+Under the shortcuts, **Keys the page holds** lists the keys no shortcut can be given,
+each with what it does: Escape, `~`, `?`, the arrows, undo and redo among them. They are
+said there and not set.
+
 | Setting | Default | What it is |
 |---|---|---|
 | Open the ring | `m` | Opens the ring on the selection |

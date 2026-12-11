@@ -124,6 +124,15 @@ export function pageShortcuts(store) {
     return [...byDoes].map(([does, keys]) => ({ key: keys[0], does, label: keys.map(keyLabel).join(" or ") }));
 }
 
+/* The keys the page holds whatever the settings say (FIXED), one entry per thing a key
+ * does: `does`, and `label` every key that does it, as a person reads them. Settings
+ * lists them under its shortcuts, since no field there can be given one. */
+export function heldKeys() {
+    const byDoes = new Map();
+    for (const [combo, does] of Object.entries(FIXED)) byDoes.set(does, [...(byDoes.get(does) || []), combo]);
+    return [...byDoes].map(([does, keys]) => ({ does, label: keys.map(keyLabel).join(" or ") }));
+}
+
 export function modifierLabel(name) {
     return MODIFIER_LABELS[name] || MODIFIER_LABELS.ctrl;
 }
@@ -239,6 +248,7 @@ const STYLE = `
 .settings-ui { gap: 0.5rem; }
 .settings-ui .settings-group { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.3rem 0.4rem; align-items: center; }
 .settings-ui .settings-group > .k { grid-column: 1 / -1; }
+.settings-ui .settings-held .setting-held { grid-column: 2 / -1; color: #9aa; font-variant-numeric: tabular-nums; }
 .settings-ui .setting-name { display: flex; flex-direction: column; min-width: 0; }
 .settings-ui .setting-name > span:first-child { color: #ccc; }
 .settings-ui .setting-default { font-size: 0.68rem; color: #777; }
@@ -302,7 +312,9 @@ export function mountSettings(settingsEl, store, { log = null } = {}) {
                     + `<div class="setting-control">${control(store, s, state.capturing === s.id)}</div>`
                     + `<button type="button" class="setting-reset" data-setting="${s.id}" title="Back to its default, ${esc(store.describe(s.id, s.def))}"${at ? " disabled" : ""}>↺</button>`;
             }).join("")
-        }</div>`).join("")}<div class="row"><span class="grow"></span><button type="button" class="settings-reset-all" title="Every setting back to its default">Reset all</button></div></div>`;
+        }</div>`).join("")}<div class="settings-group settings-held" title="Keys the page keeps for itself: no shortcut above can be given one of them"><div class="k">Keys the page holds</div>${
+            heldKeys().map((h) => `<div class="setting-name"><span>${esc(h.does)}</span></div><div class="setting-control setting-held">${esc(h.label)}</div>`).join("")
+        }</div><div class="row"><span class="grow"></span><button type="button" class="settings-reset-all" title="Every setting back to its default">Reset all</button></div></div>`;
         if (state.capturing) settingsEl.querySelector(`.setting-key[data-setting="${state.capturing}"]`)?.focus({ preventScroll: true });
     }
 
