@@ -6490,9 +6490,11 @@
 
                     const verdict = document.createElement('div');
                     verdict.className = 'verdict ' + (report.ready ? 'ready' : 'not-ready');
+                    // As `apothecary parts checklist` words it: a count of none is left out.
                     verdict.textContent = report.ready
                         ? 'Ready to build'
-                        : `Not ready — ${report.blocked} blocking, ${report.unknown} unanswered`;
+                        : 'Not ready: ' + [[report.blocked, 'blocking'], [report.unknown, 'unanswered']]
+                            .filter(([n]) => n).map(([n, word]) => `${n} ${word}`).join(', ');
                     host.appendChild(verdict);
                     // Whose readiness it is, and the volume it was measured against.
                     const of = document.createElement('div');

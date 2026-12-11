@@ -201,6 +201,15 @@ def test_a_part_in_the_library_gets_the_same_editor_from_the_same_cell(page, bas
     # rebuild button beside Apply.
     windows.from_the_windows_menu(page, "part-readiness")
     expect(page.locator("#part-checklist")).to_be_visible()
+    # Its heading counts what its rows say, as the command does, a count of none left out.
+    heading = page.locator("#part-checklist .verdict")
+    expect(heading).to_be_visible(timeout=15000)
+    marks = page.locator("#part-checklist .mark").all_inner_texts()
+    counted = [(marks.count("STOP"), "blocking"), (marks.count("?"), "unanswered")]
+    assert any(n for n, _ in counted) and not all(n for n, _ in counted), marks
+    expect(heading).to_have_text(
+        "Not ready: " + ", ".join(f"{n} {word}" for n, word in counted if n)
+    )
     expect(page.locator("#part-regenerate-btn")).to_have_count(0)
     expect(page.locator("#stage-summary")).to_have_text("No staged changes")
     assert errors == []
