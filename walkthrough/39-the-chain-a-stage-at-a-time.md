@@ -25,7 +25,7 @@ The chain starts at a part. The footpedal is chosen among the garage's pieces. I
 
 ```
 1 Choose: footpedal chosen; footpedal framed in the world, as f does; Design a part entered, its windows laid out
-    Design a part › 1 Choose (the tour): Choose the part in Site. Selected shows what it is drawn from and its envelope.
+    Design a part › 1 Choose (the tour): Choose the part in Site. Selected shows what it is drawn from and its footprint.
 2 Numbers: footpedal's editor opened, as Part › Edit does
     Design a part › 2 Numbers (the tour): Change its numbers in Parameters. Changes are staged and checked. Apply in Selected applies them.
 3 Text: footpedal's SCAD opened in its window, as Part › SCAD does
