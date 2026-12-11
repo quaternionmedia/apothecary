@@ -139,6 +139,8 @@ def test_the_machine_says_what_it_needs_and_what_did_not_go(page: Page, url: str
     expect(jog_z).to_be_disabled(timeout=WITHIN_A_POLL)
     expect(jog_z).to_have_attribute("title", re.compile(r"^Disabled: .*in alarm"))
     expect(pad.locator("button[data-cmd='$X']")).to_be_enabled()
+    # The pad's head says so too: armed, and what an alarm leaves it.
+    expect(pad.locator(".head")).to_contain_text("armed: it can only unlock or home, in alarm")
     needs.scroll_into_view_if_needed()
     story.shows(
         "A jog in alarm is greyed, and its tip says why",
@@ -168,6 +170,7 @@ def test_the_machine_says_what_it_needs_and_what_did_not_go(page: Page, url: str
     expect(needs.locator(".need")).to_have_count(1)
     expect(needs).to_contain_text("No cut yet: X, Y, Z")
     expect(needs.locator(".needs-unlock")).to_have_count(0)
+    expect(pad.locator("#ctl-can")).to_have_text("turn and move")
     story.shows(
         "Unlock in the card: the alarm is cleared, and a cut still waits",
         "Press the card's own Unlock, which sends `$X`. The alarm is cleared, and the line "

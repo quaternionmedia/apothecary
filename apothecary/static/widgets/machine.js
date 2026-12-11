@@ -715,6 +715,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const st = bd && bd.status, d = bd && bd.device, pr = d && d.printer;
         $("ident").innerHTML = identLine(bd, d, pr);
         renderNeeds(st); renderHoming(st); loadPlate();
+        // The pad's head says what an armed router can do now: in alarm, what clears it.
+        $("ctl-can").textContent = st && st.state === "alarm" ? "only unlock or home, in alarm" : words().can;
         if (!st) { $("c-state").textContent = "—"; $("c-state-s").textContent = ""; renderBoard(); return; }
         const offline = st.state === "offline";
         $("dot").className = "dot " + (offline ? "bad" : "on");
