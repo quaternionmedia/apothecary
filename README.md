@@ -13,8 +13,8 @@ Apothecary builds 3D-printable things from Python and keeps the parts it has bui
   from it, which is not committed.
 - **A viewer.** A local FastAPI server serves one page. Its three.js world zooms through
   sites, assemblies and parts at any depth, with windows beside it and a ring menu, opened
-  with `m`, that holds every action on what it opens on. A part's parameters and SCAD are edited there and saved as a
-  variant kept in git ([docs/viewer.md](docs/viewer.md)).
+  with `m`, that holds every action on what it opens on. A part's parameters and SCAD
+  are edited there and saved as a variant kept in git ([docs/viewer.md](docs/viewer.md)).
 - **Boards, printers and a router.** Sketches kept with their parts, in Arduino and Rust,
   are compiled and uploaded to Arduinos and ESP32s from the command line or the viewer. A
   Marlin printer is monitored and drives its node in the viewer
