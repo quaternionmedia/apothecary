@@ -79,3 +79,33 @@ def test_a_window_titled_by_kind_is_called_what_the_kind_calls_it():
     section = next(s for s in MACHINE.sections if s.id == "print")
     assert section.title == _word(_kind("printer"), "verb")
     assert section.titles["router"] == _word(_kind("router"), "verb")
+
+
+def test_a_stop_says_what_went_and_the_alarm_it_left(tmp_path):
+    """The status line after an emergency stop: the line sent and its port, and, where
+    the poll after it says alarm, which alarm and what clears it."""
+    from page_modules import HAVE_NODE, run_module
+
+    if not HAVE_NODE:
+        pytest.skip("node is not installed")
+    said = run_module(
+        tmp_path,
+        """
+import { alarmSaid, stopSaid } from '/static/machine_words.js';
+const alarm = { state: "alarm", alarm: 3, alarm_text: "reset while in motion: position is lost" };
+console.log(JSON.stringify({
+  idle: stopSaid("RESET", "cnc_router", { state: "idle" }),
+  alarm: stopSaid("RESET", "cnc_router", alarm),
+  printer: stopSaid("M112", "printer_1", null),
+  none: alarmSaid({ state: "hold" }),
+}));
+""",
+    )
+    assert said == {
+        "idle": "E-STOP (RESET) sent to cnc_router: control is disarmed.",
+        "alarm": "E-STOP (RESET) sent to cnc_router: control is disarmed. Its controller is "
+        "in alarm 3: reset while in motion: position is lost. Unlock or a home clears it, "
+        "in its Machine.",
+        "printer": "E-STOP (M112) sent to printer_1: control is disarmed.",
+        "none": "",
+    }

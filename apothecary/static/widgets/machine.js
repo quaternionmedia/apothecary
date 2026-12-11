@@ -90,7 +90,7 @@ import { mountBoards } from "/static/boards.js";
 import { esc, heaterText, boardLabel, sketchWords, xyz, xyzHtml } from "/static/board_text.js";
 import { clock, degrees, heater, mm as mmText, sentence, span, stamp, viaRing } from "/static/format.js";
 import { toolPosition as toolPositionOf, fileOrigin, MOVE_COLORS } from "/static/machine_marks.js";
-import { KINDS, kindOf as kindOfBoard } from "/static/machine_words.js";
+import { KINDS, kindOf as kindOfBoard, alarmSaid, stopSaid } from "/static/machine_words.js";
 import { ADHESION, LEVELLING, offsetOptions, options, own, words as firstLayerWords } from "/static/first_layer.js";
 import { mountBuild } from "/static/widgets/sketches.js";
 import { mountTasks } from "/static/widgets/tasks.js";
@@ -1413,7 +1413,12 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     // The emergency stop never asks: a printer's heaters and motors off, a router reset, at once.
     // The Machine's button and the pad's own, which shows while the pad stands popped
     // out, in a window the Machine's head may not be beside.
-    const estop = () => sendNow(words().stop);
+    // Once it went, the status line says so, with the alarm the poll after it found.
+    const estop = async () => {
+        const stop = words().stop, port = state.port;
+        await sendNow(stop);
+        if (port) tell(stopSaid(stop, port, b().status));
+    };
     $("estop").onclick = estop;
     $("pad-estop").onclick = estop;
     $("h-fan").addEventListener("input", () => { $("h-fan-v").textContent = $("h-fan").value; });
@@ -2363,7 +2368,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         // print that stopped says there where, and what to try.
         const next = afterPrint ? afterPrint(job) : null;
         if (job.stage === "failed") { if (say) say(`${what}, failed: ${job.error || "no reason was given"}${next ? `; ${next}` : ""}`, "error"); return; }
-        tell(`${what}, ended: ${job.stage}, ${job.sent}/${job.total} lines${next ? `; ${next}` : ""}`);
+        // A job a stop ended leaves its controller in alarm: said here too, the last line written.
+        const alarm = alarmSaid(b().status);
+        tell(`${what}, ended: ${job.stage}, ${job.sent}/${job.total} lines${next ? `; ${next}` : ""}${alarm ? `. ${alarm}` : ""}`);
     }
     // A print followed until it ends; its end is told (the printer's jobs, the site's,
     // and a poll for the state it left), a print that was not running is only drawn.
