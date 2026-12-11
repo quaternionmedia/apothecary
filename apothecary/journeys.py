@@ -1047,8 +1047,9 @@ COMPOSE = Journey(
         Step(
             "make",
             "Make",
-            "⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face "
-            "to the router. From there, Print a part or Cut a part goes on.",
+            "At the foot of the Badge window, ⚒ Print takes the badge to the first printer that "
+            "makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a "
+            "part goes on.",
             forward=("badge",),
             owns=("site",),
             shown_by=("57-a-badge-composed.md",),

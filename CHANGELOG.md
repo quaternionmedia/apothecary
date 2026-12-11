@@ -347,6 +347,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- *a badge › Make* says ⚒ Print and ⚒ Cut are at the foot of the Badge window, under its numbers, where a short window has them out of view. ([walkthrough 39](walkthrough/39-the-chain-a-stage-at-a-time.md))
 - *Set up a machine › Ask* says the Machine shows the board's firmware and state, and Selected how far it travels. It said the Machine shows how each axis homes and how far it travels, and the Machine shows neither. ([walkthrough 39](walkthrough/39-the-chain-a-stage-at-a-time.md))
 - *Cut a part › Needs* says where each thing it names is: the state and what clears it in the Machine, the pins in Status, each axis's home under the pad once control is armed. It named all three of the Status window, which shows the pins alone. ([walkthrough 39](walkthrough/39-the-chain-a-stage-at-a-time.md))
 - A window opened or closed from the ring is named on the status line by the title on its tab: "Opened Airgap". The line gave its id and called it a panel. ([doc](docs/voice.md#one-word-for-each-thing))
