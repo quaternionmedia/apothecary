@@ -22,7 +22,7 @@ here: run `apothecary problems`.
 - Image models as an optional source of measurements, through qmcp over MCP and only when a person asks: quantity, size, shape, material, colour, a label, a cover and a match in another camera's picture, as observations in the family's format beside the plain readers' and never over a person's word, with qmcp's own slice (MCP on its server, the vision tools, the weights fetched from a pinned list) in its repository: [docs/plans/image-models-through-qmcp-2026-10-30.md](docs/plans/image-models-through-qmcp-2026-10-30.md). A prototype of the journeys against a simulated qmcp is built (the Models window); [docs/models-checklist.md](docs/models-checklist.md) is what a person validates by hand.
 - A stack's tabs drawn out of its layout's order: the vendored GoldenLayout 2.6.0 puts a tab back from a stack's ▾ list at the end of its row (`ts/controls/tabs-container.js`, `tryUpdateTabSizes`), not at its place, so a stack can show a tab where its layout does not hold it, and a reload draws the layout's order ([walkthrough 33](walkthrough/33-windows-kept-over-a-reload.md), step 2). The vendored copy carries no local change; patching it, or putting the tabs back in order from `panels.js`, is the owner's choice.
 - See-through windows, what a review of them found ([docs/viewer.md](docs/viewer.md#the-windows)): where a window lies above or below the world's, the world's labels, the measure's rods and labels and a drag's pan and turn are scaled by the whole layout's height and not the world's window's (`fractal_viewer.html.j2` `layLabels`, `measure_world.js` `perPixel`, the vendored `OrbitControls.js`), so they are drawn smaller and a pan moves less than the pointer; labels and badges are laid out over the whole canvas, so one can lie under another window, dimmed, or under a loud one, unseen and not pressed; `o` pressed while ⊞ Windows is open leaves its first row saying what it said, and its next press sets what is already so; and a browser that had put `o` on another key's action keeps both on `o`, or loses its own binding, since Settings' check for a key held twice puts the later one back to its default.
-- The tour, what it leaves ([docs/tour.md](docs/tour.md)): a state only a fault brings (a quiet board, a router in alarm) is at its stage as a step to read, and the page is not taken to it; a camera's picture needs the browser's camera, so pages 01 to 03 go through it and no stage does; an assembly stepped into is a page and not yet a stage; Print a part's view alone has a cell on the ring, whose Panels › Windows is full, so the other journeys' views are laid out by the tour alone; the box stands over the world, so what a stage does not frame can lie under it until it is dragged; Pin, and each journey's Choose, name no step to try; the command line is in no stage of its own (a part that does not load, a found tool with no version, a sketch built); a name typed into the box is not checked, so one person can give a word under another's; and a board found by its sketch and not connected is said to be "pinned to a board".
+- The tour, what it leaves ([docs/tour.md](docs/tour.md)): a state only a fault brings (a quiet board, a router in alarm) is at its stage as a step to read, and the page is not taken to it; a camera's picture needs the browser's camera, so pages 01 to 03 go through it and no stage does; an assembly stepped into is a page and not yet a stage; the box stands over the world, so what a stage does not frame can lie under it until it is dragged or docked; Pin, and each journey's Choose, name no step to try; the command line is in no stage of its own (a part that does not load, a found tool with no version, a sketch built); a name typed into the box is not checked, so one person can give a word under another's; and a board found by its sketch and not connected is said to be "pinned to a board".
 - The Models window, what its walk left ([docs/models-checklist.md](docs/models-checklist.md)): a person's word is kept by Models in memory, where the Workspace should keep it and Models offer it; and the status bar keeps "choose a shape … first" in red after a shape is chosen, until the next action.
 - A synth rig photographed through a concert, held in carlos: the first real photographs, the Ender's mainboard's power and USB through the camera aimed at the Ender, waiting for that camera (slice 4, rehearsed on an Uno's drawn pictures: `examples/rigs/uno-power-and-usb.json`, `apothecary rig setup`), then the DFAM and Subharmonicon, then the viewer's window for pinning faces, cues in the record, a mount and corner tabs printed; then the airgap's test rig and a server room: [docs/plans/carlos-concert-rig-2026-10-29.md](docs/plans/carlos-concert-rig-2026-10-29.md).
 - The viewer across the efforts in flight, one observation module first, then the words and seats: [docs/plans/ui-coordination-2026-10-31.md](docs/plans/ui-coordination-2026-10-31.md).
@@ -51,8 +51,8 @@ here: run `apothecary problems`.
   still found by its port's name; a family home step on a port another board's record names is refused
   once, with nothing sent, and works on the next try; two identical converters swapped in
   one socket read as one board. None of it has met the real router or the real state file.
-- `tests/e2e/durations.json` has no times for the browser tests the view banner added or
-  renamed, so `--shard` balances without them until `apothecary test all --record-durations`.
+- `tests/e2e/durations.json` has no times for the browser tests added or renamed since
+  its last recording, so `--shard` balances without them until `apothecary test all --record-durations`.
 - hearth's `web.router` declares GET and HEAD on one route, so FastAPI warns of duplicate
   operation ids at `/openapi.json`; the fix is hearth's.
 - The reader as a hosted member of the irl hub, and a page reading the camera's actions
@@ -84,14 +84,6 @@ here: run `apothecary problems`.
 - Following a running job along the previewed path: a job's lines sent map to a
   segment and the card does not use it yet; and a cut drawn as the tool's width, not
   its centre ([docs/toolpath-preview.md](docs/toolpath-preview.md#not-built)).
-- `tests/test_firmware_ports.py::test_listening_through_the_server_hears_the_hello_with_no_arduino_cli`
-  listens a second time for one second on a stream that has already given the boot
-  hello, so it needs the simulated devkit's tenth blink inside that second; on a machine
-  loaded past its cores, as with `--workers` beside other runs, the blinks slow and the
-  hello falls outside. It passes alone and in a serial run.
-- `tests/e2e/test_one_machine.py::test_one_poller_per_board_whatever_draws_it` counts a
-  board's status requests over four poll periods; on a machine loaded past its cores
-  it counted three. It passes alone, and on a machine loaded below its cores.
 - `apothecary preflight` on a stack not yet pushed reads signature-check as a defect:
   the workflow asks the forge (`--source host`), which has never been sent those
   commits. `apothecary/preflight.py`'s recorded differences could name it, covered here
@@ -100,34 +92,6 @@ here: run `apothecary problems`.
   left edge, or scrolled sideways, with the caret in view either way. Which one a run
   gets does not follow the commit, so a picture of it past the drift tolerance is not
   a change to the page.
-- `tests/test_firmware_gcode.py::test_release_reconnect_reset_and_upload_are_refused_mid_print`
-  read a cancel already `cancelled` where it asks for `cancelling`, once, in a whole unit
-  run at a load near 9 on four cores; it passed alone three times at that load.
-- `tests/test_firmware_gcode.py::test_the_app_ends_its_jobs_as_it_shuts_down` asks for
-  `M104 S0`, `M140 S0`, `M107`, `M84` as the last lines sent; once, in the serving loop's
-  unit run of a tree whose only change from a green one was a pin in
-  `tests/conformance/rad/source.json`, the cancel's `M108` came after them. No result has
-  been read from a run of it alone.
-- `tests/e2e/test_printer_ui.py::test_the_printer_s_drawing_encloses_its_board_and_its_build_volume`
-  found no row in the contents list fifteen seconds after the garage was opened, once,
-  in one shard of a whole browser run with the other shard beside it. It passed alone
-  six times in a row. The first of the six, run after a part's source had changed, took
-  six times as long as the others, so how long the garage takes to open follows what is
-  rendered already; whether that is what the shard met has not been shown.
-  `tests/e2e/test_make.py::test_make_on_the_part_stepped_into_takes_it_to_the_printer_whose_board_is_connected`
-  met the same empty list after twenty seconds, once, in the same kind of run, and
-  passed alone.
-- `tests/e2e/test_ring.py::test_the_view_menu_lists_the_views_and_a_view_pressed_there_lays_its_windows_out`
-  found an element not visible, once, in one shard of a whole browser run at a load near
-  8 on four cores; it passed alone three times and again with its whole file in order.
-- `tests/test_firmware_grbl.py::test_a_cut_holds_when_paused_and_a_cancel_holds_and_resets`
-  sleeps 0.3 s after a pause and asks for the job's stage `paused`; once, in the serving
-  loop's unit run at a load near 6 on four cores, the stage read `finishing`. The firmware
-  shutdown test above passed in that same run.
-- `tests/e2e/test_tour.py::test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word`
-  found the first stage's ‹ titled without the ring's address (` · ⌗N`) within 5 s, once,
-  in a run of five browser files; it passed alone on the same tree and on the tree
-  before it.
 - The census names a control written into the page by its id, else its class, else
   where its link goes (`census.py`'s `BY_SHAPE`); a button or a link with none of them
   is not counted, so a control can be added without moving the meter.
@@ -257,8 +221,86 @@ here: run `apothecary problems`.
   span led by `python -m`, `.venv/bin/` or `$ `, AGENTS.md, `templates/*.md`, the
   tests' READMEs and the changelog, words after a command that takes none, a
   command joined from JS strings, and a word run on into `_` or `:`.
-- `tests/e2e/test_working_space.py::test_the_working_space_from_each_of_its_doors` fails now and then: opened from printer_1's ring, it waits for the status line to say the Workspace's hour, and the next poll's own line (`printer_1 printing: a frame … kept with the poll at …`) can be written over it first. Waiting on the Workspace's own content, or the page keeping the Workspace's line, would settle it.
 - Walkthrough page 03's pictures of the Pictures window (03-03, 03-04, 03-05, 03-10) caption each thumbnail with the capture's time, so each run of `tests/e2e/test_docs_photo_walkthrough.py::test_photographs_into_pieces` redraws them though nothing on the page changed; `tests/e2e/moves_by_itself.json` does not list them. Blanking the caption, as the other captures blank what changes, would hold them still.
+- A picture's cone, what is left ([docs/pictures.md](docs/pictures.md)): how far down
+  the cone the picture stands is fixed in `picture_marks.js` and not set from the page;
+  a picture's typed width is not in the world's history, since a width also teaches its
+  camera a lens; Undo and Redo in the world are keys, with no cell on the ring.
+- Pictures kept with a job, not built: a size asked of the browser's camera (640 by
+  480 would be a quarter of a frame's bytes), a frame at each of a job's stages and
+  not at a park alone, and joe's microphone level shown where it clips.
+- The planning documents' move into the corpus (`governance/qm/project/`) is written and
+  not landed: it waits on the corpus's own stack, and until then `todo.md`, the roadmap
+  and the checklists stay where they are here.
+- The Workspace's camera rows, seen while page 60 was written
+  ([docs/working-space.md](docs/working-space.md#the-window)): frames kept within a few
+  minutes of each other are drawn at one place in the row, the newest over the others,
+  so the outline of the set in the world rings the pile and an older frame cannot be
+  clicked, and at the row's right edge half of it is cut off; a device chosen in a row
+  that another camera had is taken off that camera without the status line saying so,
+  as the camera's own ring says it; the slider's label wraps in a narrow column while
+  its readout says the newest, so the row's height changes as the slider moves.
+- A camera added above a printer looks at the top of the printer's box, so its frame is
+  laid flat at that height, over the printer and not on its bed.
+- Page 18's pictures show the heaters' lines and dots at the chart's right edge, which
+  move from run to run: its blanks name the chart's paths and circles, and a blank does
+  not cover a drawn shape. Page 60 blanks the chart whole.
+- Two browser tests failed once each in a whole run of two shards and passed alone three
+  times: `tests/e2e/test_viewer.py::test_inside_a_machine_a_double_click_on_its_control_box_steps_into_it`
+  (found no place where the printer's surface is nearest with its frame behind it) and
+  `tests/e2e/test_parking_row.py::test_the_print_window_keeps_when_and_how_long_printer_1_parks_for_the_camera`
+  (read a hold of 5 where it had chosen 10). Neither cause is shown.
+- A layer's look, what is left ([docs/viewer.md](docs/viewer.md#layers)): a picture
+  layer's colour changes its row and its ring cells, and the cone, the borders and the
+  outlines keep the colours they are drawn in; every colour and opacity of a site is
+  cleared at once by the API alone, with no button for it; the page holds one more
+  stream open for the site's layers.
+- Layers' sets and finer rows, what is left ([docs/viewer.md](docs/viewer.md#layers)): no
+  browser test shows a live video's row; a site with many cameras makes a long Layers
+  window, each row keeping its second line; a layer with more finer rows than a ring
+  holds is not capped, and would fill the ring; a machine renamed moves the server's
+  looks and sets and this browser's ticks, and another browser's ticks stay under the
+  old path; pages 40 and 60 show the rows in their pictures and say nothing of them.
+
+- **Tests seen to fail once, or under load.** Each line says what was seen, and whether
+  the test has passed alone since.
+  - `tests/test_firmware_ports.py::test_listening_through_the_server_hears_the_hello_with_no_arduino_cli`
+    listens a second time for one second on a stream that has already given the boot
+    hello, so it needs the simulated devkit's tenth blink inside that second; on a machine
+    loaded past its cores, as with `--workers` beside other runs, the blinks slow and the
+    hello falls outside. It passes alone and in a serial run.
+  - `tests/e2e/test_one_machine.py::test_one_poller_per_board_whatever_draws_it` counts a
+    board's status requests over four poll periods; on a machine loaded past its cores
+    it counted three. It passes alone, and on a machine loaded below its cores.
+  - `tests/test_firmware_gcode.py::test_release_reconnect_reset_and_upload_are_refused_mid_print`
+    read a cancel already `cancelled` where it asks for `cancelling`, once, in a whole unit
+    run at a load near 9 on four cores; it passed alone three times at that load.
+  - `tests/test_firmware_gcode.py::test_the_app_ends_its_jobs_as_it_shuts_down` asks for
+    `M104 S0`, `M140 S0`, `M107`, `M84` as the last lines sent; once, in a whole
+    unit run of a tree whose only change from a green one was a pin in
+    `tests/conformance/rad/source.json`, the cancel's `M108` came after them. No result has
+    been read from a run of it alone.
+  - `tests/e2e/test_printer_ui.py::test_the_printer_s_drawing_encloses_its_board_and_its_build_volume`
+    found no row in the contents list fifteen seconds after the garage was opened, once,
+    in one shard of a whole browser run with the other shard beside it. It passed alone
+    six times in a row. The first of the six, run after a part's source had changed, took
+    six times as long as the others, so how long the garage takes to open follows what is
+    rendered already; whether that is what the shard met has not been shown.
+    `tests/e2e/test_make.py::test_make_on_the_part_stepped_into_takes_it_to_the_printer_whose_board_is_connected`
+    met the same empty list after twenty seconds, once, in the same kind of run, and
+    passed alone.
+  - `tests/e2e/test_ring.py::test_the_view_menu_lists_the_views_and_a_view_pressed_there_lays_its_windows_out`
+    found an element not visible, once, in one shard of a whole browser run at a load near
+    8 on four cores; it passed alone three times and again with its whole file in order.
+  - `tests/test_firmware_grbl.py::test_a_cut_holds_when_paused_and_a_cancel_holds_and_resets`
+    sleeps 0.3 s after a pause and asks for the job's stage `paused`; once, in a whole
+    unit run at a load near 6 on four cores, the stage read `finishing`. The firmware
+    shutdown test above passed in that same run.
+  - `tests/e2e/test_tour.py::test_the_tour_takes_the_page_to_each_stage_and_keeps_a_person_s_word`
+    found the first stage's ‹ titled without the ring's address (` · ⌗N`) within 5 s, once,
+    in a run of five browser files; it passed alone on the same tree and on the tree
+    before it.
+  - `tests/e2e/test_working_space.py::test_the_working_space_from_each_of_its_doors` fails now and then: opened from printer_1's ring, it waits for the status line to say the Workspace's hour, and the next poll's own line (`printer_1 printing: a frame … kept with the poll at …`) can be written over it first. Waiting on the Workspace's own content, or the page keeping the Workspace's line, would settle it.
 
 ## Next round
 
@@ -282,7 +324,6 @@ Decided, not started. Each waits on what its line names.
 - One registry for firmware ports. It drives real heaters and motion, so it
   lands with a bench session on the Ender
   ([docs/bench-checklist.md](docs/bench-checklist.md)).
-- The unit suite under pytest-xdist.
 - A licence gate for the Rust crates (the workspace's `Cargo.lock` and each Rust
   sketch's) and the vendored three.js and CodeMirror. `license-check.yml` gates
   Python packages alone; the rest is a conflict row in the adoption scope
@@ -409,46 +450,3 @@ Decided, not started. Each waits on what its line names.
   implementation of `Assembly` exists; the API, the firmware bindings and
   the gathering are built on it (`apothecary/hierarchy.py`, which calls
   itself a prototype too).
-- A picture's cone, what is left ([docs/pictures.md](docs/pictures.md)): how far down
-  the cone the picture stands is fixed in `picture_marks.js` and not set from the page;
-  a picture's typed width is not in the world's history, since a width also teaches its
-  camera a lens; Undo and Redo in the world are keys, with no cell on the ring.
-- Pictures kept with a job, not built: a size asked of the browser's camera (640 by
-  480 would be a quarter of a frame's bytes), a frame at each of a job's stages and
-  not at a park alone, and joe's microphone level shown where it clips.
-- Ctrl+Enter in the ring handing its query to qmcp's instruction loop is built on a
-  line of its own and is not in the page: it and the page's windows have both changed
-  `docs/boundaries.md`, `docs/configuration.md`, `docs/viewer.md` and the viewer's
-  template, and the two are not yet one.
-- The planning documents' move into the corpus (`governance/qm/project/`) is written and
-  not landed: it waits on the corpus's own stack, and until then `todo.md`, the roadmap
-  and the checklists stay where they are here.
-- The Workspace's camera rows, seen while page 60 was written
-  ([docs/working-space.md](docs/working-space.md#the-window)): frames kept within a few
-  minutes of each other are drawn at one place in the row, the newest over the others,
-  so the outline of the set in the world rings the pile and an older frame cannot be
-  clicked, and at the row's right edge half of it is cut off; a device chosen in a row
-  that another camera had is taken off that camera without the status line saying so,
-  as the camera's own ring says it; the slider's label wraps in a narrow column while
-  its readout says the newest, so the row's height changes as the slider moves.
-- A camera added above a printer looks at the top of the printer's box, so its frame is
-  laid flat at that height, over the printer and not on its bed.
-- Page 18's pictures show the heaters' lines and dots at the chart's right edge, which
-  move from run to run: its blanks name the chart's paths and circles, and a blank does
-  not cover a drawn shape. Page 60 blanks the chart whole.
-- Two browser tests failed once each in a whole run of two shards and passed alone three
-  times: `tests/e2e/test_viewer.py::test_inside_a_machine_a_double_click_on_its_control_box_steps_into_it`
-  (found no place where the printer's surface is nearest with its frame behind it) and
-  `tests/e2e/test_parking_row.py::test_the_print_window_keeps_when_and_how_long_printer_1_parks_for_the_camera`
-  (read a hold of 5 where it had chosen 10). Neither cause is shown.
-- A layer's look, what is left ([docs/viewer.md](docs/viewer.md#layers)): a picture
-  layer's colour changes its row and its ring cells, and the cone, the borders and the
-  outlines keep the colours they are drawn in; every colour and opacity of a site is
-  cleared at once by the API alone, with no button for it; the page holds one more
-  stream open for the site's layers.
-- Layers' sets and finer rows, what is left ([docs/viewer.md](docs/viewer.md#layers)): no
-  browser test shows a live video's row; a site with many cameras makes a long Layers
-  window, each row keeping its second line; a layer with more finer rows than a ring
-  holds is not capped, and would fill the ring; a machine renamed moves the server's
-  looks and sets and this browser's ticks, and another browser's ticks stay under the
-  old path; pages 40 and 60 show the rows in their pictures and say nothing of them.
