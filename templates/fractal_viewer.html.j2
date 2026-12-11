@@ -13371,7 +13371,8 @@
                 } else if (action.startsWith('panel:toggle:')) {
                     const id = action.slice('panel:toggle:'.length);
                     const open = viewer.panels.toggle(id) && viewer.panels.isOpen(id);
-                    viewer.setStatus(`${open ? 'Opened' : 'Closed'} the ${id} panel${tail}`, 'success');
+                    // By the title its tab wears: a window, and never its id.
+                    viewer.setStatus(`${open ? 'Opened' : 'Closed'} ${viewer.panels.state(id)?.title || id}${tail}`, 'success');
                 } else if (action === 'fit') {
                     const { said } = viewer.fitLevel();
                     viewer.setStatus(`${said}${tail}`, 'success');
