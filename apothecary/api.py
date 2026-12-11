@@ -3152,6 +3152,20 @@ async def viewer_home():
 # from its address once the site's boards are known.
 
 
+# What a browser asks for beside any page of this server: the flask the page's header
+# wears, drawn as text. No file is kept for it and nothing is fetched.
+FAVICON = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+    '<text y=".9em" font-size="90">🧪</text></svg>'
+)
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """The tab's icon, for every page here."""
+    return Response(FAVICON, media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+
+
 @app.get("/firmware", include_in_schema=False)
 def firmware_page():
     """``/firmware`` is the Bench: the viewer, on the default site, with it open."""

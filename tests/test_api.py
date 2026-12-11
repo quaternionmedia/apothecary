@@ -23,6 +23,13 @@ def test_the_api_says_what_it_serves():
     assert tags and tags <= words, f"tags the description does not name: {sorted(tags - words)}"
 
 
+def test_a_browser_s_request_for_the_tab_s_icon_is_answered():
+    answer = TestClient(app).get("/favicon.ico")
+    assert answer.status_code == 200
+    assert answer.headers["content-type"].startswith("image/svg+xml")
+    assert "<svg" in answer.text and "🧪" in answer.text
+
+
 def test_health_endpoint():
     client = TestClient(app)
     r = client.get("/health")
