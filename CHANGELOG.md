@@ -347,6 +347,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- A router's Position card says its large figures are *from the work zero*, with the machine coordinates after. The line under them read "work zero · machine X… Y… Z…", which read as where the work zero is. ([doc](docs/cnc.md))
 - An armed router in alarm is headed *armed: it can only unlock or home, in alarm* on its pad. The head said "it can turn and move" while every jog under it was greyed. ([walkthrough 31](walkthrough/31-what-the-router-needs.md))
 - ✗ Off with nothing typed puts the caret in the Tour box's field for what is off, so the next words typed are the note, and sends nothing to be refused. Enter in the name field keeps the name and goes on to that field. From the ring the caret stayed where it was, and a note typed next went into the name. ([doc](docs/tour.md))
 - *Design a part › Choose* says Selected shows the part's footprint, the word Selected uses. It said "envelope", which the window nowhere says. ([walkthrough 39](walkthrough/39-the-chain-a-stage-at-a-time.md))
