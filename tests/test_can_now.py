@@ -330,6 +330,28 @@ def test_the_kinds_say_what_stands_in_the_way(rig):
     assert held["estop"]["ok"]
 
 
+@pytest.mark.parametrize("rig", KINDS, indirect=True)
+def test_a_machine_with_nothing_running_names_its_own_job(rig):
+    """A router streams a cut and a printer a print: each refusal says the machine's own."""
+    rig.poll()
+    job = can.job_word(can.facts_of(PORT).kind)
+    assert job == {"router": "cut"}.get(can.facts_of(PORT).kind, "print")
+    assert can.can_now(PORT)["print.pause"]["why"] == f"{PORT}: no {job} is running"
+
+
+def test_a_cut_holds_its_port_as_a_cut():
+    class Cut:
+        finished, stage = None, "running"
+
+        class op:  # noqa: N801
+            kind = "cut"
+
+    assert (
+        can.print_holds(PORT, Cut) == f"{PORT}: a cut holds the port (running) -- cancel it first"
+    )
+    assert "a cut holds the port" in can.level_start_blocked(PORT, None, Cut)
+
+
 def test_a_router_in_alarm_cannot_jog_and_can_unlock(router_alarm):
     asked = can.can_now(PORT)
     assert asked["jog"]["kind"] == "alarm" and "Unlock" in asked["jog"]["why"]

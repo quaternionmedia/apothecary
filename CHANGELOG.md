@@ -347,6 +347,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- A router names its own job where it refuses. Hold and Abort with nothing running say "no cut is running", and a jog refused while a cut streams says "a cut holds the port". Both said "print". ([doc](docs/firmware.md#what-a-command-would-be-refused-for))
 - A Procedure window kept from the last visit asks for no procedures before its site is drawn. It asked for `/sites/null/procedures` on each such load, a 404 in the console. ([doc](docs/family.md#a-procedure))
 - A hand-over from ⚒ Make is kept for each machine. *Cut a part* goes on with the badge handed to the router after *Level a bed*, or any journey of another machine, has been open between. One hand-over was kept for the page, so the later machine's replaced it and *Cut a part* named router_coupon again. ([doc](docs/tour.md#a-stage-and-the-page-taken-there))
 - A stage a piece was handed on to says what is so of the piece. With the badge handed to the router by ⚒ Cut, *Cut a part › Toolpath* says the badge is under makes and its toolpath is written, where it said to choose the part and press Toolpath. The Tour box says the pages it names show router_coupon and the badge goes the same way. *Level a bed › Heat* says to arm control and that ▤ Probe hot heats and holds the bed. It asked for a ten-minute soak by hand before a stage that heats and holds the bed itself. ([doc](docs/tour.md#a-stage-and-the-page-taken-there))
