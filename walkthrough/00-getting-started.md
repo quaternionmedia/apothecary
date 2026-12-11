@@ -132,7 +132,7 @@ Where each starts:
   what each mark is and the whiteboard's history. From the command line, run `apothecary
   photo marks` on a photograph.
 
-One made thing goes round all four. The footpedal on the garage's bench is a part with a
+One made thing goes round the first four. The footpedal on the garage's bench is a part with a
 sketch of its own. Its ring's Part › Edit opens its sizes and its SCAD. Part › Save
 follows, then its ring's Slice for printer_1 and the Print card in printer_1's Machine.
 Each loop's last message names the next loop:
@@ -182,7 +182,8 @@ is the library's tour, starting at what a part is and how its envelope is checke
 documentation's index](../docs/README.md#the-walkthrough) says what every page in this
 folder shows, and `/walkthrough` on the server lists them in order.
 [`docs/`](../docs/README.md) holds the guides, the plans and the records. `apothecary
---help` is the command reference, and it ends with the steps above:
+--help` is the command reference. After its commands it lists steps 2 to 4 above, then
+the dev loop:
 
     >>> shown = CliRunner().invoke(cli, ["--help"]).output
     >>> print(shown[shown.index("Start here:"):].strip())  # doctest: +NORMALIZE_WHITESPACE

@@ -20,6 +20,11 @@ installed, the `--slow` suite also renders the parts that need an OpenSCAD newer
 
 ## The loop
 
+Five words recur below. A **stack** is pull requests each based on the one beneath it.
+A **level** is one of them, and the **head** is the top one. **The gate** is
+`apothecary test all` on the head. **The corpus** is the governance submodule,
+`governance/qm`.
+
 ```bash
 uv run apothecary test changed                  # while working, and before each commit: the walkthrough, the unit groups and the browser areas the change reaches, less what is unchanged since it passed
 uv run apothecary test changed --even-unchanged # the same, and what is unchanged since it passed
@@ -130,7 +135,7 @@ the body. It informs the pull request's reader, and nothing fails on a number.
   written, so a hang no signal reaches still ends.
 - A worker that crashes ends a parallel run, naming its test.
 - In CI a browser test's cap is also twice the time recorded for it, so a hung wait fails
-  that test and names it. A job's cap is twice its recorded median.
+  that test and names it.
 
 **The walkthrough is executable.** The pages of `walkthrough/` are doctests, or the output
 of the browser test that walks them. A page's opening says which, and a written page names
@@ -150,7 +155,8 @@ and what it cannot.
 
 `Cargo.toml` at the root is a Cargo workspace of the crates under `crates/`. They are two
 stubs, `apothecary-core` and `apothecary-service`, each with a README saying what it is
-for. No Python suite builds them, CI does not, and the wheel carries neither. Check them
+for. No Python suite builds them, and the wheel carries neither. CI checks them only at a
+version tag (`rust.yml`). Check them
 locally with `cargo check --workspace` after changing them. A Rust firmware sketch under
 `parts/` is not a member. It is its own Cargo project, built by its own toolchain
 (`apothecary firmware install --rust-esp32`).

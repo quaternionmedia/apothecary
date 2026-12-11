@@ -132,8 +132,9 @@ hold everything else.
 
 ## The Rust workspace
 
-`crates/` is a Cargo workspace of two stubs. Neither the suites nor CI build them, and
-CONTRIBUTING.md says how to check them. Each README says what the crate is for:
+`crates/` is a Cargo workspace of two stubs. No suite builds them, and CI checks them only at a
+version tag. [CONTRIBUTING.md](../CONTRIBUTING.md#the-rust-workspace) says how to check
+them here. Each README says what the crate is for:
 
 | Crate | |
 |---|---|
@@ -153,9 +154,6 @@ Each open plan says what is decided and what is not built.
 |---|---|
 | [The viewer as a way to explore](plans/viewer-review-2026-11-19.md) | The page reviewed for five aims: what the review found, the order, and the groupings decided with their slices |
 | [A whiteboard to a model, and round again](plans/whiteboard-loop-2026-11-09.md) | A drawing in marker as a way in, the fifth loop: every slice built ([walkthrough 30](../walkthrough/30-a-whiteboard-round-twice-through-the-page.md)), and what it leaves |
-| [Integrating the local stacks](plans/integration-2026-11-07.md) | Every local stack cut from `main` at 1e12ec58 merged into one tree, tested once as a whole, and landed |
-| [One way of doing each thing](plans/standardization-2026-11-07.md) | What the package does two ways, and the one standard each folds into, in slices |
-| [Journeys: window sets and a rail of steps](plans/journeys-2026-11-11.md) | A path through the page held as one: its windows laid out as a view, and a numbered rail of its steps |
 | [The family's journeys through the viewer](plans/family-journeys-2026-11-07.md) | The page shaped round the paths through the family's work, in four slices |
 | [The Stream Deck + at the bench](plans/stream-deck-2026-11-07.md) | A Stream Deck + three ways: a part on the workbench, a device programmed from here, and a controller whose knobs jog a machine |
 | [Each machine keeps its own](plans/machine-identity-2026-11-07.md) | One answer to which board is on a port and what kind of machine it is, with every record keyed by it; the page's marks by board are not built |
@@ -182,6 +180,9 @@ decided and why. What is still true of it is stated in the guides above, the gov
 records, or the code it describes. A plan whose work is done leaves the table above for
 this list.
 
+- 2026-11-11, [Journeys: window sets and a rail of steps](plans/journeys-2026-11-11.md): a path through the page held as one, its windows laid out as a view. Its slices are built, and [tour.md](tour.md) says how a journey is stepped now.
+- 2026-11-07, [Integrating the local stacks](plans/integration-2026-11-07.md): every local stack cut from `main` at 1e12ec58 merged into one tree, tested once as a whole, and landed.
+- 2026-11-07, [One way of doing each thing](plans/standardization-2026-11-07.md): what the package did two ways, and the one standard each folded into, in ten slices, all built.
 - 2026-11-04, [One page for two machines](plans/ui-refresh-2026-11-04.md): the kinds' words in one module, one badge grammar and one palette. What it left is in [todo.md](../todo.md).
 - 2026-10-20, [Landing the stack on main](plans/landing-the-stack-2026-10-20.md): every open pull request reviewed once as a whole and merged into `main` bottom first. What is still open of its *After* is in [todo.md](../todo.md).
 - 2026-10-10, [A managed slicer](plans/slicer-2026-10-10.md): OrcaSlicer behind a slicer interface, installed like OpenSCAD, with the printer's profile kept with its part.
