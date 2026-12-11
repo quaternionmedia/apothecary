@@ -173,6 +173,7 @@ GROUPS = {
         ),
         "tests": (
             "test_bed_shims.py",
+            "test_feedback_js.py",
             "test_slicer.py",
             "test_slicer_api.py",
             "test_slicer_tuning.py",
