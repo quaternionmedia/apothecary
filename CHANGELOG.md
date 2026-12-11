@@ -347,6 +347,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- A question answered Cancel leaves a line saying so. ▶ Print, ▶ Cut, a probe of the bed, and the Bench's Upload and Raw flash each ask before they act, and the status line says the question was answered Cancel and that nothing is started or sent. A declined question left the status line as it was. ([doc](docs/firmware.md#what-a-command-would-be-refused-for))
 - A router names its own job where it refuses. Hold and Abort with nothing running say "no cut is running", and a jog refused while a cut streams says "a cut holds the port". Both said "print". ([doc](docs/firmware.md#what-a-command-would-be-refused-for))
 - A Procedure window kept from the last visit asks for no procedures before its site is drawn. It asked for `/sites/null/procedures` on each such load, a 404 in the console. ([doc](docs/family.md#a-procedure))
 - A hand-over from ⚒ Make is kept for each machine. *Cut a part* goes on with the badge handed to the router after *Level a bed*, or any journey of another machine, has been open between. One hand-over was kept for the page, so the later machine's replaced it and *Cut a part* named router_coupon again. ([doc](docs/tour.md#a-stage-and-the-page-taken-there))

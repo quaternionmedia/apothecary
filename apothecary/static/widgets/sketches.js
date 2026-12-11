@@ -232,7 +232,7 @@ export function mountBuild(root, { base = "", tasks = null, say = null, port = n
         const on = port ? null : deviceOn(to);
         const other = on && fitOf(on, s) === "other"
             ? `\n\n${to} reads as ${readsAs(on)}, and this is built for ${what("upload").target}.` : "";
-        if (!confirm(`Compile and upload "${chosen()}" to ${to}?${other}`)) return null;
+        if (!confirm(`Compile and upload "${chosen()}" to ${to}?${other}`)) { if (say) say(`Upload was asked and answered Cancel. Nothing is sent to ${to}.`, "success"); return null; }
         return run("upload", () => post(`/firmware/sketches/${encodeURIComponent(chosen())}/upload`, body(s, { port: to })));
     }
 
@@ -308,7 +308,7 @@ export function mountRawFlash(root, { base = "", tasks = null, say = null, port 
         if (!to) { if (say) say("Raw flash: choose a port on the Bench first", "error"); return null; }
         if (!list.length || list.some((i) => !i.path)) { if (say) say("Raw flash: one image per line, its offset and its path", "error"); return null; }
         const erase = $(".esp-erase").checked;
-        if (!confirm(`Flash ${list.length} image(s) to ${to}${erase ? " after erasing" : ""}?`)) return null;
+        if (!confirm(`Flash ${list.length} image(s) to ${to}${erase ? " after erasing" : ""}?`)) { if (say) say(`Raw flash was asked and answered Cancel. Nothing is sent to ${to}.`, "success"); return null; }
         if (!tasks) return null;
         const ending = tasks.start(() => call(base, "/firmware/esptool/flash", {
             method: "POST",

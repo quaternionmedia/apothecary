@@ -1295,6 +1295,19 @@ def test_a_short_file_prints_to_the_end(page: Page, printer_url: str):
 
 
 @pytest.mark.e2e
+def test_a_print_asked_and_declined_says_nothing_is_started(page: Page, printer_url: str):
+    """▶ Print asks first. Answered Cancel, the status line says so and no job starts."""
+    dot = _keep(printer_url, "declined.gcode", "G28\nM84\n")
+    _armed_with_the_card_paused(page, printer_url, dot)
+    jobs = f"{printer_url}/jobs?machine=/dev/ttyFAKE1&kind=print"
+    before = len(page.request.get(jobs).json())
+    page.once("dialog", lambda d: d.dismiss())
+    page.locator("#print-start").click()
+    said(page, "▶ Print was asked and answered Cancel. Nothing is started on /dev/ttyFAKE1.")
+    assert len(page.request.get(jobs).json()) == before
+
+
+@pytest.mark.e2e
 def test_a_print_from_the_card_is_a_job_that_names_the_part_it_makes(page: Page, printer_url: str):
     """Pinned in the garage, the card offers the garage's parts and pieces, the printer's
     own left out; a print started naming one is a job of the garage with its file, its

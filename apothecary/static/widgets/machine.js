@@ -1534,7 +1534,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const ask = hot
             ? `Heat ${state.port}'s bed to ${hot.heat} °C, hold it ${hot.soak} s, then home and probe it twice? It is turned off after.`
             : words().level.ask.replace("{port}", state.port);
-        if (probe && !confirm(ask)) return { refused: "not asked to" };
+        if (probe && !confirm(ask)) { tell(`${words().level.button} was asked and answered Cancel. Nothing moves on ${state.port}.`); return { refused: "not asked to" }; }
         const body = hot ? { port: state.port, probe, heat_c: hot.heat, soak_s: hot.soak, times: 2 } : { port: state.port, probe };
         try {
             const job = await post("/firmware/printers/level", body);
@@ -2400,7 +2400,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (!ctl.armed) { refuse(`a ${w.job} ${w.can.replace(" and ", "s and ")}s the machine: arm control first`); return; }
         const f = prt.files.find((x) => x.id === fileId);
         const part = $("print-part").value || null;
-        if (!confirm(`${w.verb} ${f ? f.name : fileId} on ${state.port}${part ? `, making ${part}` : ""}?\n${f ? f.lines + " lines" : ""} will stream from here; the ${state.kind} will ${w.can}.`)) return;
+        if (!confirm(`${w.verb} ${f ? f.name : fileId} on ${state.port}${part ? `, making ${part}` : ""}?\n${f ? f.lines + " lines" : ""} will stream from here; the ${state.kind} will ${w.can}.`)) { tell(`${w.start} was asked and answered Cancel. Nothing is started on ${state.port}.`); return; }
         try {
             prt.job = await post("/firmware/printers/print", { port: state.port, file_id: fileId, part });
             tell(`started ${f ? f.name : fileId} on ${state.port}${part ? `, making ${part}` : ""}: its ${w.verb} window follows it to its end, and Site's Jobs lists it`);
