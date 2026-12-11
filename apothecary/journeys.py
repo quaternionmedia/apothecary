@@ -415,8 +415,9 @@ CUT = Journey(
         Step(
             "needs",
             "Needs",
-            "The router says what it needs before it moves: its state, its pins and each axis's "
-            "home.",
+            "The router says what it needs before it moves. Its Machine says its state and what "
+            "clears it. Status shows its pins, and each axis's home is under the pad once "
+            "control is armed.",
             forward=("machine-status", "machine"),
             owns=("machine-status", "machine-level"),
             shown_by=(
