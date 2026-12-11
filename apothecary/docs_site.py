@@ -7,8 +7,8 @@ two files works the way it does on disk, because the URL is the path.
 
 The renderer is a small one written here for the Markdown these docs use
 -- headings, paragraphs, lists (nested, with task boxes), fenced code,
-tables, blockquotes, rules, links, images, emphasis, inline code -- rather
-than a dependency: a documentation page is not a runtime path worth a
+tables, blockquotes and the alerts among them, rules, links, images, emphasis, inline
+code -- rather than a dependency: a documentation page is not a runtime path worth a
 component audit, and nothing is fetched while a person is using the tool.
 Raw HTML in a page is shown as text, not run.
 
@@ -85,6 +85,9 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 RULE = re.compile(r"^(?:-{3,}|\*{3,}|_{3,})\s*$")
 LIST_ITEM = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$")
 TASK = re.compile(r"^\[([ xX])\]\s+(.*)$")
+# A quote whose first line is ``[!CAUTION]`` is an alert, as GitHub draws one: a coloured
+# box with its kind as a title. The kinds are GitHub's five.
+ALERT = re.compile(r"^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$")
 TABLE_SEP = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
 FENCE = re.compile(r"^(`{3,}|~{3,})\s*(\w[\w+-]*)?\s*$")
 COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -222,10 +225,20 @@ def render_markdown(text: str) -> Tuple[str, Optional[str]]:
             flush_para()
             quote: List[str] = []
             while i < n and lines[i].startswith(">"):
-                quote.append(lines[i][1:].lstrip())
+                # One space after the mark is the quote's; the rest is the line's own
+                # indent, which a list item's wrapped line is read by.
+                quote.append(lines[i][2:] if lines[i].startswith("> ") else lines[i][1:])
                 i += 1
-            body_html, _ = render_markdown("\n".join(quote))
-            out.append(f"<blockquote>{body_html}</blockquote>")
+            alert = ALERT.match(quote[0])
+            body_html, _ = render_markdown("\n".join(quote[1:] if alert else quote))
+            if alert:
+                kind = alert.group(1).lower()
+                out.append(
+                    f'<blockquote class="alert alert-{kind}">'
+                    f'<p class="alert-title">{kind.capitalize()}</p>{body_html}</blockquote>'
+                )
+            else:
+                out.append(f"<blockquote>{body_html}</blockquote>")
             continue
         if "|" in line and i + 1 < n and TABLE_SEP.match(lines[i + 1]) and line.count("|") >= 1:
             flush_para()
@@ -361,6 +374,17 @@ th, td { border: 1px solid #2a332a; padding: 0.35rem 0.6rem; vertical-align: top
 th { background: #1a1f1a; }
 img { max-width: 100%; height: auto; border-radius: 4px; border: 1px solid #2a332a; }
 blockquote { margin: 1rem 0; padding: 0.2rem 1rem; border-left: 3px solid #4a6fa8; color: #b8c6b8; }
+blockquote.alert { padding: 0.6rem 1rem; border-left-width: 6px; border-radius: 4px; color: #f2f2ee; }
+blockquote.alert p { margin: 0.4rem 0; }
+.alert-title { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.alert-caution { border-left-color: #ff4d3d; background: #3a1512; }
+.alert-caution .alert-title { color: #ff6b5c; }
+.alert-warning { border-left-color: #ffb020; background: #33270c; }
+.alert-warning .alert-title { color: #ffc24d; }
+.alert-important { border-left-color: #b68cff; background: #231a36; }
+.alert-important .alert-title { color: #c9a8ff; }
+.alert-note, .alert-tip { background: #142033; }
+.alert-note .alert-title, .alert-tip .alert-title { color: #7fb0ff; }
 li { margin: 0.2rem 0; }
 ul ul, ol ul, ul ol { margin-top: 0.2rem; }
 hr { border: 0; border-top: 1px solid #2a332a; margin: 2rem 0; }

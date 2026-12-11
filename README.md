@@ -5,6 +5,22 @@
 
 Apothecary builds 3D-printable things from Python and keeps the parts it has built.
 
+> [!CAUTION]
+> **Apothecary drives real machines. Use exceeding caution and good judgement.**
+>
+> - A printer's heaters burn, and can start a fire. A router's bit cuts whatever it
+>   reaches. A moving axis crushes what is in its way. A flashed board runs whatever it
+>   was sent.
+> - Stay at a machine while it heats, moves or cuts. Keep a hand near the machine's own
+>   power switch. It is faster than anything on the page.
+> - Read what a command or a button will do before using it. The page's checks and
+>   refusals are a help. They are not a safety system, and they can be wrong.
+> - Start with `apothecary serve --simulated`. It touches no real board.
+>
+> This code is freely available under the [MIT licence](LICENSE), as it is, with no
+> warranty of any kind. Its authors accept no liability for damage, injury or loss from
+> its use. Whoever runs it answers for what it does.
+
 - **Scenes to OpenSCAD.** Pydantic models (`Cube`, `Union`, `Translate`, ...) render to
   OpenSCAD or JSCAD, from Python or from a scene JSON file
   ([docs/scene-json.md](docs/scene-json.md)).

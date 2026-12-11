@@ -8,10 +8,12 @@ the board's log with the Machine's `⤓`.
 
 Every box after *Prepared, nothing plugged in* assumes it passed.
 
-**Safety.** Stay at the printer while anything heats or moves. Keep a hand near the
-printer's own power switch. It is faster than the page's ⏹ E-STOP, which never asks.
-Heat and move only with the bed clear and nothing printing from the printer's own SD
-card.
+> [!CAUTION]
+> **Safety.** Stay at the printer while anything heats or moves. Keep a hand near the
+> printer's own power switch. It is faster than the page's ⏹ E-STOP, which never asks.
+> Heat and move only with the bed clear and nothing printing from the printer's own SD
+> card. [The README's caution](../README.md) says the rest, and that the code comes
+> with no warranty and no liability.
 
 ## Setting up
 
