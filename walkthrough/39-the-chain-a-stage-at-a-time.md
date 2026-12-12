@@ -267,7 +267,7 @@ A part is composed in a window of its own. The universe opens, where every part 
 2 Shape: nothing more to do
     Design a part, a badge › 2 Shape (the tour): Type the word and choose its font, or set the face's size, in the Badge window. Set depth and plate in Parameters. The badge is drawn once the controls rest.
 3 Make: nothing more to do
-    Design a part, a badge › 3 Make (the tour): ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
+    Design a part, a badge › 3 Make (the tour): At the foot of the Badge window, ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
 ```
 
 ## 14. Join a hose: two ends, each one part at its numbers, and the adapter between them
