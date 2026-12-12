@@ -4,10 +4,11 @@
  *
  * Members: each member, how it is reached, its state where the hub started it, and its
  * door -- a member whose own page the table names (GET /family/roster's `page`) to that
- * page in a new tab, always; else a member hosted here to the window of the node its next
- * step names, one beside the hub to its address in a new tab, and a pull member, read by
- * a page, nowhere. Where those lead is the Procedure window's to say (its doorOf); with
- * that window not yet open, only a named page is a door. Under them, each member the
+ * page in a new tab, always; else one beside the hub to its address in a new tab, always;
+ * else a member hosted here to the window of the node its next step names, and a pull
+ * member, read by a page, nowhere. Which node a hosted member leads to is the Procedure
+ * window's to say (its doorOf), so with that window not yet open a hosted member is no
+ * door. Under them, each member the
  * table names and whether it holds a token (GET /family/roster): a member with a window
  * of its own (`windows`, widgets/member.js) is handed one there, straight from the hub,
  * and any other by `apothecary family token NAME`, shown once at the command line.
@@ -41,7 +42,11 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
     const pageOf = (who) => roster.find((m) => m.name === who)?.page || null;
     function doorFor(who, how) {
         const page = pageOf(who);
-        return page ? { url: page, title: `opens its page, ${page}, in a new tab` } : doorOf(who, how);
+        if (page) return { url: page, title: `opens its page, ${page}, in a new tab` };
+        // A member beside the hub is a door to its address, whether the Procedure window
+        // is open or not.
+        if (how.via === "push" && how.url) return { url: how.url, title: `opens ${how.url} in a new tab` };
+        return doorOf(who, how);
     }
 
     function renderMembers() {

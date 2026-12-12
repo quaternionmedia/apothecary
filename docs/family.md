@@ -304,10 +304,11 @@ simulated bench.
   does not open a Machine that is not open.
 - **A refused or failed step** keeps the member's words, with the node's door right
   after them, so a machine's latch is one press away.
-- **A member's name, in Members,** is a door too, whether the Procedure window is open
-  or not. A member whose page the table names opens that page in a new tab. Else a
-  member hosted here opens the window of the node its next step names, a member beside
-  the hub opens its address in a new tab, and a pull member opens nothing.
+- **A member's name, in Members,** is a door too. A member whose page the table names
+  opens that page in a new tab, and else a member beside the hub opens its address in a
+  new tab, each whether the Procedure window is open or not. A member hosted here opens
+  the window of the node its next step names, which the Procedure window says, so it is
+  a door while that window is open. A pull member opens nothing.
 
 [Walkthrough page 25](../walkthrough/25-a-procedure-through-the-window.md) pictures it.
 
