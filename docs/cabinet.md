@@ -62,6 +62,10 @@ out when the drawer is read, while its job and file are kept.
 The print's end opens the drawer in Part › Feedback, as a finished print's does. A
 fault seen on the piece and placed nowhere is filed on that layer.
 
+A job that did not finish also keeps the lines sent of its file's (`sent`, `total`). A
+cut's file marks no layers, so a cut that stopped is told by them: *after 120 of 480
+lines*.
+
 **Try again.** **Probe first**, **Brim** and **Raft** (Part › View › Feedback › Try
 again) each slice the piece again for the printer that made it, in its Print window,
 with the levelling or the adhesion chosen there ([docs/slicer.md](slicer.md)). None of

@@ -161,6 +161,10 @@ class Ran(BaseModel):
     finished_at: Optional[datetime] = None
     # A print that did not finish: where it stopped (STOPPED).
     stopped: Optional[Stopped] = None
+    # A job that did not finish: the lines sent of its file's, as the job kept them.
+    # A cut's file marks no layers, so this is where a cut that stopped says it stopped.
+    sent: Optional[int] = None
+    total: Optional[int] = None
     # What the print's start had the board say of its levelling (devices.levelled_by):
     # whether it was on, the probe's offset, the mesh's range, where the probe said the
     # grid lies. None for a start that said none of it.
@@ -334,7 +338,11 @@ def part_of_slice(record: SliceRecord) -> Optional[str]:
 
 
 def _ran(job: jobs.Job) -> Ran:
+    detail = job.detail or {}
+    lines = job.outcome in STOPPED and detail.get("total")
     return Ran(
+        sent=int(detail.get("sent") or 0) if lines else None,
+        total=int(detail["total"]) if lines else None,
         id=job.id,
         outcome=job.outcome,
         reason=job.reason,

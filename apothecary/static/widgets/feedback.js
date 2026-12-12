@@ -69,9 +69,11 @@ const tryTip = (how) => `Slice this piece again for its printer with ${words(TRI
 // How a print that did not finish ended (cabinet.STOPPED).
 const STOPPED = ["cancelled", "failed"];
 
-// Where a print stopped, in words (cabinet.Stopped.said).
-export function stoppedSaid(s) {
-    if (!s) return "where is not known: its file is no longer kept";
+// Where a job stopped, in words: a print's layer (cabinet.Stopped.said); a cut's, or a
+// file's that marks no layers, by the lines sent of its file's (`job`, cabinet.Ran).
+export function stoppedSaid(s, job = null) {
+    if (!s && job && job.total) return `after ${job.sent} of ${job.total} lines`;
+    if (!s) return "where is not known";
     if (s.layer === 0) return `in its start, before the first of ${s.layers} layers`;
     return `on layer ${s.layer} of ${s.layers}${s.z != null ? `, ${s.z} mm` : ""}`;
 }
@@ -269,7 +271,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         if (d.variant) bits.push(`variant ${d.variant.slice(0, 8)}`);
         const params = Object.entries(d.params || {});
         if (params.length) bits.push(params.slice(0, 4).map(([k, v]) => `${k} ${v}`).join(", ") + (params.length > 4 ? "…" : ""));
-        if (d.job) bits.push(`job ${d.job.outcome}${STOPPED.includes(d.job.outcome) ? ` ${stoppedSaid(d.job.stopped)}` : ""}${d.job.reason ? ` (${d.job.reason})` : ""}`);
+        if (d.job) bits.push(`job ${d.job.outcome}${STOPPED.includes(d.job.outcome) ? ` ${stoppedSaid(d.job.stopped, d.job)}` : ""}${d.job.reason ? ` (${d.job.reason})` : ""}`);
         if (d.stl_sha256) bits.push(`STL ${d.stl_sha256.slice(0, 10)}`);
         return bits.join(" · ");
     }
@@ -329,7 +331,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         const job = stoppedOf(d);
         $("feedback-stopped-row").hidden = !job;
         if (!job) return;
-        $("feedback-stopped-said").textContent = `${job.outcome} ${stoppedSaid(job.stopped)}; a fault seen is filed there. Try, sliced again:`;
+        $("feedback-stopped-said").textContent = `${job.outcome} ${stoppedSaid(job.stopped, job)}; a fault seen is filed there. Try, sliced again:`;
         for (const how of Object.keys(TRIES)) setReason($(`feedback-try-${how}`), refusedTry(d, how), tryTip(how));
     }
     async function tryAgain(how) {

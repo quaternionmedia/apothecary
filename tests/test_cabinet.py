@@ -291,6 +291,8 @@ def test_a_print_that_stopped_says_its_layer_and_a_fault_seen_is_placed_there(
     jobs.end(ended)
     (drawer,) = cabinet.drawers(CUBE)
     assert drawer.job.stopped.said() == f"on layer 1 of {layers}"
+    # The lines sent are kept too: where a job whose file marks no layers says it stopped.
+    assert (drawer.job.sent, drawer.job.total) == (start + 2, total)
     r = client.post(
         f"/cabinet/{CUBE}/drawers/{drawer.id}/seen",
         json={"seen": {"first_layer": 3, "stringing": 1}, "where": {"stringing": "the top"}},
@@ -308,6 +310,7 @@ def test_a_print_that_stopped_says_its_layer_and_a_fault_seen_is_placed_there(
     cabinet.job_told(done)
     jobs.end(done.model_copy(update={"outcome": "done", "finished_at": done.started_at}))
     assert cabinet.drawers(CUBE)[0].job.stopped is None
+    assert cabinet.drawers(CUBE)[0].job.total is None
 
 
 def test_a_cut_s_drawer_is_measured_by_its_sizes_and_keeps_the_router_s_allowance():
