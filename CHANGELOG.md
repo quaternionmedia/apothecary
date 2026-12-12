@@ -347,6 +347,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- A window opened or closed from the ring is named on the status line by the title on its tab: "Opened Airgap". The line gave its id and called it a panel. ([doc](docs/voice.md#one-word-for-each-thing))
 - A cut that stopped says in its drawer how far it got: "job cancelled after 120 of 480 lines". A drawer keeps the lines sent of a job that did not finish (`sent`, `total`), and a job whose file marks no layers is told by them. A cancelled cut read "where is not known: its file is no longer kept", though its file was kept. ([doc](docs/cabinet.md#a-print-that-stopped))
 - The server answers a browser's request for the tab's icon with the header's flask. `/favicon.ico` was a 404 on every first visit. ([doc](docs/viewer.md))
 - A router's Position card says its large figures are *from the work zero*, with the machine coordinates after. The line under them read "work zero · machine X… Y… Z…", which read as where the work zero is. ([doc](docs/cnc.md))

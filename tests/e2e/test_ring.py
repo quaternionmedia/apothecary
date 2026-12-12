@@ -920,6 +920,21 @@ def test_a_ring_opened_at_the_screens_edge_keeps_every_label_whole(page: Page, r
         expect(page.locator("#ring-overlay")).to_have_count(0)
 
 
+@pytest.mark.e2e
+def test_a_window_opened_from_the_ring_is_said_by_the_title_on_its_tab(
+    page: Page, ring_url: str
+):
+    """Panels › Airgap › Airgap opens the window and closes it. The status line names it
+    as its tab does, and says neither its id nor "panel"."""
+    open_garage(page, ring_url, settle=False)
+    on_world(page, "Panels", "Airgap", "Airgap")
+    title = page.evaluate("() => window.apothecaryPanels.state('airgap').title")
+    expect(page.locator("#status")).to_contain_text(f"Opened {title}")
+    expect(page.locator("#status")).not_to_contain_text("panel")
+    on_world(page, "Panels", "Airgap", "Airgap")
+    expect(page.locator("#status")).to_contain_text(f"Closed {title}")
+
+
 NO_MACHINE = "no printer's Machine is open: Loops works on the printer whose Machine is open"
 
 
