@@ -115,6 +115,10 @@
 #print-card .slice-box .bench-ui .task-log { max-height: 7rem; }
 #print-card .slice-said .slice-head { color: var(--ink); margin-bottom: 0.2rem; }
 #print-card .slice-said .bad { color: var(--bad); } #print-card .slice-said .warn { color: var(--warn); }
+#print-card .slice-took { margin-bottom: 0.25rem; }
+#print-card .slice-took-head { color: var(--ink); }
+#print-card .slice-took > div:not(.slice-took-head) > span:first-child { color: var(--ink); font-weight: 600; }
+#print-card .slice-took > div:not(.slice-took-head) > span:nth-child(2) { color: var(--ink); font-variant-numeric: tabular-nums; }
 #print-card .slice-settings { max-height: 7.5rem; overflow: auto; border: 1px solid var(--line); border-radius: 4px; padding: 0.2rem 0.4rem; font-variant-numeric: tabular-nums; }
 #print-card .slice-settings > div { display: flex; gap: 0.4rem; white-space: nowrap; }
 #print-card .slice-settings > div > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; color: var(--ink); }

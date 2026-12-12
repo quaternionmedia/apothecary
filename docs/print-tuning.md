@@ -6,7 +6,8 @@ some of that back out. Print tuning is the loop that finds how much:
 1. Print a piece made to be measured.
 2. Read it with calipers. Apothecary says what the readings imply for which setting,
    and how sure that is.
-3. Press **Take turn** to take the change into the printer's next slices.
+3. Press **Take turn** to take the change into the printer's next slices. The Print
+   window says what each slice took, with the turn or look it is from.
 4. Print the next piece, which confirms the change or does not.
 
 Every turn is kept. These modules hold it:
