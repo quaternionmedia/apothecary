@@ -70,3 +70,17 @@ export function kindOf(device) {
     if (!device || !device.printer) return "devkit";
     return device.printer.machine === "router" ? "router" : "printer";
 }
+
+// A controller in alarm, as the last poll said it, and what clears it; "" otherwise.
+export function alarmSaid(st) {
+    if (!st || st.state !== "alarm") return "";
+    const which = `${st.alarm != null ? ` ${st.alarm}` : ""}${st.alarm_text ? `: ${st.alarm_text}` : ""}`;
+    return `Its controller is in alarm${which}. Unlock or a home clears it, in its Machine`;
+}
+
+// What the status line says once an emergency stop went: the line sent, to which port,
+// and the alarm the poll after it found, where there is one.
+export function stopSaid(stop, port, st) {
+    const alarm = alarmSaid(st);
+    return `E-STOP (${stop}) sent to ${port}: control is disarmed.${alarm ? ` ${alarm}.` : ""}`;
+}

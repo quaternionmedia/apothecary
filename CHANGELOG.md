@@ -347,6 +347,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- ⏹ E-STOP says on the status line what went and to which port, that control is disarmed, and the alarm the poll after it found with what clears it. A job the stop ended says the alarm too, after "ended: cancelled". The stop wrote no line, and the job's end said cancelled alone while the alarm stood in another window. ([doc](docs/cnc.md))
 - The `~` key says what it did on the status line, as the ring's World alone does: the world alone, or every window back. The key changed the page and left the line as it was. ([doc](docs/viewer.md))
 - The SCAD editor's note says the text is what is drawn once it is. It stayed at "rendered next" or "Apply draws it" after the part was drawn. ([walkthrough 06](walkthrough/06-editing-a-parts-scad.md))
 - A job held where it stands reads *paused* in its row of Jobs, and *running* once resumed, for a print and a cut alike. The row said running through a hold, while the Machine said paused. ([doc](docs/viewer.md))
