@@ -44,7 +44,9 @@ def _did(page: Page) -> list[str]:
 
 
 def _sliced(page: Page, part: str) -> None:
-    """``part`` chosen under printer_1's makes and sliced there, as a person does it."""
+    """``part`` chosen under printer_1's makes and sliced there, as a person does it:
+    the Print window's tab pressed first, as a stage it is not of has put it aside."""
+    windows.tab(page, "machine-print").click()
     windows.in_machine(page, "#print-part").select_option(part)
     windows.in_machine(page, "#print-slice").click()
     expect(page.locator("#status")).to_contain_text(

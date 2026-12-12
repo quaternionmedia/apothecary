@@ -72,7 +72,8 @@ of those verdicts were given on an earlier build and so are waited for again.
 - Double-click the head to fold the box to its head. Folded, the box leaves nothing.
 - Press ✕, or Tour again, to close it.
 
-**Closing leaves the journey.** The windows stay where they are. The address forgets the
+**Closing leaves the journey.** The windows stay where they are, and the stacks a stage
+put aside have their room back. The address forgets the
 journey and its stage. The status line says so and says where to go next: Tour takes the
 journey up again, and ⚙ View › Reset layout puts the page's own layout back. If the
 journey opened another site (Join a hose opens the universe), the page returns to the
@@ -151,6 +152,11 @@ is not already done:
 3. **It closes an open Machine** if the journey has no machine in it.
 4. **It enters the journey at the stage** and lays out its windows. If the page is
    already on the journey, the windows stay where they are and the stage's come forward.
+5. **It puts the other stacks aside.** The stage's windows are the ones it brings forward
+   and the ones it owns. Every stack that holds none of them is minimised to its tabs,
+   and a column that holds none is narrowed to its tabs' width, so the stage's windows
+   and the world have the room. A tab pressed brings its stack back. The next stage
+   puts aside again what it does not use.
 
 A machine can make a part that no piece of the garage stands for. *Calibrate a
 router*'s 😮 is one: it is named under makes, and its file and its cabinet are reached by
