@@ -69,7 +69,7 @@ The same path runs through another machine. cnc_router's Machine is opened in fr
 3 See: router_coupon chosen; router_coupon's toolpath written for cnc_router, as Toolpath does: router_coupon-cnc_router.nc
     Cut a part › 3 See (the tour): router_coupon-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass.
 4 Needs: router_coupon chosen
-    Cut a part › 4 Needs (the tour): The router says what it needs before it moves: its state, its pins and each axis's home.
+    Cut a part › 4 Needs (the tour): The router says what it needs before it moves. Its Machine says its state and what clears it. Status shows its pins, and each axis's home is under the pad once control is armed.
 5 Cut: router_coupon chosen
     Cut a part › 5 Cut (the tour): Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs.
 6 Measure: router_coupon chosen; router_coupon's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
