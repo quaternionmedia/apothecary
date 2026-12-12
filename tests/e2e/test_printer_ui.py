@@ -1398,6 +1398,14 @@ def test_site_lists_the_sites_jobs_and_a_row_opens_its_machine(page: Page, print
         expect(rows.first).to_have_attribute("data-job", running["job_id"])
         expect(rows.first).to_have_class(re.compile(r"\brunning\b"))
         expect(rows.first).to_contain_text("printer_1 · print · slow cube.gcode · running")
+        # Held where it stands, its row says paused, and running once it is resumed.
+        for verb, word in (("pause", "paused"), ("resume", "running")):
+            httpx.post(
+                f"{printer_url}/firmware/printers/print/{verb}", json={"port": PRINTER}
+            ).raise_for_status()
+            expect(rows.first).to_contain_text(
+                f"slow cube.gcode · {word}", timeout=2 * WITHIN_A_POLL
+            )
         expect(rows.nth(1)).to_have_attribute("data-job", before["job_id"])
         expect(rows.nth(1)).to_contain_text("printer_1 · print · dot.gcode → footpedal · done")
         # From a level below, the row steps out to printer_1, selects it and opens it:

@@ -9540,7 +9540,8 @@
                     ? jobs.map((j) => {
                         const machine = this.jobMachine(j);
                         const part = j.part ? ` → ${esc(j.part.path)}` : '';
-                        const how = j.outcome === 'running' ? `running ${Math.round((j.progress || 0) * 100)}%` : esc(j.outcome);
+                        // A job held where it stands says so (its stage, from its machine's poll).
+                        const how = j.outcome === 'running' ? `${j.stage === 'paused' ? 'paused' : 'running'} ${Math.round((j.progress || 0) * 100)}%` : esc(j.outcome);
                         const why = j.reason ? `${j.reason}. ` : '';
                         return `<li class="site-job ${esc(j.outcome)}" data-job="${esc(j.id)}" title="${esc(why)}Started ${esc(stamp(j.started_at))}${j.finished_at ? `, ended ${esc(stamp(j.finished_at))}` : ''}. Select ${esc(machine)} and open it">${esc(machine)} · ${esc(j.kind)} · ${esc(j.input.name)}${part} · ${how} · ${esc(stamp(j.started_at))}</li>`;
                     }).join('')
@@ -9551,10 +9552,11 @@
             // ended on one of this site's machines asked for again (not more than
             // every few seconds).
             followJobs(st) {
-                const live = st.job && st.job.kind === 'print' && st.job.running ? st.job : null;
+                const live = st.job && ['print', 'cut'].includes(st.job.kind) && st.job.running ? st.job : null;
                 const listed = this.siteJobs.find((j) => j.outcome === 'running' && j.machine.port === st.port);
                 if (live && listed && listed.id === live.job_id) {
                     listed.progress = live.progress;
+                    listed.stage = live.stage;
                     this.renderSiteJobs();
                     return;
                 }
