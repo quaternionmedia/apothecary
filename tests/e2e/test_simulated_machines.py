@@ -64,6 +64,8 @@ def simulated(base_url, tmp_path_factory):
     env = _guarded_env(folder)
     env["APOTHECARY_ORCASLICER"] = str(write_fake_orcaslicer(folder / "their-orcaslicer"))
     env["FAKE_ORCA_LAYERS"], env["FAKE_ORCA_DWELL"] = "6", "20"
+    # As a person starts it: the caution is not taken as read, and a Machine asks.
+    env.pop("APOTHECARY_CAUTION", None)
     # The guard works: a process with this environment that opens a serial device is
     # refused, and the opening is written down.
     tried = subprocess.run(
@@ -175,6 +177,86 @@ def test_the_simulated_server_goes_round_the_firmware_loop(page: Page, simulated
     assert "esp32_blink" in (simulated["root"] / "state" / "firmware-state.json").read_text()
 
 
+def _arm(machine) -> bool:
+    """Control armed from a Machine's latch. A board whose caution was never read shows
+    it first, and it is acknowledged; whether it was shown. A latch armed already is
+    left as it is."""
+    if machine.locator("#ctl").is_checked():
+        return False
+    machine.locator("#ctl").click()
+    card = machine.locator("#c-caution-card:visible")
+    # The box is checked by the click itself; the label is armed once the server says so.
+    expect(machine.locator("#ctl-label.armed, #c-caution-card:visible").first).to_be_visible(
+        timeout=10000
+    )
+    asked = card.count() > 0
+    if asked:
+        card.locator("#caution-read").click()
+    expect(machine.locator("#ctl")).to_be_checked(timeout=10000)
+    return asked
+
+
+@pytest.mark.e2e
+def test_a_machine_s_first_arming_shows_the_caution_and_it_is_asked_once(
+    page: Page, simulated, shots
+):
+    """printer_1's control armed for the first time: the Machine shows the caution in
+    place of arming, in the words `serve` prints, and nothing is armed. Not now closes
+    it and leaves control disarmed. Asked again and acknowledged, control is armed, the
+    server keeps that with the board, and a page loaded afresh arms without asking."""
+    from apothecary import caution
+
+    url = simulated["url"]
+    _open_garage(page, url)
+    page.evaluate("() => window.fractalViewer.openMachine('printer_1')")
+    windows.machine_ready(page, "printer")
+    machine = windows.panel(page, "machine")
+    card = machine.locator("#c-caution-card")
+    asked = page.request.get(f"{url}/firmware/printers/cautioned", params={"port": PRINTER})
+    if asked.json()["cautioned"]:  # read by an earlier run of this test alone
+        page.request.delete(f"{url}/firmware/printers/cautioned", params={"port": PRINTER})
+        page.reload()
+        _open_garage(page, url)
+        page.evaluate("() => window.fractalViewer.openMachine('printer_1')")
+        windows.machine_ready(page, "printer")
+    expect(card).to_be_hidden()
+
+    machine.locator("#ctl").click()
+    expect(card).to_be_visible(timeout=10000)
+    expect(card.locator("#c-caution-head")).to_have_text(caution.WORDS)
+    expect(card.locator("#c-caution-lines li")).to_have_text(list(caution.LINES))
+    expect(machine.locator("#ctl")).not_to_be_checked()
+    assert _armed_ports(page, url) == set()
+    settled(page)
+    page.screenshot(path=str(shots / "simulated-caution.png"))
+
+    card.locator("#caution-not-now").click()
+    expect(card).to_be_hidden()
+    _said(page, "The caution is closed. Control stays disarmed.")
+    assert _armed_ports(page, url) == set()
+
+    machine.locator("#ctl").click()
+    expect(card).to_be_visible(timeout=10000)
+    card.locator("#caution-read").click()
+    expect(card).to_be_hidden()
+    expect(machine.locator("#ctl")).to_be_checked(timeout=10000)
+    assert _armed_ports(page, url) == {PRINTER}
+    kept = page.request.get(f"{url}/firmware/printers/cautioned", params={"port": PRINTER})
+    assert kept.json()["cautioned"] is True
+    machine.locator("#ctl").click()  # let go again
+    expect(machine.locator("#ctl")).not_to_be_checked(timeout=10000)
+
+    page.reload()
+    _open_garage(page, url)
+    page.evaluate("() => window.fractalViewer.openMachine('printer_1')")
+    windows.machine_ready(page, "printer")
+    machine.locator("#ctl").click()
+    expect(machine.locator("#ctl")).to_be_checked(timeout=10000)
+    expect(card).to_be_hidden()
+    machine.locator("#ctl").click()
+    expect(machine.locator("#ctl")).not_to_be_checked(timeout=10000)
+
+
 @pytest.mark.e2e
 def test_the_simulated_server_goes_round_a_picture_to_a_print(page: Page, simulated, shots):
     """A camera over the bench, a picture taken into the simulated server's own folder, its shapes
@@ -209,7 +291,7 @@ def test_the_simulated_server_goes_round_a_picture_to_a_print(page: Page, simula
         f"{piece} sliced for printer_1 by OrcaSlicer 2.4.2", timeout=60000
     )
     kept = _kept(page, url, piece)
-    machine.locator("#ctl").check()
+    _arm(machine)
     expect(machine.locator("#print-start")).to_be_enabled(timeout=10000)
     page.once("dialog", lambda d: d.accept())
     machine.locator("#print-start").click()
@@ -241,7 +323,7 @@ def test_a_part_printed_to_its_end_opens_its_drawer_in_feedback(page: Page, simu
         "footpedal sliced for printer_1", timeout=180000
     )
     kept = _kept(page, url, "footpedal")
-    machine.locator("#ctl").check()
+    _arm(machine)
     expect(machine.locator("#print-start")).to_be_enabled(timeout=10000)
     page.once("dialog", lambda d: d.accept())
     machine.locator("#print-start").click()
@@ -287,7 +369,7 @@ def test_two_machines_are_armed_and_driven_at_once_in_one_page(page: Page, simul
     try:
         page.evaluate(f"() => {viewer}.openMachine('printer_1')")
         windows.machine_ready(page, "printer")
-        windows.machine(page).locator("#ctl").check()
+        _arm(windows.panel(page, "machine"))
         expect(windows.panel(page, "control").locator("#control")).to_be_visible(timeout=5000)
         assert _armed_ports(page, url) == {PRINTER}
 
@@ -300,7 +382,8 @@ def test_two_machines_are_armed_and_driven_at_once_in_one_page(page: Page, simul
         expect(windows.panel(page, "machine").locator("#ctl")).to_be_visible()
         assert _armed_ports(page, url) == {PRINTER}
 
-        windows.machine(page).locator("#ctl").check()
+        # The router is another board: its caution is its own, asked at its first arming.
+        assert _arm(windows.panel(page, "machine")) is True
         expect(windows.panel(page, "control").locator("#control")).to_be_visible(timeout=5000)
         assert _armed_ports(page, url) == {PRINTER, ROUTER}
         settled(page)

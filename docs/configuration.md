@@ -21,6 +21,7 @@ each has a default.
 | `APOTHECARY_VARIANTS_REPO` | Another repository a saved variant is committed to, a clone of the checkout | The repository that tracks the part | [parts-authoring.md](parts-authoring.md#editing-a-parts-scad-drafts-and-saves-as-variants-in-git) |
 | `APOTHECARY_ORCASLICER` | The OrcaSlicer a slice runs. `none` means none | The installed release, else `orca-slicer` on `PATH` | [slicer.md](slicer.md#installing-it) |
 | `APOTHECARY_SLICER` | The slicer module a slice uses, when the command or route names none | The printer profile's `slicer` line | [slicer.md](slicer.md#another-slicer) |
+| `APOTHECARY_CAUTION` | `read` takes [the caution](firmware.md#the-caution-before-a-machines-first-arming) as read for every machine, so no Machine asks before its first arming. The browser tests' servers set it, where every machine is scripted. `serve --simulated` does not | unset | [firmware.md](firmware.md#the-caution-before-a-machines-first-arming) |
 | `APOTHECARY_SERIAL_ENGINE` | The byte transport under the printer seam and the Rust module's ports: `pyserial` or `simulated` | `pyserial` | [firmware.md](firmware.md#serial-engines) |
 | `APOTHECARY_SIMULATED_PRINTER` | With the simulated engine, `printing` starts the simulated printer part way through a print | Idle | [firmware.md](firmware.md) |
 | `APOTHECARY_SIMULATED_PROGRESS` | With the simulated engine, holds a print at this fraction, 0 to 1, so pictures of it are the same on every run | The print goes round | `tests/e2e/README.md` |

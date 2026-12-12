@@ -1104,6 +1104,40 @@ def test_an_extrude_is_one_bounded_relative_move_with_its_own_feed():
             gcode.normalise_control(refused)
 
 
+def test_the_caution_is_kept_as_read_with_the_board_and_holds_no_latch(
+    fake_arduino_cli, fresh_task_runner, scripted_links, monkeypatch
+):
+    """A board not yet acknowledged says so, with the caution's words. Read, it is kept
+    with the board and said on the control state; forgotten, it asks again. The latch
+    arms either way, and ``APOTHECARY_CAUTION=read`` takes it as read for every board."""
+    from apothecary import caution
+
+    monkeypatch.delenv(caution.ENV, raising=False)
+    c = TestClient(app)
+    port, other = "/dev/ttyFAKE1", "/dev/ttyFAKE2"
+    asked = c.get("/firmware/printers/cautioned", params={"port": port}).json()
+    assert asked["cautioned"] is False
+    assert asked["head"] == caution.WORDS and asked["lines"] == list(caution.LINES)
+
+    armed = c.post("/firmware/printers/control", json={"port": port, "armed": True}).json()
+    assert armed["armed"] is True and armed["cautioned"] is False  # a notice, not a gate
+    c.post("/firmware/printers/control", json={"port": port, "armed": False})
+
+    assert c.post("/firmware/printers/cautioned", json={"port": port}).json()["cautioned"] is True
+    assert c.get("/firmware/printers/control", params={"port": port}).json()["cautioned"] is True
+    assert (
+        c.get("/firmware/printers/cautioned", params={"port": other}).json()["cautioned"] is False
+    )
+
+    assert (
+        c.delete("/firmware/printers/cautioned", params={"port": port}).json()["cautioned"] is False
+    )
+    assert c.get("/firmware/printers/cautioned", params={"port": port}).json()["cautioned"] is False
+
+    monkeypatch.setenv(caution.ENV, "read")
+    assert c.get("/firmware/printers/cautioned", params={"port": other}).json()["cautioned"] is True
+
+
 def test_an_extrude_goes_to_the_board_only_while_control_is_armed(
     fake_arduino_cli, fresh_task_runner, scripted_links
 ):
@@ -1352,6 +1386,7 @@ def test_status_poll_reports_held_link_and_latch(
         "port": port,
         "armed": False,
         "seconds_left": 0,
+        "cautioned": False,
     }
     c.post("/firmware/printers/control", json={"port": port, "armed": True})
     body = c.get("/firmware/printers/status", params={"port": port}).json()

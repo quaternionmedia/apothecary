@@ -2,12 +2,19 @@
 
 Apothecary heats a printer, moves its axes, turns a router's bit and flashes boards.
 ``README.md`` opens on the caution in full. ``apothecary serve`` prints it before its
-own lines, and ``apothecary --help`` carries its head.
+own lines, and ``apothecary --help`` carries its head. The page shows it in a machine's
+Machine before that machine's control is armed for the first time, and the server keeps
+that it was acknowledged with the board (``firmware/api.py``, ``static/widgets/machine.js``).
 """
 
 from __future__ import annotations
 
-HEAD = "CAUTION: Apothecary drives real machines. Use exceeding caution and good judgement."
+import os
+
+# What the caution says first. A terminal line says what it is before it; the page's card
+# is titled.
+WORDS = "Apothecary drives real machines. Use exceeding caution and good judgement."
+HEAD = f"CAUTION: {WORDS}"
 
 LINES = (
     "A printer's heaters burn, and can start a fire. A router's bit cuts whatever it reaches.",
@@ -25,3 +32,17 @@ SIMULATED = (
 
 # The line the help carries, under its usage.
 HELP = f"{HEAD} No warranty, no liability: README.md."
+
+
+def said() -> dict:
+    """The caution as the page shows it: its head and its lines."""
+    return {"head": WORDS, "lines": list(LINES)}
+
+
+# A server whose machines are all scripted for a test asks nobody: ``APOTHECARY_CAUTION=read``
+# takes the caution as read for every machine. ``serve --simulated`` does not set it.
+ENV = "APOTHECARY_CAUTION"
+
+
+def taken_as_read() -> bool:
+    return os.environ.get(ENV, "").strip().lower() == "read"
