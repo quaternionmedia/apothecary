@@ -63,6 +63,7 @@
 
 /* A member's window (widgets/member.js): joe's and alfred's, inside .family-ui. */
 .member-ui p { margin: 0 0 0.3rem; }
+.member-ui .member-page a { color: inherit; }
 .member-ui .member-lines { list-style: none; margin: 0 0 0.4rem; padding: 0; color: var(--ink-2); display: grid; gap: 0.15rem; }
 .member-ui .member-choices { display: grid; gap: 0.3rem; margin-bottom: 0.4rem; }
 .member-ui .member-choice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
