@@ -9,6 +9,9 @@ some of that back out. Print tuning is the loop that finds how much:
 3. Press **Take turn** to take the change into the printer's next slices. The Print
    window says what each slice took, with the turn or look it is from.
 4. Print the next piece, which confirms the change or does not.
+5. Set the piece against the one before it: `apothecary cabinet PART DRAWER --against`
+   says what changed between the two, and what a difference cannot be put down to
+   ([the cabinet](cabinet.md#a-piece-against-the-one-before-it)).
 
 Every turn is kept. These modules hold it:
 

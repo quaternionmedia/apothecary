@@ -41,7 +41,7 @@ from typing import Dict, List, Optional, Union
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from .. import cabinet
+from .. import between, cabinet
 from ..cam import measured as cut_measured
 from ..slicer import tuning
 from ..slicer.models import SliceRecord
@@ -203,6 +203,16 @@ def cabinet_by_variant(part: str):
 @router.get("/{part}/drawers/{drawer_id}")
 def cabinet_drawer(part: str, drawer_id: str):
     return _whole(_drawer(part, drawer_id))
+
+
+@router.get("/{part}/drawers/{drawer_id}/between")
+def cabinet_between(part: str, drawer_id: str, before: Optional[str] = Query(None)):
+    """What changed between the piece and the one made before it on its machine, or the
+    drawer ``before`` names (apothecary/between.py): the settings, the files, the jobs'
+    stages, the mesh, what the tuning applied, and what is not kept."""
+    after = _drawer(part, drawer_id)
+    earlier = _drawer(part, before) if before else None
+    return between.between(after, earlier).model_dump(mode="json", by_alias=True)
 
 
 def _kept_file(part: str, file_id: str):
