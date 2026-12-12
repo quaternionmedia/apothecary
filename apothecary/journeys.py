@@ -217,7 +217,7 @@ DESIGN = Journey(
         Step(
             "choose",
             "Choose",
-            "Choose the part in Site. Selected shows what it is drawn from and its envelope.",
+            "Choose the part in Site. Selected shows what it is drawn from and its footprint.",
             forward=("site", "selected"),
             owns=("site",),
             puts=(("fit", "footpedal"),),
