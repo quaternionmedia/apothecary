@@ -119,12 +119,66 @@ def _after_homing(start: str, line: str) -> str:
     return _after(start, homed, line)
 
 
-def _after_the_beds_wait(start: str, line: str) -> str:
-    """``line`` after the last G28 and, when the start then waits for the bed (M190),
-    after that wait: the bed is probed at the temperature it prints at."""
+# A move that names X or Y: where the start has the head, in the plane.
+_MOVES_IN_PLANE = re.compile(r"^[ \t]*G[01](?=\s)[^;\n]*?\b[XY]-?[\d.]", re.I | re.M)
+# A line that sets the nozzle's temperature and does not wait for it.
+_SETS_NOZZLE = re.compile(r"^[ \t]*M104(?=\s|;|$)[^\n]*", re.I | re.M)
+_NOZZLE_TO = re.compile(r"\bS(\d+(?:\.\d+)?)(?=\s|;|$)", re.I)
+# The hottest a nozzle is set to stand by at, °C: under this, plastic does not run out
+# of it while the bed heats and is probed.
+STANDBY_MOST = 170.0
+
+
+def _line_of(text: str, match: re.Match) -> Tuple[int, int]:
+    """Where the line ``match`` is on begins and ends, its newline left out."""
+    begin = text.rfind("\n", 0, match.start()) + 1
+    end = text.find("\n", match.end())
+    return begin, len(text) if end == -1 else end
+
+
+def _stands_by(line: str) -> bool:
+    """Whether an M104 line sets a standby temperature: a number, STANDBY_MOST at most.
+    A placeholder is the slice's own temperature, which is not."""
+    to = _NOZZLE_TO.search(line.split(";", 1)[0])
+    return bool(to) and float(to.group(1)) <= STANDBY_MOST
+
+
+def _probed_before_the_nozzle_is_hot(start: str) -> str:
+    """The probe after the last G28 and, when the start then waits for the bed (M190),
+    after that wait, so the bed is probed at the temperature it prints at. Two things
+    of the start are put right round it:
+
+    - A line between the homing and the probe that sets the nozzle past standby
+      (M104, not waited for) is moved to after the probe. The nozzle stands by while
+      the bed heats and is probed, which takes minutes, and is brought to its
+      temperature by the start's own wait after. Plastic held molten that long runs
+      out of the nozzle, and the first layer has too little.
+    - The last move in the plane before the probe is made again after it. The probe
+      leaves the head over its last point, and the start's prime lines name only the
+      axis they move along: they are drawn where the start had the head.
+    """
     homed = _last(_HOMES, _homes(start))
     waited = _last(_BED_WAIT, start, homed.end())
-    return _after(start, waited or homed, line)
+    _, at = _line_of(start, waited or homed)
+    before, after = start[: homed.end()], start[at:]
+    between = start[homed.end() : at]
+    moved: List[str] = []
+    kept: List[str] = []
+    for line in between.split("\n"):
+        if _SETS_NOZZLE.match(line) and not _stands_by(line):
+            moved.append(line.strip())
+        else:
+            kept.append(line)
+    between = "\n".join(kept)
+    back = _last(_MOVES_IN_PLANE, between)
+    lines = [PROBE_LINE]
+    if back is not None:
+        begin, end = _line_of(between, back)
+        lines.append(
+            between[begin:end].split(";", 1)[0].strip() + " ; back where the start had the head"
+        )
+    lines.extend(moved)
+    return f"{before}{between}\n" + "\n".join(lines) + after
 
 
 def _a_number(value) -> bool:
@@ -213,10 +267,11 @@ PIECES: Tuple[Piece, ...] = (
         "after G28, probe the bed before each print (G29, saying each point), once the "
         "start has waited for the bed's temperature, and print on what it finds, levelling "
         "turned on (M420 S1) and the mesh and the probe's offset said (M420 V, M851), "
-        "which the print keeps; needs the probe whose offset the profile holds "
-        "(measured.probe_offset)",
+        "which the print keeps; the nozzle stands by until the probe is done and the head "
+        "goes back where the start had it, so the prime is drawn there; needs the probe "
+        "whose offset the profile holds (measured.probe_offset)",
         needs=_needs_the_probe,
-        compose=lambda start: _after_the_beds_wait(start, PROBE_LINE),
+        compose=_probed_before_the_nozzle_is_hot,
     ),
     Piece(
         START,
