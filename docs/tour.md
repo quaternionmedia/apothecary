@@ -134,18 +134,20 @@ The page then does what the reader would do to get there. It does each thing onl
 is not already done:
 
 1. **It opens the journey's site**, if another is open, as the banner's ▾ opens it
-   (`Journey.site`). The garage holds the pieces and machines every journey but two
-   names. The universe holds *Compose a badge*'s badge, and *Join a hose*'s port part
-   and adapter. So a stage is the same whichever site the tour was opened in. The
+   (`Journey.site`). The garage holds the pieces and machines every journey of the list
+   names. The universe holds what *Design a part*'s two worked examples name: a
+   badge's badge, and a hose's port part and adapter. So a stage is the same whichever site the tour was opened in. The
    variants the tab drew go with it: a badge composed in the universe is made in the
    garage as drawn.
 2. **It sets up what the journey is staged on, then what the stage needs** (`staged_on`
    and a stage's `puts`, in `apothecary/journeys.py`). Each is one of the puts below.
    A part ⚒ Make took to the journey's machine, still under makes in its window, is
    the part the journey goes on with in place of its own: a badge ⚒ Cut took to the
-   router is the part *Cut a part* previews, cuts and measures. With another part
-   chosen under makes, or another Machine open, the journey stages its own part again. The tab keeps the hand-over, so
-   a reload goes on with the same part.
+   router is the part *Cut a part* previews, cuts and measures. The tab
+   keeps a hand-over for each machine, so a reload, another journey or another Machine
+   open between goes on with the same part. A hand-over ends when another part is
+   chosen under makes in that machine's own window. The journey then stages its own
+   part again.
 3. **It closes an open Machine** if the journey has no machine in it.
 4. **It enters the journey at the stage** and lays out its windows. If the page is
    already on the journey, the windows stay where they are and the stage's come forward.

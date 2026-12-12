@@ -42,9 +42,10 @@ drawn inside it, each a double-click further in ([viewer.md](viewer.md#the-world
 
 ### The machine's size, and changing it
 
-The part is the router as it is shipped. The router standing in a site is one of them
-as somebody built it, and it changes: a longer table, more travel, a wider base. Its
-numbers are kept for it, in that site, and nothing in its source is changed.
+The part is the router as it is shipped. The router standing in a site is one such
+router as somebody built it, and it changes: a longer table, more travel, a wider base.
+Its numbers *as built* are kept for that piece, in that site, and nothing in the part's
+source is changed.
 
 **Keep here.** Select `cnc_router`, open its numbers (Part › Edit), and set what it is
 built with: `work_x`, `work_y` and `work_z`, its working area; `table_x` and `table_y`,
@@ -68,7 +69,7 @@ stood in the site each time it is built, so they outlast a restart. The part ref
 numbers that do not hold together, in its own words: a table smaller than the working
 area cut on it, a base too narrow for its table.
 
-**The controller's word.** Once the router's board is plugged in and polled, the working
+**The controller's travel.** Once the router's board is plugged in and polled, the working
 volume drawn is its controller's travel, `$130` to `$132`, whatever is kept. Selected
 says so, and says what the part and the piece say where they differ. A controller whose
 own travel is wrong is set from a GRBL terminal. Apothecary sends no `$` setting.

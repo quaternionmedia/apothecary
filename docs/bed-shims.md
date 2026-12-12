@@ -214,7 +214,9 @@ probe said its points. It is placed by the first of:
    probe's offset puts out of reach, with Marlin's default inset inside that
    (`grid_area_estimate`, `meshBounds` in `static/machine_marks.js`)
 
-The result names which it used. The estimate insets the probe's reach as well as the
+The result names which it used. The relief drawn over the bed in the world takes the
+same two in the same order, from the machine's frame, so a reading is drawn where its
+shims are worked out. The estimate insets the probe's reach as well as the
 bed's edge, where Marlin insets only the edge, so it can stand short of the probed
 grid. On printer_1's first heated pair the placements Marlin's rules allow move a shim
 by up to 0.2 mm.
