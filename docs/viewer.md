@@ -913,7 +913,7 @@ tests all read.
 |---|---|---|
 | Part | Selected: the piece, its part, what it is drawn from, its envelope, and the staged changes' bar | Parameters, Variants, History, Readiness, Feedback, and the SCAD editor |
 | Machine | The board's head (its link verbs, the control latch, ⏹ E-STOP), what it is and its state | Status, Temperature, Print, Bed level (a printer's); Status, Cut, Table map (a router's); Sketch, Flashing (a devkit's); Log |
-| Airgap | The machine drawn at its angle, its scrub and its verbs | Metrics, the field, gap map, inductance, torque, harmonics, run-up, orbit, vibration, Rig, Sweep ([airgap.md](airgap.md#the-panel)) |
+| Airgap | The machine drawn at its angle, its scrub and its verbs | Metrics, the field, gap map, inductance, torque, harmonics, run-up, orbit, vibration, Rig, Sweep ([airgap.md](airgap.md#the-window)) |
 | Family | The Procedure: the site's steps and GO | Members and Deliveries ([family.md](family.md#a-procedure)); joe and alfred, each the member driven from here ([family.md](family.md#a-members-window)) |
 
 ### Views

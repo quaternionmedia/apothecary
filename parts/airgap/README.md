@@ -15,7 +15,7 @@ Every surface is computed in the SCAD from the assignments at its top, so the
 part is edited as text: Part › Edit in the page, or the file itself. Change a
 base form, a feature ratio, a coverage or a slot string and the part follows;
 a saved variant carries its values ([walkthrough page 06](../../walkthrough/06-editing-a-parts-scad.md)).
-The Airgap panel of the viewer explores the same geometry as a field, torque
+The Airgap window of the viewer explores the same geometry as a field, torque
 and dynamics model and writes a chosen arrangement into this editor
 ([docs/airgap.md](../../docs/airgap.md)).
 
@@ -58,4 +58,4 @@ are sampled in their own frames at `own_samples` (2880, hidden) before being
 re-sampled. `-D echo_surfaces=true` prints the sampled surfaces, the stations
 and the conductor paths; `tests/test_airgap_part.py` compares them with the
 Python mirror in `apothecary/projects/parts/airgap.py`, which is what the
-envelope and the panel's figures are computed from.
+envelope and the window's figures are computed from.

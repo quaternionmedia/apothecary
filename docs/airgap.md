@@ -37,11 +37,12 @@ parameters worth tuning first and what a render costs on each OpenSCAD. [Walkthr
 page 17](../walkthrough/17-a-part-that-computes-itself.md) runs the mirror and the
 document in doctests.
 
-## The panel
+## The window
 
 Choose **Panels › Airgap › Airgap** on the canvas ring. The **Airgap** window opens as a
-tab beside Pictures. It draws the section: the rotor at its angle, the stator's iron by covered run, the gap
-field or the gap as colour, and each conductor with its phase and its sense.
+tab beside Pictures. It draws the section: the rotor at its angle, the stator's iron by
+covered run, the gap field or the gap as colour, and each conductor with its phase and
+its sense.
 
 What it computes is in the windows below, grouped under Airgap in the header's ⊞ Windows
 and in every stack's + ([the windows](viewer.md#the-windows)). One opened while the
@@ -98,8 +99,8 @@ the same name, which wears the cell's address.
 The rig is what the geometry runs under, one JSON document in the Rig window. It holds
 the excitation (`excite` auto · sin · dc · uniform, `current` in A, `advance` in
 electrical degrees) and the drive, load, bearing, axial, carrier, yoke and playback
-settings. A value outside its range is clamped and said. An unknown name is refused. The settings and their ranges are `DYN_SPECS` in
-`apothecary/static/widgets/airgap.js`.
+settings. A value outside its range is clamped and said. An unknown name is refused.
+The settings and their ranges are `DYN_SPECS` in `apothecary/static/widgets/airgap.js`.
 
 ### The sweep
 
