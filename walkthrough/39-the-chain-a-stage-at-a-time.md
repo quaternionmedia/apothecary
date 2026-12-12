@@ -227,7 +227,7 @@ A machine standing in a site for the first time is set up. cnc_router is chosen,
 2 Pin: nothing more to do
     Set up a machine › 2 Pin (the tour): Plug its board in and pin it to the machine in Selected's Device section. Pinned lists every pin. A board that was never flashed is flashed first.
 3 Ask: nothing more to do
-    Set up a machine › 3 Ask (the tour): Its Machine says what the board answered: its firmware, how each axis homes and how far it travels. Until a board answers, the Machine opens as the site plans it.
+    Set up a machine › 3 Ask (the tour): Its Machine says what the board answered: its firmware and its state. Selected says how far it travels. Until a board answers, the Machine opens as the site plans it.
 4 Measure: cnc_router's editor opened, as Part › Edit does
     Set up a machine › 4 Measure (the tour): Measure the machine: its working area, its table or bed, its base. Type each in Parameters where it is not the part's own, and what it is fitted with: its end mill, and a tick for each thing it has. Apply draws the machine at them.
 5 Keep: nothing more to do

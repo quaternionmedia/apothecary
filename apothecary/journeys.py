@@ -1273,7 +1273,7 @@ SETUP = Journey(
         Step(
             "ask",
             "Ask",
-            "Its Machine says what the board answered: its firmware, how each axis homes and "
+            "Its Machine says what the board answered: its firmware and its state. Selected says "
             "how far it travels. Until a board answers, the Machine opens as the site plans it.",
             forward=("machine",),
             owns=("machine",),
