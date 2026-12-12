@@ -187,20 +187,21 @@ what was actually verified.
 Apothecary is an OpenSCAD generation toolkit (Pydantic scene models → OpenSCAD/JSCAD)
 plus a curated parts library, CLI, and FastAPI viewer. Python 3.11+, managed with `uv`.
 
-The governance corpus is a submodule at `governance/qm`, and a plain clone
-leaves it empty. `git clone --recurse-submodules`, or after the fact:
+The governance corpus is a submodule at `governance/qm`, and the gridfinity library is
+one under `parts/gridfinity`. A plain clone leaves both empty.
+`git clone --recurse-submodules`, or after the fact:
 
 ```bash
-git submodule update --init --recursive    # governance/qm, or it is an empty directory
+git submodule update --init --recursive    # governance/qm and the gridfinity library, each an empty directory without it
 ```
 
-Without it every record this file cites is unreadable, the governance CI gates
+Without the corpus every record this file cites is unreadable, the governance CI gates
 fail for a reason that has nothing to do with your change, and an agent reads
 this file's summary of the corpus instead of the corpus.
 
 ```bash
 uv sync                        # install dependencies
-uv run apothecary test changed # the loop, before each commit: the walkthrough, the unit groups and browser areas what is not pushed yet reaches
+uv run apothecary test changed # the loop, before each commit: the walkthrough, and the unit groups and browser areas reached by what is not pushed yet
 uv run apothecary test group   # the unit suite's groups; with names, their files and the walkthrough
 uv run apothecary test run     # the ordinary test command: unit tests and the walkthrough
 uv run pytest                  # unit tests, the walkthrough and the window manager's page; other browser tests skip

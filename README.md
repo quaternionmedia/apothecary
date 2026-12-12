@@ -10,10 +10,10 @@ Apothecary builds 3D-printable things from Python and keeps the parts it has bui
   ([docs/scene-json.md](docs/scene-json.md)).
 - **A parts library.** Each part is a folder under `parts/`. The folder holds the part's
   SCAD, the parameters and bounds the part declares, and the STL the `openscad` CLI builds
-  from it.
+  from it, which is not committed.
 - **A viewer.** A local FastAPI server serves one page. Its three.js world zooms through
-  sites, assemblies and parts at any depth, with windows beside it and a ring that reaches
-  every verb by address. A part's parameters and SCAD are edited there and saved as a
+  sites, assemblies and parts at any depth, with windows beside it and a ring menu, opened
+  with `m`, that holds every action on what it opens on. A part's parameters and SCAD are edited there and saved as a
   variant kept in git ([docs/viewer.md](docs/viewer.md)).
 - **Boards, printers and a router.** Sketches kept with their parts, in Arduino and Rust,
   are compiled and uploaded to Arduinos and ESP32s from the command line or the viewer. A
@@ -43,7 +43,8 @@ uv run apothecary serve --simulated  # the viewer, with a simulated printer and 
 step. It then goes through the five loops with what each needs: designing a part, editing
 its SCAD, a picture to a print, firmware, and a whiteboard to a model. It also covers the
 installs only some loops want: the slicer, each firmware toolchain and the browser the
-tests drive. `uv run apothecary --help` gives the same three steps after its commands.
+tests drive. `uv run apothecary --help` lists the last three of these commands under *Start here*,
+after its own commands.
 
 ## What it does, and how to see it
 
@@ -56,7 +57,9 @@ Each row is one thing the code does, with three things beside it:
 - **Page** links the walkthrough page its run writes or its doctests check.
 
 A review walks these rows on the running server, on the whole codebase at once.
-`uv run apothecary test all` runs every test named here. `tests/test_readme_map.py` fails
+`uv run apothecary test all` runs the tests named here, less two kinds. A
+`test_steps_*.py` test runs with `--steps`, and a `test_docs_*.py` test runs under
+`uv run apothecary docs generate`. `tests/test_readme_map.py` fails
 when a row names a test or a page that is not there, when a browser test is in no row, or
 when a page a run writes is in no row that names the run.
 
@@ -127,8 +130,8 @@ when a page a run writes is in no row that names the run.
 
 ## First commands
 
-None of these needs the server. `serve` keeps its terminal until Ctrl+C, so run them in
-another terminal beside it.
+None of these needs the running server, and the last starts a small viewer of its own.
+`serve` keeps its terminal until Ctrl+C, so run them in another terminal beside it.
 
 ```bash
 uv run apothecary render --scene-file examples/scenes/cube.json -o scene.scad   # a scene to OpenSCAD
