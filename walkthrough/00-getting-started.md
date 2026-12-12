@@ -82,6 +82,11 @@ state is `.cache/simulated` in the checkout, kept between runs. Deleting it star
 afresh. Without `--simulated`, `serve` is the same viewer on this machine's own state
 and the boards plugged into it.
 
+> [!CAUTION]
+> Without `--simulated`, the page drives the machines plugged into this computer. Heaters, motors and a router's bit are real. Stay at the machine, with a hand
+> near its own power switch. [The README's caution](../README.md) says the rest, and that
+> the code comes with no warranty and no liability.
+
 The page opens on the garage. It shows the world, with its windows beside it. The ring
 opens with `m` or Ctrl+right-click. It holds every verb of what it opens on, and the
 digits pressed to reach a verb are that verb's address. A right-click alone is the

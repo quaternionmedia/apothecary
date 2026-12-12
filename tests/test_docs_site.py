@@ -372,3 +372,44 @@ def test_page_00_leads_the_index_once_it_exists(tmp_path, monkeypatch):
         ("07-a-part.md", "07 — The parts registry"),
         ("08-fitting.md", "08 — Which numbers are whose"),
     ]
+
+
+def test_an_alert_quote_is_a_coloured_box_with_its_kind_as_the_title():
+    body, _ = docs_site.render_markdown(
+        "> [!CAUTION]\n> **Stay at the machine.**\n>\n> - one\n>   wrapped\n> - two\n\n> a quote\n"
+    )
+    assert "<li>one wrapped</li>" in body  # a wrapped line stays in its item
+    assert '<blockquote class="alert alert-caution"><p class="alert-title">Caution</p>' in body
+    assert "<strong>Stay at the machine.</strong>" in body
+    assert "[!CAUTION]" not in body
+    assert "<blockquote><p>a quote</p></blockquote>" in body  # a plain quote stays one
+    assert ".alert-caution" in docs_site.STYLE
+
+
+# The pages a reader meets before driving a real machine: the onramp, the docs' index,
+# getting started, and each guide whose page heats, moves, cuts or flashes.
+CAUTIONED = (
+    "docs/README.md",
+    "docs/firmware.md",
+    "docs/cnc.md",
+    "docs/control-loops.md",
+    "docs/bed-shims.md",
+    "docs/bench-checklist.md",
+    "walkthrough/00-getting-started.md",
+)
+
+
+def test_the_readme_opens_on_the_caution_and_the_machine_pages_point_at_it():
+    """The caution is said once, in the README above its first section: real machines,
+    caution and judgement, the licence, no warranty and no liability. Each page that
+    drives a machine carries an alert linking it."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    opening = readme[: readme.index("\n## ")]
+    assert "> [!CAUTION]" in opening
+    for said in ("caution and good judgement", "(LICENSE)", "no\n> warranty", "no liability"):
+        assert said in opening, said
+    for name in CAUTIONED:
+        text = (ROOT / name).read_text(encoding="utf-8")
+        alert = text[text.index("> [!CAUTION]") :].split("\n\n", 1)[0]
+        assert "(../README.md)" in alert, name
+        assert "no warranty and no liability" in " ".join(alert.replace(">", "").split()), name

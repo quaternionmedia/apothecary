@@ -8,6 +8,11 @@ probed again.
 [Walkthrough page 52](../walkthrough/52-shims-that-level-a-bed.md) runs it on a
 recorded reading.
 
+> [!CAUTION]
+> A probe here heats and moves a real printer. Heaters, motors and a router's bit are real. Stay at the machine, with a hand
+> near its own power switch. [The README's caution](../README.md) says the rest, and that
+> the code comes with no warranty and no liability.
+
 printer_1's bed stands on four solid mounts in place of its springs. A shim stacks on a
 mount and raises its corner by its thickness. The code is `apothecary/bed_shims.py`,
 the command is `apothecary bed`, the part is

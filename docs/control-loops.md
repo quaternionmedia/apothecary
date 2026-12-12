@@ -16,6 +16,11 @@ and runs the experiments on the machine, through the seam's rules.
 [Walkthrough page 45](../walkthrough/45-a-heater-s-loop.md) identifies a made-up heater,
 designs for it and says its margins, in doctests.
 
+> [!CAUTION]
+> An experiment here drives a real printer's heaters. Heaters, motors and a router's bit are real. Stay at the machine, with a hand
+> near its own power switch. [The README's caution](../README.md) says the rest, and that
+> the code comes with no warranty and no liability.
+
 ## What a loop is taken to be
 
 A plant is linear and time-invariant. It is first order plus dead time, `K e^(-theta s)

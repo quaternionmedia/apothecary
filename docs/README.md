@@ -6,6 +6,11 @@ with the map of what the browser suite walks, is served at `/README.md`, and eve
 page's bar links it. The HTTP API is described at `/openapi.json`, and the commands by
 `apothecary --help`.
 
+> [!CAUTION]
+> The pages on boards, printers and the router drive real machines. Heaters, motors and a router's bit are real. Stay at the machine, with a hand
+> near its own power switch. [The README's caution](../README.md) says the rest, and
+> that the code comes with no warranty and no liability.
+
 ## The walkthrough
 
 `walkthrough/` is the path through this repository. Start at page 00. Each page's

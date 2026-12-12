@@ -14,6 +14,11 @@ each board's [Machine](#in-the-viewer-one-machine-per-board) in the viewer:
 - [monitor](#printers-boards-that-already-run-a-g-code-firmware) a board Apothecary does
   not program, and let it drive its node in the viewer.
 
+> [!CAUTION]
+> This page flashes real boards and drives a real printer. Heaters, motors and a router's bit are real. Stay at the machine, with a hand
+> near its own power switch. [The README's caution](../README.md) says the rest, and that
+> the code comes with no warranty and no liability.
+
 Apothecary owns only the control plane. External engines build, flash and talk to serial
 ports. They run as subprocesses and are never modified. pyserial alone is imported,
 behind a swappable transport slot.

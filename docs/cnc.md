@@ -7,6 +7,11 @@ half is [firmware.md](firmware.md#printers-boards-that-already-run-a-g-code-firm
 This page is the router's, and says where the two differ. [Walkthrough page
 19](../walkthrough/19-the-router.md) runs what this page describes.
 
+> [!CAUTION]
+> This page drives a real router. Heaters, motors and a router's bit are real. Stay at the machine, with a hand
+> near its own power switch. [The README's caution](../README.md) says the rest, and that
+> the code comes with no warranty and no liability.
+
 ## The machine
 
 [`parts/anolex_4060_evo_ultra_2`](../parts/anolex_4060_evo_ultra_2/README.md) is the
