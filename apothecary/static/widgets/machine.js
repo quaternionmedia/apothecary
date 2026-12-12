@@ -133,6 +133,8 @@ const HEAD = `
 const CARDS = `
 <div class="cards" id="cards">
     <div class="card printer-only gcode"><div class="k">State</div><div class="v" id="c-state">—</div><div class="s" id="c-state-s"></div><div class="s old" id="c-age" hidden></div></div>
+    <div class="card wide caution" id="c-caution-card" hidden><div class="k">Caution</div><div class="caution-head" id="c-caution-head"></div><ul id="c-caution-lines"></ul>
+        <div class="row"><button type="button" id="caution-read" title="Keep that the caution was read for this machine, and arm its control. It is asked once for a machine">I have read this. Arm control</button><button type="button" id="caution-not-now" title="Close the caution. Control stays disarmed, and the caution is shown again at the next arming">Not now</button></div></div>
     <div class="card wide needs" id="c-needs-card" hidden><div class="k">Needs you</div><div class="needs-list" id="c-needs"></div></div>
     <div class="card wide"><div class="k">Board · link</div><div class="kv" id="c-board">—</div></div>
     <div class="card wide missing" id="c-missing-card" hidden><div class="k">Its board, not connected</div><div id="c-missing"></div>
@@ -991,6 +993,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             model.unwatch(state.port, who);
         }
         if (flash && flash.port !== port) { flash.build.destroy(); flash.tasks.destroy(); flash = null; }
+        hideCaution();
         state.port = port; state.kind = null; state.history = []; state.listening = false;
         applyControlState(null);
         for (const el of [root, ...windows]) el.classList.toggle("planning", planning());
@@ -1179,8 +1182,41 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (out) padWindow.open(pad, who);
         else { padWindow.close(pad, putBack); root.appendChild(pad); }
     }
+    // The caution (apothecary/caution.py), shown before a machine's control is armed for
+    // the first time. The server keeps that it was read, with the board; `read` is the
+    // ports it has said so for. A server that does not answer holds nothing back: the
+    // caution is a notice, and the latch is the server's.
+    const caution = { read: new Set(), port: null };
+    // While it is shown the Machine's head does not stay on top, so the card has the
+    // window from its top: its words and its two buttons are what is read.
+    function hideCaution() { caution.port = null; $("c-caution-card").hidden = true; root.classList.remove("cautioning"); }
+    async function cautionRead(port) {
+        if (caution.read.has(port)) return true;
+        let c = null;
+        try { c = await api(`/firmware/printers/cautioned?port=${encodeURIComponent(port)}`); } catch (e) { return true; }
+        if (c.cautioned) { caution.read.add(port); return true; }
+        if (state.port !== port) return false;
+        caution.port = port;
+        $("c-caution-head").textContent = c.head;
+        $("c-caution-lines").innerHTML = c.lines.map((l) => `<li>${esc(l)}</li>`).join("");
+        $("c-caution-card").hidden = false;
+        root.classList.add("cautioning");
+        $("c-caution-card").scrollIntoView({ block: "start" });
+        tell(`Read the caution in ${name || port}'s Machine. Control is armed from there.`);
+        return false;
+    }
+    async function cautionAcknowledged() {
+        const port = caution.port;
+        if (!port || state.port !== port) { hideCaution(); return; }
+        try { await post("/firmware/printers/cautioned", { port }); }
+        catch (e) { refuse("caution: " + e.message); return; }
+        caution.read.add(port);
+        hideCaution();
+        await arm(true);
+    }
     async function arm(on) {
         if (!state.port) { $("ctl").checked = false; return; }
+        if (on && !(await cautionRead(state.port))) { $("ctl").checked = false; return; }
         ctl.askedAt = model.tick(); ctl.pending++;
         const port = state.port;
         try { applyControlState(await post("/firmware/printers/control", { port, armed: on })); forgetRefusal(); pollNow(); }
@@ -1389,6 +1425,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     }
     $("ctl").addEventListener("change", () => arm($("ctl").checked));
     $("ctl-disarm").onclick = () => arm(false);
+    $("caution-read").onclick = cautionAcknowledged;
+    $("caution-not-now").onclick = () => { hideCaution(); tell("The caution is closed. Control stays disarmed."); };
     // In its own window, or back in the Machine: the pad's ⧉ Pop out and ⇥ Put back,
     // and the ring's Panels › Machine › Control pad. What it did, or why it could not.
     function togglePad() {
@@ -2572,6 +2610,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         out.push([$("ctl"), ctl.armed ? "control:disarm" : "control:arm"]);
         out.push([$("ctl-label"), ctl.armed ? "control:disarm" : "control:arm"]);
         out.push([$("ctl-disarm"), "control:disarm"]);
+        out.push([$("caution-read"), "control:arm"]);
         out.push([$("estop"), "control:estop"]);
         out.push([$("pad-estop"), "control:estop"]);
         out.push([$("poll"), "device:poll"]);

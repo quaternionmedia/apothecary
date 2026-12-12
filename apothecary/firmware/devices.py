@@ -294,6 +294,7 @@ class FirmwareState:
         data.setdefault("seen", {})
         data.setdefault("bindings", [])
         data.setdefault("plates", {})
+        data.setdefault("cautioned", {})
         return data
 
     def _save(self, data: dict) -> None:
@@ -308,6 +309,20 @@ class FirmwareState:
         with self._lock:
             data = self._load()
             data["plates"][board] = round(float(mm), 2)
+            self._save(data)
+
+    def cautioned(self, board: str) -> Optional[str]:
+        """When the caution was acknowledged for ``board``; None when it never was."""
+        return self._load()["cautioned"].get(board)
+
+    def set_cautioned(self, board: str, read: bool = True) -> None:
+        """Keep that the caution was acknowledged for ``board``, or forget that it was."""
+        with self._lock:
+            data = self._load()
+            if read:
+                data["cautioned"].setdefault(board, datetime.now(timezone.utc).isoformat())
+            else:
+                data["cautioned"].pop(board, None)
             self._save(data)
 
     def record_flash(self, record: FlashRecord) -> None:

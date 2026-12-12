@@ -318,6 +318,16 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
     # they send rather than a name, and are named here by that line; a box
     # beside a button holds the number the line is filled in with.
     "ctl-disarm": (WIDGET, WHAT_YOU_SEE, "a button that disarms the control latch"),
+    "caution-read": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that keeps the caution as read for the machine and arms its control",
+    ),
+    "caution-not-now": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that closes the caution, control left disarmed",
+    ),
     "ctl-pop": (
         WIDGET,
         WHAT_YOU_SEE,
@@ -1190,6 +1200,7 @@ RING_BACKED: Dict[str, str] = {
     "identify": "device:query",
     "ctl": "control:arm",
     "ctl-disarm": "control:disarm",
+    "caution-read": "control:arm",
     "ctl-pop": "panel:pad",
     # A machine's Name in Selected: Panels › Machine › Rename takes a person to it.
     "name-input": "machine:rename",

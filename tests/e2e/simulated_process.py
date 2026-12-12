@@ -109,6 +109,9 @@ def guarded_env(folder: Path) -> dict:
             "APOTHECARY_STATE_DIR": str(folder / "person" / "state"),
             "APOTHECARY_TOOLS_DIR": str(folder / "person" / "tools"),
             "APOTHECARY_CACHE_DIR": str(folder / "person" / "cache"),
+            # A test arms control in a line: the caution is taken as read. The test
+            # that reads it (test_simulated_machines.py) takes this out again.
+            "APOTHECARY_CAUTION": "read",
         }
     )
     renderer = get_renderer()

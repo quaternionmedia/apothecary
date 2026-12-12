@@ -27,7 +27,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from fastapi.routing import APIRoute
 
-from .. import control_loops, loop_document
+from .. import caution, control_loops, loop_document
 from . import can, devices, gcode, loops, service
 from .installer import InstallSpec, env_for_arduino
 from .models import (
@@ -350,7 +350,17 @@ def _control_state(port: str) -> dict:
         "port": port,
         "armed": latch.armed(port),
         "seconds_left": round(latch.seconds_left(port)),
+        # Whether the caution was acknowledged for this board (apothecary/caution.py). A
+        # page asks before the first arming; the latch itself is not held by it.
+        "cautioned": _cautioned(port),
     }
+
+
+def _cautioned(port: str) -> bool:
+    if caution.taken_as_read():
+        return True
+    state = devices.get_state()
+    return state.cautioned(devices.stable_identity(port, state)) is not None
 
 
 @router.post("/printers/control")
@@ -371,6 +381,35 @@ async def firmware_printer_control_arm(body: PrinterControlArmRequest):
 @router.get("/printers/control")
 async def firmware_printer_control_state(port: Port):
     return _control_state(port)
+
+
+@router.get("/printers/cautioned")
+def firmware_printer_cautioned(port: Port):
+    """The caution, and whether it was acknowledged for the board on ``port``. A Machine
+    shows it before that machine's control is armed for the first time."""
+    return {"port": port, "cautioned": _cautioned(port), **caution.said()}
+
+
+@router.post("/printers/cautioned")
+def firmware_printer_caution_read(body: ProbeRequest):
+    """Keep that the caution was read for the board on the port. It is kept with the
+    board, so it is asked once for a machine, from whichever page."""
+    state = devices.get_state()
+    board = devices.stable_identity(body.port, state)
+    if state.cautioned(board) is None:
+        state.set_cautioned(board)
+        gcode.get_printer_links().log_for(body.port).add(
+            "sys", "the caution acknowledged", "control"
+        )
+    return {"port": body.port, "cautioned": True}
+
+
+@router.delete("/printers/cautioned")
+def firmware_printer_caution_forget(port: Port):
+    """Forget that the caution was read for the board on the port: its Machine asks again."""
+    state = devices.get_state()
+    state.set_cautioned(devices.stable_identity(port, state), read=False)
+    return {"port": port, "cautioned": False}
 
 
 @router.get("/printers/can-start")

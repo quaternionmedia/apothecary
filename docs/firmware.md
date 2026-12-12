@@ -714,6 +714,26 @@ the stop first. Nothing is waited for and nothing asked before it.
 /firmware/printers/query` or `apothecary firmware printer PORT --query M119`. A code not
 in that list is refused before it reaches the port.
 
+### The caution, before a machine's first arming
+
+The first time a machine's control is armed from the page, its Machine shows the
+**Caution** card in place of arming: what a machine can do, staying at it with a hand
+near its own power switch, and that the code comes with no warranty and no liability.
+The words are `apothecary/caution.py`, the ones `serve` prints and [the
+README](../README.md) opens on.
+
+- **I have read this. Arm control** keeps that the caution was read, then arms.
+- **Not now** closes the card. Control stays disarmed, and the next arming shows the
+  card again.
+
+The server keeps the acknowledgement with the board, by the key a pin uses, so a
+machine asks once, from whichever page. Another board asks for itself. A simulated
+machine asks too. `DELETE /firmware/printers/cautioned?port=` forgets it, and
+`GET` on the same path says the caution and whether it was read.
+
+The card is a notice on the page. The latch is not held by it: the Stream Deck's long
+press and `POST /firmware/printers/control` arm as before.
+
 ### Bed leveling
 
 A bed reading is taken by the port's dialect (`firmware.dialects.Dialect.bed_reading`:

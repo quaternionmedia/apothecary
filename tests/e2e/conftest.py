@@ -341,6 +341,9 @@ def start_server(tmp_path_factory, every_stl_built):
                 "APOTHECARY_CACHE_DIR": str(tmp / "cache"),
                 "APOTHECARY_PICTURE_ROOT": str(tmp / "pictures"),
                 "APOTHECARY_SERIAL_ENGINE": "simulated",
+                # Every machine here is scripted, and a test arms control in a line: the
+                # caution is taken as read. The test that reads it starts a server without.
+                "APOTHECARY_CAUTION": "read",
                 "APOTHECARY_SIMULATED_PRINTER": "printing",
                 "APOTHECARY_VARIANTS_REPO": str(variants),
                 **(env_overrides or {}),
