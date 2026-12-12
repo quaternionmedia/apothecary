@@ -726,7 +726,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("c-state-s").textContent = st.job ? `${st.job.kind} from here: ${st.job.stage} ${(st.job.progress * 100).toFixed(0)}% · ${controller}` : (offline ? (st.raw[0] || "") : `${controller} · polled ${clock(st.polled_at)}`);
         const p = st.position, wp = st.work_position;
         $("c-pos").innerHTML = wp ? xyzHtml(wp) : (p ? xyzHtml(p) : "—");
-        $("c-pos-s").innerHTML = p && wp ? `work zero · machine ${xyzHtml(p)}` : (p ? "machine coordinates" : "");
+        $("c-pos-s").innerHTML = p && wp ? `from the work zero · machine ${xyzHtml(p)}` : (p ? "machine coordinates" : "");
         const sp = st.spindle;
         $("c-spindle").textContent = sp ? (sp.on ? `${sp.rpm.toFixed(0)} rpm` : "off") : "—";
         $("c-spindle-s").textContent = sp && sp.target ? `S${sp.target.toFixed(0)} programmed` : "";
