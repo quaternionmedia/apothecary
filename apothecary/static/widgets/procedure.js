@@ -120,6 +120,9 @@ export function mountProcedure(root, { base = "", siteName, log = null, open = n
     }
 
     async function load() {
+        // No site drawn yet (a window kept from the last visit opens before its site
+        // loads): nothing is asked, and the site's load asks again.
+        if (!siteName()) { names = []; name = null; board = null; render(); return; }
         try {
             const listed = await api(siteUrl());
             names = listed.procedures;
