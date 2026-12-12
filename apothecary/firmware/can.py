@@ -100,10 +100,20 @@ def task_holds(port: str, active: Any) -> Optional[str]:
     return None
 
 
+def job_word(kind: Optional[str]) -> str:
+    """What a machine of ``kind`` streams from here: a router a cut, another a print."""
+    return "cut" if kind == grbl.MACHINE else "print"
+
+
+def _streamed(job: Any) -> str:
+    """The streamed job's own word, ``a print`` or ``a cut``."""
+    return f"a {getattr(getattr(job, 'op', None), 'kind', None) or 'print'}"
+
+
 def print_holds(port: str, job: Any) -> Optional[str]:
-    """A host print is running on ``port``."""
+    """A host print or cut is running on ``port``."""
     if job is not None and job.finished is None:
-        return holding(port, "a print", getattr(job, "stage", None))
+        return holding(port, _streamed(job), getattr(job, "stage", None))
     return None
 
 
@@ -180,7 +190,7 @@ def level_start_blocked(
     if running and running.finished is None:
         return holding(port, running.what, running.stage)
     if printing and printing.finished is None:
-        return holding(port, "a print", printing.stage)
+        return holding(port, _streamed(printing), printing.stage)
     return tune_holds(port, tuning)
 
 
@@ -397,7 +407,7 @@ def start_refusal(f: Facts, file: Any = None, file_id: Optional[str] = None):
 
 def _running(f: Facts) -> Optional[Refusal]:
     if f.printing is None or f.printing.finished is not None:
-        return Refusal("idle", f"{who(f.port)}: no print is running")
+        return Refusal("idle", f"{who(f.port)}: no {job_word(f.kind)} is running")
     return None
 
 

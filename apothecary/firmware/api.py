@@ -574,7 +574,8 @@ async def firmware_print_status(port: Port):
 def _print_verb(port: str, verb: str) -> dict:
     job = devices.print_job(port)
     if job is None or job.finished is not None:
-        raise HTTPException(status_code=409, detail=f"{port}: no print is running")
+        kind = devices.machine_kind(devices.get_state().cached_device(port))
+        raise HTTPException(status_code=409, detail=f"{port}: no {can.job_word(kind)} is running")
     if verb == "resume":
         can.raise_for(
             can.not_armed(
