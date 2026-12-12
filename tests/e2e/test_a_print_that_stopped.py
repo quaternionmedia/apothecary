@@ -212,8 +212,19 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
 
     # A fault seen, filed on the layer it stopped on.
     feedback.locator("select.seen-read[data-fault='first_layer']").select_option("3")
+    # The piece against the one before it: the first of bed_shims on this printer, and
+    # nothing filed about it yet.
+    against = feedback.locator("#feedback-between")
+    expect(feedback.locator("#feedback-between-said")).to_have_text(
+        "the first piece of it on this machine", timeout=10000
+    )
+    expect(against).to_contain_text("No piece of this part was made before it on this machine.")
+    expect(against).to_contain_text("Nothing is filed about this piece")
+    expect(against).to_contain_text("Not kept, so not said:")
     feedback.locator("#feedback-keep").click()
     expect(feedback.locator("#feedback-filed")).to_contain_text("look", timeout=10000)
+    # Filed, it is asked for again: the look is the piece's word.
+    expect(against).not_to_contain_text("Nothing is filed about this piece", timeout=10000)
     whole = http.get(f"/cabinet/bed_shims/drawers/{drawer['id']}").json()
     (look,) = [f for f in whole["filed"] if f["kind"] == "look"]
     assert {s["fault"]: s["where"] for s in look["seen"] if s["severity"]} == {

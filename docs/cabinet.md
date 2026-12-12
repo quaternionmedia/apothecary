@@ -202,6 +202,11 @@ or outside it. The tolerance and whose it is are said after the rows. For a cut 
 one field of the cut's sizes. With Measure shown, clicking a dimension on the part in
 the world marks its row and gives it the caret.
 
+**before** sets the piece chosen against the one made before it
+([above](#a-piece-against-the-one-before-it)): each finding a line, with what it rests
+on after it, then what is not kept. It is asked for again when something is filed, so a
+piece with nothing filed stops saying so once a look or a reading is kept.
+
 **Keep** files whichever of measured, seen and note is typed or chosen, each as its own
 filing: a turn, a look, a note. Enter in any of their fields keeps too. Take turn and
 Undo turn are beside Keep. The status line names the next step after each: Take turn

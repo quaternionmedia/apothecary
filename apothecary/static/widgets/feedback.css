@@ -9,6 +9,11 @@
 #feedback-card select#feedback-piece { max-width: 100%; }
 #feedback-card [hidden] { display: none !important; }
 #feedback-tune-history { white-space: pre-line; }
+#feedback-between-row { align-items: flex-start; flex-wrap: wrap; }
+.feedback-between { flex: 1 1 100%; margin: 0.2rem 0 0; padding-left: 1.2rem; font-size: 0.74rem; color: var(--ink-2); }
+.feedback-between li { margin: 0.1rem 0; }
+.feedback-between .meta { color: var(--ink-3); }
+.feedback-between li.lost { color: var(--ink-3); list-style: none; margin-left: -1.2rem; }
 .feedback-filed { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.74rem; color: var(--ink-2); }
 .feedback-filed li.undone { text-decoration: line-through; color: var(--ink-3); }
 /* A dimension's newest reading: within its tolerance, or outside it (tokens' --ok, --bad). */

@@ -104,6 +104,10 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
             <button type="button" id="feedback-try-brim" title="${tryTip("brim")}">Brim</button>
             <button type="button" id="feedback-try-raft" title="${tryTip("raft")}">Raft</button>
         </div>
+        <div class="row" id="feedback-between-row" hidden><label>before</label>
+            <span class="s" id="feedback-between-said"></span>
+            <ul id="feedback-between" class="feedback-between"></ul>
+        </div>
         <div class="row" id="feedback-measure-row" hidden><label for="feedback-measure">measured</label>
             <input id="feedback-measure" size="16" spellcheck="false" title="What the piece this toolpath cut measures, in millimetres, each feature it names in order, any left out as -; Enter keeps">
             <span class="s" id="feedback-measure-said"></span>
@@ -262,6 +266,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         renderMade(st.whole);
         renderHeard(st.whole);
         renderStopped(shown && printed() ? st.whole : null);
+        renderBetween(st.whole);
         renderMeasure(shown ? r : null);
         renderSeen(shown && printed() ? r : null);
         renderFiled();
@@ -327,6 +332,29 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
     const refusedTry = (d, how) => tryRefused(how, d.slice && d.slice.settings, d.declared, d.part);
     // A print that stopped: where, and what to try, each slicing the piece again.
     function stoppedOf(d) { return d && d.job && STOPPED.includes(d.job.outcome) ? d.job : null; }
+    // The piece against the one made before it (apothecary/between.py): each finding a
+    // line, what it rests on after it. Asked for again when the drawer chosen changes or
+    // something is filed in it, and drawn when the answer is of the drawer still chosen.
+    function renderBetween(d) {
+        const key = d ? `${st.part}|${d.id}|${(d.filed || []).length}|${JSON.stringify((d.tuning && d.tuning.document && d.tuning.document.settings) || {})}` : "";
+        if (key !== st.betweenKey) {
+            st.betweenKey = key;
+            st.between = null;
+            if (d) {
+                api(`${at()}/drawers/${encodeURIComponent(d.id)}/between`)
+                    .then((b) => { if (st.betweenKey === key) { st.between = b; renderBetween(st.whole); } })
+                    .catch(() => {});
+            }
+        }
+        const b = d && st.between;
+        $("feedback-between-row").hidden = !b;
+        if (!b) return;
+        $("feedback-between-said").textContent = b.before ? `against the piece before, ${b.before.said}` : "the first piece of it on this machine";
+        const lines = b.findings.map((f) => `<li title="read from ${esc(f.basis)}">${esc(f.said)} <span class="meta">${esc(f.basis)}</span></li>`).join("");
+        const lost = b.not_kept.length ? `<li class="lost">Not kept, so not said: ${esc(b.not_kept.join("; "))}.</li>` : "";
+        const list = $("feedback-between");
+        if (list.dataset.drawn !== lines + lost) { list.innerHTML = lines + lost; list.dataset.drawn = lines + lost; }
+    }
     function renderStopped(d) {
         const job = stoppedOf(d);
         $("feedback-stopped-row").hidden = !job;
