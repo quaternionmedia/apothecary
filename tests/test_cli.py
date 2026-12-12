@@ -115,6 +115,29 @@ def test_serve_listens_on_loopback_and_does_not_wait_on_open_streams(uvicorn_run
     assert kw["timeout_graceful_shutdown"] == 3
 
 
+def test_serve_says_the_caution_before_its_own_lines(uvicorn_runs, monkeypatch):
+    """Without --simulated the boards plugged in can be driven: the caution, whole,
+    is the first thing said. Simulated, it is one line, and the help carries its head."""
+    from apothecary import caution
+    from apothecary.cli import server
+
+    said = CliRunner().invoke(cli, ["serve", "--port", "8125"]).output
+    assert said.startswith(caution.HEAD + "\n")
+    assert all(line in said for line in caution.LINES)
+    assert said.index(caution.LINES[-1]) < said.index("Starting server on")
+    assert "no warranty" in said and "no liability" in said
+
+    monkeypatch.setattr(server, "_simulated_keeps_its_own_state", lambda simulated: None)
+    monkeypatch.setattr(server, "_start_simulated", lambda: None)
+    simulated = CliRunner().invoke(cli, ["serve", "--simulated", "--port", "8126"]).output
+    assert simulated.startswith(caution.SIMULATED + "\n") and caution.HEAD not in simulated
+
+    shown = CliRunner().invoke(cli, ["--help"]).output
+    usage, rest = shown.split("\n\n", 1)
+    assert usage.startswith("Usage: ")
+    assert " ".join(rest.split("\n\n", 1)[0].split()) == caution.HELP
+
+
 def test_serve_reload_watches_the_package_and_the_templates_alone(uvicorn_runs):
     """The reloader watches the package and the templates: nothing else in the
     checkout is the server."""

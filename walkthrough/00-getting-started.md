@@ -68,8 +68,8 @@ again.
 uv run apothecary serve --simulated
 ```
 
-Open `http://127.0.0.1:6283/viewer`. `serve` prints that address, and where the docs,
-the API, this page and the dev loop are. It keeps its terminal until Ctrl+C, so run
+Open `http://127.0.0.1:6283/viewer`. `serve` prints the caution first, then that
+address, and where the docs, the API, this page and the dev loop are. It keeps its terminal until Ctrl+C, so run
 anything else in another one. The port is 6283 unless `--port` or `APOTHECARY_PORT`
 names another, so a second checkout's server runs beside it.
 
