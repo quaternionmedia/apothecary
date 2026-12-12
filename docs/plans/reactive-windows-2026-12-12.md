@@ -2,8 +2,9 @@
 
 *A plan, dated. Decided: all four behaviours below, and the answers under
 [Decided](#decided). Built: a stage of the tour puts the other stacks aside
-([tour.md](../tour.md), [viewer.md](../viewer.md#the-windows)), and the measure of what
-each stage leaves under a fold. The rest is not built.*
+([tour.md](../tour.md), [viewer.md](../viewer.md#the-windows)), the measure of what
+each stage leaves under a fold, and windows following what they hold within a column.
+The rest is not built.*
 
 ## What this plans
 
@@ -127,8 +128,15 @@ once its own has room.
    two windows, Parameters and Selected, which hold four to five times the height they
    have. A few are behind another tab of their stack. The test prints the worst
    stages and writes the whole list beside its run.
-2. **The behaviour chosen, in the window manager alone.** It is built in `panels.js`
-   and tested on the window manager's own page, with no window of the page's named.
+2. **The behaviours, in the window manager alone.** Built so far, in `panels.js` and
+   tested on the window manager's own page: within a column a window follows what it
+   holds (A), the window in use is served first (B), and a column sized by hand
+   stands until what it holds changes. Not built: room taken from the world, a window
+   moved to another column when its own has none to give, a window's ask (C), a hold,
+   and a hand-sized column remembered as sized across a reload. The measure moved
+   little with this, since at a stage every window kept is short at once: Parameters
+   and Selected hold more than a whole column, which only their own layout (D) or
+   another column answers.
 3. **The windows that need it.** Parameters and Selected first, as slice 1 found, then
    the Machine, Print and Feedback. Each window's change is one pull request.
 4. **The tour's stages.** Built first, as it stands alone: a stage keeps the stacks of

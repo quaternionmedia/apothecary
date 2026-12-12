@@ -47,7 +47,8 @@ HARNESS = """<!doctype html><html><head><meta charset="utf-8">
 <link rel="stylesheet" href="/static/vendor/golden-layout/css/goldenlayout-dark-theme.css">
 <script type="importmap">{"imports": {"golden-layout": "/static/vendor/golden-layout/index.js"}}</script>
 <style>html, body { margin: 0; height: 100%; } #host { position: absolute; inset: 0; }
-.panel { height: 100%; } .lm_spawn { width: 18px; }</style>
+.panel { height: 100%; display: flex; flex-direction: column; } .lm_spawn { width: 18px; }
+.panel-body-slot { overflow: auto; flex: 1 1 auto; min-height: 0; }</style>
 </head><body><div id="host"></div>
 <script type="module">
 import { mountPanels } from '/static/panels.js';
@@ -95,6 +96,8 @@ const H = {
         };
     },
     size(id) { const ci = H.item(id); return ci ? ci.parentItem.size : null; },
+    // A window's body made `px` tall, and the columns sized to it at once.
+    tall(id, px) { document.querySelector(`.body[data-of="${id}"]`).style.height = `${px}px`; P.fit(); return H.height(id); },
     height(id) { const ci = H.item(id); return ci ? ci.parentItem.element.getBoundingClientRect().height : null; },
 };
 window.H = H;
@@ -560,6 +563,106 @@ def _a_window_that_has_something_again_stays_aside(page):
 def test_stacks_put_aside_leave_the_room_to_the_ones_kept(wm: Page, case):
     """setAside: every stack that holds none of the windows kept is minimised to its
     tabs, whatever it holds, until it is wanted, pressed or opened."""
+    case(wm)
+
+
+# --- a window follows what it holds ----------------------------------------------------
+
+
+def _heights(page: Page) -> list:
+    return _js(page, "() => ['a', 'sel', 't1'].map((id) => Math.round(H.height(id)))")
+
+
+def _one_that_holds_more_borrows_and_gives_it_back(page):
+    before = _heights(page)
+    grown = _js(page, "() => H.tall('sel', 600)")
+    a, sel, t1 = _heights(page)
+    assert sel == round(grown) and sel > before[1] + 200
+    # Each stack that gave keeps its tabs and a little: none is taken to nothing.
+    assert a >= 90 and t1 >= 90
+    _js(page, "() => H.tall('sel', 10)")
+    assert _heights(page) == pytest.approx(before, abs=2)
+
+
+def _one_that_holds_what_it_shows_is_left_alone(page):
+    before = _heights(page)
+    _js(page, "() => P.fit()")
+    assert _heights(page) == before
+
+
+def _the_window_in_use_is_served_first(page):
+    _js(page, "() => { H.tall('sel', 600); H.tall('a', 600); }")
+    page.locator(".panel[data-panel='a'] .body").click(position={"x": 5, "y": 5})
+    _js(page, "() => P.fit()")
+    a, sel, t1 = _heights(page)
+    assert a > sel + 100 and t1 < a
+    page.locator(".panel[data-panel='sel'] .body").click(position={"x": 5, "y": 5})
+    _js(page, "() => P.fit()")
+    a, sel, t1 = _heights(page)
+    assert sel > a + 100
+
+
+def _the_window_in_use_gives_nothing(page):
+    page.locator(".panel[data-panel='a'] .body").click(position={"x": 5, "y": 5})
+    before = _heights(page)
+    _js(page, "() => H.tall('sel', 600)")
+    a, sel, t1 = _heights(page)
+    assert a == before[0] and sel > before[1] and t1 < before[2]
+
+
+def _a_stack_maximised_is_left_at_the_size_of_the_page(page):
+    _js(page, "() => P.maximise('sel')")
+    full = _js(page, "() => H.height('sel')")
+    assert full > 700
+    _js(page, "() => H.tall('a', 600)")
+    assert _js(page, "() => H.height('sel')") == full
+    _js(page, "() => { P.maximise('sel', false); P.fit(); }")
+    assert _heights(page)[0] > 300
+
+
+def _a_stack_put_aside_or_minimised_takes_no_part(page):
+    _js(page, "() => { P.setEmpty('t1'); P.setEmpty('t2'); }")
+    low = _js(page, "() => H.height('t1')")
+    _js(page, "() => H.tall('sel', 600)")
+    assert _js(page, "() => H.height('t1')") == pytest.approx(low, abs=1)
+    assert _minimised(page, "t1")
+
+
+def _a_column_sized_by_hand_stands_until_what_it_holds_changes(page):
+    _js(page, "() => H.tall('sel', 600)")
+    box = page.locator(".lm_column > .lm_splitter").first.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y + 120, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(50)
+    dragged = _heights(page)
+    assert dragged[0] > 180
+    _js(page, "() => P.fit()")
+    assert _heights(page) == pytest.approx(dragged, abs=2)
+    # What sel holds changes: the column follows it again.
+    _js(page, "() => H.tall('sel', 640)")
+    assert _heights(page)[1] > dragged[1] + 50
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    "case",
+    [
+        _one_that_holds_more_borrows_and_gives_it_back,
+        _one_that_holds_what_it_shows_is_left_alone,
+        _the_window_in_use_is_served_first,
+        _the_window_in_use_gives_nothing,
+        _a_stack_maximised_is_left_at_the_size_of_the_page,
+        _a_stack_put_aside_or_minimised_takes_no_part,
+        _a_column_sized_by_hand_stands_until_what_it_holds_changes,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_a_window_follows_what_it_holds(wm: Page, case):
+    """In a column, a stack whose front window holds more than it shows borrows height
+    from those that show more than they hold, the one in use first, and gives it back."""
     case(wm)
 
 
