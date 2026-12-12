@@ -880,8 +880,11 @@ def test_the_tilde_shows_the_world_alone_and_the_ring_does_too(page: Page, ring_
     windows.world_is(page, full)
     expect(windows.panel(page, "site")).to_be_hidden()
     assert page.evaluate("() => window.apothecaryPanels.isWorldAlone()") is True
+    # The key says what it did, as the ring's cell does.
+    expect(page.locator("#status")).to_have_text("The world alone: ~ brings every window back")
     page.keyboard.press("`")
     expect(windows.panel(page, "site")).to_be_visible()
+    expect(page.locator("#status")).to_have_text("Every window back beside the world")
     windows.world_is(page, before)
     page.keyboard.press("~")
     windows.world_is(page, full)

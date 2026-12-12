@@ -142,7 +142,7 @@ function kept(config, known, transient) {
     return root && world ? { ...config, root } : null;
 }
 
-export function mountPanels({ host, world, storageKey = "apothecary.layout", known = [], transient = [], defaultRoot = WORLD_ONLY, columnStacks = 4 } = {}) {
+export function mountPanels({ host, world, storageKey = "apothecary.layout", known = [], transient = [], defaultRoot = WORLD_ONLY, columnStacks = 4, onWorldAlone = null } = {}) {
     const records = new Map();  // id -> the panel: its element, its body, its callbacks
     // The windows made for the moment, never remembered, so a reload does not bring
     // back an empty one.
@@ -667,7 +667,9 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         if (!(TILDE_KEYS.has(ev.key) || ev.code === "Backquote") || ev.ctrlKey || ev.metaKey || ev.altKey) return;
         if (!mayAct(ev)) return;
         ev.preventDefault();
-        api.worldAlone(!isWorldAlone());
+        const alone = api.worldAlone(!isWorldAlone());
+        // The page says which it is now (`onWorldAlone`), as it does for the ring's cell.
+        if (onWorldAlone) onWorldAlone(alone);
     };
     window.addEventListener("keydown", onKey);
 
