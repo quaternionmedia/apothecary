@@ -2,6 +2,7 @@
 
 import click
 
+from .. import caution
 from .airgap import airgap
 from .bed import bed
 from .cabinet import cabinet
@@ -57,6 +58,15 @@ docs/dev-loop.md says each step, and how a change is integrated."""
 
 class _Cli(click.Group):
     """A group whose help lists a person's commands first, then the repository's own."""
+
+    def format_help(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
+        """The help with the caution's head under its usage: the first thing it says."""
+        self.format_usage(ctx, formatter)
+        formatter.write_paragraph()
+        formatter.write_text(caution.HELP)
+        self.format_help_text(ctx, formatter)
+        self.format_options(ctx, formatter)
+        self.format_epilog(ctx, formatter)
 
     def format_commands(self, ctx: click.Context, formatter: click.HelpFormatter) -> None:
         listed = [

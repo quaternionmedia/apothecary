@@ -236,8 +236,22 @@ def serve(
     if simulated:
         target, factory = "apothecary.simulated:create_app", True
         _start_simulated()
+    _say_the_caution(simulated)
     _say_where(host, port, reload)
     run_server(target, host, port, reload=reload, factory=factory)
+
+
+def _say_the_caution(simulated: bool) -> None:
+    """The caution before the server's own lines: in full, in red, when the boards
+    plugged into this machine can be driven; one line when the machines are simulated."""
+    from .. import caution
+
+    if simulated:
+        safe_echo(caution.SIMULATED, fg="yellow")
+        return
+    safe_echo(caution.HEAD, fg="red", bold=True)
+    for line in caution.LINES:
+        safe_echo(f"  {line}", fg="red")
 
 
 def _say_where(host: str, port: int, reload: bool) -> None:
