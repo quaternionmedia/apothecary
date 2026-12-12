@@ -360,6 +360,7 @@ AREAS = {
         ),
         "tests": (
             "test_tour.py",
+            "test_windows_have_room.py",
             "test_tour_from_anywhere.py",
             "test_the_chain.py",
             "test_compose_to_cut.py",

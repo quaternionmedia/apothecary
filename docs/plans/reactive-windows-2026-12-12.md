@@ -2,7 +2,8 @@
 
 *A plan, dated. Decided: all four behaviours below, and the answers under
 [Decided](#decided). Built: a stage of the tour puts the other stacks aside
-([tour.md](../tour.md), [viewer.md](../viewer.md#the-windows)). The rest is not built.*
+([tour.md](../tour.md), [viewer.md](../viewer.md#the-windows)), and the measure of what
+each stage leaves under a fold. The rest is not built.*
 
 ## What this plans
 
@@ -119,14 +120,17 @@ once its own has room.
 
 ## Slices
 
-1. **Measure before changing.** A browser test walks the tour's stages at the page's
-   ordinary size and records, for each window a stage brings forward, the height it
-   holds against the height it has, and which controls are under the fold. The list is
-   the plan's worklist and its before.
+1. **Measure before changing.** Built: `tests/e2e/test_windows_have_room.py` takes the
+   page to every stage of every journey and counts the controls of the stage's own
+   windows that cannot be seen, held under a ceiling that only comes down. What it
+   found first: about a third of those controls are buried, nearly all under a fold in
+   two windows, Parameters and Selected, which hold four to five times the height they
+   have. A few are behind another tab of their stack. The test prints the worst
+   stages and writes the whole list beside its run.
 2. **The behaviour chosen, in the window manager alone.** It is built in `panels.js`
    and tested on the window manager's own page, with no window of the page's named.
-3. **The windows that need it.** The Machine, Print and Feedback first, then what
-   slice 1 listed. Each window's change is one pull request.
+3. **The windows that need it.** Parameters and Selected first, as slice 1 found, then
+   the Machine, Print and Feedback. Each window's change is one pull request.
 4. **The tour's stages.** Built first, as it stands alone: a stage keeps the stacks of
    its windows and puts every other stack aside, minimised to its tabs, and a column
    with none of them is narrowed whole (`setAside` in `panels.js`). Once slice 2 is
