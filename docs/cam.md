@@ -225,6 +225,13 @@ the surface where each groove begins.
   plunged hole's point. The part's X runs along the stock and its Y round it, centred on
   the top at A 0, true to size on the surface. A part more than once round the stock is
   said and not cut. `faces` and `wrap` are one or the other.
+- **A word** (`parts/rotary_text`): a word engraved round a bar in single strokes, each
+  letter the lines one end mill's centre follows (`apothecary/cam/letters.py`, an
+  alphabet drawn here: capitals, digits and `- . ! ? : ' /`, a small letter cut as its
+  capital). The word runs along the bar, its letters standing round it, centred on the
+  top. Its strokes are the end mill's width, a tool it names, so it is cut only where that
+  is the one fitted, and refused otherwise, saying which to fit. It is drawn in Python from
+  the same strokes the toolpath follows.
 
 A rotary toolpath is written only for a router with its rotary fitted, and the end mill's
 cutting length is held to the deepest cut from the stock's round surface. Stock wider than
@@ -251,7 +258,8 @@ with the router chosen or its Machine open.
   second tool. Arcs: a circle is written as its segments.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
-- On the rotary: a word wrapped round the stock, and a turned profile. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
+- On the rotary: a turned profile. A word on flat stock: the alphabet would cut one, and
+  the badge's word is drawn in a font's outlines, which it is not. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
 - Any part's cuts on faces, or wrapped, from the page: each is the route's alone (`faces`
   or `wrap` on `POST /cam/cut`).
 - The real machine. The toolpath has run on the simulated controller alone. Section I
