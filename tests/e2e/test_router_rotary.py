@@ -126,3 +126,52 @@ def test_the_rotary_is_on_the_pad_only_where_it_is_fitted_and_turns_from_it(page
         expect(machine.locator("#c-pos")).to_contain_text("A-10.0°", timeout=WITHIN_A_POLL)
     finally:
         _fit(url, False)
+
+
+@pytest.mark.e2e
+def test_the_cut_window_cuts_a_part_on_faces_or_wrapped_where_the_rotary_is_fitted(
+    page: Page, url: str
+):
+    """Not fitted, the Cut window has no rotary row. Fitted, it has one under makes: a
+    part's own cuts written flat, on faces of the stock the rotary holds, or wrapped round
+    it, the number beside it across the faces or the depth. Its ring's Rotary steps it."""
+    _fit(url, False)
+    machine, _pad = _open_armed(page, url)
+    machine.locator("#print-part").select_option("router_emoji")
+    expect(machine.locator("#print-rotary-row")).to_be_hidden()
+    _fit(url, True)
+    try:
+        machine, _pad = _open_armed(page, url)
+        machine.locator("#print-part").select_option("router_emoji")
+        row = machine.locator("#print-rotary-row")
+        expect(row).to_be_visible(timeout=5000)
+        expect(machine.locator("#print-rotary-size")).to_be_hidden()  # flat, as it starts
+        machine.locator("#print-rotary").select_option("wrap")
+        machine.locator("#print-rotary-size").fill("1")
+        expect(machine.locator("#print-rotary-said")).to_contain_text(
+            "mm deep, round stock 40 mm across and 120 long"
+        )
+        machine.locator("#print-slice").click()
+        expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=10000)
+        record = httpx.get(f"{url}/cam/cuts", timeout=15.0).json()[0]
+        assert record["part"] == "router_emoji" and record["stock"]["kind"] == "round"
+        assert [o["kind"] for o in record["operations"]] == ["wrapped"]
+        # On four faces, 30 across: the flats first, then the 😮's cuts that fit a face.
+        machine.locator("#print-rotary").select_option("4")
+        machine.locator("#print-rotary-size").fill("30")
+        machine.locator("#print-slice").click()
+        expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=10000)
+        record = httpx.get(f"{url}/cam/cuts", timeout=15.0).json()[0]
+        assert [o["kind"] for o in record["operations"]] == ["flats", "on_faces"]
+        # The ring's Rotary steps the row, from on 4 faces to on 6.
+        address = machine.locator("#print-rotary").get_attribute("data-address")
+        assert address, "the rotary row has a ring address"
+        page.locator("#control").click(
+            button="right", modifiers=["Control"], position={"x": 10, "y": 10}
+        )
+        expect(page.locator("#ring-overlay")).to_be_visible(timeout=5000)
+        for digit in address:
+            page.keyboard.press(digit)
+        expect(machine.locator("#print-rotary")).to_have_value("6", timeout=5000)
+    finally:
+        _fit(url, False)

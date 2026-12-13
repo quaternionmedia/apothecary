@@ -57,7 +57,8 @@ def test_the_router_draws_it_on_its_table_only_when_it_is_fitted():
     scad = (ROOT / "parts" / "anolex_4060_evo_ultra_2" / "anolex_4060_evo_ultra_2.scad").read_text()
     assert "use <../anolex_rotary_module/anolex_rotary_module.scad>" in scad
     table = scad[scad.index("module anolex_table()") : scad.index("module anolex_base_fittings()")]
-    assert "if (with_rotary)" in table and "anolex_rotary_module();" in table
+    assert "if (with_rotary)" in table and "anolex_rotary_module(gap = " in table
+    assert "stock = rotary_stock" in table  # the stock it holds, drawn in its chuck
     assert anolex.Params().with_rotary is False
     with pytest.raises(ValueError, match="stands past the working area"):
         anolex.Params(with_rotary=True, rotary_y=700)

@@ -197,6 +197,12 @@ const CARDS = `
             <button type="button" id="print-slice">Slice</button>
             <span class="s" id="print-where"></span>
         </div>
+        <div class="row" id="print-rotary-row" hidden><label for="print-rotary">rotary</label>
+            <select id="print-rotary" title="How Toolpath cuts what makes names, where this router has its rotary fitted: flat on the table; its own cuts on each of 3, 4, 6 or 8 faces of the round stock the rotary holds, the flats cut first; or its cuts engraved wrapped round that stock. A part cut on the rotary by its own cuts is cut so whatever is chosen. Its ring's Rotary steps it">
+                <option value="">flat, on the table</option><option value="3">on 3 faces</option><option value="4">on 4 faces</option><option value="6">on 6 faces</option><option value="8">on 8 faces</option><option value="wrap">wrapped round</option></select>
+            <input type="number" id="print-rotary-size" min="0.2" max="66" step="0.5" value="30" title="On faces: across two opposite faces (mm). Wrapped: how deep the lines are engraved (mm)">
+            <span class="s" id="print-rotary-said"></span>
+        </div>
         <div class="row" id="print-filament-row" hidden><label for="print-filament">filament</label>
             <select id="print-filament" title="The filament loaded on this printer: its next slices are made with it, and take its own tuning"></select>
             <span class="s" id="print-filament-said"></span>
@@ -1942,6 +1948,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         // The printer's first-layer offset, where its profile's start names it.
         $("print-offset-row").hidden = !words().slice || !part || !(prt.offset && prt.offset.named);
         $("print-parking-row").hidden = !words().slice || !part || !(prt.parking && prt.parking.named);
+        renderRotaryRow();
         if (words().slice) sayTheOwn(part);
         // A router with no trim router fitted writes no toolpath (its part's spindle slot).
         const noSpindle = words().slice ? null : unfitted("toolpath");
@@ -2395,6 +2402,31 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     $("print-park-hold").onchange = () => keepHold();
     $("print-park-here").onclick = () => keepHere();
     $("print-parking").addEventListener("blur", () => renderParking());
+    // The Cut window's rotary row, where the router has its rotary fitted: flat, on faces
+    // of the stock the rotary holds (its slot's stock), or wrapped round it; the number
+    // is across the faces, or how deep the wrapped lines go. Asked of POST /cam/cut as
+    // `faces` or `wrap`, the part's X 0 10 mm along the stock, as the kit's manual's
+    // example starts.
+    function rotaryHeld() {
+        const slot = ((fittedOf && fittedOf()) || []).find((x) => x.id === "rotary");
+        return slot && slot.filled && slot.filled.fitted ? slot.filled : null;
+    }
+    function rotaryAsked() {
+        const held = rotaryHeld(), how = $("print-rotary").value, size = Number($("print-rotary-size").value);
+        if (!held || !how) return {};
+        const stock = { diameter: held.stock, length: held.stock_length, x: 10 };
+        return how === "wrap" ? { wrap: { ...stock, depth: size } } : { faces: { ...stock, faces: Number(how), across: size } };
+    }
+    function renderRotaryRow() {
+        const held = words().slice ? null : rotaryHeld(), how = $("print-rotary").value;
+        $("print-rotary-row").hidden = !held || !$("print-part").value;
+        if (!held) return;
+        $("print-rotary-size").hidden = !how;
+        $("print-rotary-said").textContent = !how ? "" : how === "wrap"
+            ? `mm deep, round stock ${held.stock} mm across and ${held.stock_length} long`
+            : `mm across the faces, of round stock ${held.stock} mm across and ${held.stock_length} long`;
+    }
+    $("print-rotary").onchange = () => renderRotaryRow();
     // Toolpath: what makes names, its cuts written for this router (POST /cam/cut),
     // the file kept and chosen, what it holds said under makes, its path drawn. True
     // when it was kept.
@@ -2405,7 +2437,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (variant === undefined) variant = variantFor ? variantFor(part) : null;
         const site = prt.choices && prt.choices.site, at = prt.choices && prt.choices.machine && prt.choices.machine.path;
         let r;
-        try { r = await post("/cam/cut", { port: state.port || undefined, part, site: site || undefined, router: at || undefined, variant: variant || undefined }); }
+        try { r = await post("/cam/cut", { port: state.port || undefined, part, site: site || undefined, router: at || undefined, variant: variant || undefined, ...rotaryAsked() }); }
         catch (e) { refuse(`toolpath: ${e.message}`); return false; }
         await loadPrintFiles(r.file_id);
         $("print-slice-box").hidden = false;
@@ -2697,6 +2729,14 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (action === "print:preview") { togglePreview(); return true; }
         if (action === "print:plan") return keepPlan();
         if (action === "print:level") { stepRow("print-level", "levelling"); return true; }
+        if (action === "print:rotary") {
+            if (!rotaryHeld()) { refuse(`${viaRing(intent.label, intent.address)}: ${name || "this router"} has no rotary fitted`); return true; }
+            const el = $("print-rotary");
+            el.selectedIndex = (el.selectedIndex + 1) % el.options.length;
+            renderPrint();
+            tell(`Toolpath cuts it ${el.selectedOptions[0].textContent}`);
+            return true;
+        }
         if (action === "print:adhesion") { stepRow("print-adhesion", "adhesion"); return true; }
         if (action === "print:offset") return stepOffset();
         if (action === "print:ladder") return ladder();
@@ -2753,6 +2793,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         out.push([$("print-preview"), "print:preview"]);
         out.push([$("print-plan"), "print:plan"]);
         out.push([$("print-level"), "print:level"]);
+        out.push([$("print-rotary"), "print:rotary"]);
         out.push([$("print-adhesion"), "print:adhesion"]);
         out.push([$("print-offset"), "print:offset"]);
         out.push([$("print-parking"), "print:parking"]);

@@ -263,6 +263,8 @@ def test_the_rotary_axis_is_fitted_where_it_is_bolted_and_only_within_reach(gara
         "fitted": False,
         "chuck_x": 250.0,
         "axis_y": 300.0,
+        "stock": 40.0,
+        "stock_length": 120.0,
         "part": "anolex_rotary_module",
     }
     assert shipped["from"] == "part" and "Turns the stock as A, in degrees" in shipped["feeds"]
