@@ -923,6 +923,13 @@ Caution card at a machine's first arming, what a slice took in the Print window,
 the **before** row of Part › Feedback when it is drawn anew. An element asks by a
 `panels:ask` event that bubbles, and `ask` in `panels.js` does the same.
 
+**What is remembered is what a person left.** A stack is remembered at its own size,
+without what it had borrowed or given for the moment, and a held stack at the size it is
+held at. A column or row sized by hand is remembered as sized. Opened again, it stands
+as it was dragged while its windows fill. Once they hold what they held when it was
+sized, it stands until they hold something else, as one sized just now does. A person
+working in one of its windows has it follow them at once.
+
 **A stack can be held.** Every stack but the world's wears an anchor in its header,
 beside its +. Pressed, the stack keeps the size it has while the others make room: it
 neither borrows nor gives as windows follow what they hold, gives nothing to a window's

@@ -54,7 +54,12 @@
  * a menu of the page's, and fillViews the views into another.
  *
  * What a person did to the layout is remembered per browser, without the windows
- * made for the moment, and a remembered layout the page cannot read is ignored.
+ * made for the moment, and a remembered layout the page cannot read is ignored. A
+ * stack is remembered at its own size, not with what it has borrowed or given for the
+ * moment -- but a held stack at the size it is held at. A column or a row sized by hand
+ * is remembered as sized: opened again it stands as it was dragged while its windows
+ * fill, until they hold what they held when it was sized and then hold something else,
+ * or until a person works in one of its windows.
  *
  * Each window's element is a `section.panel[data-panel=<id>]`: a pinned bar
  * (pinnedSlot) above a body that scrolls. The element outlives its component:
@@ -336,9 +341,12 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     let saving = null;
     // The layout as it stands, as it is remembered: null when none can be.
     function remembering() {
-        const out = kept(JSON.parse(JSON.stringify(layout.saveLayout())), knownTypes, TRANSIENT);
+        const raw = JSON.parse(JSON.stringify(layout.saveLayout()));
+        ownSizesIn(raw.root, layout.rootItem);
+        const out = kept(raw, knownTypes, TRANSIENT);
         if (!out) return null;
         unminimisedIn(out.root);
+        out.sized = sizedThen();
         out.held = [...held].filter((st) => st.parent).flatMap((st) => st.contentItems.map((c) => c.id)).filter((id) => !TRANSIENT.has(id));
         out.panels = [...records.values()].filter((r) => r.registered && !TRANSIENT.has(r.id)).map((r) => r.id);
         return JSON.stringify(out);
@@ -363,7 +371,16 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     const worldStack = () => item(WORLD)?.parentItem || null;
     // The stacks a remembered layout held, held again once the layout is laid out.
     const heldThen = fromMemory && Array.isArray(start.held) ? start.held : [];
-    queueMicrotask(() => { for (const id of heldThen) hold(item(id)?.parentItem, true); });
+    const sizedThenRead = fromMemory && Array.isArray(start.sized) ? start.sized : [];
+    queueMicrotask(() => {
+        for (const id of heldThen) hold(item(id)?.parentItem, true);
+        for (const o of sizedThenRead) {
+            const stack = item(o?.of)?.parentItem;
+            let parent = stack?.parent;
+            while (parent && !(o.row ? parent.isRow : parent.isColumn)) parent = parent.parent;
+            if (parent && typeof o.held === "string") sizedBefore.set(parent, { bare: o.held });
+        }
+    });
     // A window dropped on the world's left, right, top or bottom is a stack of its own
     // made with the world's stack's header -- hidden -- and would have no tab to drag,
     // close or find it by. While a drop is made on it, the world's stack hands new
@@ -651,6 +668,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     const lent = new Map();   // stack -> per cent
     const held = new Set();   // stacks a person holds at their size
     const quiet = new Map();  // column -> what its windows held when a person last sized it
+    const sizedBefore = new Map();  // column or row -> { bare }: sized by hand before the page was loaded
     let inUse = null, fitTimer = null, fitDirty = false, fitting = false;
     const FIT_SETTLE = 180;   // ms a window's change settles before the column follows it
     const GIVER_LEAST = 96;   // pixels a stack that gives keeps, tabs included
@@ -711,8 +729,44 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     }
     // What a column's windows hold, in a word: which is in front of each stack, what it
     // wants to the nearest eight pixels, and which is in use.
-    function holds(column) {
-        return column.contentItems.filter(takesPart).map((c) => { const px = wants(c); const must = asked(c); return `${c.getActiveComponentItem()?.id}:${px === null ? "-" : Math.round(px / 8)}${must ? `!${Math.round(must.px / 8)}` : ""}`; }).join("|") + `|${inUse?.getActiveComponentItem?.()?.id || ""}`;
+    function holds(column, bare = false) {
+        return column.contentItems.filter(takesPart).map((c) => { const px = wants(c); const must = asked(c); return `${c.getActiveComponentItem()?.id}:${px === null ? "-" : Math.round(px / 8)}${must ? `!${Math.round(must.px / 8)}` : ""}`; }).join("|") + (bare ? "" : `|${inUse?.getActiveComponentItem?.()?.id || ""}`);
+    }
+    // A column or row sized by hand before the page was loaded (`sizedBefore`): it
+    // stands as sized while its windows fill. Once they hold what they held when it
+    // was sized (`now`, said without the window in use), it is quiet as one sized
+    // just now is; a person working in one of its windows has it follow them at once.
+    // Whether it stands for now.
+    function standsAsRemembered(parent, now, full = now) {
+        if (!sizedBefore.has(parent)) return false;
+        if (now === sizedBefore.get(parent).bare) { quiet.set(parent, full); sizedBefore.delete(parent); return true; }
+        if (inUse && (inUse.parent === parent || inUse.parent?.parent === parent)) { sizedBefore.delete(parent); remember(); return false; }
+        return true;
+    }
+    // The sizes a layout is remembered with (`node`, of the layout as saved; `it`, the
+    // item it was saved from): each stack's own, without what it has borrowed or given.
+    // A held stack is remembered at the size it is held at, and the others of its
+    // column share what that leaves as they shared the rest.
+    function ownSizesIn(node, it) {
+        const kids = it?.contentItems || [], nodes = node?.content || [];
+        if (it?.isStack || kids.length !== nodes.length) return;
+        const kept = kids.filter((c) => held.has(c) && lent.has(c));
+        const loan = kept.reduce((a, c) => a + lent.get(c), 0);
+        const own = kids.map((c) => (kept.includes(c) ? c.size : c.size - (lent.get(c) || 0)));
+        const sum = kids.reduce((a, c, i) => a + (kept.includes(c) ? 0 : own[i]), 0);
+        kids.forEach((c, i) => {
+            if (typeof nodes[i].size === "number" && (lent.has(c) || loan)) nodes[i].size = kept.includes(c) || !(sum > 0 && sum - loan > 0) ? own[i] : own[i] * ((sum - loan) / sum);
+            ownSizesIn(nodes[i], c);
+        });
+    }
+    // The columns and rows sized by hand, as they are remembered: each by a window
+    // that stands in it and what its windows held when it was sized.
+    const firstIn = (it) => (it.isStack ? it.contentItems.map((c) => c.id).find((id) => !TRANSIENT.has(id)) : it.contentItems.map(firstIn).find(Boolean));
+    function sizedThen() {
+        const out = [];
+        for (const [parent, saw] of quiet) if (parent.parent || parent === layout.rootItem) out.push({ of: firstIn(parent), row: !!parent.isRow, held: parent.isRow ? saw : saw.slice(0, saw.lastIndexOf("|")) });
+        for (const [parent, saw] of sizedBefore) if (parent.parent || parent === layout.rootItem) out.push({ of: firstIn(parent), row: !!parent.isRow, held: saw.bare });
+        return out.filter((o) => o.of).sort((a, b) => (a.of < b.of ? -1 : a.of > b.of ? 1 : Number(a.row) - Number(b.row)));
     }
     // Every loan of a column taken back, before something else sizes it.
     function unlend(column) {
@@ -780,7 +834,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         const there = besideTheWorld(row);
         if (!there) return false;
         const { ws, pc, takers } = there;
-        if (quiet.has(row)) { if (quiet.get(row) === there.said) return false; quiet.delete(row); }
+        if (standsAsRemembered(row, there.said)) return false;
+        if (quiet.has(row)) { if (quiet.get(row) === there.said) return false; quiet.delete(row); remember(); }
         const base = ws.size - (lent.get(ws) || 0);
         const short = takers.reduce((a, t) => a + t.short, 0);
         const given = Math.min(short, Math.max(0, base - pc(WORLD_LEAST)));
@@ -815,7 +870,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             const need = Math.max(px === null ? base : pc(px), mustPc);
             return { c, base, own: base, need, must: Math.max(0, mustPc - base), floor: pc(GIVER_LEAST), tabs: pc(LOWEST) };
         });
-        if (quiet.has(column)) { if (quiet.get(column) === holds(column)) return false; quiet.delete(column); }
+        if (standsAsRemembered(column, holds(column, true), holds(column))) return false;
+        if (quiet.has(column)) { if (quiet.get(column) === holds(column)) return false; quiet.delete(column); remember(); }
         // What the held stacks of the column keep of what they had borrowed (or had
         // given) is carried by the others: from what they show beyond what they hold,
         // then from each down to the least a giver keeps; what was given comes back
@@ -922,7 +978,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         // A stack maximised covers the layout, which is sized again when it is restored.
         if (!layout.rootItem || host.querySelector(".lm_maximised")) { scrollToAsked(); return; }
         for (const c of [...lent.keys()]) if (!c.parent) lent.delete(c);
-        for (const c of [...quiet.keys()]) if (!c.parent) quiet.delete(c);
+        for (const c of [...quiet.keys()]) if (!c.parent && c !== layout.rootItem) quiet.delete(c);
+        for (const c of [...sizedBefore.keys()]) if (!c.parent && c !== layout.rootItem) sizedBefore.delete(c);
         for (const c of [...held]) if (!c.parent) held.delete(c);
         const columns = [], rows = [];
         const walk = (it) => { if (it.isColumn) columns.push(it); if (it.isRow) rows.push(it); if (!it.isStack) it.contentItems.forEach(walk); };
@@ -962,17 +1019,20 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                     for (const ci of c.isStack ? c.contentItems : []) { const r = records.get(ci.id); if (r) { r.ask = null; r.askScroll = false; } }
                 }
                 quiet.delete(it);
+                sizedBefore.delete(it);
                 quiet.set(it, holds(it));
             }
             if (it.isRow) {
                 for (const c of it.contentItems) lent.delete(c);
                 quiet.delete(it);
+                sizedBefore.delete(it);
                 const there = besideTheWorld(it);
                 if (there) quiet.set(it, there.said);
             }
             if (!it.isStack) it.contentItems.forEach(walk);
         };
         if (layout.rootItem) walk(layout.rootItem);
+        remember();
     }
     let handDrag = false, pressedAt = -Infinity;
     const onFitDown = (e) => {
@@ -1599,7 +1659,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 if (wereOpen.has(r.id) && r.registered && !item(r.id)) addAt(r, false);
             }
             for (const r of records.values()) if (r.container?.visible && r.onOpen && r.filled) r.onOpen();
-            minimised.clear(); aside.clear(); asideBase.clear(); lent.clear(); quiet.clear(); held.clear();
+            minimised.clear(); aside.clear(); asideBase.clear(); lent.clear(); quiet.clear(); held.clear(); sizedBefore.clear();
             gaveFront.clear();
             fitEveryEmpty();
             keepLeast();
