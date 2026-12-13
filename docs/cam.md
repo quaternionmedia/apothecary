@@ -208,6 +208,17 @@ named as a flat toolpath's is.
   the stock's diameter and length, where the part's zero stands along it) writes a flat
   part's own cuts on faces of round stock, the flats that make the faces cut first.
 
+The work may also be **wrapped**: A turns while the tool cuts, along a line on the stock's
+surface unrolled, X along the stock and the distance round it turned into A by the radius.
+A move of X and A together is one straight line on that unrolled surface, written as one
+line. Its F gives the cut feed along the surface at the depth cut, since Grbl moves by
+the length of (X, A) as though degrees were millimetres, and it is held so A turns no
+faster than the kit's 3000° a minute (`rotary.wrapped_feed`). The tool is let down into
+the surface where each groove begins.
+
+- **A ring** (`Ring`): a groove once round the stock at one X.
+- **A helix** (`Helix`): a groove wound along the stock, `pitch` along X each turn.
+
 A rotary toolpath is written only for a router with its rotary fitted, and the end mill's
 cutting length is held to the deepest cut from the stock's round surface. Stock wider than
 the chuck holds, 67 mm with its jaws reversed, or longer than 260 mm, is refused. The file
@@ -233,8 +244,8 @@ with the router chosen or its Machine open.
   second tool. Arcs: a circle is written as its segments.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
-- On the rotary: a pattern wrapped round the stock, A turning while it cuts, and a
-  turned profile. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
+- On the rotary: a part's outlines or a word wrapped round the stock, and a turned
+  profile. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
 - Any part's cuts on faces from the page: it is the route's alone (`faces` on
   `POST /cam/cut`).
 - The real machine. The toolpath has run on the simulated controller alone. Section I

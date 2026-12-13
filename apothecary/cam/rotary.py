@@ -16,8 +16,14 @@ in, and each face is said before its cuts (``face k/n at A ...``).
   face, its zero at the face's front-left top corner. A cut that does not fit on the face
   is left out, saying so.
 
-What turns A while it cuts (a pattern wrapped round the stock) is the next kind of work,
-and is not written here yet.
+Wrapped work turns A while it cuts: a line on the stock's surface unrolled, X along the
+stock and the distance round it turned into A by the radius. A move of X and A together
+is a straight line on that unrolled surface, so it is written as one line. Its F is what
+gives the cut feed along the surface at the depth cut, as Grbl counts degrees with
+millimetres, and no more than the kit's rate in degrees.
+
+- **A ring** is the rotary turned once round with the tool still along X.
+- **A helix** is X and A moved together, ``pitch`` along X each turn.
 """
 
 from __future__ import annotations
@@ -25,14 +31,17 @@ from __future__ import annotations
 import math
 from typing import List, Optional, Tuple
 
+from ..firmware import grbl
 from ..projects.parts import anolex_rotary_module as kit
 from . import toolpath
 from .models import (
     Cuts,
     FacesOf,
     Flats,
+    Helix,
     OnFaces,
     OperationSaid,
+    Ring,
     RotaryCuts,
     RoundStock,
     Stock,
@@ -90,6 +99,73 @@ class _RotaryWriter(toolpath.Writer):
             self.a = a
 
 
+def wrapped_feed(dx: float, da: float, radius: float, feed: float) -> float:
+    """The F of a move of ``dx`` mm along X and ``da`` degrees together, at ``radius``
+    from the axis, that cuts along the surface at ``feed`` mm a minute: Grbl moves by
+    the length of (dx, da) as though degrees were millimetres. A turn is held to the
+    kit's rate in degrees a minute, and the whole to the router's feed bound."""
+    surface = math.hypot(dx, math.radians(da) * radius)
+    if surface < EPS:
+        return feed
+    minutes = max(surface / feed, abs(da) / kit.RATE_MOST)
+    return min(math.hypot(dx, da) / minutes, float(grbl.FEED_MAX))
+
+
+def _wrapped_path(
+    w: _RotaryWriter, path: List[Tuple[float, float]], depth: float, label: str, said: str
+) -> int:
+    """A line on the surface, unrolled (X, A), cut ``depth`` into it a pass at a time:
+    turned to its start at the clearance, let down into the surface there, then along it
+    pass by pass, there and back, or round again where it is closed."""
+    r = w.rotary.stock.diameter / 2
+    zs = [round(r + z, 3) for z in toolpath.passes(depth, w.cuts.step_down)]
+    closed = path[0] == path[-1]
+    w.origin = (0.0, 0.0, 0.0)
+    w.turn(path[0][1])
+    w.rapid(x=path[0][0], y=0.0)
+    for n, z in enumerate(zs, 1):
+        w.comment(f"{label} pass {n}/{len(zs)}: {said} to z {fmt(z)}")
+        w.plunge(z)
+        line = path if closed or n % 2 else path[::-1]
+        for (x0, a0), (x1, a1) in zip(line[:-1], line[1:], strict=True):
+            dx, da = x1 - x0, a1 - a0
+            f = wrapped_feed(dx, da, z, w.cuts.feeds.cut)
+            words = ["G1"]
+            if abs(dx) > EPS:
+                words.append(f"X{fmt(x1)}")
+            if abs(da) > EPS:
+                words.append(f"A{fmt(a1)}")
+            words.append(f"F{fmt(round(f, 1))}")
+            w.lines.append(" ".join(words))
+            w.cut_mm += math.hypot(dx, math.radians(da) * z)
+            w.time_s += math.hypot(dx, da) / f * 60.0
+            w.at = (x1, w.at[1], w.at[2])
+            w.a = a1
+    w.clear()
+    return len(zs)
+
+
+def _ring(w: _RotaryWriter, op: Ring, label: str, messages: List[str]) -> Tuple[int, bool]:
+    stock = w.rotary.stock
+    said = f"ring at x {fmt(op.x)}"
+    if op.x > stock.length + EPS or op.depth >= stock.diameter / 2:
+        messages.append(f"{said}, {fmt(op.depth)} deep, is not on the stock: not cut")
+        return 0, False
+    start = w.a
+    return _wrapped_path(w, [(op.x, start), (op.x, start + 360.0)], op.depth, label, said), True
+
+
+def _helix(w: _RotaryWriter, op: Helix, label: str, messages: List[str]) -> Tuple[int, bool]:
+    stock = w.rotary.stock
+    said = f"helix from x {fmt(op.x)} for {fmt(op.length)}, {fmt(op.pitch)} a turn"
+    if op.x + op.length > stock.length + EPS or op.depth >= stock.diameter / 2:
+        messages.append(f"{said}, {fmt(op.depth)} deep, is not on the stock: not cut")
+        return 0, False
+    start = w.a
+    path = [(op.x, start), (op.x + op.length, round(start + 360.0 * op.length / op.pitch, 3))]
+    return _wrapped_path(w, path, op.depth, label, said), True
+
+
 def _flats(w: _RotaryWriter, op: Flats, label: str, messages: List[str]) -> Tuple[int, bool]:
     stock = w.rotary.stock
     r = stock.diameter / 2
@@ -130,8 +206,6 @@ def _flats(w: _RotaryWriter, op: Flats, label: str, messages: List[str]) -> Tupl
                 w.feed(x=x1 if i % 2 == 0 else x0)
             w.clear()
     return len(zs), True
-
-
 
 
 def _reach(op) -> Optional[Tuple[float, float, float, float]]:
@@ -266,6 +340,15 @@ def write(cuts: RotaryCuts, name: str = "part", allowance: float = 0.0) -> Toolp
             n, cut = _flats(w, op, label, messages)
             words = (
                 f"{op.faces} flats {fmt(op.across)} across, from x {fmt(op.x)} for {fmt(op.length)}"
+            )
+        elif isinstance(op, Ring):
+            n, cut = _ring(w, op, label, messages)
+            words = f"ring at x {fmt(op.x)}, {fmt(op.depth)} deep"
+        elif isinstance(op, Helix):
+            n, cut = _helix(w, op, label, messages)
+            words = (
+                f"helix from x {fmt(op.x)} for {fmt(op.length)}, {fmt(op.pitch)} a turn, "
+                f"{fmt(op.depth)} deep"
             )
         else:
             n, cut = _on_faces(w, op, label, messages)
