@@ -290,7 +290,8 @@ two more:
 - **Members** lists each member, how it is reached, its state where the hub started it,
   and its door.
 - **Deliveries** is the hub's audit, newest first: each delivery's step, member, status,
-  milliseconds and the instance that took it.
+  milliseconds and the instance that took it. The member's name is the door it is in
+  Members.
 
 Panels › Windows › Family view lays the three out with the world.
 

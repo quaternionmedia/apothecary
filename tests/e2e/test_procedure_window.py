@@ -290,13 +290,18 @@ def test_a_procedure_through_the_window(page: Page, url: str, walkthrough):
         expect(deliveries.locator(".family-delivery", has_text=member).first).to_be_visible(
             timeout=WITHIN
         )
+        # The member a delivery went to is the door its name is in Members.
+        door = members.locator(f"button.family-member[data-member='{member}']")
+        taken = deliveries.locator(f"button.family-member[data-member='{member}']").first
+        expect(taken).to_be_visible(timeout=WITHIN)
+        assert taken.get_attribute("title") in door.get_attribute("title")
     story.shows(
         "The Family view: Members and Deliveries",
         "Panels › Windows › Family view lays the Procedure tall beside the world, with "
         "Members and Deliveries under it. Members lists the hub's own three. machine and "
         "board, hosted here, are doors, and camera, a pull member, is a name. Deliveries "
         "is the hub's audit, newest first. It lists each step's delivery, the member that "
-        "took it and how it was answered.",
+        "took it and how it was answered. The member's name there is the same door.",
         blank=CHANGING,
     )
 

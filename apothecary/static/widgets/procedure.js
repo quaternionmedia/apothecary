@@ -12,8 +12,9 @@
  * A step fired opens the section its member works in, where that Machine is open: a
  * machine's home or run the Status, a board's flash the Flashing, its expect the Log.
  * A refused or failed step keeps the member's words, with the node's door right after
- * them. A member's name is a door too, in the Members window (widgets/family.js), which
- * asks this window where each leads: doorOf(member, how).
+ * them. A member's name is a door too, in the Members and Deliveries windows
+ * (widgets/family.js), which ask this window where a hosted member leads:
+ * doorOf(member, how).
  *
  * GO and Start over are the canvas ring's Site › Procedure too: the page hands each to
  * act(), and GO there fires the step this window offers it on, the first.
@@ -69,10 +70,10 @@ export function mountProcedure(root, { base = "", siteName, log = null, open = n
         const action = Object.values(next.family[who] || {}).find((a) => a && typeof a === "object" && a.node);
         return next.node || (action && action.node) || null;
     }
-    // Where a member's name leads (the Members window draws it): a member beside the hub
-    // to its page, one hosted here to the window of its next node; a pull member nowhere.
+    // Where a hosted member's name leads (the Members window draws it): the window of its
+    // next node. A member beside the hub and one with a page are Members' own to open
+    // (widgets/family.js), and a pull member leads nowhere.
     function doorOf(who, how) {
-        if (how.via === "push" && how.url) return { url: how.url, title: `opens ${how.url} in a new tab` };
         const node = how.via === "local" && open ? nodeOf(who) : null;
         return node ? { node, title: `opens ${node}'s window, the node its next step names` } : null;
     }

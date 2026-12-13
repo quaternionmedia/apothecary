@@ -71,7 +71,7 @@ Armed, the step goes through. The machine member homes the printer, and the fire
 
 ## 9. The Family view: Members and Deliveries
 
-Panels › Windows › Family view lays the Procedure tall beside the world, with Members and Deliveries under it. Members lists the hub's own three. machine and board, hosted here, are doors, and camera, a pull member, is a name. Deliveries is the hub's audit, newest first. It lists each step's delivery, the member that took it and how it was answered.
+Panels › Windows › Family view lays the Procedure tall beside the world, with Members and Deliveries under it. Members lists the hub's own three. machine and board, hosted here, are doors, and camera, a pull member, is a name. Deliveries is the hub's audit, newest first. It lists each step's delivery, the member that took it and how it was answered. The member's name there is the same door.
 
 ![The Family view: Members and Deliveries](screenshots/25-09-the-family-view-members-and-deliveries.png)
 
