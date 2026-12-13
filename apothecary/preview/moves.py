@@ -10,6 +10,10 @@ travel, a ``Comment`` for each comment, and a ``Dwell`` for each pause.
 
 A line that homes (G28, `$H`), probes (G38.x) or moves in machine coordinates (G53)
 is not drawn: the file does not say where those end in its own coordinates.
+
+A router's rotary turns as A, in degrees. A move carries where A stood at its start and
+end (``turn``), in the file's own count; what a turn means for the drawing is
+``core.py``'s.
 """
 
 from __future__ import annotations
@@ -45,6 +49,7 @@ class Move:
     spindle: float  # rpm while it runs; 0 with the spindle off
     line: int  # the file's line, from 1
     sent: int  # how many lines would be sent before this one: a job's count
+    turn: Tuple[float, float] = (0.0, 0.0)  # A at the start and the end, in degrees
 
 
 @dataclass(frozen=True)
@@ -85,6 +90,8 @@ class _Tool:
     def __init__(self) -> None:
         self.at = [0.0, 0.0, 0.0]
         self.shift = [0.0, 0.0, 0.0]  # what G92 moved the file's zero by
+        self.a = 0.0  # the rotary's A, in degrees
+        self.shift_a = 0.0
         self.e = 0.0
         self.relative = False
         self.relative_e = False
@@ -192,6 +199,8 @@ class _Tool:
             for i, axis in enumerate(AXES):
                 if axis in words:
                     self.shift[i] = self.at[i] - words[axis] * self.scale
+            if "A" in words:
+                self.shift_a = self.a - words["A"]
             if "E" in words:
                 self.e = words["E"] * self.scale
             return
@@ -209,15 +218,21 @@ class _Tool:
         if "F" in words:
             self.feed = words["F"] * self.scale
         pushed = self._push(words)
-        if self.motion is None or not any(axis in words for axis in AXES + "IJR"):
+        if self.motion is None or not any(axis in words for axis in AXES + "IJRA"):
             return
         end = self._target(words)
+        # Degrees are not scaled by inches: G20 is a length's unit.
+        a_end = self.a
+        if "A" in words:
+            a_end = self.a + words["A"] if self.relative else words["A"] + self.shift_a
         arc = self.motion in ("G2", "G3")
         points = self._arc(end, words, self.motion == "G2") if arc else [end]
         rapid = self.motion == "G0"
         start = (self.at[0], self.at[1], self.at[2])
-        for point in points:
-            if point != start:
+        a_from = self.a
+        for k, point in enumerate(points, 1):
+            a_to = self.a + (a_end - self.a) * k / len(points)
+            if point != start or a_to != a_from:
                 yield Move(
                     start,
                     point,
@@ -227,9 +242,11 @@ class _Tool:
                     self.spindle,
                     number,
                     sent,
+                    (a_from, a_to),
                 )
-            start = point
+            start, a_from = point, a_to
         self.at = list(end)
+        self.a = a_end
 
 
 class Reader:

@@ -184,6 +184,13 @@ rotary slot's `needs` is `turn`.
 The Stream Deck's fourth knob turns it on Jog where it is fitted
 ([docs/stream-deck.md](stream-deck.md)); on Cut it is the spindle's.
 
+**A file that turns it.** A kept file with an A word in any line's command turns the
+rotary (`grbl.file_turns`; a comment that names A turns nothing). It is kept for a router as
+any file is, and is started, and ▶ Cut offered, only where the site says the machine has
+its rotary fitted (`can.turns_unfitted`, as `devices.check_rotary` asks). A turn in a file
+is not held to a turn: the maker's own sample turns A to 89010°. The preview draws it
+wrapped onto the stock ([docs/toolpath-preview.md](toolpath-preview.md#a-file-that-turns-the-rotary)).
+
 ## The controller and its dialect
 
 The 4060-Evo Ultra 2's controller is an ESP32 running Grbl_ESP32, which reports as `Grbl

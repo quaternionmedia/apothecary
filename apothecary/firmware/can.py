@@ -161,6 +161,22 @@ def misfit(file: Any, port: str, kind: Optional[str]) -> Optional[str]:
     return None
 
 
+def turns_unfitted(file: Any, port: str) -> Optional[str]:
+    """A router's file that turns its rotary (A), where the machine on ``port`` has none
+    fitted, as its site says (``devices.check_rotary``): what it would turn is not there."""
+    from . import devices
+
+    if file is None or getattr(file, "machine", None) != grbl.MACHINE:
+        return None
+    if not devices.file_turns(file.id):
+        return None
+    try:
+        devices.check_rotary(port)
+    except ValueError as exc:
+        return f"{file.name} turns the rotary (A): {exc}"
+    return None
+
+
 def file_problem(file: Any, file_id: str) -> Optional[str]:
     """A file that may not be sent at all, on any machine."""
     if file is None:
@@ -395,7 +411,7 @@ def start_refusal(f: Facts, file: Any = None, file_id: Optional[str] = None):
     if why:
         return Refusal("held", why)
     if file is not None:
-        why = misfit(file, f.port, f.kind)
+        why = misfit(file, f.port, f.kind) or turns_unfitted(file, f.port)
         if why:
             return Refusal("file", why)
     if f.kind == grbl.MACHINE and f.link is not None:

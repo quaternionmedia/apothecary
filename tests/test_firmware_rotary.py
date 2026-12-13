@@ -203,3 +203,31 @@ def test_the_server_says_what_the_machine_on_a_port_is_fitted_with(tmp_path, mon
         assert devices.fitted_on_port(PORT, "rotary") is None
     finally:
         sites.store._sites.pop("garage", None)
+
+
+TURNING = "G21 G90\nG0 X-50 Y-50 Z-10\nG1 Z-13 F200\nG1 A360 F1000 (once round)\nG0 Z-10\nM30\n"
+
+
+def test_a_file_that_turns_a_is_cut_only_where_a_rotary_is_fitted(router_links, monkeypatch):
+    """A file's A words turn the rotary as a jog does: kept for a router as any file is,
+    and started, and offered, only where the site says one is fitted. A comment that
+    names A turns nothing."""
+    assert grbl.file_turns(TURNING.splitlines())
+    assert not grbl.file_turns(["G1 X5 F100 (A is not turned here)", "; A90", "M3 S1000"])
+    assert grbl.file_turns(["G1X1A.5F100"])
+    kept = devices.save_print_file("turning.nc", TURNING.encode(), machine="router")
+    assert kept.problems == []
+    _fitted(monkeypatch, False)
+    with pytest.raises(
+        ValueError, match="turning.nc turns the rotary \\(A\\).*no rotary axis fitted"
+    ):
+        devices.start_print(PORT, kept.id)
+    from apothecary.firmware import can
+
+    said = can.can_start(PORT, kept.id)
+    assert not said["ok"] and "turns the rotary" in said["why"]
+    _fitted(monkeypatch, True)
+    job = devices.start_print(PORT, kept.id)
+    job.thread.join(5)
+    assert job.stage == "done" and job.error is None
+    assert _a(router_links) == 360.0

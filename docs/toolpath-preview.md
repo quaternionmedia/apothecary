@@ -51,6 +51,22 @@ short moves of one kind in one group are drawn as one, to within a distance that
 doubles until the file fits. The preview says the distance. The totals are read before
 that, so the lengths, bounds and time are always the file's own.
 
+## A file that turns the rotary
+
+A router's file may turn its rotary, A, in degrees ([docs/cnc.md](cnc.md#the-rotary-axis)).
+The interpreter keeps A as it keeps X, Y and Z, absolute or relative, set by `G92`, and
+never scaled by inches; each move carries where A stood at its start and its end
+(`Move.turn`). What a move is, the pass it is in, where it reaches and the moves it adds
+up to are read from the file's own coordinates, as the controller counts them. Its time
+counts degrees as millimetres, as Grbl's planner does.
+
+It is drawn wrapped (`core.drawn`): each point is turned back by the A it is cut at, about
+the X axis through the file's Y 0, Z 0, which is where the rotary's work zero stands when
+it is set on the tailstock centre's point. So the path is drawn on the stock as the stock
+stands at A 0, and a move that turns is drawn as chords of five degrees at most. A cut at
+Z 9 turning once round is a circle of radius 9 round the rotary's axis. A file that turns
+nothing is drawn as before.
+
 ## The route
 
 `GET /firmware/printers/prints/{file_id}/preview?machine=printer|router` answers a kept
