@@ -47,7 +47,15 @@ from ..firmware import devices
 from ..meshes import MeshError, read_stl
 from ..models.measures import MeasurePlan
 from ..state_folder import private_folder, state_dir, write_whole
-from . import compose, filaments, first_layer_offset, parking, print_area, tuning
+from . import (
+    compose,
+    filaments,
+    first_layer_ladder,
+    first_layer_offset,
+    parking,
+    print_area,
+    tuning,
+)
 from .models import Bounds, Estimate, Made, Setting, SlicedFor, SliceRecord, SlicerMessage
 from .modules import Log, NotInstalled, SlicerError, chosen_id, get_module
 from .profiles import Declared, PrinterProfile, load_part, load_profile, printers
@@ -390,6 +398,26 @@ def slice_into(
                 setting.value = output.config[setting.name]
                 setting.source = f"{module.label} {status.tool.version}'s own, as its G-code's configuration says"
         data = output.gcode.read_bytes()
+        # A first-layer ladder: the nozzle set lower strip by strip, and what each strip
+        # is said with the slice's values.
+        if target.made.kind == "part" and target.made.name == first_layer_ladder.PART:
+            try:
+                laddered = first_layer_ladder.stepped(data.decode("utf-8"))
+            except first_layer_ladder.LadderError as exc:
+                raise SliceFailed(f"the ladder: {exc}", messages, resolved.settings) from exc
+            data = laddered.text.encode("utf-8")
+            for line in laddered.said:
+                runner.log(f"  {line}")
+            resolved.settings.append(
+                Setting(
+                    name="ladder",
+                    value=[first_layer_ladder.offset_said(off) for off, _, _ in laddered.strips],
+                    origin="apothecary",
+                    source="apothecary/slicer/first_layer_ladder.py: the strips, left to right",
+                    note="the strip pressed flat into one sheet names the first-layer offset "
+                    "to keep in the first layer row",
+                )
+            )
         # Parked for the camera every so many layers, as kept for the printer.
         parks = parking.every_layers(printer.at.site, printer.at.path, profile)
         if parks is not None:

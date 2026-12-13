@@ -538,6 +538,7 @@
       "914": "print:parking",
       "919": "print:park-hold",
       "913": "print:park-here",
+      "911": "print:ladder",
       "38": "control:motors-off",
       "36": "control:quickstop",
       "32": "control:break-wait",
@@ -591,6 +592,7 @@
       "7914": "print:parking",
       "7919": "print:park-hold",
       "7913": "print:park-here",
+      "7911": "print:ladder",
       "738": "control:motors-off",
       "736": "control:quickstop",
       "732": "control:break-wait",
@@ -647,6 +649,7 @@
       "47914": "print:parking",
       "47919": "print:park-hold",
       "47913": "print:park-here",
+      "47911": "print:ladder",
       "4738": "control:motors-off",
       "4736": "control:quickstop",
       "4732": "control:break-wait",
@@ -1259,6 +1262,20 @@
                   "colour": null,
                   "children": null,
                   "cell": 3
+                },
+                {
+                  "id": "print:ladder",
+                  "label": "Ladder",
+                  "action": "print:ladder",
+                  "enabled": true,
+                  "why": null,
+                  "destructive": false,
+                  "twice": false,
+                  "marked": false,
+                  "group": null,
+                  "colour": null,
+                  "children": null,
+                  "cell": 1
                 }
               ],
               "cell": 1
@@ -2110,6 +2127,20 @@
                       "colour": null,
                       "children": null,
                       "cell": 3
+                    },
+                    {
+                      "id": "print:ladder",
+                      "label": "Ladder",
+                      "action": "print:ladder",
+                      "enabled": true,
+                      "why": null,
+                      "destructive": false,
+                      "twice": false,
+                      "marked": false,
+                      "group": null,
+                      "colour": null,
+                      "children": null,
+                      "cell": 1
                     }
                   ],
                   "cell": 1
@@ -3018,6 +3049,20 @@
                           "colour": null,
                           "children": null,
                           "cell": 3
+                        },
+                        {
+                          "id": "print:ladder",
+                          "label": "Ladder",
+                          "action": "print:ladder",
+                          "enabled": true,
+                          "why": null,
+                          "destructive": false,
+                          "twice": false,
+                          "marked": false,
+                          "group": null,
+                          "colour": null,
+                          "children": null,
+                          "cell": 1
                         }
                       ],
                       "cell": 1

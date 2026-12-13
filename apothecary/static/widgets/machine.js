@@ -214,6 +214,7 @@ const CARDS = `
         </div>
         <div class="row" id="print-offset-row" hidden><label for="print-offset">first layer</label>
             <select id="print-offset" title="This printer's first-layer offset: the nozzle lower or higher than its probe puts it, kept for the printer, and every slice made for it after is made with it (OrcaSlicer's z_offset). A one-layer square (first_layer_square) says which way: lines round and standing apart, or not holding, lower; lines thin, see-through or scraped, higher"></select>
+            <button type="button" id="print-ladder" title="Slice a first-layer ladder for this printer (parts/first_layer_ladder): strips side by side, the first as the probe puts the nozzle and each after it 0.05 mm lower, in one print. The strip pressed flat into one sheet names the offset to keep in this row">Ladder</button>
             <span class="s" id="print-offset-said"></span>
         </div>
         <div class="row" id="print-parking-row" hidden><label for="print-parking">camera</label>
@@ -2296,6 +2297,17 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         return keepOffset();
     }
     $("print-offset").onchange = () => keepOffset();
+    // A first-layer ladder sliced for this printer: one print that shows every step of
+    // this row, so the offset is chosen by looking and not by a print for each step.
+    async function ladder() {
+        // As the part declares it, whatever the rows were left at: the bed probed first,
+        // no brim and no raft, since a raft's first layer is not the part's.
+        const made = await slicePart("first_layer_ladder", undefined, { levelling: "", adhesion: "" });
+        if (made && made.refused) return made;
+        tell(`${lastTold} Its strips, left to right: as the probe puts the nozzle, then each 0.05 mm lower. After the print, choose the strip pressed flat into one sheet in the first layer row.`);
+        return { said: lastTold };
+    }
+    $("print-ladder").onclick = () => ladder();
     $("print-offset").addEventListener("blur", () => renderOffset());
     // Parking for the camera: when the head parks clear of the part, how long it holds,
     // and where, kept for the printer (slicer/parking.py) and taken by every slice made
@@ -2643,6 +2655,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (action === "print:level") { stepRow("print-level", "levelling"); return true; }
         if (action === "print:adhesion") { stepRow("print-adhesion", "adhesion"); return true; }
         if (action === "print:offset") return stepOffset();
+        if (action === "print:ladder") return ladder();
         if (action === "print:parking") return stepPark("print-parking");
         if (action === "print:park-hold") return stepPark("print-park-hold");
         if (action === "print:park-here") return keepHere();
@@ -2699,6 +2712,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         out.push([$("print-adhesion"), "print:adhesion"]);
         out.push([$("print-offset"), "print:offset"]);
         out.push([$("print-parking"), "print:parking"]);
+        out.push([$("print-ladder"), "print:ladder"]);
         out.push([$("print-park-hold"), "print:park-hold"]);
         out.push([$("print-park-here"), "print:park-here"]);
         out.push([$("print-pause"), "control:sd-pause"]);

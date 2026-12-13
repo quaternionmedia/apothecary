@@ -166,16 +166,26 @@ A start that levels by `home` or `stored-mesh` probes nothing and keeps the prof
 order: its nozzle is at temperature through the bed's wait.
 
 **A ladder finds the offset in one print.** A square a print finds one step of 0.05 mm,
-and a print's start, the bed's wait and the probe, is most of its time.
-`apothecary/slicer/first_layer_ladder.py` makes one file that lays every step: strips
-side by side, the first where the probe puts the nozzle, each after it 0.05 mm lower.
-The strip whose lines are pressed flat into one sheet names the offset to keep. It is
-made from a kept slice of a one-layer part for the printer: the slice's own start and
-end are kept as they are and its layers are replaced by the strips, each pushing the
-plastic a first layer asks for whatever height it is laid at, as a kept offset does. No
-strip is laid under 0.04 mm over where the probe puts the bed. The module is pure, text
-in and text out. No command or window makes a ladder yet: one is made by calling
-`ladder()` on a kept slice and keeping the result as a print file.
+and a print's start, the bed's wait and the probe, is most of its time. A ladder lays
+every step in one print: strips side by side, the first where the probe puts the
+nozzle, each after it 0.05 mm lower. The strip whose lines are pressed flat into one
+sheet names the offset to keep in the first layer row.
+
+The strips are a part, [`first_layer_ladder`](../parts/first_layer_ladder/README.md),
+drawn in OpenSCAD at one height and sliced as any part is. Where a slice is of that
+part, `apothecary/slicer/first_layer_ladder.py` then lowers the nozzle strip by strip
+in the sliced file. It finds the strips by where the first layer's plastic is laid
+along X, and sets the nozzle's height for each before plastic is laid in it: the
+slicer's own move down to the layer after a travel becomes the move down to the
+strip's height. The plastic pushed is the slicer's, the same for every strip, as a kept
+offset pushes it. A ladder whose lowest strip would be laid under 0.04 mm over where
+the probe puts the bed is refused, as is a slice whose first layer lies in one strip.
+The slice's values say the strips, left to right, under `ladder`.
+
+The Print window's **Ladder** button, beside the first layer row, chooses the part
+under makes and slices it for the printer in front, as the part declares: the bed
+probed first, no brim and no raft, whatever the rows were left at. The ring's Print ›
+Next slice › Ladder does the same.
 
 `first_layer_square` says which way to go. It is a square one first layer thick that declares the first layer `bed_shims` prints with: the bed probed
 first, no brim, no skirt ([its README](../parts/first_layer_square/README.md)).

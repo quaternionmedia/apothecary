@@ -378,6 +378,22 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     )
     _restored(page, stack)
 
+    # Ladder, beside the first layer row: the ladder part chosen under makes and sliced
+    # for this printer. The scripted slicer writes no strips, so the slice is refused,
+    # saying why: a file that is no ladder is never kept as one.
+    ladder = machine.locator("#print-ladder")
+    expect(ladder).to_be_visible()
+    ladder.click()
+    expect(machine.locator("#print-part")).to_have_value("first_layer_ladder", timeout=10000)
+    # The rows go back to the part's own: the raft tried above is not the ladder's.
+    expect(machine.locator("#print-adhesion")).to_have_value("")
+    expect(page.locator("#status")).to_contain_text(
+        "Slice: the ladder: the file does not say its first layer's height", timeout=60000
+    )
+    assert not [
+        s for s in http.get("/slicer/slices").json() if s["made"]["name"] == "first_layer_ladder"
+    ]
+
     # Nothing left armed, and no real port touched.
     assert http.get("/firmware/printers/armed").json() == {"armed": {}}
     touched = simulated["touched"]
