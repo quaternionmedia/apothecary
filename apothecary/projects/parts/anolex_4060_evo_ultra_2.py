@@ -113,6 +113,9 @@ class Params(BaseModel):
         6.0, ge=0.5, le=12, description="The end mill fitted, across (mm): every toolpath's"
     )
     tool_flutes: int = Field(2, ge=1, le=4, description="The end mill's flutes")
+    tool_length: float = Field(
+        20.0, ge=1, le=80, description="The end mill's cutting length (mm): no cut is deeper"
+    )
     touch_plate: bool = Field(True, description="A touch plate, which Probe Z touches off on")
     with_router: bool = Field(True, description="The trim router in its clamp")
     piece: Literal["all", "fixed", "table", "x", "z"] = Field(
@@ -200,9 +203,10 @@ SLOTS = (
         id="tool",
         name="End mill",
         feeds="Every toolpath written for this router is cut with it: its width, a pass no "
-        "deeper than half of it, and feeds slower the smaller it is. The tool's allowance "
-        "is kept for its diameter, so another tool is calibrated again.",
-        params={"diameter": "tool_diameter", "flutes": "tool_flutes"},
+        "deeper than half of it, and feeds slower the smaller it is. No cut goes deeper "
+        "than its cutting length. The tool's allowance is kept for its diameter, so "
+        "another tool is calibrated again.",
+        params={"diameter": "tool_diameter", "flutes": "tool_flutes", "length": "tool_length"},
     ),
     Slot(
         id="spindle",

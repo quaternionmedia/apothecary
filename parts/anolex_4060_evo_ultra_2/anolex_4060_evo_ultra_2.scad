@@ -41,6 +41,7 @@ frame_d = 930;  // [200:10:2400] The base, deep (mm)
 // touch plate; neither is drawn. The trim router is with_router, above.
 tool_diameter = 6;   // [0.5:0.5:12] The end mill fitted, across (mm)
 tool_flutes = 2;     // [1:1:4] The end mill's flutes
+tool_length = 20;    // [1:1:80] The end mill's cutting length (mm): no cut is deeper
 touch_plate = true;  // A touch plate, which Probe Z touches off on
 piece = "all";  // [all, fixed, table, x, z] What to draw: the whole machine, or one of what moves -- the table (Y), the X carriage with the Z motor (X), the Z slide with the clamp and the router (X and Z) -- or all that stands still
 

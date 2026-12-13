@@ -64,6 +64,12 @@ class Params(BaseModel):
     with_spool: bool = Field(True, description="A spool on the holder")
     with_lcd: bool = Field(True, description="The LCD and its bracket")
     probe: bool = Field(True, description="A bed probe, which Probe bed and Probe hot touch with")
+    nozzle_diameter: float = Field(
+        0.4, ge=0.1, le=1.2, description="The nozzle fitted, its bore (mm): every slice's"
+    )
+    nozzle_material: Literal["brass", "hardened steel", "stainless steel", "ruby"] = Field(
+        "brass", description="What the nozzle fitted is made of"
+    )
     piece: Literal["all", "fixed", "bed", "gantry", "hotend"] = Field(
         "all",
         description="The whole printer, or one piece of it: what stands still, the bed "
@@ -83,6 +89,14 @@ class Ender3Part(BasePart):
 
 
 SLOTS = (
+    Slot(
+        id="nozzle",
+        name="Nozzle",
+        feeds="Every slice made for this printer is drawn with it: the slicer's machine "
+        "is the one for its bore, so line widths and the filaments offered follow. The "
+        "first-layer offset is kept for its bore, so another nozzle is found again.",
+        params={"diameter": "nozzle_diameter", "material": "nozzle_material"},
+    ),
     Slot(
         id="probe",
         name="Bed probe",

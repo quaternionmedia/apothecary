@@ -135,12 +135,15 @@ def test_a_machine_says_what_it_is_fitted_with_as_its_part_ships_it(garage):
         "controller",
     ]
     tool = _slot(router["slots"], "tool")
-    assert tool["filled"] == {"fitted": True, "diameter": 6.0, "flutes": 2}
+    assert tool["filled"] == {"fitted": True, "diameter": 6.0, "flutes": 2, "length": 20.0}
     assert tool["from"] == "part" and "Every toolpath" in tool["feeds"]
     assert _slot(router["slots"], "controller")["filled"]["part"] == "anolex_grbl_esp32"
     assert router["record"] == []
     printer = client.get("/sites/garage/nodes/printer_1/slots").json()
-    assert [slot["id"] for slot in printer["slots"]] == ["probe", "mainboard"]
+    assert [slot["id"] for slot in printer["slots"]] == ["nozzle", "probe", "mainboard"]
+    nozzle = _slot(printer["slots"], "nozzle")
+    assert nozzle["filled"] == {"fitted": True, "diameter": 0.4, "material": "brass"}
+    assert nozzle["from"] == "part" and "Every slice" in nozzle["feeds"]
     # A piece that is no machine has nothing fitted.
     assert client.get("/sites/garage/nodes/router_coupon/slots").json()["slots"] == []
 
@@ -179,6 +182,44 @@ def test_a_tool_fitted_to_a_router_cuts_every_toolpath_written_for_it(garage):
     assert _slot(back.json()["slots"], "tool")["from"] == "part"
     assert len(back.json()["record"]) == 2
     assert client.post("/cam/cut", json=asked).json()["tool"]["diameter"] == 6.0
+
+
+def test_a_cut_deeper_than_the_end_mill_fitted_cuts_is_refused(garage):
+    """The coupon is cut through its stock: an end mill whose cutting length is shorter
+    than that writes no toolpath, saying both figures; a longer one cuts it."""
+    asked = {"part": "router_coupon", "site": "garage", "router": "cnc_router"}
+    through = client.post("/cam/cut", json=asked).json()["stock"]["thickness"] + 0.5
+    short = client.put(
+        "/sites/garage/nodes/cnc_router/slots/tool", json={"filling": {"length": through - 1}}
+    )
+    assert short.status_code == 200, short.text
+    refused = client.post("/cam/cut", json=asked)
+    assert refused.status_code == 400, refused.text
+    assert f"cut {through:g} mm deep" in refused.json()["detail"]
+    assert f"cnc_router cuts {through - 1:g} mm" in refused.json()["detail"]
+    client.put("/sites/garage/nodes/cnc_router/slots/tool", json={"filling": {"length": through}})
+    assert client.post("/cam/cut", json=asked).status_code == 200
+
+
+def test_a_printer_s_nozzle_is_kept_as_its_own_and_takes_only_a_nozzle(garage):
+    fitted = client.put(
+        "/sites/garage/nodes/printer_1/slots/nozzle",
+        json={"filling": {"diameter": 0.6, "material": "hardened steel"}},
+    )
+    assert fitted.status_code == 200, fitted.text
+    nozzle = _slot(fitted.json()["slots"], "nozzle")
+    assert nozzle["filled"] == {"fitted": True, "diameter": 0.6, "material": "hardened steel"}
+    assert nozzle["from"] == "kept"
+    wide = client.put(
+        "/sites/garage/nodes/printer_1/slots/nozzle", json={"filling": {"diameter": 4}}
+    )
+    assert wide.status_code == 400 and "nozzle_diameter" in wide.json()["detail"]
+    wood = client.put(
+        "/sites/garage/nodes/printer_1/slots/nozzle", json={"filling": {"material": "wood"}}
+    )
+    assert wood.status_code == 400
+    back = client.delete("/sites/garage/nodes/printer_1/slots/nozzle")
+    assert _slot(back.json()["slots"], "nozzle")["from"] == "part"
 
 
 def test_a_slot_takes_only_what_it_is_and_a_capability_can_be_taken_off(garage):

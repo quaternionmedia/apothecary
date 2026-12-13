@@ -81,17 +81,20 @@ own travel is wrong is set from a GRBL terminal. Apothecary sends no `$` setting
 
 **What it is fitted with.** A machine's part names what is changed on it, its slots
 (`BasePart.slots`): the router's end mill, its trim router, its touch plate and its
-controller; the printer's bed probe and its mainboard. What fills a slot is among the
-machine's numbers, so it is set in Parameters and kept with **⇩ Keep here** like its
-size: `tool_diameter` and `tool_flutes`, and a tick for each thing it has
+controller; the printer's nozzle, its bed probe and its mainboard. What fills a slot is
+among the machine's numbers, so it is set in Parameters and kept with **⇩ Keep here**
+like its size: `tool_diameter`, `tool_flutes` and `tool_length`, the printer's
+`nozzle_diameter` and `nozzle_material`, and a tick for each thing it has
 (`with_router`, `touch_plate`, the printer's `probe`). Selected lists each slot under
 **Fitted**, with what fills it, whether that is kept here, and in its title what follows
 from it. `GET /sites/{site}/nodes/{path}/slots` answers the same, with the machine's
 dated record: every keeping and letting go, what it was and what it is now.
 
 - **The end mill** cuts every toolpath written for the router: its width, a pass no
-  deeper than half of it, and feeds slower the smaller it is. The tool's allowance is
-  kept for its diameter, so another tool is calibrated again. A part drawn for a tool
+  deeper than half of it, and feeds slower the smaller it is. Its cutting length is how
+  far down it cuts, 20 mm as shipped. A part whose deepest cut is past that is refused,
+  saying both depths. The tool's allowance is kept for its diameter, so another tool is
+  calibrated again. A part drawn for a tool
   of its own, as a small badge is, is refused where another is fitted, saying which
   to fit or what to draw it for.
 - **No trim router fitted**: the router is drawn without one, Toolpath is greyed in
