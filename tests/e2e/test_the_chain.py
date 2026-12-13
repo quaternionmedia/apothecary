@@ -153,6 +153,29 @@ PICTURED = {
         "which the tour does not do. A piece made is a part to design. The picture is "
         "Marks.",
     ),
+    "extrusion": (
+        "measure",
+        "Feed a printer: what it feeds of what it is asked, and what its retractions lose",
+        "A printer is checked before a part is printed on it. printer_1's Machine is "
+        "opened. Heat is left to the reader: the nozzle at the filament's temperature, "
+        "with control armed. Mark is a pen on the filament, 120 mm above the extruder. "
+        "Feed is Extrude 100 mm in the Print window's extrusion row, which the tour does "
+        "not press. Measure is what is left to the mark, typed and kept: the row says "
+        "what was fed of what was asked. Return is Retract and return, and what the "
+        "nozzle showed after. The picture is Measure. The tour heats nothing and feeds "
+        "nothing.",
+    ),
+    "first-layer": (
+        "ladder",
+        "Place a nozzle: a ladder of strips, and the step that lays the first layer flat",
+        "A printer's nozzle is placed over its bed for the first layer. Ladder is the "
+        "button beside the Print window's first layer row, which slices strips each laid "
+        "0.05 mm lower than the one before, as one print. Print is left to the reader. "
+        "Read is the strips, from the left: the one pressed flat into one sheet. Keep is "
+        "that strip's step chosen in the first layer row, which every slice after takes. "
+        "The journey hands on to Level a bed and to Print a part. The picture is Ladder. "
+        "The tour slices no ladder and keeps no offset.",
+    ),
     "level": (
         "measure",
         "Level a bed: its readings, what a shim fits, and the shims that level it",
@@ -259,6 +282,11 @@ def _shown(page, pid: str) -> None:
     page.wait_for_function(
         "(id) => window.apothecaryPanels.state(id)?.shown", arg=pid, timeout=15000
     )
+
+
+def _seen(page, selector: str) -> None:
+    """The control a stage names is drawn, not only written in a row that is hidden."""
+    expect(page.locator(selector)).to_be_visible(timeout=20000)
 
 
 def _says(page, pid: str, words) -> None:
@@ -389,6 +417,15 @@ STANDS = {
     ("drawing", "marks"): lambda page: _says(page, "marks", "whiteboard.png · whiteboard"),
     ("drawing", "models"): lambda page: _says(page, "models", "qmcp"),
     ("drawing", "pieces"): _selected("whiteboard"),
+    ("extrusion", "heat"): _on(PRINTER),
+    ("extrusion", "mark"): lambda page: _seen(page, "#print-unchecked-go"),
+    ("extrusion", "feed"): lambda page: _seen(page, "#print-extrude"),
+    ("extrusion", "measure"): lambda page: _seen(page, "#print-extrusion-left"),
+    ("extrusion", "return"): lambda page: _seen(page, "#print-retract"),
+    ("first-layer", "ladder"): lambda page: _seen(page, "#print-ladder"),
+    ("first-layer", "print"): _on(PRINTER),
+    ("first-layer", "read"): lambda page: _seen(page, "#print-offset"),
+    ("first-layer", "keep"): lambda page: _seen(page, "#print-offset"),
     ("level", "heat"): _on(PRINTER),
     ("level", "probe"): lambda page: _says(page, "bed-runs", "printer_1's board"),
     ("level", "compare"): lambda page: _says(page, "bed-differences", "No heated pair yet"),
@@ -486,8 +523,9 @@ DID = {
         "whiteboard.png pinned at whiteboard, as its Picture › Folder does",
         "3 shapes found at whiteboard, as its Picture › Find shapes › outline does",
     ],
+    "extrusion": ["printer_1's Machine opened"],
+    "first-layer": [],
     "level": [
-        "printer_1's Machine opened",
         "printer_1 framed in the world, as f does",
         "bed_shims chosen",
         "bed_shims's cabinet in Part › Feedback",

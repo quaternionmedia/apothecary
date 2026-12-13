@@ -26,6 +26,8 @@ the chain the page manages, and each journey hands the next what it made.
 | Run a site | The site is brought up, then watched |
 | Watch a print | The family's members watch a print through a camera and a microphone at the printer |
 | Read a drawing | A photographed drawing is read into shapes, which stand up as parts to design |
+| Feed a printer | A printer is asked for 100 mm of filament and what it fed is measured, then its retractions are watched: what it feeds is checked before a part is printed |
+| Place a nozzle | A ladder of strips, each laid lower than the last, is printed and read, and the step that lays the first layer flat is kept |
 | Level a bed | The shims that level a printer's bed are computed from its readings, and are a part to print |
 | Set up a machine | A machine standing in a site is chosen, pinned, asked and measured, and its numbers are kept for it as it is built |
 | Upgrade a machine | A machine that changed has its new numbers kept in place of the old, and what was measured on it before is measured again. An axis fitted, the router's rotary, has its controller set, is turned and is zeroed on itself |
@@ -229,6 +231,12 @@ act is, and the reader acts.
 | Steps | The Procedure | Presses GO |
 | Knobs | The deck, and the printer's Machine | Turns a knob |
 | Pieces | The shapes found | Chooses Picture › Make |
+| Heat (Feed a printer) | The Machine | Arms control and heats the nozzle |
+| Feed | The Print window's extrusion row | Presses Extrude 100 mm |
+| Measure (Feed a printer) | The extrusion row | Measures what is left to the mark, types it and keeps it |
+| Return | The extrusion row | Presses Retract and return, then says what the nozzle showed |
+| Ladder | The Print window's first layer row | Presses Ladder |
+| Read | The Print window | Reads the strips and chooses one |
 | Heat (Level a bed) | The Machine | Heats the bed |
 | Probe | Runs | Probes |
 | Measure | bed_shims' Parameters | Types the bed screw and the mount's outer diameter, and keeps them |

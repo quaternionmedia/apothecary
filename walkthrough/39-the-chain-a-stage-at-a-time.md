@@ -190,14 +190,50 @@ Last, what is seen becomes parts, and the chain closes. The whiteboard is chosen
     Read a drawing › 6 Pieces (the tour): Picture › Make stands each shape up as a piece: a part to design and to make.
 ```
 
-## 10. Level a bed: its readings, what a shim fits, and the shims that level it
+## 10. Feed a printer: what it feeds of what it is asked, and what its retractions lose
+
+A printer is checked before a part is printed on it. printer_1's Machine is opened. Heat is left to the reader: the nozzle at the filament's temperature, with control armed. Mark is a pen on the filament, 120 mm above the extruder. Feed is Extrude 100 mm in the Print window's extrusion row, which the tour does not press. Measure is what is left to the mark, typed and kept: the row says what was fed of what was asked. Return is Retract and return, and what the nozzle showed after. The picture is Measure. The tour heats nothing and feeds nothing.
+
+![Feed a printer: what it feeds of what it is asked, and what its retractions lose](screenshots/39-10-feed-a-printer-what-it-feeds-of-what-it-is-asked-a.png)
+
+```
+1 Heat: printer_1's Machine opened; Feed a printer entered, its windows laid out
+    Feed a printer › 1 Heat (the tour): Arm control in the Machine and set the hotend to the filament's temperature in its pad, under Heaters. The check feeds plastic through a hot nozzle, and is refused through a cold one.
+2 Mark: nothing more to do
+    Feed a printer › 2 Mark (the tour): Mark the filament 120 mm above where it enters the extruder, with a pen or a piece of tape. What is left to the mark after the feed says what was fed.
+3 Feed: nothing more to do
+    Feed a printer › 3 Feed (the tour): Press Extrude 100 mm in the Print window's extrusion row. It feeds for about a minute, in ten slow moves. The tour does not press it.
+4 Measure: nothing more to do
+    Feed a printer › 4 Measure (the tour): Measure from the extruder's inlet to the mark, type it under mm left and press Keep. 20 mm left is all that was asked. The row says what was fed, and what to look at where the printer fed short.
+5 Return: nothing more to do
+    Feed a printer › 5 Return (the tour): Press Retract and return and watch the nozzle: five retractions at a print's speeds, then a little fed. Press Came at once, or Hesitated where the plastic waited or came thin.
+```
+
+## 11. Place a nozzle: a ladder of strips, and the step that lays the first layer flat
+
+A printer's nozzle is placed over its bed for the first layer. Ladder is the button beside the Print window's first layer row, which slices strips each laid 0.05 mm lower than the one before, as one print. Print is left to the reader. Read is the strips, from the left: the one pressed flat into one sheet. Keep is that strip's step chosen in the first layer row, which every slice after takes. The journey hands on to Level a bed and to Print a part. The picture is Ladder. The tour slices no ladder and keeps no offset.
+
+![Place a nozzle: a ladder of strips, and the step that lays the first layer flat](screenshots/39-11-place-a-nozzle-a-ladder-of-strips-and-the-step-tha.png)
+
+```
+1 Ladder: Place a nozzle entered, its windows laid out
+    Place a nozzle › 1 Ladder (the tour): Press Ladder beside the first layer row in the Print window. It slices a row of strips for this printer, the first as the probe puts the nozzle and each after it 0.05 mm lower, as one print.
+2 Print: nothing more to do
+    Place a nozzle › 2 Print (the tour): Arm control in the Machine and press ▶ Print. The strips are laid after the bed's wait and its probe. The tour does not press ▶ Print.
+3 Read: nothing more to do
+    Place a nozzle › 3 Read (the tour): Read the strips from the left. Lines pressed flat into one smooth sheet are right. Lines round and standing apart are high: look to the right. Lines thin, see-through or scraped are low: look to the left.
+4 Keep: nothing more to do
+    Place a nozzle › 4 Keep (the tour): Choose the right strip's step in the first layer row: the second strip is 0.05 mm lower, the third 0.10. The row keeps it for the printer, and every slice made after takes it.
+```
+
+## 12. Level a bed: its readings, what a shim fits, and the shims that level it
 
 A printer's bed is levelled on its mounts. printer_1's Machine is opened. Heat and Probe are left to the reader. Runs lists what the bench kept, with the printer framed. Compare is the second run less the first, the floor a shim must clear. Measure chooses bed_shims, the piece on printer_1's bed, with its numbers in Parameters. The bed screw is chosen there and a mount's outer diameter typed from calipers, and Keep mount in Fixes keeps both as printer_1's. Shims draws each shim at its screw. Print slices them for the printer, where Print a part goes on. The picture is Measure. The measuring is left to the reader.
 
-![Level a bed: its readings, what a shim fits, and the shims that level it](screenshots/39-10-level-a-bed-its-readings-what-a-shim-fits-and-the-.png)
+![Level a bed: its readings, what a shim fits, and the shims that level it](screenshots/39-12-level-a-bed-its-readings-what-a-shim-fits-and-the-.png)
 
 ```
-1 Heat: printer_1's Machine opened; Level a bed entered, its windows laid out
+1 Heat: Level a bed entered, its windows laid out
     Level a bed › 1 Heat (the tour): Arm control in the Machine. ▤ Probe hot, in the next stage, heats the bed to the loaded filament's bed temperature and holds it there for the seconds typed beside it. The bed is held because the plate and the probe move as they warm.
 2 Probe: printer_1 framed in the world, as f does
     Level a bed › 2 Probe (the tour): Press ▤ Probe hot in Runs. The bed is heated, held and probed twice. Runs lists each run, and the one chosen is drawn over the bed.
@@ -215,11 +251,11 @@ A printer's bed is levelled on its mounts. printer_1's Machine is opened. Heat a
     Level a bed › 8 After (the tour): Differences shows after less before. History shows each reading's range against the bound for a stored mesh.
 ```
 
-## 11. Set up a machine: chosen, pinned, asked, measured and kept as it is built
+## 13. Set up a machine: chosen, pinned, asked, measured and kept as it is built
 
 A machine standing in a site for the first time is set up. cnc_router is chosen, and Selected says the part it is built from and where its working area's figure comes from. Pin is Pinned beside Selected, where Flash a board goes on for a board never flashed. Ask is its Machine, with what its board answered. Measure opens the router's own numbers in Parameters: its working area, its table and its base. Keep is the same window, where ⇩ Keep here keeps what is staged for this machine, in this site. Prove is its Cut window, where Calibrate a router goes on. The picture is Measure. The tour types no number and keeps none.
 
-![Set up a machine: chosen, pinned, asked, measured and kept as it is built](screenshots/39-11-set-up-a-machine-chosen-pinned-asked-measured-and-.png)
+![Set up a machine: chosen, pinned, asked, measured and kept as it is built](screenshots/39-13-set-up-a-machine-chosen-pinned-asked-measured-and-.png)
 
 ```
 1 Stand: cnc_router's Machine opened; cnc_router framed in the world, as f does; Set up a machine entered, its windows laid out
@@ -236,11 +272,11 @@ A machine standing in a site for the first time is set up. cnc_router is chosen,
     Set up a machine › 6 Prove (the tour): A machine set up is proved by a piece it makes. Calibrate a router cuts a face and keeps the tool's allowance. Level a bed probes a printer's bed and makes its shims. Drive a machine moves it by hand.
 ```
 
-## 12. Upgrade a machine: what changed, its new numbers, and what to probe again
+## 14. Upgrade a machine: what changed, its new numbers, and what to probe again
 
 A machine already set up has changed. cnc_router is chosen, and Selected says what is kept for it now and what it is fitted with. Numbers opens the router's own numbers in Parameters, where a longer table or another end mill is typed and Apply draws it. Keep is the same window, where ⇩ Keep here replaces what was kept. Stale is its Machine: a table map and a tool's allowance were measured on the machine as it was. Prove is its Cut window, where Calibrate a router goes on. The picture is Numbers. The tour types no number and keeps none.
 
-![Upgrade a machine: what changed, its new numbers, and what to probe again](screenshots/39-12-upgrade-a-machine-what-changed-its-new-numbers-and.png)
+![Upgrade a machine: what changed, its new numbers, and what to probe again](screenshots/39-14-upgrade-a-machine-what-changed-its-new-numbers-and.png)
 
 ```
 1 Changed: cnc_router framed in the world, as f does; Upgrade a machine entered, its windows laid out
@@ -257,11 +293,11 @@ A machine already set up has changed. cnc_router is chosen, and Selected says wh
     Upgrade a machine › 6 Prove (the tour): The machine as it is now is proved by a piece it makes. Calibrate a router cuts a face and keeps the tool's allowance. Level a bed probes a printer's bed again.
 ```
 
-## 13. Change a tool: the one fitted, what follows from another, the rack and the record
+## 15. Change a tool: the one fitted, what follows from another, the rack and the record
 
 A machine's tool is changed. cnc_router is chosen, and the Tool window draws the end mill fitted to it. Describe is What follows, which says what a toolpath takes from the tool fitted, and from another once its numbers are set in the Tool window. Rack holds the tools not fitted. Keep opens the router's numbers in Parameters, where a tool staged is seen, and ⇩ Keep here keeps it. Again is the Record, and hands on to Calibrate a router, since an allowance is its bit's own. The picture is Describe. The tour describes no tool and keeps none.
 
-![Change a tool: the one fitted, what follows from another, the rack and the record](screenshots/39-13-change-a-tool-the-one-fitted-what-follows-from-ano.png)
+![Change a tool: the one fitted, what follows from another, the rack and the record](screenshots/39-15-change-a-tool-the-one-fitted-what-follows-from-ano.png)
 
 ```
 1 Fitted: cnc_router's and printer_1's Machines closed: Change a tool has no machine in it; Change a tool entered, its windows laid out
@@ -276,11 +312,11 @@ A machine's tool is changed. cnc_router is chosen, and the Tool window draws the
     Change a tool › 5 Again (the tour): The Record has the change, dated. What was found with the old tool is not the new one's. A router's allowance is kept for the width it was measured with: Calibrate a router cuts a face with the new one. A printer's first-layer offset is kept for each bore: print a one-layer square and keep what it shows.
 ```
 
-## 14. Compose a badge: a face or a word, in the Badge window
+## 16. Compose a badge: a face or a word, in the Badge window
 
 A part is composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened as Part › Edit opens it. Pick is the Badge window, which holds six faces, each drawn after its emoji, and the word. Each is staged in the badge's editor and drawn. Shape is the badge's word and font, or its face's size, there, with its other numbers in Parameters. Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick. Choosing a face is left to the reader.
 
-![Compose a badge: a face or a word, in the Badge window](screenshots/39-14-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
+![Compose a badge: a face or a word, in the Badge window](screenshots/39-16-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
 
 ```
 1 Pick: apothecary opened, where Design a part, a badge stands (garage was open); badge's editor opened, as Part › Edit does; Design a part, a badge entered, its windows laid out
@@ -291,11 +327,11 @@ A part is composed in a window of its own. The universe opens, where every part 
     Design a part, a badge › 3 Make (the tour): At the foot of the Badge window, ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
 ```
 
-## 15. Join a hose: two ends, each one part at its numbers, and the adapter between them
+## 17. Join a hose: two ends, each one part at its numbers, and the adapter between them
 
 A part can be made between two others. In the universe, where every part stands, the dust port is chosen and its editor opened. Its presets stand above its numbers in Parameters: a hose's end, a port, a tool's stub. Each is typed over with what calipers read. ⇄ Adapter in Selected keeps one end. At the other end's numbers it asks the server for the adapter between them. Adapter is the adapter's editor, which says each end's fit. Ready is whether the adapter can be printed, and ⚒ Make takes it on. The picture is Ends. Keeping an end and measuring the numbers are left to the reader.
 
-![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-15-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
+![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-17-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
 
 ```
 1 Ends: apothecary opened, where Design a part, a hose stands (garage was open); dust_port's editor opened, as Part › Edit does; Design a part, a hose entered, its windows laid out

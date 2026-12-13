@@ -162,6 +162,45 @@ bore, with a line 0.22, 0.42, 0.63 or 0.82 mm wide.
 for, the machine and process a slice takes, the bores the installed slicer has, and why
 not where a slice would be refused.
 
+## A printer's extrusion check
+
+A slice asks the extruder for lengths of filament. Whether the printer feeds them is the
+printer's: its board's steps for a millimetre, its gear's grip, a nozzle part blocked.
+A first layer of thin, separate lines can be a nozzle standing high or a printer feeding
+short. The check tells the two apart before a part is printed
+(`apothecary/slicer/extrusion_check.py`). It is two things, in the Print window's
+**extrusion** row:
+
+The extrusion row and the first layer row are the printer's, so both stand in the Print
+window with no part named under *makes*.
+
+- **The feed.** Mark the filament 120 mm above where it enters the extruder. **Extrude
+  100 mm** feeds that length through the hot nozzle in ten slow moves (`G1 E10 F100`).
+  Measure what is left to the mark, type it under *mm left* and **Keep**. 20 mm left is
+  all that was asked. Within 3 % the printer feeds what it is asked. Past that the row
+  says how far short or over, that every slice lays that much too little or too much,
+  and what to look at.
+- **The return.** **Retract and return** draws the filament back 4 mm and returns it,
+  five times at a slice's own speeds, then feeds 10 mm slowly. The server sends it as one
+  act, relative extrusion said first ([firmware.md](firmware.md)). **Came at once** or
+  **Hesitated** keeps what the nozzle showed.
+
+Both buttons are refused where control is not armed, where a job is running, and where
+the nozzle is under 180 °C, each saying which. What is kept is what a person measured
+and saw, for the printer, with every check kept before (`extrusion/<site>/<printer>.json`
+in the state folder). Nothing is worked out into a setting: a printer that feeds short
+is put right at the printer.
+
+Where a printer's extrusion is not checked, or no first-layer offset is kept for it,
+the Print window says so over ▶ Print, in a line with a link to the journey that does
+it: *Feed a printer*, then *Place a nozzle* ([the tour](tour.md)). It is a word and no
+refusal.
+
+| Route | |
+|---|---|
+| `GET /slicer/extrusion?site=&printer=` | The check as kept, what it says, and the lines each button sends |
+| `POST /slicer/extrusion` | `{site, printer, left, retraction, note}`: what is left to the mark, in mm, and `steady` or `hesitates`; either alone keeps the other as it was |
+
 ## A printer's first-layer offset
 
 The first-layer offset is how far a printer's nozzle stands on the first layer from

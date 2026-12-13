@@ -1150,6 +1150,8 @@ The journeys are in the order of the chain the page manages.
 | **Run a site** (`run`) | 1 Steps, 2 Members, 3 Audit, 4 Space, 5 Hour | a site in working order, and what each machine's hour held |
 | **Watch a print** (`watching`) | 1 Tokens, 2 Mic, 3 Camera, 4 Home, 5 Square, 6 Print, 7 Heard | a print on printer_1 heard by joe and recorded by a camera, which alfred reads ([working-space.md](working-space.md#a-jobs-recording)) |
 | **Read a drawing** (`drawing`) | 1 Board, 2 Picture, 3 Shapes, 4 Marks, 5 Models, 6 Pieces | shapes that stand up as pieces: parts, to design |
+| **Feed a printer** (`extrusion`) | 1 Heat, 2 Mark, 3 Feed, 4 Measure, 5 Return | what printer_1 feeds of what it is asked, and what its retractions show, kept for it ([slicer.md](slicer.md#a-printers-extrusion-check)) |
+| **Place a nozzle** (`first-layer`) | 1 Ladder, 2 Print, 3 Read, 4 Keep | printer_1's first-layer offset, read from a ladder of strips ([slicer.md](slicer.md#a-printers-first-layer-offset)) |
 | **Level a bed** (`level`) | 1 Heat, 2 Probe, 3 Compare, 4 Measure, 5 Shims, 6 Print, 7 Fit, 8 After | the shims that level printer_1's bed on its mounts ([bed-shims.md](bed-shims.md#in-the-page)) |
 | **Set up a machine** (`setup`) | 1 Stand, 2 Pin, 3 Ask, 4 Measure, 5 Keep, 6 Prove | a machine's numbers kept as it is built ([cnc.md](cnc.md#the-machines-size-and-changing-it)) |
 | **Upgrade a machine** (`upgrade`) | 1 Changed, 2 Numbers, 3 Keep, 4 Stale, 5 Axis, 6 Prove | a changed machine's new numbers, what to measure on it again, and an axis fitted: the controller set for it, turned and zeroed |

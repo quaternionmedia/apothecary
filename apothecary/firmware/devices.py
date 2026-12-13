@@ -1472,6 +1472,42 @@ def printer_jog(
 JOG_WAIT_S = 2.0  # how long a jog waits for the link behind another exchange
 
 
+def retract_check(
+    port: str,
+    state: Optional[FirmwareState] = None,
+    links: Optional[gcode.PrinterLinks] = None,
+) -> PrinterQueryResult:
+    """A printer's retractions and returns, as a slice makes them, then a little fed to
+    see: one act on the port, with the latch armed. Its retractions are faster than a
+    hand-sent line may be (``gcode.EXTRUDE_FEED_MAX``), so they are sent from here and
+    from nowhere else: ``M83`` first, on the link held from the first line to the last,
+    so no other hand's line goes between and each length is a distance, never a place
+    the extruder is sent to. A printer's alone."""
+    state = state or get_state()
+    links = links or gcode.get_printer_links()
+    if dialect_of(port, state) == grbl.DIALECT:
+        raise ValueError("a router has no extruder to retract")
+    can.raise_for(can.not_armed(port, links.control.armed(port)), "armed")
+    if links.get(port) is None:
+        printer_status(port, state=state, links=links)
+    link = links.get(port)
+    if link is None:
+        raise ToolchainError(f"{port}: no printer link (is it a G-code printer?)")
+    if dialect_of(port, state) == grbl.DIALECT:  # identified just now, as a router
+        raise ValueError("a router has no extruder to retract")
+    with link.together(wait=JOG_WAIT_S):
+        printer_control(port, "M83", state, links)
+        # The check's own lines, bounded where they are written and not by the
+        # hand-sent bound they are faster than.
+        gcode.send_retract_check(link)
+        return printer_control(
+            port, f"G1 E{gcode.EXTRUDE_MAX_MM:g} F{RETRACT_CHECK_FEED_AFTER}", state, links
+        )
+
+
+RETRACT_CHECK_FEED_AFTER = 100  # mm/min, the little fed after the retractions
+
+
 # What a person may still send while a job holds the port: the stop always; while a
 # streamed job runs, what its dialect allows (``Dialect.job_allows``); a probe keeps
 # only the stop.

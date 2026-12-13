@@ -1344,3 +1344,28 @@ def test_what_was_said_on_one_screen_is_not_said_under_the_next_but_a_refusal_is
     _to(one, "status")
     assert one.strip["art"]["footer"] == controller.said[0]
     assert one.strip["art"]["footer_colour"] == "red"
+
+
+def test_a_retraction_check_is_one_act_the_firmware_sends_relative_said_first(bench):
+    """Retract and return (``devices.retract_check``): M83, five retractions and returns
+    at a slice's speeds, then a little fed, as one act with the latch. Its fast lines are
+    refused from a hand at any length, so a printer left taking E as a place is never
+    sent to one at a retraction's speed."""
+    _controller, _one, links = bench
+    with pytest.raises(Exception, match="armed"):
+        devices.retract_check(PRINTER)
+    links.control.arm(PRINTER)
+    before = links.log_for(PRINTER).next_index
+    devices.retract_check(PRINTER)
+    sent = [
+        e["text"]
+        for e in links.log_for(PRINTER).since(before)["entries"]
+        if e["kind"] == "tx" and e["text"].startswith(("M83", "G1 E"))
+    ]
+    assert sent == ["M83", *["G1 E-4 F3600", "G1 E4 F2400"] * 5, "G1 E10 F100"]
+    for line in ("G1 E-4 F3600", "G1 E4 F2400", "G1 E4 F301"):
+        with pytest.raises(ValueError):
+            devices.printer_control(PRINTER, line)
+    links.control.arm(ROUTER)
+    with pytest.raises(ValueError, match="no extruder"):
+        devices.retract_check(ROUTER)

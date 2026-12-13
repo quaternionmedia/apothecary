@@ -30,9 +30,11 @@ made:
 6. The site is brought up a step at a time through the family's hub, then watched.
 7. The family's members watch a print through a camera and a microphone at the printer.
 8. A photographed drawing is read into pieces, which are parts to design.
-9. The shims that level a printer's bed are computed from its readings, a part to print.
-10. A badge is composed in a window, a face or a word, to print or cut.
-11. Two ends are joined by an adapter the server derives between them, a part to print.
+9. A printer is made ready before a part is printed on it: that it feeds the plastic it
+   is asked for, and where its nozzle stands on the first layer.
+10. The shims that level a printer's bed are computed from its readings, a part to print.
+11. A badge is composed in a window, a face or a word, to print or cut.
+12. Two ends are joined by an adapter the server derives between them, a part to print.
 
 The tour takes the page to a stage by the stage's ``puts``. A put is what the page does
 to stand where the stage is. Each put is a verb the page already has, with its subject.
@@ -1475,6 +1477,112 @@ RETOOL = Journey(
 )
 
 
+# A printer made ready to print, before any part is printed on it. Feed a printer checks
+# that it feeds the plastic it is asked for, and Place a nozzle finds where its nozzle
+# stands on the first layer. Two short journeys, chained: the first hands on to the second, and the second to Level a bed and
+# Print a part. Neither sends the printer a line itself: the Print window's buttons do,
+# pressed by the reader, with control armed.
+EXTRUSION = Journey(
+    id="extrusion",
+    title="Feed",
+    group="Machine",
+    requires="machine",
+    opened_by="a printer's badge or its row in Site, then its Print window",
+    view=_machine_view("machine-print", active="machine-print"),
+    name="Feed a printer",
+    staged_on=(("machine", "printer_1"),),
+    steps=(
+        Step(
+            "heat",
+            "Heat",
+            "Arm control in the Machine and set the hotend to the filament's temperature in "
+            "its pad, under Heaters. The check feeds plastic through a hot nozzle, and is "
+            "refused through a cold one.",
+            forward=("machine",),
+            owns=("machine",),
+        ),
+        Step(
+            "mark",
+            "Mark",
+            "Mark the filament 120 mm above where it enters the extruder, with a pen or a "
+            "piece of tape. What is left to the mark after the feed says what was fed.",
+            forward=("machine-print",),
+            owns=("machine-print",),
+        ),
+        Step(
+            "feed",
+            "Feed",
+            "Press Extrude 100 mm in the Print window's extrusion row. It feeds for about a "
+            "minute, in ten slow moves. The tour does not press it.",
+            forward=("machine-print",),
+        ),
+        Step(
+            "measure",
+            "Measure",
+            "Measure from the extruder's inlet to the mark, type it under mm left and press "
+            "Keep. 20 mm left is all that was asked. The row says what was fed, and what to "
+            "look at where the printer fed short.",
+            forward=("machine-print",),
+        ),
+        Step(
+            "return",
+            "Return",
+            "Press Retract and return and watch the nozzle: five retractions at a print's "
+            "speeds, then a little fed. Press Came at once, or Hesitated where the plastic "
+            "waited or came thin.",
+            forward=("machine-print",),
+            hands_to=(("first-layer", "ladder"),),
+        ),
+    ),
+)
+
+FIRST_LAYER = Journey(
+    id="first-layer",
+    title="Place",
+    group="Machine",
+    requires="machine",
+    opened_by="a printer's badge or its row in Site, then its Print window",
+    view=_machine_view("machine-print", active="machine-print"),
+    name="Place a nozzle",
+    staged_on=(("machine", "printer_1"),),
+    steps=(
+        Step(
+            "ladder",
+            "Ladder",
+            "Press Ladder beside the first layer row in the Print window. It slices a row of "
+            "strips for this printer, the first as the probe puts the nozzle and each after "
+            "it 0.05 mm lower, as one print.",
+            forward=("machine-print",),
+            owns=("machine-print",),
+        ),
+        Step(
+            "print",
+            "Print",
+            "Arm control in the Machine and press ▶ Print. The strips are laid after the "
+            "bed's wait and its probe. The tour does not press ▶ Print.",
+            forward=("machine-print",),
+            owns=("machine",),
+        ),
+        Step(
+            "read",
+            "Read",
+            "Read the strips from the left. Lines pressed flat into one smooth sheet are "
+            "right. Lines round and standing apart are high: look to the right. Lines thin, "
+            "see-through or scraped are low: look to the left.",
+            forward=("machine-print",),
+        ),
+        Step(
+            "keep",
+            "Keep",
+            "Choose the right strip's step in the first layer row: the second strip is 0.05 "
+            "mm lower, the third 0.10. The row keeps it for the printer, and every slice "
+            "made after takes it.",
+            forward=("machine-print",),
+            hands_to=(("level", "heat"), ("make", "choose")),
+        ),
+    ),
+)
+
 JOURNEYS: Tuple[Journey, ...] = (
     DESIGN,
     MAKE,
@@ -1485,6 +1593,8 @@ JOURNEYS: Tuple[Journey, ...] = (
     RUN,
     WATCH,
     DRAWING,
+    EXTRUSION,
+    FIRST_LAYER,
     LEVEL,
     SETUP,
     UPGRADE,
