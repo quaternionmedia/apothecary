@@ -239,3 +239,32 @@ def test_the_cut_window_tiles_a_badge_flat_and_round_the_rotary(page: Page, url:
         )
     finally:
         _fit(url, False)
+
+
+@pytest.mark.e2e
+def test_the_cut_window_tiles_a_grid_of_emoji_badges(page: Page, url: str):
+    """Every tile an emoji badge and the emoji differing by column, written in the tiles
+    box: one toolpath of three badges, each its own emoji's edges, drawn on the table."""
+    _fit(url, False)
+    machine, _pad = _open_armed(page, url)
+    machine.locator("#print-part").select_option("badge")
+    machine.locator("#print-tile-vary").fill("kind=emoji; emoji: 😀, 🤖, 🚀")
+    machine.locator("#print-tile-vary").press("Tab")
+    expect(machine.locator("#print-tile-columns")).to_have_value("3")
+    machine.locator("#print-slice").click()
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=15000)
+    expect(machine.locator("#print-slice-said")).to_contain_text(
+        "tiled 3 by 1, 4 mm apart, every tile kind emoji: a emoji 😀; b emoji 🤖; c emoji 🚀"
+    )
+    expect(machine.locator("#print-preview-said")).to_contain_text("all of it", timeout=10000)
+    record = httpx.get(f"{url}/cam/cuts", timeout=15.0).json()[0]
+    assert record["part"] == "badge" and record["stock"]["x"] == 308
+    assert all(o["cut"] for o in record["operations"]), record["messages"]
+    assert [o["kind"] for o in record["operations"]].count("disc") == 3
+    # What is no one emoji is refused by its tile, in the part's words.
+    machine.locator("#print-tile-vary").fill("kind=emoji; emoji: 🤖, no")
+    machine.locator("#print-tile-vary").press("Tab")
+    machine.locator("#print-slice").click()
+    expect(page.locator("#status")).to_contain_text(
+        "tile b (emoji no): 'no' is 2 characters: one emoji"
+    )

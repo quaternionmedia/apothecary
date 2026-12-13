@@ -327,6 +327,63 @@ def test_a_spacing_round_the_rotary_says_how_far_a_turned(garage):
     assert last.value == 0  # nothing was measured of the tool
 
 
+def test_a_grid_of_emoji_badges_is_one_toolpath_an_emoji_a_column(garage):
+    """Every tile an emoji badge, the emoji differing by column: each tile's lines are
+    its own emoji's, and the record says which is where."""
+    from apothecary import emoji_outline
+
+    faces = ["😀", "🤖", "🚀"]
+    tile = TileOf(columns=3, every={"kind": "emoji"}, across=Vary(param="emoji", values=faces))
+    whole, laid = tiles.tiled(BADGE, {}, tile)
+    assert laid.words == (
+        "tiled 3 by 1, 4 mm apart, every tile kind emoji: a emoji 😀; b emoji 🤖; c emoji 🚀"
+    )
+    grooves = [op for op in whole.operations if isinstance(op, Groove)]
+    assert len(grooves) == sum(len(emoji_outline.contours(f, 0.62 * 80)) for f in faces)
+    written = toolpath.write(whole, "badge")
+    assert all(op.cut for op in written.operations), written.messages
+    done = client.post(
+        "/cam/cut",
+        json={
+            "part": "badge",
+            "site": "garage",
+            "router": "cnc_router",
+            "tile": {
+                "columns": 2,
+                "rows": 2,
+                "every": {"kind": "emoji"},
+                "across": {"param": "emoji", "values": ["🐙", "⭐"]},
+                "up": {"param": "diameter", "values": [60, 80]},
+            },
+        },
+    )
+    assert done.status_code == 200, done.text
+    assert [t["varied"] for t in done.json()["tiled"]["tiles"]] == [
+        {"emoji": "🐙", "diameter": 60},
+        {"emoji": "⭐", "diameter": 60},
+        {"emoji": "🐙", "diameter": 80},
+        {"emoji": "⭐", "diameter": 80},
+    ]
+    refused = client.post(
+        "/cam/cut",
+        json={
+            "part": "badge",
+            "site": "garage",
+            "router": "cnc_router",
+            "tile": {
+                "columns": 2,
+                "every": {"kind": "emoji"},
+                "across": {"param": "emoji", "values": ["🤖", "no"]},
+            },
+        },
+    )
+    assert refused.status_code == 400
+    assert refused.json()["detail"] == (
+        "badge: tile b (emoji no): 'no' is 2 characters: one emoji, and not a flag, a "
+        "family or another joined from several"
+    )
+
+
 def test_a_spacing_is_named_only_between_tiles_whose_cuts_lie_alike():
     """Tiles that differ in depth lie alike, and their spacing is a pitch. Tiles that
     differ in size or margin do not: the same edge is not a pitch apart, so no spacing

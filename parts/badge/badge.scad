@@ -1,15 +1,19 @@
-// Badge: a face or a word engraved in a plate. A face is drawn after its emoji from
+// Badge: a face, a word or an emoji engraved in a plate. A face is drawn after its emoji from
 // circles and strokes; its wrapper (apothecary/projects/parts/badge.py) places every
 // eye, open mouth and stroke as this file does, as shares of the face's radius, and
 // says the cuts that make a face on the router. A word is drawn in a font's outlines,
-// and printed.
+// and printed. An emoji is one of Noto Emoji's, on a face's round plate: its wrapper
+// reads its shapes from the font and hands them over as points (emoji_one_way,
+// emoji_other_way, emoji_layers), since text() draws no emoji where a colour emoji font is installed.
+// Opened alone, with no points handed over, an emoji's plate is blank.
 //
 // The plate stands at the origin, its top at z = thickness: a face's centre at
 // (diameter / 2, diameter / 2), a word's plate from (0, 0) to (width, height).
 //
 // Parameters:
-//   kind          face or word
+//   kind          face, word or emoji
 //   face          open, smile, neutral, wink, frown or grin: 😮 🙂 😐 😉 🙁 😀
+//   emoji         the emoji, one character: the wrapper draws it
 //   text, font    the word, and the font it is drawn in (OpenSCAD's Liberation family)
 //   diameter      a face, across (mm)
 //   width, height a word's plate (mm)
@@ -24,6 +28,7 @@
 
 kind = "face";
 face = "smile";
+emoji = "🤖";
 text = "HELLO";
 font = "Liberation Sans:style=Bold";
 diameter = 80;         // [10:1:200]
@@ -40,6 +45,14 @@ skin = 0;              // [0:0.1:1]
 
 /* [Hidden] */
 $fn = 96;
+// An emoji's shapes, about its plate's centre, from the wrapper. A font fills a point
+// where more of its lines go one way round it than the other. emoji_one_way and
+// emoji_other_way are the closed lines of each way. emoji_layers says the rule without
+// counting: for each depth k, the sets of k lines one way that could all lie over a
+// point, then the sets of k the other way, each line by its place in its list.
+emoji_one_way = [];
+emoji_other_way = [];
+emoji_layers = [];
 // Shares of the face's radius, as the wrapper has them: each eye out and up and its
 // diameter; an open mouth down and its diameter; the smile's arc about the centre and the
 // frown's below it, each in ARC_SEGMENTS chords; a line's half length and its drop.
@@ -92,6 +105,34 @@ module face_badge() {
         }
 }
 
+// Where every line of `set` lies over a point.
+module emoji_meet(lines, set, i = 0) {
+    if (i == len(set) - 1) polygon(lines[set[i]]);
+    else intersection() { polygon(lines[set[i]]); emoji_meet(lines, set, i + 1); }
+}
+
+// Where k lines of one way lie over a point, for the layer's sets of k.
+module emoji_deep(lines, sets) { for (set = sets) emoji_meet(lines, set); }
+
+// Ink: at any depth, where one way's lines lie that deep and the other way's do not.
+module emoji_marks() {
+    for (layer = emoji_layers) {
+        difference() { emoji_deep(emoji_one_way, layer[0]); emoji_deep(emoji_other_way, layer[1]); }
+        difference() { emoji_deep(emoji_other_way, layer[1]); emoji_deep(emoji_one_way, layer[0]); }
+    }
+}
+
+module emoji_badge() {
+    r = diameter / 2;
+    translate([r, r, 0])
+        difference() {
+            cylinder(r = r, h = thickness);
+            translate([0, 0, thickness - depth]) linear_extrude(depth + 1) emoji_marks();
+            if (hang_hole > 0)
+                translate([0, r - hang_edge - hang_hole / 2, -1]) cylinder(d = hang_hole, h = thickness + 2);
+        }
+}
+
 module plate() {
     c = min(height / 4, 6);
     translate([c, c]) offset(r = c) square([width - 2 * c, height - 2 * c]);
@@ -113,4 +154,4 @@ module word_badge() {
     }
 }
 
-if (kind == "word") word_badge(); else face_badge();
+if (kind == "word") word_badge(); else if (kind == "emoji") emoji_badge(); else face_badge();

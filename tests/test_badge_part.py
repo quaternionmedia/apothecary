@@ -33,7 +33,7 @@ def test_the_model_and_the_scad_name_the_same_variables_and_start_in_the_same_pl
     defaults = Params()
     for name in ("diameter", "width", "height", "text_size", "thickness", "depth", "stroke"):
         assert re.search(rf"^{name} = {getattr(defaults, name):g};", text, re.M), name
-    for name in ("kind", "face", "text", "font"):
+    for name in ("kind", "face", "emoji", "text", "font"):
         assert f'{name} = "{getattr(defaults, name)}";' in text, name
     # The SCAD's shares of the radius are the wrapper's, and so are its arcs' angles.
     shares = ("EYE_OUT", "EYE_UP", "EYE", "MOUTH_DOWN", "MOUTH", "ARC", "ARC_SEGMENTS")
@@ -265,3 +265,45 @@ def test_a_hanging_hole_is_where_the_scad_bores_it():
     assert badge.hang_at(10.0, 2.0) == (0.0, 8.0)
     assert badge.hang_at(40.0, 6.0) == (0.0, 34.0)
     assert badge.word_margin(40) == 3.0 and badge.word_margin(12) == 2.0
+
+
+def test_an_emoji_is_a_third_kind_cut_as_its_edges_then_the_plate_around():
+    """Any one emoji of the font on a face's round plate: each closed line of it a groove
+    the tool follows, at the depth, within the plate; then the plate cut around."""
+    from apothecary import emoji_outline
+
+    p = Params(kind="emoji", emoji="🚀", diameter=60)
+    cuts = DEFAULT.cuts(p.model_dump())
+    lines = emoji_outline.contours("🚀", badge.EMOJI * 60)
+    grooves = [op for op in cuts.operations if isinstance(op, Groove)]
+    assert len(grooves) == len(lines) and isinstance(cuts.operations[-1], Disc)
+    assert all(g.points[0] == g.points[-1] and g.depth == p.depth for g in grooves)
+    centre = p.stock_margin + 30
+    for g in grooves:
+        assert all(math.hypot(x - centre, y - centre) < 30 for x, y in g.points)
+    written = toolpath.write(cuts, "badge")
+    assert all(op.cut for op in written.operations), written.messages
+    assert DEFAULT.get_bounds(p.model_dump()).max_point.x == 60
+    # No stroke to match: the lines are the tool's width whatever stroke says.
+    assert DEFAULT.cuts({"kind": "emoji", "stroke": 2}).tool.diameter == 6
+    with pytest.raises(ValueError, match="is 2 characters: one emoji"):
+        Params(kind="emoji", emoji="hi")
+    with pytest.raises(ValueError, match="hanging hole reaches the emoji"):
+        Params(kind="emoji", diameter=40, hang_hole=8)
+
+
+def test_an_emoji_s_shapes_are_handed_to_the_scad_as_points():
+    """The SCAD draws no emoji itself: its wrapper hands it the lines round the ink, each
+    with its holes, and only for an emoji."""
+    said = DEFAULT.scad_overrides({"kind": "emoji", "emoji": "🤖", "diameter": 40})
+    assert len(said["emoji_one_way"]) + len(said["emoji_other_way"]) == 20
+    assert all(len(line) > 2 for line in said["emoji_one_way"] + said["emoji_other_way"])
+    # Each layer's sets name lines by their place in their own list.
+    for one_way, other_way in said["emoji_layers"]:
+        assert all(i < len(said["emoji_one_way"]) for group in one_way for i in group)
+        assert all(i < len(said["emoji_other_way"]) for group in other_way for i in group)
+    assert "emoji_layers" not in DEFAULT.scad_overrides({"kind": "face"})
+    text = DEFAULT.source_file.read_text(encoding="utf-8")
+    for name in ("emoji_one_way", "emoji_other_way", "emoji_layers"):
+        assert f"{name} = [];" in text, name
+    assert 'kind == "emoji"' in text

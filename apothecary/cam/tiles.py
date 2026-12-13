@@ -67,6 +67,17 @@ def _lies(cuts: Cuts) -> list:
     ]
 
 
+def _why(exc: ValueError) -> str:
+    """A part's refusal in its own words: a value its model refuses, without the
+    model's preamble."""
+    errors = getattr(exc, "errors", None)
+    if callable(errors):
+        said = [str(e.get("msg", "")).removeprefix("Value error, ") for e in errors()]
+        if said and all(said):
+            return "; ".join(said)
+    return str(exc)
+
+
 def _named(name: Optional[str], letter: str, many: bool, differ: bool) -> Optional[str]:
     """A cut's name on its tile: as it is on one tile alone; with its tile's letter,
     held to the length a name may be, where tiles differ; and on tile a alone where
@@ -125,7 +136,7 @@ def tiled(part, params: Mapping[str, object], tile: TileOf) -> Tuple[Cuts, Tiled
                 cuts = part.cuts({**params, **varied})
             except ValueError as exc:
                 at = ", ".join(f"{k} {plain(v)}" for k, v in varied.items())
-                raise ValueError(f"tile {letter}{f' ({at})' if at else ''}: {exc}") from exc
+                raise ValueError(f"tile {letter}{f' ({at})' if at else ''}: {_why(exc)}") from exc
             if not isinstance(cuts, Cuts):
                 raise ValueError(
                     "it is cut on the rotary by its own cuts, which say where: "

@@ -23,6 +23,7 @@ dependencies = [
     "pyserial>=3.5",
     # The family contract and its coordinator; apothecary is the irl family's hub.
     "qm-hearth",
+    "fonttools>=4.50",
 ]
 
 [project.optional-dependencies]
@@ -79,8 +80,9 @@ include = ["apothecary*"]
 
 [tool.setuptools.package-data]
 # The viewer's scripts, styles and vendored three.js are served from the package;
-# the wiring's catalogue entries are read from it.
-apothecary = ["static/**/*", "wiring/catalogue/*.json"]
+# the wiring's catalogue entries are read from it, and the emoji font a badge is drawn
+# from (apothecary/fonts/noto-emoji, under its own licence).
+apothecary = ["static/**/*", "wiring/catalogue/*.json", "fonts/**/*"]
 
 [tool.pytest.ini_options]
 # The walkthrough pages are executable. A bare `pytest` reaches them through
