@@ -1,10 +1,13 @@
 # Windows that make room: a plan
 
 *A plan, dated. Decided: all four behaviours below, and the answers under
-[Decided](#decided). Built: a stage of the tour puts the other stacks aside
-([tour.md](../tour.md), [viewer.md](../viewer.md#the-windows)), the measure of what
-each stage leaves under a fold, and windows following what they hold within a column.
-The rest is not built.*
+[Decided](#decided). To decide: whether a window just opened is moved in the page
+(under [Decided](#decided), settled in the building). Built: every behaviour in the
+window manager
+([viewer.md](../viewer.md#the-windows)), the measure of what each stage leaves under a
+fold, and the own layout of the two windows the measure found worst, Parameters and
+Selected. Not built: the own layout of the Machine, Print and Feedback, which ask for
+room for one thing each and are otherwise as they were.*
 
 ## What this plans
 
@@ -115,10 +118,35 @@ The answers that shape them:
 | Page sizes | The desktop page. A narrow or phone-sized page is left as it is |
 | In a tour | Only the stage's windows keep their room. Every other stack is minimised to its tabs, one press away |
 | Which window is moved | One whose ask its column cannot meet, or one just opened into a column with no room. A window being pressed in is never moved. It goes only where its need is met whole, never while the pointer is over it |
+| Parameters' own layout | A field is one line, its caption its tooltip and under the field with the focus. Columns of fields where the window is wide. The preset, Apply and Revert in its pinned bar while it is in front |
+| Selected's own layout | Its sections become windows: Device, Camera and Picture views, each a window of the Part group, opened when a piece that has it is selected and the column has room. Selected keeps the piece's name, place, facts and part, and a block whose window is closed |
 
-What these leave to settle in the building: how long the settle is before a window
-follows its content, and where a window that was moved to another column goes back to
-once its own has room.
+Settled in the building:
+
+- **The settle** before a window follows its content is 180 milliseconds.
+- **Where a moved window goes back to**: the stack it left, at the place it had among
+  its tabs and in front. Where that stack is gone, a stack of its own at the place it
+  had in its column. Where the column is gone it stays, and it stays where a person
+  drags it. A window moved for its ask goes back as soon as it asks no more.
+- **An ask takes more than content-following does**: the others of the column give down
+  to their tabs for a thing that must be seen, where following what a window holds
+  leaves each its tabs and a little.
+- **A held stack** keeps what it had borrowed while it is held and gives it back when it
+  is let go. It is not put aside by a stage of the tour.
+- **Width** is taken from the world alone, and only for a control that a window's width
+  cuts off. Words wider than a window, a log's long line, borrow nothing. Height from
+  the world is taken by what is docked under it.
+- **A column with no room** for a window just opened is one that can give it less than
+  200 pixels while it holds more: it opened as a sliver. A window that opens with room
+  to work in and scrolls for the rest stays where it opens.
+- **Moving a window just opened is built and not turned on in the page**
+  (`moveOpened` in `panels.js`, tested on the window manager's own page). Turned on, a
+  Machine opened in the garage moved its Print window beside the world: the world went
+  from 867 to 508 pixels wide on a page 1280 wide, and stayed 508 when the armed pad
+  opened, where the pad opens beside the world with room from it
+  (`tests/e2e/test_printer_ui.py`, the armed pad's test, failed on it). The pad's place
+  is a rule decided before this plan. Which gives way is to be decided: a window whose
+  ask cannot be met is moved either way.
 
 ## Slices
 
@@ -129,23 +157,24 @@ once its own has room.
    two windows, Parameters and Selected, which hold four to five times the height they
    have. A few are behind another tab of their stack. The test prints the worst
    stages and writes the whole list beside its run.
-2. **The behaviours, in the window manager alone.** Built so far, in `panels.js` and
-   tested on the window manager's own page: within a column a window follows what it
-   holds (A), the window in use is served first (B), and a column sized by hand
-   stands until what it holds changes. Not built: room taken from the world, a window
-   moved to another column when its own has none to give, a window's ask (C), a hold,
-   and a hand-sized column remembered as sized across a reload. The measure moved
-   little with this, since at a stage every window kept is short at once: Parameters
-   and Selected hold more than a whole column, which only their own layout (D) or
-   another column answers.
-3. **The windows that need it.** Parameters and Selected first, as slice 1 found, then
-   the Machine, Print and Feedback. Each window's change is one pull request.
-4. **The tour's stages.** Built first, as it stands alone: a stage keeps the stacks of
-   its windows and puts every other stack aside, minimised to its tabs, and a column
-   with none of them is narrowed whole (`setAside` in `panels.js`). Once slice 2 is
-   built, a stage's windows also take the room their step needs.
-5. **The docs and the walkthrough.** `docs/viewer.md` says the rule, and the pictures
-   whose windows changed size are recorded again.
+2. **The behaviours, in the window manager alone.** Built, in `panels.js` and tested on
+   the window manager's own page: within a column a window follows what it holds (A),
+   the window in use is served first (B), a window's ask is served before either (C), a
+   stack can be held, room is taken from the world down to its floor, a window is moved
+   beside or under the world where its column has none to give and goes back, and a
+   stack is remembered at its own size with a hand-sized column remembered as sized.
+3. **The windows that need it.** Built: Parameters lays itself out a line a field, in
+   columns where it is wide, with its acts pinned; Selected's Device, Camera and Picture
+   views are windows of their own. The Caution card at a machine's first arming, what a
+   slice took in the Print window and Part › Feedback's **before** row ask for room.
+   Not built: any other change to the Machine, Print or Feedback.
+4. **The tour's stages.** Built: a stage keeps the stacks of its windows and puts every
+   other stack aside, minimised to its tabs, and a column with none of them is narrowed
+   whole (`setAside` in `panels.js`). The windows it keeps follow what they hold, take
+   from the world and ask as any do, and a stage that keeps Selected keeps the piece's
+   own windows with it.
+5. **The docs and the walkthrough.** Built: `docs/viewer.md` says each rule, and the
+   pictures whose windows changed are recorded again by the tests that take them.
 
 ## What it must not break
 
