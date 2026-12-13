@@ -825,14 +825,14 @@ def test_a_probe_each_print_goes_after_homing_and_the_wait_for_the_bed(fake_orca
     probe = [compose.piece("start", "home"), compose.piece("start", "probe-each-print")]
     assert (
         compose.compose_start("G28\nM109 S220\n", probe)
-        == f"G28\n{compose.PROBE_LINE}\nM109 S220\n"
+        == compose.AS_SLICED + f"G28\n{compose.PROBE_LINE}\nM109 S220\n"
     )
     assert compose.compose_start("G28 X Y\nM190 S60\nG28 Z\nG1 Z5", probe) == (
-        f"G28 X Y\nM190 S60\nG28 Z\n{compose.PROBE_LINE}\nG1 Z5"
+        compose.AS_SLICED + f"G28 X Y\nM190 S60\nG28 Z\n{compose.PROBE_LINE}\nG1 Z5"
     )
     mesh = [compose.piece("start", "home"), compose.piece("start", "stored-mesh")]
     assert (
-        compose.compose_start("G28\nM190 S60", mesh) == f"G28\n{compose.STORED_MESH_LINE}\nM190 S60"
+        compose.compose_start("G28\nM190 S60", mesh) == compose.AS_SLICED + f"G28\n{compose.STORED_MESH_LINE}\nM190 S60"
     )
 
 
@@ -891,10 +891,10 @@ def test_a_probe_each_print_leaves_the_nozzle_standing_by_and_puts_the_head_back
     # A start with no move in the plane, or no nozzle line, is left as it was but for
     # the probe; a standby line stays where it is.
     assert compose.compose_start("G28\nM104 S150\nM190 S60\nM109 S220", probe) == (
-        f"G28\nM104 S150\nM190 S60\n{compose.PROBE_LINE}\nM109 S220"
+        compose.AS_SLICED + f"G28\nM104 S150\nM190 S60\n{compose.PROBE_LINE}\nM109 S220"
     )
     assert compose.compose_start("G28\nG1 X5 Y5\nM104 S215\nM190 S60\nM109 S215", probe) == (
-        f"G28\nG1 X5 Y5\nM190 S60\n{compose.PROBE_LINE}\n"
+        compose.AS_SLICED + f"G28\nG1 X5 Y5\nM190 S60\n{compose.PROBE_LINE}\n"
         "G1 X5 Y5 ; back where the start had the head\nM104 S215\nM109 S215"
     )
     # A stored mesh probes nothing, and its start is the profile's own order.
@@ -1016,3 +1016,20 @@ def test_a_program_that_prints_nothing_through_a_pipe_is_known_by_its_resource_o
     assert identify(orca, 0, "")[0] is None  # nothing vouches for one found elsewhere
     assert identify(orca, 1, "", vouched="2.4.2")[0] is None  # it did not run
     assert identify(orca, 0, "Segmentation fault", vouched="2.4.2")[0] is None
+
+
+def test_every_start_begins_with_the_feed_rate_and_the_flow_as_the_file_has_them():
+    """Marlin keeps M220 and M221 until they are set again, so a percentage left on the
+    printer's knob, or by a print before, would carry into the next print. Every composed
+    start sets both to 100 first. A start that sets either itself is left as it is."""
+    from apothecary.slicer import compose
+
+    home = [compose.piece("start", "home")]
+    made = compose.compose_start("G28\nM109 S220", home)
+    assert made.splitlines()[:2] == [
+        "M220 S100 ; the feed rate as the file has it",
+        "M221 S100 ; the flow as the file has it",
+    ]
+    assert made.endswith("G28\nM109 S220")
+    own = "M221 S95 ; this printer's flow\nG28"
+    assert compose.compose_start(own, home) == own

@@ -381,13 +381,24 @@ def levelled(
     return profile.model_copy(update={"start": start})
 
 
+# What every start begins with: the feed rate and the flow at the file's own, whatever a
+# print before or the printer's knob left them at. Marlin keeps both percentages until
+# they are set again or the board restarts.
+AS_SLICED = (
+    "M220 S100 ; the feed rate as the file has it\nM221 S100 ; the flow as the file has it\n"
+)
+_SETS_PERCENT = re.compile(r"^[ \t]*M22[01](?=\s|;|$)", re.I | re.M)
+
+
 def compose_start(base: str, start: List[Piece]) -> str:
-    """The start G-code: the slicer profile's own, through each chosen piece in turn."""
+    """The start G-code: the slicer profile's own, through each chosen piece in turn,
+    after the feed rate and the flow are set to the file's own (AS_SLICED), unless the
+    start sets one itself."""
     text = base
     for p in start:
         if p.compose is not None:
             text = p.compose(text)
-    return text
+    return text if _SETS_PERCENT.search(text) else AS_SLICED + text
 
 
 def describe(chosen_pieces: List[Piece]) -> str:
