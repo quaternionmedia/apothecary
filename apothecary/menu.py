@@ -3186,6 +3186,8 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "control:zero-a": "control",
     "control:rotary-settings": "control",
     "print:rotary": None,
+    "print:tile-columns": None,
+    "print:tile-rows": None,
     "control:go-zero": "control",
     "control:top-z": "control",
     "control:probe-z": "control",
@@ -3496,6 +3498,17 @@ def router_control_options(device: Device) -> List[Option]:
                 Option(id="print:plan", label="Keep as plan", action="print:plan"),
                 # Flat, on faces or wrapped: the Cut window's rotary row, stepped.
                 Option(id="print:rotary", label="Rotary", action="print:rotary"),
+                # The Cut window's tiles row: a column or a row more, round to one.
+                Option(
+                    id="print:tile",
+                    label="Tiles",
+                    children=[
+                        Option(
+                            id="print:tile-columns", label="Columns", action="print:tile-columns"
+                        ),
+                        Option(id="print:tile-rows", label="Rows", action="print:tile-rows"),
+                    ],
+                ),
             ],
         ),
         Option(id="control:estop", label="Stop", action="control:estop", destructive=True),

@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Dict, List, Literal, Optional, Tuple, Union
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from ..firmware import grbl
 
@@ -259,6 +259,93 @@ class Cuts(BaseModel):
     safe_z: float = Field(5.0, gt=0)  # where the tool travels between cuts
 
 
+# --- tiles: a part's cuts laid several times across one piece of stock (tiles.py) ------
+
+# The most tiles in one file: a letter each, and room in a cut's name for it.
+MOST = 24
+PARAM = r"^[a-z][a-z0-9_]{0,39}$"
+
+Value = Union[bool, int, float, str]
+
+
+class Vary(BaseModel):
+    """One of the part's parameters, and the value each column or each row is cut at."""
+
+    param: str = Field(..., pattern=PARAM)
+    values: List[Value] = Field(..., min_length=1, max_length=MOST)
+
+
+class TileOf(BaseModel):
+    """How a part's cuts are tiled: ``columns`` along X by ``rows`` along Y, ``gap`` mm
+    between tiles; ``across`` varies a parameter by column and ``up`` another by row."""
+
+    columns: int = Field(1, ge=1, le=MOST)
+    rows: int = Field(1, ge=1, le=MOST)
+    gap: float = Field(4.0, ge=0, le=100)
+    across: Optional[Vary] = None
+    up: Optional[Vary] = None
+
+    @model_validator(mode="after")
+    def _fits(self) -> "TileOf":
+        if self.columns * self.rows > MOST:
+            raise ValueError(
+                f"{self.columns} by {self.rows} is {self.columns * self.rows} tiles: "
+                f"{MOST} at most in one file"
+            )
+        for vary, count, along in (
+            (self.across, self.columns, "columns"),
+            (self.up, self.rows, "rows"),
+        ):
+            if vary is not None and len(vary.values) != count:
+                raise ValueError(
+                    f"{vary.param} has {len(vary.values)} values for {count} {along}: "
+                    "one value for each"
+                )
+        if self.across and self.up and self.across.param == self.up.param:
+            raise ValueError(
+                f"{self.across.param} is varied across and up: one parameter each way"
+            )
+        return self
+
+
+class Tile(BaseModel):
+    """One tile as it was cut: its letter, its column and row from 1, where its own zero
+    lies on the stock, and what it was cut at where that differs from the others."""
+
+    letter: str
+    column: int
+    row: int
+    x: float
+    y: float
+    varied: Dict[str, Value] = Field(default_factory=dict)
+
+
+class Tiled(BaseModel):
+    """What a tiled toolpath records: how it was tiled and each tile of it."""
+
+    columns: int
+    rows: int
+    gap: float
+    tiles: List[Tile]
+    words: str = ""  # said(), kept with the record for the page
+
+    def said(self) -> str:
+        """One line for the file's messages: the tiles and what differs between them."""
+        head = f"tiled {self.columns} by {self.rows}, {self.gap:g} mm apart"
+        if not any(t.varied for t in self.tiles):
+            return f"{head}: {len(self.tiles)} alike"
+        each = "; ".join(
+            f"{t.letter} " + ", ".join(f"{k} {plain(v)}" for k, v in t.varied.items())
+            for t in self.tiles
+        )
+        return f"{head}: {each}"
+
+
+def plain(value: Value) -> str:
+    """A varied value as a person reads it."""
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
 class OperationSaid(BaseModel):
     """One operation as the toolpath wrote it: its words, its passes, its lines."""
 
@@ -340,3 +427,4 @@ class CutRecord(BaseModel):
     problems: List[str] = Field(default_factory=list)  # the Cut card's: why it may not be sent
     features: List[Feature] = Field(default_factory=list)  # what a person measures of the piece
     allowance: Optional[Allowance] = None  # the router's correction it was written with
+    tiled: Optional[Tiled] = None  # how it was tiled, and each tile, where it was
