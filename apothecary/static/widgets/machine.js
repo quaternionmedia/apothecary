@@ -334,6 +334,15 @@ const CONTROL = `
                 <button type="button" class="warm" data-cmd="M3 S{r-rpm}" data-label="Spindle on" title="Spindle on, clockwise, at this speed (M3 S); the trim router's own dial sets what the speed means">On</button>
                 <button type="button" data-cmd="M5" data-label="Spindle off" title="Spindle off (M5)">Off</button></div>
         </div>
+        <div class="grp router-only" id="ctl-rotary" hidden>
+            <div class="k">Rotary</div>
+            <div class="row">turn <select id="r-turn" title="How far Turn A turns the rotary, and which way, in degrees: the ring's A turns it the same">
+                <option value="-90">−90</option><option value="-10">−10</option><option value="-1">−1</option><option value="1">+1</option><option value="10" selected>+10</option><option value="90">+90</option></select>°, at the pad's F (3000 at most)
+                <button type="button" data-jog="A" title="Turn the rotary by the turn chosen, as a jog ($J). Moves the machine: control must be armed, and the rotary fitted">Turn A</button>
+                <button type="button" data-cmd="G10 L20 P1 A0" title="The work zero's A is where the rotary stands now">A zero here</button></div>
+            <div class="row"><button type="button" data-cmd="ROTARY-SETTINGS" title="Write $103=444.444, $113=3000 and $123=200, the rotary kit's manual's settings and no other, to an idle controller, and read them back. Control must be armed">Set for the rotary</button>
+                <span class="s" id="r-rotary-s"></span></div>
+        </div>
         <div class="grp router-only">
             <div class="k">Zero and probe</div>
             <div class="row"><button type="button" data-cmd="G10 L20 P1 X0 Y0 Z0" title="The work zero (G54) is where the tool is now, in X, Y and Z">XYZ zero here</button><button type="button" data-cmd="G10 L20 P1 Z0" title="The work Z zero is where the tool is now">Z zero here</button>
@@ -418,7 +427,7 @@ const BY_CMD = {
     "M24": "control:sd-resume", "M25": "control:sd-pause", "M524": "control:sd-abort", "M84": "control:motors-off",
     "M410": "control:quickstop", "M108": "control:break-wait", "M420 S1": "control:mesh-on", "M420 S0": "control:mesh-off",
     "$X": "control:unlock", "M3 S{r-rpm}": "control:spindle-on", "M5": "control:spindle-off",
-    "G10 L20 P1 X0 Y0 Z0": "control:zero-xyz", "G10 L20 P1 Z0": "control:zero-z", "G0 X0 Y0": "control:go-zero", "G53 G0 Z0": "control:top-z",
+    "G10 L20 P1 X0 Y0 Z0": "control:zero-xyz", "G10 L20 P1 Z0": "control:zero-z", "G10 L20 P1 A0": "control:zero-a", "ROTARY-SETTINGS": "control:rotary-settings", "G0 X0 Y0": "control:go-zero", "G53 G0 Z0": "control:top-z",
     "G38.2 Z-{r-probe} F100": "control:probe-z", "PROBE-PLATE Z{r-plate} D{r-probe} F100": "control:probe-plate", "JOG-CANCEL": "control:jog-cancel", "RESUME": "control:job-resume", "HOLD": "control:job-hold", "RESET": "control:job-abort",
 };
 // The lines that interrupt what the board is doing: the server writes each ahead of
@@ -719,7 +728,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const bd = state.port ? b() : null;
         const st = bd && bd.status, d = bd && bd.device, pr = d && d.printer;
         $("ident").innerHTML = identLine(bd, d, pr);
-        renderNeeds(st); renderHoming(st); loadPlate();
+        renderNeeds(st); renderHoming(st); loadPlate(); renderRotary(st);
         // The pad's head says what an armed router can do now: in alarm, what clears it.
         $("ctl-can").textContent = st && st.state === "alarm" ? "only unlock or home, in alarm" : words().can;
         if (!st) { $("c-state").textContent = "—"; $("c-state-s").textContent = ""; renderBoard(); return; }
@@ -1304,7 +1313,23 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     // What needs something the machine is fitted with (its part's slots, `needs`): each
     // is greyed while that is not fitted, saying what the machine has not and where it
     // is fitted. After the board's own answer, which it does not loosen.
-    const GATED = { "probe-bed": ["#level-probe"], "probe-z": ["button[data-cmd^='PROBE-PLATE']"] };
+    const GATED = { "probe-bed": ["#level-probe"], "probe-z": ["button[data-cmd^='PROBE-PLATE']"], turn: ["button[data-jog='A']", "button[data-cmd='G10 L20 P1 A0']", "button[data-cmd='ROTARY-SETTINGS']"] };
+    // The pad's Rotary: there where the machine has its rotary fitted, saying whether the
+    // controller is set for it as last read (the poll's `rotary`, grbl.rotary_set).
+    function renderRotary(st) {
+        $("ctl-rotary").hidden = state.kind !== "router" || !rotaryFitted();
+        const r = st && st.rotary;
+        $("r-rotary-s").textContent = !r ? "the controller's settings not read yet"
+            : r.set ? "the controller is set for it"
+            : `not set for it: ${r.rows.filter((x) => x.reads == null || Math.abs(x.reads - x.kit) > 0.0005).map((x) => `${x.setting} reads ${x.reads == null ? "nothing" : x.reads}, the kit's ${x.kit}`).join("; ")}`;
+    }
+    // One turn of the rotary, by the turn chosen on the pad and at its rate: the pad's
+    // Turn A and the ring's A. The server bounds it and asks that the rotary is fitted.
+    function turnA() {
+        // At the pad's F, as any jog, and no faster than the kit turns.
+        const d = Number($("r-turn").value), f = Math.min(3000, Number($("h-feed").value) || words().feedDefault);
+        return enqueue([], () => sendOne("/firmware/printers/jog", { axis: "A", mm: d, feed: f }, `jog A${d} F${f}`), `Turn A ${d > 0 ? "+" : ""}${d}°`);
+    }
     // Whether the machine has its rotary fitted (its part's `rotary` slot): its A is said
     // beside X, Y and Z, and what turns it is offered.
     function rotaryFitted() {
@@ -1479,6 +1504,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         } else if (btn.dataset.step) {
             ctl.step = Number(btn.dataset.step);
             for (const s of $("control").querySelectorAll(".steps button")) s.classList.toggle("on", s === btn);
+        } else if (btn.dataset.jog === "A") {
+            turnA();
         } else if (btn.dataset.jog) {
             jog(btn.dataset.jog[0], btn.dataset.jog[1]);
         } else if (btn.dataset.cmd) {
@@ -2646,6 +2673,12 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (jogM) {
             if (!ctl.armed) { refuse(`${viaRing(intent.label, intent.address)}: control is not armed`); return true; }
             jog(jogM[1], jogM[2]); return true;
+        }
+        if (action === "control:jog:A") {
+            if (!ctl.armed) { refuse(`${viaRing(intent.label, intent.address)}: control is not armed`); return true; }
+            const off = unfitted("turn");
+            if (off) { refuse(`${viaRing(intent.label, intent.address)}: ${off.said}`); return true; }
+            turnA(); return true;
         }
         if (action === "control:estop") { await estop(); return true; }
         if (action === "control:arm") { await arm(true); return true; }

@@ -581,6 +581,9 @@ class PrinterStatus(BaseModel):
     tool_position: Optional[dict] = None
     work_origin: Optional[dict] = None
     travel: Optional[dict] = None
+    # A router's settings for its rotary as last read, beside the kit's: ``set`` and a row
+    # for each of $103, $113, $123 (``grbl.rotary_set``). None until its settings are read.
+    rotary: Optional[dict] = None
 
     @property
     def heating(self) -> bool:

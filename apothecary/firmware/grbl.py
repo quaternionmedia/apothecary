@@ -1223,6 +1223,7 @@ def poll_router(
         tool_position=in_volume(status["mpos"], proof_of(link).settings),
         work_origin=in_volume(status["wco"], proof_of(link).settings),
         travel=travel_of(proof_of(link).settings or {}),
+        rotary=rotary_set(proof_of(link).settings),
     )
 
 

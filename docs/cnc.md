@@ -165,6 +165,17 @@ A typed `$103=…`, a setting after the act's name, a second line folded into on
 to a place rather than by a distance, and a zero that is not here are each refused
 (`tests/test_firmware_rotary.py`).
 
+**On the page.** Armed, a router with its rotary fitted has a **Rotary** group on its
+pad. It is not there where none is fitted. **turn** chooses how far and which way a turn
+goes, −90° to +90°, and **Turn A** turns it at the pad's F, held to 3000° a minute.
+**A zero here** zeroes it. **Set for the rotary** writes the controller's three settings,
+and the line beside it says whether the controller is set for the rotary as last read
+(`rotary` on a poll, `grbl.rotary_set`): *not set for it: $103 reads 100, the kit's
+444.444*, then *the controller is set for it*. On the ring, the router's Control › Jog
+has **A**, which turns it by the turn the pad has chosen, and Control › Zero has
+**A here** and **Set rotary**. Where no rotary is fitted, each is greyed and says so: the
+rotary slot's `needs` is `turn`.
+
 ## The controller and its dialect
 
 The 4060-Evo Ultra 2's controller is an ESP32 running Grbl_ESP32, which reports as `Grbl
