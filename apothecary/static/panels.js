@@ -654,10 +654,13 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // narrows it whole.
     function layAside(parent) {
         const children = parent.contentItems;
-        unlend(parent);
         const low = children.filter((c) => allAside(c) && !minimised.has(c));
         const moved = children.some((c) => asideBase.has(c));
+        // With nothing put aside in it the column is left as it is, loans and all: a
+        // window saying it has something to show again does not take back what the
+        // window in use borrowed.
         if (!low.length && !moved) return;
+        unlend(parent);
         const hide = (c, on) => { for (const st of stacksUnder(c)) if (!minimised.has(st)) setLow(st, on); };
         const free = children.filter((c) => !minimised.has(c) && !low.includes(c) && !held.has(c));
         for (const c of children) if (!minimised.has(c) && !asideBase.has(c)) asideBase.set(c, c.size);
@@ -1236,11 +1239,13 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         if (items) items.style.visibility = low ? "hidden" : "";
         stack.element.classList.toggle("minimised", low);
     }
-    // Sizes the column's stacks so `stack` has `size`, the others keeping their shares.
+    // Sizes the column's stacks so `stack` has `size`, the others keeping their shares --
+    // but for a held stack and the window in use, which a person is pressing in: what
+    // they have stays where it is while another stack can give.
     function resize(stack, size) {
         const column = stack.parent;
         unlend(column);
-        const free = column.contentItems.filter((c) => c !== stack && !held.has(c));
+        const free = column.contentItems.filter((c) => c !== stack && !held.has(c) && c !== inUse);
         const others = free.length ? free : column.contentItems.filter((c) => c !== stack);
         const sum = others.reduce((a, c) => a + c.size, 0);
         if (!sum) return;
