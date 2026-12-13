@@ -64,6 +64,10 @@ class Lever:
     falls_back_to: Optional[str] = None
     # The profile's own range a value stays inside, where the slice recorded it.
     within: Optional[Tuple[str, str]] = None
+    # Whether it acts on the first layer alone. A fault seen on a print that stopped on
+    # its first layer steps only such a lever: what acts on every layer is not judged
+    # by a piece that has one.
+    first_layer: bool = False
 
     def clamp(self, value: float, used: Mapping[str, Optional[float]]) -> float:
         low, high = self.least, self.most
@@ -86,7 +90,17 @@ NOZZLE_RANGE = ("nozzle_temperature_range_low", "nozzle_temperature_range_high")
 
 
 def _hotter(why: str, step: float = 5.0, key: str = "nozzle_temperature") -> Lever:
-    return Lever(key, "filament", "°C", step, 170, 300, why, within=NOZZLE_RANGE)
+    return Lever(
+        key,
+        "filament",
+        "°C",
+        step,
+        170,
+        300,
+        why,
+        within=NOZZLE_RANGE,
+        first_layer=key.endswith("_initial_layer"),
+    )
 
 
 @dataclass(frozen=True)
@@ -144,6 +158,7 @@ FAULTS: Tuple[Fault, ...] = (
                 10.0,
                 100.0,
                 "a slower first layer has time to stick as it is laid",
+                first_layer=True,
             ),
             Lever(
                 "first_layer_flow_ratio",
@@ -153,6 +168,7 @@ FAULTS: Tuple[Fault, ...] = (
                 0.9,
                 1.2,
                 "more plastic in the first layer presses it into the bed",
+                first_layer=True,
             ),
             Lever(
                 "cool_plate_temp_initial_layer",
@@ -162,6 +178,7 @@ FAULTS: Tuple[Fault, ...] = (
                 0.0,
                 110.0,
                 "a warmer bed holds the first layer",
+                first_layer=True,
             ),
             _hotter(
                 "a hotter first layer flows into the bed's surface",
@@ -429,12 +446,15 @@ def next_step(
     used: Mapping[str, Optional[float]],
     past: Sequence[Past],
     offset_kept: Optional[bool] = None,
+    first_layer_only: bool = False,
 ) -> Decision:
     """The one fault this look changes a setting for, and the change: see the module's
     words. ``seen`` is this look's severities by fault, ``used`` what its slice used,
     ``past`` the looks before it, oldest first. ``offset_kept`` is whether the slice took
     a first-layer offset kept for its printer, where that is known: with none kept, a
-    first layer that does not hold changes no setting, and says to find the offset."""
+    first layer that does not hold changes no setting, and says to find the offset.
+    ``first_layer_only`` is a look at a print that stopped on its first layer: only a
+    lever that acts on the first layer alone is stepped."""
     said: List[str] = []
     order = [f.id for f in FAULTS]
     worst = sorted((f for f, s in seen.items() if s > 0), key=lambda f: (-seen[f], order.index(f)))
@@ -498,6 +518,15 @@ def next_step(
         candidates = ([current] if current else []) + [
             lv for lv in f.levers if lv.key not in ruled_out and lv is not current
         ]
+        if first_layer_only:
+            held_back = [lv.key for lv in candidates if not lv.first_layer]
+            candidates = [lv for lv in candidates if lv.first_layer]
+            if held_back:
+                said.append(
+                    f"{f.name.lower()}: seen on a print that stopped on its first layer, so "
+                    f"{', '.join(held_back)}, which act on every layer, are left for a "
+                    "piece that got past it"
+                )
         for lv in candidates:
             # A lever put back in this same look stands at what it is put back to.
             was = next((m.new for m in moves if m.key == lv.key), value_of(lv, used))

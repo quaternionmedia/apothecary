@@ -924,7 +924,9 @@ def looked(
             **{k: v for k, v in where.items() if v},
         }
     with _LOCK:
-        doc, look = tuning.add_look(drawer.slice, dict(seen), dict(where), note)
+        # A print that stopped on its first layer shows nothing of the layers after it.
+        on_first = stopped is not None and stopped.layer <= 1
+        doc, look = tuning.add_look(drawer.slice, dict(seen), dict(where), note, on_first)
         drawer = _file(
             drawer,
             "look",

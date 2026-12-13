@@ -339,6 +339,12 @@ only with `set_other_flow_ratios` on, and a first layer's speed moves its walls 
 so `initial_layer_infill_speed` is set to the same. Both were found by slicing a box
 each way with OrcaSlicer 2.4.2.
 
+**A print that stopped on its first layer is read for its first layer alone.** A look
+filed on such a piece steps only a lever that acts on the first layer: its speed, its
+flow, the bed's and the nozzle's first-layer temperatures. A fault whose levers act on
+every layer, such as too little plastic, steps nothing there and says its levers are
+left for a piece that got past the first layer.
+
 **The nozzle's height comes before any of them.** Where the worst fault is a first
 layer that does not hold and the slice took no first-layer offset kept for its printer,
 the look changes no setting. It says to print `first_layer_square` and keep the offset

@@ -1117,6 +1117,7 @@ def add_look(
     seen: Mapping[str, int],
     where: Optional[Mapping[str, str]] = None,
     note: str = "",
+    first_layer_only: bool = False,
 ) -> Tuple[TuningDocument, Look]:
     """A piece printed from ``record``'s slice, read by eye: each fault's severity
     checked, the one setting's change it implies decided (print_faults.next_step), and
@@ -1197,7 +1198,7 @@ def add_look(
         # (slicer/first_layer_offset.py marks one it applied as measured).
         z = next((x for x in record.settings if x.name == "z_offset"), None)
         offset_kept = None if z is None else z.origin == "measured"
-        decided = pf.next_step(dict(seen), used, past, offset_kept)
+        decided = pf.next_step(dict(seen), used, past, offset_kept, first_layer_only)
         look = Look(
             id=look_id,
             at=datetime.now(timezone.utc),
