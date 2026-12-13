@@ -72,6 +72,22 @@ def feed_share(width: float) -> float:
     return max(min(1.0, width / Tool().diameter), 0.25)
 
 
+def _machine_node(site, path: str):
+    """The machine a node at ``path`` is part of: itself, or the nearest node above it,
+    whose part names what it is fitted with (its slots). A Machine opened on a router's
+    board asks with the board's path, the pin's; what is fitted is the router's. The node
+    at ``path`` where none above names slots."""
+    from .. import as_built
+    from ..hierarchy import find_node_by_path
+
+    parts = path.split(".")
+    for end in range(len(parts), 0, -1):
+        node = find_node_by_path(site, ".".join(parts[:end]))
+        if node is not None and node.part_ref and as_built.slots(node.part_ref, node.params):
+            return node
+    return find_node_by_path(site, path)
+
+
 def fitted_to(cuts, router: CutFor):
     """``cuts`` as ``router`` cuts them: with the end mill fitted to it
     (``apothecary/as_built.py``, its part's ``tool`` slot), a pass no deeper than half
@@ -83,10 +99,9 @@ def fitted_to(cuts, router: CutFor):
     if not router.site or not router.path:
         return cuts
     from .. import as_built, sites
-    from ..hierarchy import find_node_by_path
     from .models import Feeds, Tool
 
-    node = find_node_by_path(sites.store.get(router.site), router.path)
+    node = _machine_node(sites.store.get(router.site), router.path)
     ref, numbers = (node.part_ref, node.params) if node is not None else (None, None)
     spindle = as_built.fitted(ref, numbers, "spindle")
     if spindle is not None and not spindle["fitted"]:
