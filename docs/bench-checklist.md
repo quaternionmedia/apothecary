@@ -414,6 +414,17 @@ last box.
       scale. Past a few tenths of a percent, check the steps per millimetre (`$100`,
       `$101`), which nothing here changes. The tour's *Calibrate a router* is the same
       by stages.
+- [ ] **The spacing between tiles, on the table.** Set **tiles** to 2 by 2 with the 😮
+      under makes, **Toolpath**, and cut it from stock 164 mm square. Measure **across**
+      from an edge of tile a's eye to the same edge of tile b's, and **up** to tile c's:
+      84 mm each as designed. Type them first under **measured**, then tile a's eye,
+      mouth and face. The status line says how far X and Y moved and the setting that
+      would correct each. Nothing is sent.
+- [ ] **The spacing round the rotary.** With the rotary and the 1 mm end mill fitted, the
+      tour's *Calibrate a router*, stage 7, names the 12 mm badge tiled 4 by 3. Choose
+      **wrapped**, **Toolpath**, and cut it. Measure **across** along the bar, **round**
+      straight across with calipers between tile a and the tile a row round from it, and
+      the **stock** across. The status line says how far A turned, with its `$103`.
 
 ### The rotary axis
 

@@ -12,6 +12,7 @@ port.
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 
@@ -24,6 +25,8 @@ from doc_capture import moments
 from garage import open_garage
 from garage import select as _select
 from playwright.sync_api import Page, expect
+
+from apothecary import journeys
 
 ROUTER = "/dev/ttyFAKE3"
 CONTROLLER = "cnc_router.frame_system.controller"
@@ -364,6 +367,8 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
 FEEDBACK = ".panel[data-panel='part-feedback']"
 # Once a cut has ended nothing streams: the status line's percentages are a measurement's.
 AT_REST = tuple(b for b in CHANGING if b != ("#status", STREAMED))
+# The 12 mm face, as the tiles box writes what every tile is cut at.
+FACE_12 = journeys.FACE_12
 
 
 @pytest.mark.e2e
@@ -383,13 +388,15 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
         intro=(
             "The router's calibration piece, a 😮 (`parts/router_emoji`), goes from makes to "
             "the allowance kept, as the tour's *Calibrate a router* goes. It is chosen in "
-            "the Cut window, and its toolpath is written and says what to measure. It is "
-            "cut, and its drawer opens in its cabinet at the cut's end. Its eye, mouth and "
-            "face are measured across and kept, and the next toolpath takes the tool's "
-            "allowance they give. [docs/cam.md](../docs/cam.md#measured-by-hand-fed-back) "
-            "is the reference. [Page 20](20-a-part-through-the-router.md) measures the same "
-            "piece in this process, and [page 24](24-a-cut-from-the-card.md) goes round the "
-            "Cut card on the coupon."
+            "the Cut window and laid as four tiles. Its toolpath is written and says what "
+            "to measure. It is cut, and its drawer opens in its cabinet at the cut's end. "
+            "The spacing between its tiles is measured across and up, which says how far X "
+            "and Y moved. Tile a's eye, mouth and face are measured across, and the next "
+            "toolpath takes the tool's allowance they give. On the rotary a 12 mm badge is "
+            "tiled round the bar, and the spacing round it says how far A turned. "
+            "[docs/cam.md](../docs/cam.md#the-spacing-between-tiles) is the reference. "
+            "[Page 20](20-a-part-through-the-router.md) measures one 😮 in this process, "
+            "and [page 24](24-a-cut-from-the-card.md) goes round the Cut card on the coupon."
         ),
         runtime=(
             "It drives a real browser against a real server of its own. The router is the "
@@ -403,9 +410,12 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
             "**A real piece.** The simulated router cuts nothing, and the sizes typed are "
             "made up for a tool cutting about 0.14 mm wider than its diameter. The bench "
             "checklist's section I is the 😮 cut from stock and read with calipers.",
-            "**The scale.** What the sizes say of the steps per millimetre is said and not "
-            "applied. The scale is the controller's `$100` and `$101`, which nothing here "
-            "changes.",
+            "**A setting changed.** What the spacings say of X, Y and A is said with the "
+            "controller's setting that would correct each, `$100`, `$101` and `$103`, and "
+            "nothing here changes one.",
+            "**The rotary's faces cut and read.** The page writes the rotary's toolpath and "
+            "measures it over the API with a reading made up for a rotary turning 1% far. "
+            "It is not cut here.",
             "**A measurement refused.** A size more than 5% off what was designed is "
             "refused and nothing is kept. [Page 20](20-a-part-through-the-router.md) "
             "shows it.",
@@ -440,15 +450,33 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
         blank=blank,
     )
 
-    # 2. Toolpath: the cut written and drawn, and what to measure said, in the status line
+    # 2. Tiles: four faces in one file, a known distance apart each way.
+    card.locator("#print-tile-columns").fill("2")
+    card.locator("#print-tile-rows").fill("2")
+    card.locator("#print-tile-rows").press("Tab")
+    expect(card.locator("#print-tile-said")).to_have_text(
+        "4 tiles in one file, lettered a on, front row first"
+    )
+    story.shows(
+        "Tiles, 2 by 2: four faces in one file",
+        "Set tiles to 2 by 2 in the Cut window. Toolpath will lay the 😮 four times on one "
+        "piece of stock, 84 mm from one to the next along X and along Y. The faces are "
+        "alike. What is measured between two of them is how far the router moved, "
+        "whatever its tool's width, since the tool cuts both the same.",
+        blank=blank,
+    )
+
+    # 3. Toolpath: the cut written and drawn, and what to measure said, in the status line
     # and in the card.
     card.locator("#print-slice").click()
     expect(page.locator("#status")).to_contain_text(
-        "▶ Cut cuts it. Then measure its eye, mouth and face across, under measured in "
-        "Part › Feedback.",
+        "▶ Cut cuts it. Then measure across and up between its tiles, and its eye, mouth "
+        "and face across, under measured in Part › Feedback.",
         timeout=15000,
     )
     said = card.locator("#print-slice-said")
+    expect(said).to_contain_text("tiled 2 by 2, 4 mm apart: 4 alike")
+    expect(said).to_contain_text("across: from tile a to tile b along X")
     expect(said).to_contain_text(
         "eye: the hole across, 10 mm; mouth: the hole across, 20 mm; face: the disc across, 60 mm"
     )
@@ -459,17 +487,17 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     expect(to_measure).to_have_count(1)
     to_measure.scroll_into_view_if_needed()
     story.shows(
-        "Toolpath writes its cut, draws it, and says what to measure",
-        "Toolpath writes the 😮's cut from what it declares, then keeps and chooses it. "
-        "The path is drawn on the table: the eyes and the mouth bored, then the face cut "
-        "around. The card's measure row says what to measure of the piece once it is cut, "
-        "each as designed: an eye, the mouth and the face across. The status line said "
-        "the same when the toolpath was kept. No tool_allowance is in the card, since the "
-        "router keeps none yet.",
+        "Toolpath writes the four faces, draws them, and says what to measure",
+        "Toolpath writes the four faces as one cut, then keeps and chooses it. The path "
+        "is drawn on the table, tile a at the front left. The card's tiles row says how "
+        "it was tiled. Its measure row says what to measure once it is cut: across, from "
+        "tile a to tile b, and up, from tile a to tile c, each from an edge of a cut to "
+        "the same edge on the other tile; then an eye, the mouth and the face of tile a "
+        "across. No tool_allowance is in the card, since the router keeps none yet.",
         blank=blank,
     )
 
-    # 3. Cut: armed, the work zeroed where the tool stands, ▶ Cut run to its end; at the
+    # 4. Cut: armed, the work zeroed where the tool stands, ▶ Cut run to its end; at the
     # end the piece's drawer opens in Part › Feedback.
     machine.locator("#ctl").check()
     expect(page.locator("#control")).to_be_visible(timeout=5000)
@@ -490,7 +518,7 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     expect(machine.locator("#c-pos")).to_contain_text("X0.0 Y0.0 Z0.00", timeout=WITHIN_A_POLL)
     page.once("dialog", lambda d: d.accept())
     card.locator("#print-start").click()
-    expect(card.locator("#print-progress")).to_contain_text("done", timeout=60000)
+    expect(card.locator("#print-progress")).to_contain_text("done", timeout=240000)
     expect(card.locator("#print-history")).to_contain_text("cut · router_emoji-cnc_router.nc")
     feedback = windows.panel(page, "part-feedback")
     expect(feedback.locator("#feedback-title")).to_have_text(
@@ -498,8 +526,10 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     )
     field = feedback.locator("#feedback-measure")
     measure_said = feedback.locator("#feedback-measure-said")
-    expect(measure_said).to_have_text("of eye 10 × mouth 20 × face 60 mm designed", timeout=10000)
-    expect(field).to_have_attribute("placeholder", "eye × mouth × face mm")
+    expect(measure_said).to_have_text(
+        "of across 84 × up 84 × eye 10 × mouth 20 × face 60 mm designed", timeout=10000
+    )
+    expect(field).to_have_attribute("placeholder", "across × up × eye × mouth × face mm")
     drawers = httpx.get(f"{url}/cabinet/router_emoji", timeout=15.0).json()["drawers"]
     assert len(drawers) == 1 and drawers[0]["job"], drawers
     feedback.locator("#feedback-measure-row").scroll_into_view_if_needed()
@@ -509,47 +539,120 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
         "pad's XYZ zero here. ▶ Cut asks first, then streams the cut to the end. The job "
         "is done and in the card's history. The piece's drawer opens in its cabinet in "
         "Part › Feedback, and its measured row names what to type, in order, and what was "
-        "designed.",
+        "designed: the two spacings first, then tile a's three sizes.",
         blank=still,
     )
 
-    # 4. Measure: the three sizes typed, as calipers read a tool cutting a little wide, and
-    # kept: each checked against what was designed, filed in the drawer.
-    field.fill("10.12 × 20.14 × 59.84")
+    # 5. Measure: the two spacings and tile a's three sizes typed, as calipers read a tool
+    # cutting a little wide on a router whose X moves a little far, and kept.
+    field.fill("84.1 × 83.9 × 10.12 × 20.14 × 59.84")
     feedback.locator("#feedback-keep").click()
-    expect(page.locator("#status")).to_contain_text(
-        "router_emoji measured eye +0.12, mouth +0.14, face -0.16 mm against what was "
-        "designed; scale -0.04%, the steps per millimetre's, not applied; tool_allowance "
-        "+0.000 -> +0.136 mm: filed in router_emoji's drawer, and kept for cnc_router",
+    status = page.locator("#status")
+    expect(status).to_contain_text(
+        "router_emoji measured across +0.10, up -0.10, eye +0.12, mouth +0.14, face -0.16 mm "
+        "against what was designed; scale -0.04%, the steps per millimetre's, not applied",
         timeout=10000,
+    )
+    expect(status).to_contain_text(
+        "X moved +0.12% of what it was told: its $100 times 0.9988 corrects it, not applied; "
+        "Y moved -0.12% of what it was told: its $101 times 1.0012 corrects it, not applied; "
+        "tool_allowance +0.000 -> +0.136 mm: filed in router_emoji's drawer, and kept for "
+        "cnc_router"
     )
     expect(measure_said).to_contain_text("cnc_router's tool +0.136 mm")
     expect(feedback.locator("#feedback-filed li")).to_contain_text("measured (tool_allowance)")
     feedback.locator("#feedback-measure-row").scroll_into_view_if_needed()
     story.shows(
-        "An eye, the mouth and the face measured, and kept",
-        "Type the three sizes under measured as calipers read them, and press Keep. Each "
-        "is checked against what was designed. The holes came out big and the face small "
-        "by about the same, which is the tool's. What is left the same way on both, in "
-        "proportion, is the scale, said and not applied. The tool's allowance is kept for "
-        "cnc_router and its 6 mm tool, and the measurement is filed in the piece's drawer.",
+        "The spacings and tile a's eye, mouth and face measured, and kept",
+        "Type the five numbers under measured as calipers read them, and press Keep. Each "
+        "is checked against what was designed. The spacings are the axes': X moved a "
+        "little far and Y a little short, each said with the controller's setting that "
+        "would correct it. Nothing is sent to the controller. Tile a's holes came out big "
+        "and its face small by about the same, which is the tool's: its allowance is kept "
+        "for cnc_router and its 6 mm tool, and the measurement is filed in the piece's "
+        "drawer.",
         blank=still,
     )
 
-    # 5. Kept: the next toolpath makes its offsets with it, and says where it came from.
+    # 6. Kept: the next toolpath makes its offsets with it, and says where it came from.
     card.locator("#print-slice").click()
     expect(said).to_contain_text("tool_allowance +0.136 measured", timeout=10000)
     kept = httpx.get(
         f"{url}/cam/corrections", params={"site": "garage", "router": "cnc_router"}, timeout=15.0
     ).json()["correction"]
     assert (kept["value"], kept["tool"], len(kept["measurements"])) == (0.136, 6.0, 1)
+    assert kept["measurements"][0]["axes"] == {"X": 0.00119, "Y": -0.00119}
     said.locator("div", has_text=re.compile(r"^tool_allowance")).last.scroll_into_view_if_needed()
     story.shows(
         "Toolpath again takes the allowance: tool_allowance, measured",
-        "Toolpath, pressed again, writes the 😮 with the tool as wide as it cuts. The card "
-        "says tool_allowance +0.136, its origin measured, and the face's path stands a "
-        "little further out. Every later toolpath for cnc_router with a 6 mm tool takes it.",
+        "Toolpath, pressed again, writes the four faces with the tool as wide as it cuts. "
+        "The card says tool_allowance +0.136, its origin measured, and each face's path "
+        "stands a little further out. Every later toolpath for cnc_router with a 6 mm "
+        "tool takes it. What the spacings said of X and Y is kept with the measurement.",
         blank=still,
+    )
+
+    # 7. Rotary: with the rotary and a 1 mm end mill fitted, the 12 mm face tiled four
+    # along the stock and three round it, wrapped; what is measured says X and A.
+    for slot, filling in (
+        ("rotary", {"fitted": True}),
+        ("tool", {"diameter": 1, "flutes": 2, "length": 6}),
+    ):
+        httpx.put(
+            f"{url}/sites/garage/nodes/cnc_router/slots/{slot}",
+            json={"filling": filling},
+            timeout=15.0,
+        ).raise_for_status()
+    open_garage(page, url, settle=False)
+    wears(page, "cnc_router")
+    _select(page, "cnc_router")
+    page.locator(".device-section .dev-open").click()
+    windows.machine_ready(page, "router", by_hand=True)
+    machine = windows.machine(page)
+    card = machine.locator("#print-card")
+    card.locator("#print-part").select_option("badge")
+    card.locator("#print-tile-columns").fill("4")
+    card.locator("#print-tile-rows").fill("3")
+    card.locator("#print-tile-vary").fill(FACE_12)
+    card.locator("#print-tile-vary").press("Tab")
+    expect(card.locator("#print-rotary-row")).to_be_visible(timeout=5000)
+    card.locator("#print-rotary").select_option("wrap")
+    card.locator("#print-rotary-size").fill("0.3")
+    card.locator("#print-slice").click()
+    expect(page.locator("#status")).to_contain_text(
+        "Then measure across, round and stock between its tiles, under measured in "
+        "Part › Feedback.",
+        timeout=15000,
+    )
+    said = card.locator("#print-slice-said")
+    expect(said).to_contain_text("tiled 4 by 3, 4 mm apart, every tile diameter 12, tool 1")
+    expect(said).to_contain_text("26 mm round stock 40 mm across is 24.207 mm straight")
+    record = httpx.get(f"{url}/cam/cuts", timeout=15.0).json()[0]
+    assert record["stock"]["kind"] == "round" and record["operations"][0]["cut"]
+    assert [f["name"] for f in record["features"]] == ["across", "round", "stock"]
+    # A turning 1% far, read straight across on stock that is 40 mm: it is said, with $103.
+    read = round(40 * math.sin(26 / 40 * 1.01), 2)
+    measured = httpx.post(
+        f"{url}/cam/cuts/{record['file_id']}/measured",
+        json={"sizes": {"across": 26.0, "round": read, "stock": 40.0}},
+        timeout=15.0,
+    )
+    assert measured.status_code == 200, measured.text
+    axes = measured.json()["correction"]["measurements"][-1]["axes"]
+    assert axes["X"] == 0 and abs(axes["A"] - 0.01) < 5e-4, axes
+    to_measure = said.locator(".declared", has_text="measure")
+    to_measure.scroll_into_view_if_needed()
+    story.shows(
+        "On the rotary: the 12 mm face, four along the stock and three round it",
+        "With the rotary and a 1 mm end mill fitted, name badge under makes, set tiles "
+        "to 4 by 3 and write the 12 mm face in the tiles box as what every tile is cut "
+        f"at (`{FACE_12}`). Choose wrapped in the rotary row. Toolpath engraves twelve "
+        "faces round the 40 mm bar the rotary holds. Its measure row names across, along "
+        "the stock, which is X; round, from tile a to the tile a row round from it, "
+        "straight across with calipers; and the stock across. 26 mm round the bar is "
+        "24.21 mm straight. A reading a little long there is A turning far, said with "
+        "its `$103`. Nothing is sent to the controller.",
+        blank=blank,
     )
     assert errors == [], errors
 

@@ -176,7 +176,8 @@ of a cut of it. It is also reached from the Feedback window's pieces, which list
 part's kept toolpaths.
 
 *Cut a part* ends on the measured row. *Calibrate a router* takes the 😮 the whole way
-round ([walkthrough page 56](../walkthrough/56-a-router-calibrated-by-a-face.md)). The
+round, tiled 2 by 2 so the [spacing between tiles](#the-spacing-between-tiles) says X and
+Y as well ([walkthrough page 56](../walkthrough/56-a-router-calibrated-by-a-face.md)). The
 Cut window measures nothing.
 
 `POST /cam/cuts/{file_id}/measured` `{"sizes": {name: mm}}` measures the piece a kept
@@ -276,11 +277,41 @@ what the part says at its own numbers, so a tile the part refuses is refused by 
 letter, in the part's words. Tiles of different sizes stand in columns as wide as their
 widest and rows as deep as their deepest.
 
+What every tile is cut at, over the part's own numbers, is written in the same box with
+equals signs: `diameter=12, tool=1, stroke=1` is a 12 mm badge on every tile.
+
 The tiles are lettered in the order they are cut, a on, the front row first and left to
 right. The toolpath says under its stock how it was tiled and what each tile was cut at,
-and its record keeps that (`tiled`). A named cut keeps its name with its tile's letter,
-`plate a` and `plate b`, so each tile is measured by itself. The whole file is cut with
-the gentlest of the tiles' feeds and steps.
+and its record keeps that (`tiled`). Where tiles differ, a named cut keeps its name with
+its tile's letter, `plate a` and `plate b`, so each tile is measured by itself. Where they
+are alike, tile a's cuts alone keep their names. The whole file is cut with the gentlest
+of the tiles' feeds and steps.
+
+### The spacing between tiles
+
+A tiled toolpath names what to measure between its tiles, before anything of a tile:
+**across**, from tile a to the tile beside it along X, and **up**, from tile a to the tile
+behind it along Y. Each is measured from an edge of a cut on one tile to the same edge of
+the same cut on the other. The tool cuts both edges the same, so its width does not
+count, and what is left is how far the axis moved against what it was told.
+
+Kept with a measurement, a spacing is said for its axis with the controller's setting
+that would correct it: `X moved +0.12% of what it was told: its $100 times 0.9988 corrects
+it, not applied`. Y is `$101`. Nothing is sent to the controller, and the tool's allowance
+does not take it. Spacings measured alone leave the allowance as it was.
+
+Wrapped round the rotary, the rows go round the stock, and the spacing between two rows
+is **round**: measured straight across with calipers, a chord of the stock. The toolpath
+says the distance round and what it is straight across, `26 mm round stock 40 mm across
+is 24.207 mm straight`. It also names **stock**, the round stock across where the tiles
+are, since the chord of a turn depends on it. Left out, the stock is taken as designed.
+The turn worked out is A's, said with `$103`. Tiles more than a quarter of the way round
+from each other have no spacing round named: a reading straight across tells too little
+of the turn there.
+
+*Calibrate a router* cuts the 😮 2 by 2 on the table for X, Y and the tool's allowance,
+and a 12 mm badge 4 by 3 round the rotary's bar for X and A
+([walkthrough page 56](../walkthrough/56-a-router-calibrated-by-a-face.md)).
 
 Every tile is cut with one tool from one thickness of stock: a parameter that changes
 either is refused, saying which tile differs. A file holds 24 tiles at most.
@@ -288,7 +319,8 @@ either is refused, saying which tile differs. A file holds 24 tiles at most.
 On the rotary the tiles are taken as one part's cuts are. On faces the columns lie along
 the stock, and every face has them. Wrapped, the columns lie along it and the rows go
 round it. A part cut on the rotary by its own cuts is not tiled. `POST /cam/cut` takes
-`tile`: `columns`, `rows`, `gap`, and `across` and `up`, each a `param` and its `values`.
+`tile`: `columns`, `rows`, `gap`, `across` and `up`, each a `param` and its `values`,
+and `every`, a value for each parameter named.
 The ring's Cut › Tiles steps the columns and the rows.
 
 A piece larger than the table cut as several files is not this, and is not built:

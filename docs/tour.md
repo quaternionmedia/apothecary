@@ -20,7 +20,7 @@ the chain the page manages, and each journey hands the next what it made.
 | Design a part | A part is designed. Two worked examples are inside it: a badge, composed as a face or a word to print or cut, and a hose, two ends joined by the adapter the server derives between them |
 | Print a part | The part is made on the printer |
 | Cut a part | Or it is cut on the router |
-| Calibrate a router | The router is trued by a piece it cut, measured by hand |
+| Calibrate a router | The router is trued by pieces it cut, tiled and measured by hand: its tool's width, and how far each axis moves |
 | Flash a board | The board a machine runs on is built, flashed and heard |
 | Drive a machine | A deck's knobs move the machines |
 | Run a site | The site is brought up, then watched |

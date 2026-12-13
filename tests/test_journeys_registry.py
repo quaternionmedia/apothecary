@@ -86,7 +86,7 @@ def test_the_page_is_taken_to_a_stage_by_verbs_it_has_on_pieces_the_simulated_se
             piece, _, what = subject.partition(":")
             if verb == "pin":
                 assert what == DEVKIT  # the simulated server's devkit, which stands unpinned
-            made = verb in ("makes", "file", "feedback") and bool(
+            made = verb in ("makes", "file", "tiles", "feedback") and bool(
                 kinds & set(kinds_that_make(piece))
             )
             assert piece in pieces or made or (verb == "working" and not piece), (
@@ -243,9 +243,11 @@ def test_print_a_part_and_cut_a_part_name_the_same_act_the_same_way():
 
 def test_calibrate_a_router_goes_from_the_face_chosen_to_the_allowance_kept():
     """The router's 😮, a part no piece of the garage stands for, chosen under makes in its
-    Cut window as a person chooses it; its toolpath written and drawn, saying what to
-    measure; cut as Cut a part cuts; measured in its cabinet; and the allowance kept, which
-    the next toolpath takes. It follows Cut a part in the chain."""
+    Cut window as a person chooses it; laid as four tiles, so the spacing between two says
+    how far X and Y move; its toolpath written and drawn, saying what to measure; cut as
+    Cut a part cuts; measured in its cabinet; the allowance kept, which the next toolpath
+    takes, and each axis said; then two faces round the rotary's stock, where one is
+    fitted, for A. It follows Cut a part in the chain."""
     calibrate = by_id("calibrate")
     assert (calibrate.name, calibrate.title, calibrate.group) == (
         "Calibrate a router",
@@ -257,10 +259,12 @@ def test_calibrate_a_router_goes_from_the_face_chosen_to_the_allowance_kept():
     assert calibrate.staged_on == (("machine", "cnc_router"), ("makes", "router_emoji"))
     assert [(s.id, s.label) for s in calibrate.steps] == [
         ("choose", "Choose"),
+        ("tiles", "Tiles"),
         ("toolpath", "Toolpath"),
         ("cut", "Cut"),
         ("measure", "Measure"),
         ("kept", "Kept"),
+        ("rotary", "Rotary"),
     ]
     steps = {s.id: s for s in calibrate.steps}
     assert "😮" in steps["choose"].hint and "makes" in steps["choose"].hint
@@ -271,9 +275,32 @@ def test_calibrate_a_router_goes_from_the_face_chosen_to_the_allowance_kept():
     cut = {s.id: s for s in by_id("cut").steps}["cut"]
     assert steps["cut"].hint.startswith(cut.hint)
     assert (steps["cut"].forward, steps["cut"].owns) == (cut.forward, cut.owns)
-    assert steps["measure"].puts == (("file", "router_emoji"), ("feedback", "router_emoji"))
+    # The tiles are set before the file is written, at every stage that needs the file,
+    # so a stage entered alone has the tiled cut and not a single face's.
+    tiles = ("tiles", "router_emoji:2 by 2")
+    assert steps["tiles"].puts == (tiles,) and "2 by 2" in steps["tiles"].hint
+    assert steps["toolpath"].puts == (tiles, ("file", "router_emoji"))
+    assert steps["measure"].puts == (
+        tiles,
+        ("file", "router_emoji"),
+        ("feedback", "router_emoji"),
+    )
     assert steps["measure"].forward == ("part-feedback",)
-    assert "tool_allowance measured" in steps["kept"].hint
+    for named in ("the spacing across and up", "tile a"):
+        assert named in steps["toolpath"].hint, named
+    assert "allowance is kept" in steps["kept"].hint
+    assert "Nothing is sent to the controller" in steps["kept"].hint
+    # The rotary's stage names the 12 mm face and its tiles. Wrapped is the reader's to
+    # choose, since the row is there only where a rotary is fitted, and so is Toolpath.
+    assert steps["rotary"].puts == (
+        ("makes", "badge"),
+        (
+            "tiles",
+            "badge:4 by 3:diameter=12, tool=1, stroke=1, thickness=2, depth=0.6, stock_margin=5",
+        ),
+    )
+    assert "4 by 3" in steps["rotary"].hint and "12 mm face" in steps["rotary"].hint
+    assert "how far A turns" in steps["rotary"].hint
     # Each stage has its step of the page the browser walks it on.
     for step in calibrate.steps:
         assert f"56-a-router-calibrated-by-a-face.md#{calibrate.steps.index(step) + 1}" in (

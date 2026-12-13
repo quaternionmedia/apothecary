@@ -78,21 +78,25 @@ The same path runs through another machine. cnc_router's Machine is opened in fr
 
 ## 4. Calibrate a router: its 😮's toolpath, saying what to measure
 
-The router that cut a part is trued by a piece made to be measured. cnc_router's Machine stays open, and its Cut window names router_emoji under makes, a part no piece of the garage stands for. Toolpath writes its cut where none is kept, draws it on the table and says what to measure of the piece: an eye, the mouth and the face. Cut is the Machine and Jobs. Measure is the 😮's cabinet in Part › Feedback, opened by its name, with what to type under measured. Kept is the Cut window again, where the next Toolpath takes the allowance. The picture is Toolpath. The tour does not cut or measure.
+The router that cut a part is trued by a piece made to be measured. cnc_router's Machine stays open, and its Cut window names router_emoji under makes, a part no piece of the garage stands for. Tiles sets the Cut window to 2 by 2. Toolpath writes the four faces where no cut is kept, draws them on the table and says what to measure: the spacing across and up between tiles, then an eye, the mouth and the face of tile a. Cut is the Machine and Jobs. Measure is the 😮's cabinet in Part › Feedback, opened by its name, with what to type under measured. Kept is the Cut window again, where the next Toolpath takes the allowance. Rotary names the 12 mm face under makes, tiled 4 by 3 for the rotary's bar; wrapped is chosen by the reader where a rotary is fitted. The picture is Toolpath. The tour does not cut or measure.
 
 ![Calibrate a router: its 😮's toolpath, saying what to measure](screenshots/39-04-calibrate-a-router-its-s-toolpath-saying-what-to-m.png)
 
 ```
 1 Choose: router_emoji named under makes in cnc_router's Cut window; Calibrate a router entered, its windows laid out
     Calibrate a router › 1 Choose (the tour): Choose the 😮 under makes in the router's Cut window. Its face, eyes and mouth are circles calipers read across.
-2 Toolpath: router_emoji's toolpath written for cnc_router, as Toolpath does: router_emoji-cnc_router.nc
-    Calibrate a router › 2 Toolpath (the tour): router_emoji-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass. router_coupon, standing there, is not drawn while the path is.
-3 Cut: nothing more to do
-    Calibrate a router › 3 Cut (the tour): Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs. When it ends, the piece's drawer opens in Part › Feedback.
-4 Measure: router_emoji's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
-    Calibrate a router › 4 Measure (the tour): Measure the cut 😮 in Part › Feedback. Type an eye, the mouth and the face under measured, then press Keep. Each is checked against the design and filed.
-5 Kept: nothing more to do
-    Calibrate a router › 5 Kept (the tour): The tool's allowance is kept for this router and its tool. Press Toolpath again: it says tool_allowance measured, and the face's path sits a little further out.
+2 Tiles: tiles set to 2 by 2 in cnc_router's Cut window
+    Calibrate a router › 2 Tiles (the tour): Set tiles to 2 by 2 in the Cut window. Four faces are cut in one file, a known distance apart along X and along Y. The distance between two of them says how far each axis moves, whatever the tool's width.
+3 Toolpath: router_emoji's toolpath written for cnc_router, as Toolpath does: router_emoji-cnc_router.nc
+    Calibrate a router › 3 Toolpath (the tour): router_emoji-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass. router_coupon, standing there, is not drawn while the path is.
+4 Cut: nothing more to do
+    Calibrate a router › 4 Cut (the tour): Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs. When it ends, the piece's drawer opens in Part › Feedback.
+5 Measure: router_emoji's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
+    Calibrate a router › 5 Measure (the tour): Measure in Part › Feedback. Across and up are from an edge of a cut on tile a to the same edge on the tile beside it and behind it. Then tile a's eye, mouth and face. Type them under measured and press Keep.
+6 Kept: nothing more to do
+    Calibrate a router › 6 Kept (the tour): The tool's allowance is kept for this router and its tool, and the next Toolpath takes it. What the spacings say of X and Y is said with the controller's setting that would correct each. Nothing is sent to the controller.
+7 Rotary: badge named under makes in cnc_router's Cut window; tiles set to 4 by 3, every tile diameter=12, tool=1, stroke=1, thickness=2, depth=0.6, stock_margin=5 in cnc_router's Cut window
+    Calibrate a router › 7 Rotary (the tour): Where the rotary is fitted, with the 1 mm end mill: the 12 mm face is under makes, tiled 4 by 3. Choose wrapped in the rotary row and press Toolpath. It engraves twelve faces, four along the stock and three round it. Measure across along the stock, round straight across with calipers, and the stock across. Round says how far A turns.
 ```
 
 ## 5. Flash a board: its sketch on the Bench, its Flashing, what it says

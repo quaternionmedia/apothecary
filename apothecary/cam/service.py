@@ -208,6 +208,10 @@ def cut_into(
         raise CamError(f"{name}: {exc}") from exc
     if unapplied:
         written.messages.append(unapplied)
+    if laid is not None and all(op.cut for op in written.operations):
+        # What is measured between the tiles first, then what is measured of one. Tiles
+        # left uncut have nothing between them to measure.
+        written.features = [*tiles.spacings(laid, wrap), *written.features]
     kept = devices.save_print_file(
         f"{name}-{router.name}.nc", toolpath.text(written).encode("utf-8"), machine="router"
     )

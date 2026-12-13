@@ -88,12 +88,15 @@ PICTURED = {
         "Calibrate a router: its 😮's toolpath, saying what to measure",
         "The router that cut a part is trued by a piece made to be measured. "
         "cnc_router's Machine stays open, and its Cut window names router_emoji under "
-        "makes, a part no piece of the garage stands for. Toolpath writes its cut where "
-        "none is kept, draws it on the table and says what to measure of the piece: an "
-        "eye, the mouth and the face. Cut is the Machine and Jobs. Measure is the 😮's "
-        "cabinet in Part › Feedback, opened by its name, with what to type under "
-        "measured. Kept is the Cut window again, where the next Toolpath takes the "
-        "allowance. The picture is Toolpath. The tour does not cut or measure.",
+        "makes, a part no piece of the garage stands for. Tiles sets the Cut window to "
+        "2 by 2. Toolpath writes the four faces where no cut is kept, draws them on the "
+        "table and says what to measure: the spacing across and up between tiles, then "
+        "an eye, the mouth and the face of tile a. Cut is the Machine and Jobs. Measure "
+        "is the 😮's cabinet in Part › Feedback, opened by its name, with what to type "
+        "under measured. Kept is the Cut window again, where the next Toolpath takes the "
+        "allowance. Rotary names the 12 mm face under makes, tiled 4 by 3 for the "
+        "rotary's bar; wrapped is chosen by the reader where a rotary is fitted. The "
+        "picture is Toolpath. The tour does not cut or measure.",
     ),
     "board": (
         "hear",
@@ -349,16 +352,33 @@ STANDS = {
             "router_emoji"
         ),
     ),
+    ("calibrate", "tiles"): lambda page: (
+        expect(windows.panel(page, "machine-print").locator("#print-tile-columns")).to_have_value(
+            "2"
+        ),
+        expect(windows.panel(page, "machine-print").locator("#print-tile-rows")).to_have_value("2"),
+    ),
     ("calibrate", "toolpath"): lambda page: (
         _path_drawn_on("cnc_router")(page),
+        _says(page, "machine-print", "tiled 2 by 2, 4 mm apart: 4 alike"),
         _says(page, "machine-print", "eye: the hole across, 10 mm"),
     ),
     ("calibrate", "cut"): lambda page: _shown(page, "machine-print"),
     # The 😮's cabinet, opened by its name: what to type under measured, nothing filed.
     ("calibrate", "measure"): lambda page: _says(
-        page, "part-feedback", "of eye 10 × mouth 20 × face 60 mm designed"
+        page, "part-feedback", "of across 84 × up 84 × eye 10 × mouth 20 × face 60 mm designed"
     ),
     ("calibrate", "kept"): lambda page: _says(page, "machine-print", "router_emoji toolpath"),
+    # The 12 mm face named and tiled; wrapped and Toolpath are the reader's, with a rotary.
+    ("calibrate", "rotary"): lambda page: (
+        expect(windows.panel(page, "machine-print").locator("#print-part")).to_have_value("badge"),
+        expect(windows.panel(page, "machine-print").locator("#print-tile-columns")).to_have_value(
+            "4"
+        ),
+        expect(windows.panel(page, "machine-print").locator("#print-tile-vary")).to_have_value(
+            journeys.FACE_12
+        ),
+    ),
     ("board", "pin"): lambda page: (
         _on(DEVKIT)(page),
         _selected("esp32_blink")(page),
@@ -497,8 +517,11 @@ DID = {
     ],
     "calibrate": [
         "router_emoji named under makes in cnc_router's Cut window",
+        "tiles set to 2 by 2 in cnc_router's Cut window",
         "router_emoji's toolpath written for cnc_router, as Toolpath does",
         "router_emoji's cabinet in Part › Feedback",
+        "badge named under makes in cnc_router's Cut window",
+        "tiles set to 4 by 3, every tile diameter=12",
     ],
     "board": [
         f"{DEVKIT} pinned to esp32_blink, as Pin in its Device section does",

@@ -208,7 +208,7 @@ const CARDS = `
             <input type="number" id="print-tile-columns" min="1" max="24" step="1" value="1" title="How many tiles of what makes names Toolpath lays along X, on one piece of stock that holds them all. On the rotary the columns lie along the stock">
             <span class="s">by</span>
             <input type="number" id="print-tile-rows" min="1" max="24" step="1" value="1" title="How many rows of tiles along Y. Wrapped on the rotary the rows go round the stock">
-            <input id="print-tile-vary" size="28" spellcheck="false" placeholder="depth: 0.5, 1, 1.5; face: smile, open" title="What differs between tiles: one of the part's parameters and a value for each column, then after a semicolon another and a value for each row. Left empty the tiles are alike">
+            <input id="print-tile-vary" size="28" spellcheck="false" placeholder="depth: 0.5, 1, 1.5; face: smile, open" title="What differs between tiles: one of the part's parameters and a value for each column, then after a semicolon another and a value for each row. Left empty the tiles are alike. What every tile is cut at is written with equals signs: diameter=12, tool=1">
             <span class="s" id="print-tile-said"></span>
         </div>
         <div class="row" id="print-filament-row" hidden><label for="print-filament">filament</label>
@@ -2538,23 +2538,45 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     // of stock, each tile able to differ (cam/tiles.py). "depth: 0.5, 1, 1.5; face:
     // smile, open" varies depth by column and face by row, and sets the row's counts.
     // Asked of POST /cam/cut as `tile`; one tile alike is not asked.
+    const tileValue = (v) => (v === "true" ? true : v === "false" ? false : !Number.isNaN(Number(v)) ? Number(v) : v);
+    // A part of the box with an equals sign is what every tile is cut at, "diameter=12,
+    // tool=1"; the others, in order, vary by column and by row.
+    function tileEvery() {
+        const every = {};
+        for (const part of $("print-tile-vary").value.split(";").filter((p) => p.includes("="))) {
+            for (const pair of part.split(",")) {
+                const [k, v] = pair.split("=").map((x) => x.trim());
+                if (k && v !== undefined && v !== "") every[k] = tileValue(v);
+            }
+        }
+        return every;
+    }
     function tileVaries() {
-        return $("print-tile-vary").value.split(";").map((part) => {
+        return $("print-tile-vary").value.split(";").filter((p) => !p.includes("=")).map((part) => {
             const at = part.indexOf(":");
             if (at < 0) return null;
-            const values = part.slice(at + 1).split(",").map((v) => v.trim()).filter(Boolean)
-                .map((v) => (v === "true" ? true : v === "false" ? false : !Number.isNaN(Number(v)) ? Number(v) : v));
+            const values = part.slice(at + 1).split(",").map((v) => v.trim()).filter(Boolean).map(tileValue);
             return values.length ? { param: part.slice(0, at).trim(), values } : null;
         });
     }
     function tileAsked() {
         const columns = Number($("print-tile-columns").value) || 1, rows = Number($("print-tile-rows").value) || 1;
-        const [across, up] = tileVaries();
-        if (columns * rows === 1 && !across && !up) return {};
-        return { tile: { columns, rows, ...(across ? { across } : {}), ...(up ? { up } : {}) } };
+        const [across, up] = tileVaries(), every = tileEvery(), any = Object.keys(every).length > 0;
+        if (columns * rows === 1 && !across && !up && !any) return {};
+        return { tile: { columns, rows, ...(across ? { across } : {}), ...(up ? { up } : {}), ...(any ? { every } : {}) } };
     }
+    let tilesOf;  // the part under makes the row was last drawn for
     function renderTileRow(typed) {
-        $("print-tile-row").hidden = !!words().slice || !$("print-part").value;
+        const part = $("print-part").value;
+        $("print-tile-row").hidden = !!words().slice || !part;
+        // Tiles are of the part named: its parameters, its size. Another part named
+        // starts at one tile, as the part says it.
+        if (tilesOf !== undefined && tilesOf !== part) {
+            $("print-tile-columns").value = "1";
+            $("print-tile-rows").value = "1";
+            $("print-tile-vary").value = "";
+        }
+        tilesOf = part;
         // A value a column typed is that many columns, and a value a row that many rows.
         if (typed) {
             const [across, up] = tileVaries();
@@ -2570,6 +2592,15 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         renderTileRow();
         tell(`Toolpath lays ${el.value} ${along}${el.value === "1" ? "" : "s"} of tiles`);
         return true;
+    }
+    // The row set as the tour sets it; whether it was another way before.
+    function setTiles(columns, rows, box = "") {
+        const was = `${$("print-tile-columns").value} by ${$("print-tile-rows").value}|${$("print-tile-vary").value}`;
+        $("print-tile-columns").value = String(columns);
+        $("print-tile-rows").value = String(rows);
+        $("print-tile-vary").value = box;
+        renderTileRow();
+        return was !== `${columns} by ${rows}|${box}`;
     }
     $("print-tile-columns").onchange = () => renderTileRow();
     $("print-tile-rows").onchange = () => renderTileRow();
@@ -2596,8 +2627,13 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const cut = r.operations.filter((o) => o.cut).length;
         // A toolpath that names what to measure says so: the piece it cuts is measured in
         // its part's cabinet, which opens on it at the cut's end.
-        const named = (r.features || []).map((f) => f.name);
-        const measure = named.length ? ` Then measure its ${named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}` : named[0]} across, under measured in Part › Feedback.` : "";
+        // What is between tiles is said apart: a spacing is not a size of the piece.
+        const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0]);
+        const between = (r.features || []).filter((f) => f.side === "spacing" || f.side === "stock").map((f) => f.name);
+        const named = (r.features || []).filter((f) => !between.includes(f.name)).map((f) => f.name);
+        const measure = named.length || between.length
+            ? ` Then measure ${[between.length ? `${listed(between)} between its tiles` : "", named.length ? `its ${listed(named)} across` : ""].filter(Boolean).join(", and ")}, under measured in Part › Feedback.`
+            : "";
         tell(`${r.name} is kept and chosen. It is the toolpath of ${r.part}${r.variant ? ` as the variant drawn (${r.variant.slice(0, 8)})` : ""} for ${r.router.name}: ${cut} of ${r.operations.length} operations, ${r.lines} lines, ${span(r.time_s)} at the feeds written${r.messages.length ? `, ${r.messages.length} said` : ""}. ▶ Cut cuts it.${measure}`);
         $("print-card").scrollIntoView({ block: "nearest" });
         emit("apothecary:sliced", { port: state.port, file_id: r.file_id });
@@ -2608,7 +2644,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     function toolpathSaid(r) {
         const head = `<div class="slice-head">${esc(r.part)}${r.variant ? ` (the variant ${esc(r.variant.slice(0, 8))})` : ""} toolpath for ${esc(r.router.name)} · ${esc(String(r.lines))} lines · ${esc(span(r.time_s))} · ${esc(mmText(r.length_mm))} cut</div>`;
         const rows = [
-            ["tool", `${r.tool.label}`], ["stock", `${r.stock.x} x ${r.stock.y} x ${r.stock.thickness} mm, zero at its front-left top corner`],
+            ["tool", `${r.tool.label}`], ["stock", r.stock.diameter ? `round, ${r.stock.diameter} mm across and ${r.stock.length} long, on the rotary: zero on its axis, where it begins at the tailstock` : `${r.stock.x} x ${r.stock.y} x ${r.stock.thickness} mm, zero at its front-left top corner`],
             ["feeds", `cut ${r.feeds.cut}, plunge ${r.feeds.plunge} mm/min, ${r.feeds.rpm} rpm`],
             ...r.operations.map((o) => [`op ${o.index}`, `${o.words}${o.cut ? ` · ${o.passes} pass${o.passes === 1 ? "" : "es"}` : " · not cut"}`]),
             // How it was tiled, and what each tile was cut at.
@@ -2985,7 +3021,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         kind: () => state.kind,
         device, carry, pairs, pad: togglePad, padBack,
         level: { start: startLevel, hot: (heat, soak) => startLevel(true, { heat, soak }), corner: (which) => { const lines = cornerLines(which); return lines ? enqueue(lines) : refuse(NO_CORNERS); }, lines: cornerLines, records: () => level.records, shown: () => level.shown, load: loadLevel },
-        print: { start: startPrint, verb: printVerb, keep: keepPrintFile, job: () => prt.job, files: () => prt.files, jobs: () => prt.jobs, choices: () => prt.choices, load: loadPrintFiles, loadJobs: loadPrintJobs, loadChoices, choose: choosePart, part: () => $("print-part").value, slice: slicePart, bedTemperature, fileOf: chooseFileOf, slices: () => prt.slices, slicing: () => slc.running, show: showPreview,
+        print: { start: startPrint, verb: printVerb, keep: keepPrintFile, job: () => prt.job, files: () => prt.files, jobs: () => prt.jobs, choices: () => prt.choices, load: loadPrintFiles, loadJobs: loadPrintJobs, loadChoices, choose: choosePart, part: () => $("print-part").value, slice: slicePart, bedTemperature, fileOf: chooseFileOf, slices: () => prt.slices, slicing: () => slc.running, show: showPreview, tiles: setTiles,
             // The path told to the world again, as it stands now: asked when what places it has come (a planned machine's marks).
             tellAgain: () => { pv.told = null; renderPreview(); tellPreview(); } },
         plan: { keep: keepPlan, load: loadPlan, shown: () => pl.plan, planning },
