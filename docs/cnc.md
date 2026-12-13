@@ -130,6 +130,12 @@ Parameters, off as the router is shipped. Fitted, it is kept with where it is bo
 along Y, both in work coordinates. The router draws it on its table, riding Y with it. A
 rotary whose chuck or axis stands past the working area is refused, in the part's words.
 It is fitted in **Upgrade a machine**, which is the journey for a machine that changed.
+Its **Numbers** stage has `with_rotary` and where the rotary stands typed in Parameters,
+and **Keep** keeps them. Its **Axis** stage, the fifth, is in every upgrade and says to
+go on where no axis changed. Where the rotary is what changed, it opens the router's
+Machine: plug the rotary into A-Motor, arm, press **Set for the rotary**, turn A 90° and
+watch the chuck turn a quarter, then put the bit's tip on the tailstock centre's point
+and zero X, Y, Z and A there, as the kit's manual does.
 
 **Its turn, as the controller says it.** A status report names no axis. It carries as
 many numbers as the build has axes, in Grbl_ESP32's order, X, Y, Z, A, B, C. The bench's

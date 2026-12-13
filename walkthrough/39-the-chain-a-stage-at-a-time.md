@@ -246,13 +246,15 @@ A machine already set up has changed. cnc_router is chosen, and Selected says wh
 1 Changed: cnc_router framed in the world, as f does; Upgrade a machine entered, its windows laid out
     Upgrade a machine › 1 Changed (the tour): Choose the machine that changed. Selected says what is kept for it now and lists what it is fitted with. A change is one of its numbers: a longer table, another end mill, a probe fitted or taken off. A board swapped for another kind is not kept by the page yet.
 2 Numbers: nothing more to do
-    Upgrade a machine › 2 Numbers (the tour): Type the new numbers in Parameters: its size, its end mill's diameter, or a tick for what it has. Apply draws the machine at them, and Ghost shows it as it was.
+    Upgrade a machine › 2 Numbers (the tour): Type the new numbers in Parameters: its size, its end mill's diameter, or a tick for what it has, its rotary among them (with_rotary, and where its chuck and axis stand). Apply draws the machine at them, and Ghost shows it as it was.
 3 Keep: nothing more to do
     Upgrade a machine › 3 Keep (the tour): Press ⇩ Keep here. The numbers kept before are replaced, and the machine is drawn as it is built now for everyone. The part's own lets them go.
 4 Stale: nothing more to do
     Upgrade a machine › 4 Stale (the tour): A change makes some of what was kept untrue. A table map and a bed's readings were probed on the bed as it was: probe again. A tool's allowance is kept for the tool it was measured with. A file kept for the old size is checked against the working area when it is started.
-5 Prove: nothing more to do
-    Upgrade a machine › 5 Prove (the tour): The machine as it is now is proved by a piece it makes. Calibrate a router cuts a face and keeps the tool's allowance. Level a bed probes a printer's bed again.
+5 Axis: nothing more to do
+    Upgrade a machine › 5 Axis (the tour): Where the rotary is what changed: plug it into A-Motor, arm the Machine, and press Set for the rotary in its pad's Rotary. It says when the controller is set. Turn A 90° and watch the chuck turn a quarter. Then jog the bit's tip onto the tailstock centre's point, zero X, Y, Z and A there, and X again where the stock begins. Where no axis changed, go on.
+6 Prove: nothing more to do
+    Upgrade a machine › 6 Prove (the tour): The machine as it is now is proved by a piece it makes. Calibrate a router cuts a face and keeps the tool's allowance. Level a bed probes a printer's bed again.
 ```
 
 ## 13. Change a tool: the one fitted, what follows from another, the rack and the record

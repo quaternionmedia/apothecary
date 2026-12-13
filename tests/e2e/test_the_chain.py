@@ -414,6 +414,7 @@ STANDS = {
     ("upgrade", "numbers"): lambda page: _says(page, "part-parameters", "table_y"),
     ("upgrade", "keep"): lambda page: expect(page.locator("#part-own-btn")).to_be_visible(),
     ("upgrade", "stale"): _on(ROUTER),
+    ("upgrade", "axis"): _on(ROUTER),
     ("upgrade", "prove"): lambda page: _shown(page, "machine-print"),
     # The router's end mill as its part ships it, in the Tool's windows.
     ("retool", "fitted"): lambda page: (
