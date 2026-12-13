@@ -25,7 +25,7 @@ from apothecary.journeys import manifest
 
 # The controls buried across every stage, at the page's ordinary size. A change that
 # buries more says so here; one that buries fewer brings the number down with it.
-BURIED_CEILING = 226
+BURIED_CEILING = 355
 
 PIECE_WINDOWS = ("part-device", "part-camera", "part-pictures")
 

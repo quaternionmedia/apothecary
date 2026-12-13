@@ -108,6 +108,8 @@ def test_site_is_a_window_beside_the_world_and_the_retired_panels_are_gone(page,
         "family-deliveries",
         "family-joe",  # joe's and alfred's windows, closed until asked for
         "family-alfred",
+        "tool",  # a machine's Tool and its sections, closed until asked for
+        *(f"tool-{sid}" for sid in windows.TOOL_SECTIONS),
         "layers",  # the Layers window, beside the world, closed until asked for
         "loops",  # the Loops window, a machine's heater loops, closed until asked for
         "bed-runs",  # a printer's bed: Runs, Differences, Fixes, History, closed until asked for
