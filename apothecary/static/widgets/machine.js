@@ -191,6 +191,7 @@ const CARDS = `
     <div class="card wide printer-only gcode" id="print-card">
         <div class="k"><span id="print-title"></span></div>
         <div class="s print-next" id="print-next"></div>
+        <div class="s print-last" id="print-last" role="status" hidden></div>
         <div class="row"><label for="print-part">makes</label>
             <select id="print-part"><option value="">— no part named —</option></select>
             <button type="button" id="print-slice">Slice</button>
@@ -2027,7 +2028,37 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (!state.port || !isGcode()) { prt.jobs = []; renderPrint(); return; }
         try { prt.jobs = await api(`/jobs?kind=${jobKind()}&machine=${encodeURIComponent(state.port)}`); } catch (e) { prt.jobs = []; }
         renderPrint();
+        askLast();
     }
+    // The last print from here, where it stopped short and nothing is filed about its
+    // piece: said over ▶ Print, so the same file is not printed again with nothing learnt
+    // from the last. Asked for again when the jobs are, and when something is filed.
+    const last = { asked: 0, said: "" };
+    async function askLast() {
+        const asked = ++last.asked;
+        const newest = state.kind === "printer" ? [...prt.jobs].sort((a, b) => (a.started_at < b.started_at ? 1 : -1))[0] : null;
+        let said = "";
+        if (newest && (newest.outcome === "cancelled" || newest.outcome === "failed")) {
+            try {
+                const get = async (path) => { const r = await fetch(`${BASE}${path}`); if (!r.ok) throw new Error(r.statusText); return r.json(); };
+                const found = (await get(`/cabinet?job=${encodeURIComponent(newest.id)}`)).drawer;
+                const d = found ? await get(`/cabinet/${encodeURIComponent(found.part)}/drawers/${encodeURIComponent(found.id)}`) : null;
+                if (d && !(d.filed || []).some((f) => !f.undone)) {
+                    const stopped = d.job && d.job.stopped;
+                    const where = stopped ? (stopped.layer ? ` on layer ${stopped.layer} of ${stopped.layers}` : " in its start") : "";
+                    said = `The last print here, of ${found.part}, was ${newest.outcome}${where}, and nothing is filed about it. Part › Feedback files what it showed and says what to check, before a file is printed again.`;
+                    if (stopped && stopped.layer <= 1 && prt.offset && prt.offset.named && !prt.offset.kept) said += " No first-layer offset is kept for this printer: the first layer row here keeps one.";
+                }
+            } catch (e) { said = ""; }
+        }
+        if (asked !== last.asked) return;
+        last.said = said;
+        const el = $("print-last");
+        el.textContent = said;
+        el.hidden = !said;
+    }
+    window.addEventListener("apothecary:feedback-shown", askLast);
+    onWindow.push(["apothecary:feedback-shown", askLast]);
     // The parts a print here can name, when the printer is pinned in a site: the
     // site's pieces, then every part of the apothecary that stands nowhere in it, by
     // its name, each group under its own heading.

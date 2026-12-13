@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- The Print window says when the last print from it stopped short with nothing filed about its piece, and when no first-layer offset is kept for a print that stopped on its first layer, before a file is printed again.
 - A look at a print that stopped on its first layer steps only a setting that acts on the first layer. Overall flow, nozzle temperature and the rest are left for a piece that got past it.
 - `apothecary/slicer/first_layer_ladder.py` makes a first-layer ladder of a kept slice: strips each laid 0.05 mm lower than the last in one print, so the first-layer offset is found without a print for each step.
 - Undo turn keeps a look whose change was taken, marked undone, and rules its lever out for that fault: the next look steps the lever after it and does not propose the same change again.

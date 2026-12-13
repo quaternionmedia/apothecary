@@ -850,6 +850,11 @@ error or a resend, ends the print.
 
 - While it prints, heaters, fan and break-wait stay available. Motion, SD, homing, the
   bed and release, reconnect, reset or upload on that port are refused.
+- Where the last print from here stopped short and nothing is filed about its piece,
+  the Print window says so over ▶ Print: which part, where it stopped, and that Part ›
+  Feedback files what it showed before a file is printed again. Stopped on its first
+  layer with no first-layer offset kept, it says that too. It is a word, not a refusal:
+  ▶ Print still prints. It goes once a look, a reading or a note is filed.
 - **Cancel** and a failed line send the safe-off (`M104 S0`, `M140 S0`, `M107`, `M84`).
   E-STOP ends the job with nothing more sent.
 - A print stopped or held while it lays plastic first draws the plastic back 2 mm and
