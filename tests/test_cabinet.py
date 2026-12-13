@@ -780,3 +780,50 @@ def test_a_look_undone_stays_as_tried_and_its_lever_is_not_stepped_again(fake_or
     # A look that changed nothing is dropped by Undo, as before.
     assert client.post("/slicer/tuning/undo", json=where).status_code == 200
     assert [lk.id for lk in tuning.load("garage", "printer_1", applies).looks] == ["look-1"]
+
+
+def test_the_comparison_reads_the_temperatures_a_job_kept(fake_orcaslicer, built):
+    """Where a job kept what its printer said of its temperatures, the comparison says
+    how cold the bed began against the piece before, what it reached, and what it read
+    through the first layer against what was set, and no longer lists them as not kept."""
+    from apothecary import between
+
+    day = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
+
+    def printed(hour: int, began: float, laid: float):
+        job = _ended(_slice(), day.replace(hour=hour), 500, 5)
+        kept = jobs.get(job.id)
+        kept.detail["stages"][1]["temps"] = {
+            "said": 3,
+            "first": {"nozzle": 150.0, "nozzle_to": 150.0, "bed": began, "bed_to": 60.0},
+            "last": {"nozzle": 150.2, "nozzle_to": 150.0, "bed": 60.0, "bed_to": 60.0},
+            "nozzle_least": 149.0,
+            "nozzle_most": 151.0,
+            "bed_least": began,
+            "bed_most": 60.0,
+        }
+        kept.detail["stages"].append(
+            {
+                "stage": "first layer",
+                "from": kept.finished_at.isoformat(),
+                "temps": {
+                    "said": 2,
+                    "first": {"nozzle": 220.0, "nozzle_to": 220.0, "bed": laid, "bed_to": 60.0},
+                    "last": {"nozzle": 220.0, "nozzle_to": 220.0, "bed": laid + 1, "bed_to": 60.0},
+                    "bed_least": laid,
+                    "bed_most": laid + 1,
+                    "nozzle_least": 220.0,
+                    "nozzle_most": 220.0,
+                },
+            }
+        )
+        jobs._write(kept)
+
+    printed(12, 13.5, 59.5)
+    printed(13, 6.6, 55.0)
+    b = between.between(cabinet.drawers(CUBE)[0])
+    said = [f.said for f in b.findings]
+    assert "The bed began at 6.6 °C and its wait ended at 60 °C of 60; before, at 13.5 °C." in said
+    assert "Through the first layer the bed read 55 to 56 °C against 60 set." in said
+    assert not any("temperatures" in lost for lost in b.not_kept)
+    assert b.temps_after["heating"]["nozzle_most"] == 151.0

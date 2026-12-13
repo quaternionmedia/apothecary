@@ -143,6 +143,9 @@ class Between(BaseModel):
     stages: List[StageTime] = Field(default_factory=list)
     hot_before: Optional[HotWait] = None
     hot_after: Optional[HotWait] = None
+    # What each printer said of its temperatures, by stage, where its job kept them.
+    temps_before: Dict[str, dict] = Field(default_factory=dict)
+    temps_after: Dict[str, dict] = Field(default_factory=dict)
     mesh: Optional[MeshMove] = None
     applied: List[Applied] = Field(default_factory=list)
     waiting: Optional[str] = None  # a change proposed and not taken, in words
@@ -431,6 +434,22 @@ def stage_seconds(drawer: Drawer) -> Dict[str, float]:
     return out
 
 
+def stage_temps(drawer: Drawer) -> Dict[str, dict]:
+    """What the printer said of its temperatures in each stage of the drawer's job, by
+    the stage's name as ``stage_seconds`` names it. Empty where the job kept none."""
+    if drawer.job is None:
+        return {}
+    job = jobs.get(drawer.job.id)
+    out: Dict[str, dict] = {}
+    seen: Counter = Counter()
+    for stage in ((job.detail or {}).get("stages") if job else None) or []:
+        name = str(stage["stage"])
+        seen[name] += 1
+        if stage.get("temps"):
+            out[name if seen[name] == 1 else f"{name} ({seen[name]})"] = stage["temps"]
+    return out
+
+
 def _waited(hot: Optional[HotWait], stages: Dict[str, float]) -> Optional[HotWait]:
     """``hot`` with the seconds its waits took, from the job's stages: the first heating
     is the bed's wait, and probing the probe."""
@@ -532,6 +551,24 @@ def _value(v: Any) -> str:
     return "none" if v is None else str(v)
 
 
+def _nozzle_through(temps: Dict[str, dict], through: Sequence[str]) -> str:
+    """What the nozzle read through a start's waits, from the job's kept temperatures."""
+    names = [
+        n for n, t in (("heating", "the bed's wait"), ("probing", "the probe")) if t in through
+    ]
+    read = [temps[n] for n in names if n in temps and temps[n].get("nozzle_least") is not None]
+    if not read:
+        return "What the nozzle read through them is not kept."
+    low = min(t["nozzle_least"] for t in read)
+    high = max(t["nozzle_most"] for t in read)
+    return f"The nozzle read {low:g} to {high:g} °C through them."
+
+
+def _bed_began(temps: Dict[str, dict]) -> Optional[float]:
+    first = (temps.get("heating") or {}).get("first") or {}
+    return first.get("bed")
+
+
 def _findings(b: Between, after: Drawer, before: Optional[Drawer]) -> List[Finding]:
     out: List[Finding] = []
 
@@ -576,10 +613,28 @@ def _findings(b: Between, after: Drawer, before: Optional[Drawer]) -> List[Findi
         say(
             f"Its start sets the nozzle to {hot.nozzle:g} °C before "
             f"{' and '.join(hot.through)}, so plastic is held hot while they run."
-            f"{took}{longer}{'.' if took else ''} What the nozzle read through them is "
-            "not kept.",
+            f"{took}{longer}{'.' if took else ''} " + _nozzle_through(b.temps_after, hot.through),
             "the files" if hot.seconds is None else "the jobs",
         )
+    began, began_before = _bed_began(b.temps_after), _bed_began(b.temps_before)
+    if began is not None:
+        against = f"; before, at {began_before:g} °C" if began_before is not None else ""
+        reached = (b.temps_after.get("heating") or {}).get("last") or {}
+        to = (
+            f" and its wait ended at {reached['bed']:g} °C of {reached['bed_to']:g}"
+            if reached.get("bed") is not None and reached.get("bed_to")
+            else ""
+        )
+        say(f"The bed began at {began:g} °C{to}{against}.", "the jobs")
+    first = b.temps_after.get("first layer") or {}
+    if first.get("bed_least") is not None and (first.get("last") or {}).get("bed_to"):
+        target = first["last"]["bed_to"]
+        if target - first["bed_least"] >= 2:
+            say(
+                f"Through the first layer the bed read {first['bed_least']:g} to "
+                f"{first['bed_most']:g} °C against {target:g} set.",
+                "the jobs",
+            )
     for s in b.stages:
         if (
             s.longer is not None
@@ -647,6 +702,7 @@ def between(after: Drawer, before: Optional[Drawer] = None) -> Between:
         before = before_of(after, cabinet.drawers(after.part))
     b = Between(part=after.part, after=_line(after), before=_line(before) if before else None)
     stages_after = stage_seconds(after)
+    b.temps_after = stage_temps(after)
 
     def text_of(drawer: Drawer) -> Optional[str]:
         if drawer.made != "print":
@@ -664,6 +720,7 @@ def between(after: Drawer, before: Optional[Drawer] = None) -> Between:
     if before is not None:
         b.settings = settings_between(after, before)
         stages_before = stage_seconds(before)
+        b.temps_before = stage_temps(before)
         b.stages = [
             StageTime(stage=name, before=stages_before.get(name), after=stages_after.get(name))
             for name in [*stages_before, *(s for s in stages_after if s not in stages_before)]
@@ -677,6 +734,8 @@ def between(after: Drawer, before: Optional[Drawer] = None) -> Between:
     b.applied, b.waiting = tuning_between(after, before)
     b.findings = _findings(b, after, before)
     b.not_kept = list(NOT_KEPT) if after.made == "print" else []
+    if b.temps_after and b.not_kept:
+        b.not_kept = b.not_kept[1:]
     if after.made == "print" and now is None:
         b.not_kept.insert(0, "this piece's file, which is no longer kept")
     return b

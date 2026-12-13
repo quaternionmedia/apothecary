@@ -158,10 +158,11 @@ made before it the same way on the same machine, or a drawer named:
 | The files | The two kept files with their comments left out: the same, or how many commands differ and what differs by kind: temperatures, the fan, the start's other lines, layers, the first layer's feed rates, the first layer's plastic, all the plastic |
 | The stages | How long each stage of each job took, from the jobs as they are kept |
 | Held hot | What a start's order holds hot while it waits: the nozzle set past standby before the bed's wait or the probe, with the seconds those stages took |
+| Temperatures | Where the job kept them: how cold the bed began against the piece before and what its wait ended at, what the nozzle read through the start's waits, and what the bed read through the first layer against what was set |
 | The mesh | Each start's probed range, its middle, and how far the point that moved most moved |
 | The tuning | What a turn or a look applied between the two slices, and a change proposed and not taken when the later piece was sliced |
 | Findings | Each a sentence with what it rests on: the files, the settings, the jobs, the tuning or the drawers |
-| Not kept | What cannot be said, as nothing records it: temperatures while the start waited, how long each layer took, the room, the spool |
+| Not kept | What cannot be said, as nothing records it: how long each layer took, the room, the spool, and the temperatures of a job that ran before jobs kept them |
 
 It says what is so of the two pieces. It does not say which is better: nothing is
 known of a piece until a look or a reading is filed about it, and a piece with nothing

@@ -2180,6 +2180,35 @@ class PrintJob:
     def _timeout(self, cmd: str) -> float:
         return self.dialect.line_timeout(cmd)
 
+    def _heard(self, lines: List[str]) -> None:
+        """The temperatures a printer said while a line was in flight, kept with the
+        stage it is in: what the nozzle and the bed read as the stage began and as it
+        last said, the least and the most between, and what each was set to. A wait
+        for heat and a probe say them once a second, and they were read and dropped."""
+        if self.grbl or not self.stages:
+            return
+        for line in lines:
+            if not gcode.is_temperature_line(line):
+                continue
+            said = gcode.parse_m105(line)
+            hot = said["hotends"][0] if said["hotends"] else None
+            bed = said["bed"]
+            now = {
+                "nozzle": hot.actual if hot else None,
+                "nozzle_to": hot.target if hot else None,
+                "bed": bed.actual if bed else None,
+                "bed_to": bed.target if bed else None,
+            }
+            kept = self.stages[-1].setdefault("temps", {"said": 0, "first": now})
+            kept["said"] += 1
+            kept["last"] = now
+            for key in ("nozzle", "bed"):
+                if now[key] is None:
+                    continue
+                low, high = kept.get(f"{key}_least"), kept.get(f"{key}_most")
+                kept[f"{key}_least"] = now[key] if low is None else min(low, now[key])
+                kept[f"{key}_most"] = now[key] if high is None else max(high, now[key])
+
     def _aside(self, link: gcode.GcodeLink, lines: Tuple[str, ...]) -> None:
         """``lines`` sent each on its own, none of them fatal, and what was said kept for
         the job's log: the mode put back is tried whatever the move before it answered."""
@@ -2378,6 +2407,7 @@ class PrintJob:
                 self._same_boot(link, boots)
                 self.current = cmd
                 lines = link.command(cmd, timeout=self._timeout(cmd), origin=kind, quiet=True)
+                self._heard(lines)
                 tail = (tail + [f"> {cmd}", *lines])[-200:]
                 if starting:
                     # Heating's reports and the busy lines a probe says are none of it,
