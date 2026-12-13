@@ -10,8 +10,6 @@
 
 /* [Square] */
 size = 50;          // [20:1:150] the square's side, mm
-
-/* [Hidden] */
-height = 0.2;       // one first layer: the printer profile's first layer
+height = 0.2;       // [0.04:0.01:0.8] one first layer: the printer's, with the nozzle that prints it
 
 cube([size, size, height]);

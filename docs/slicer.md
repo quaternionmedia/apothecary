@@ -148,6 +148,15 @@ A slice follows the nozzle fitted (`apothecary/slicer/nozzle.py`):
 A part that declares a nozzle is sliced only where that is the bore fitted, and is
 refused otherwise, naming both. Most parts here declare 0.4 mm.
 
+A part made to show what a nozzle lays follows the nozzle instead
+(`BasePart.for_nozzle`). `first_layer_square` is the one that does: a first-layer offset
+is kept for each bore, so the square is sliced on any. It declares the bore fitted to
+its printer, and it is as thick as the first layer that printer's slicer lays with that
+bore. Its slice says so: *part first_layer_square, drawn for the 0.6 mm nozzle fitted*.
+`nozzle.first_layer` reads that first layer from the process a slice takes: its height
+and its line's width. In OrcaSlicer 2.4.2 the Ender-3's first layer is 0.2 mm for every
+bore, with a line 0.22, 0.42, 0.63 or 0.82 mm wide.
+
 `GET /slicer/nozzle?site=&printer=` says the nozzle fitted, the bore the profile is
 for, the machine and process a slice takes, the bores the installed slicer has, and why
 not where a slice would be refused.

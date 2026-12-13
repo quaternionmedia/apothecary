@@ -263,7 +263,50 @@ def resolve(
                 f"{target.made.name} is a piece made from a picture: it has no variants to slice"
             )
         target = part_target(target.made.name, target.made.site, target.made.path, variant)
-    return target, chosen
+    return for_nozzle(target, chosen), chosen
+
+
+def for_nozzle(target: Target, printer: Printer) -> Target:
+    """``target`` as it is drawn for the nozzle fitted to ``printer``, where its part
+    follows the nozzle (``BasePart.for_nozzle``, as the first-layer square does): built
+    at the numbers and declaring the settings the part gives for that bore and the
+    first layer the printer's slicer lays with it. ``target`` as it is for a piece, a
+    variant a page drew, a part that follows no nozzle, or a printer whose nozzle and
+    first layer are as the part ships with."""
+    if target.made.kind != "part" or target.made.variant is not None:
+        return target
+    part = load_part(target.made.name)
+    try:
+        laid = nozzle.first_layer(printer.profile, printer.at.site, printer.at.path)
+    except SlicerError:
+        return target  # no slicer to ask, or a bore it has no machine for: the slice says so
+    if laid["bore"] is None:
+        return target
+    given = part.for_nozzle(laid["bore"], laid["layer"])
+    if given is None:
+        return target
+    params, settings = given
+    own = getattr(part, "print_settings", None)
+    if not params and own is not None and settings == own:
+        return target
+    name, bore = target.made.name, laid["bore"]
+
+    def stl(log: Log) -> bytes:
+        from ..projects.parts.stl_renderer import build_stl
+
+        result = build_stl(part, params or None)
+        if not result.success or result.stl_path is None:
+            raise SlicerError(f"the part {name}'s STL could not be built: {result.error_message}")
+        log(f"STL: {result.stl_path}, drawn for the {bore:g} mm nozzle fitted")
+        return Path(result.stl_path).read_bytes()
+
+    return Target(
+        made=target.made.model_copy(update={"params": dict(params)}),
+        declared=Declared.of(settings, f"part {name}, drawn for the {bore:g} mm nozzle fitted"),
+        # The same shape at the same numbers is the STL the part has already.
+        stl=stl if params else target.stl,
+        plan=part.measures(params or None),
+    )
 
 
 # --- one slice -------------------------------------------------------------------------

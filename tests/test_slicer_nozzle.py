@@ -135,6 +135,53 @@ def test_a_part_drawn_for_another_nozzle_is_refused_naming_the_one_fitted(fake_o
     )
 
 
+def test_the_first_layer_square_is_drawn_for_the_nozzle_fitted(fake_orcaslicer, built):
+    """The square is what an offset is found with, and an offset is kept for each bore:
+    it declares the bore fitted and is sliced on it, where a part drawn for one nozzle
+    is refused."""
+    own = _slice("first_layer_square")
+    assert _setting(own, "nozzle_diameter")["source"] == "part first_layer_square"
+    _fit(0.6)
+    wide = _slice("first_layer_square")
+    assert _setting(wide, "machine profile")["value"] == "Creality Ender-3 0.6 nozzle"
+    bore = _setting(wide, "nozzle_diameter")
+    assert bore["origin"] == "declared"
+    assert bore["source"] == "part first_layer_square, drawn for the 0.6 mm nozzle fitted"
+    assert _setting(wide, "layer_height")["value"] == "0.2"
+    asked = client.get("/slicer/first-layer", params={"part": "first_layer_square", **WHERE})
+    assert asked.status_code == 200 and asked.json()["offset"]["nozzle"] == 0.6
+
+
+def test_a_printers_first_layer_is_read_from_the_process_its_nozzle_takes(fake_orcaslicer):
+    from apothecary.slicer import nozzle
+    from apothecary.slicer.profiles import load_profile
+
+    profile = load_profile("ender3")
+    assert nozzle.first_layer(profile, "garage", "printer_1") == {
+        "bore": 0.4,
+        "layer": 0.2,
+        "width": None,  # the scripted slicer's process states none
+        "process": "0.20mm Standard @Creality Ender3",
+    }
+    _fit(0.6)
+    laid = nozzle.first_layer(profile, "garage", "printer_1")
+    assert (laid["bore"], laid["process"]) == (0.6, "0.20mm Standard @Creality Ender3 0.6")
+
+
+def test_the_square_is_as_thick_as_the_first_layer_it_is_told():
+    part = load_part("first_layer_square")
+    params, settings = part.for_nozzle(0.6, 0.3)
+    assert params == {"height": 0.3}
+    assert (settings.nozzle_diameter, settings.layer_height) == (0.6, 0.3)
+    assert part.get_bounds(params).max_point.z == 0.3
+    # As shipped: its own numbers and its own settings, so nothing is built anew.
+    params, settings = part.for_nozzle(0.4, 0.2)
+    assert params == {} and settings == part.print_settings
+    assert part.for_nozzle(0.6)[0] == {}
+    # A part that is one thing whatever prints it follows no nozzle.
+    assert load_part("calibration_cube").for_nozzle(0.6) is None
+
+
 def test_the_filaments_offered_are_the_fitted_nozzles_machines(fake_orcaslicer):
     def names() -> list:
         offered = client.get("/slicer/filaments", params=WHERE).json()["choices"]
