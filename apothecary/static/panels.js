@@ -195,6 +195,7 @@ function kept(config, known, transient) {
 
 export function mountPanels({ host, world, storageKey = "apothecary.layout", known = [], transient = [], defaultRoot = WORLD_ONLY, columnStacks = 4, onWorldAlone = null, moveOpened = false } = {}) {
     const records = new Map();  // id -> the panel: its element, its body, its callbacks
+    const fronters = [];        // told of each window coming in front of its stack, or leaving it
     // The windows made for the moment, never remembered, so a reload does not bring
     // back an empty one.
     const TRANSIENT = new Set(transient);
@@ -260,6 +261,10 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             if (r.filled && r.onOpen) r.onOpen();
         };
         container.on("shown", shown);
+        // Whoever asked (onFront) is told as the window comes in front of its stack and
+        // as another takes its place.
+        container.on("shown", () => { for (const fn of fronters) fn(id, true); });
+        container.on("hide", () => { for (const fn of fronters) fn(id, false); });
         if (container.visible) Promise.resolve().then(() => { if (r.container === container && container.visible && r.mount) shown(); });
         container.on("beforeComponentRelease", () => {
             if (r.container !== container) return;
@@ -1870,6 +1875,9 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
          * { x, y, width, height }, pixels -- each time that changes while see-through,
          * and null when it is not; at once, with where it stands now. */
         onFrame(fn) { framers.push(fn); fn(JSON.parse(framed)); },
+        /* `fn(id, front)` is told as a window comes in front of its stack (true) and as
+         * another takes its place there (false), whoever brought that about. */
+        onFront(fn) { fronters.push(fn); },
         /* `fn(id)` is told of each window a person chooses: its tab, ⊞ Windows, a +. */
         onChoose(fn) { choosers.push(fn); },
         /* Up, down, Home and End along a list's buttons: a menu's keys. */

@@ -14,8 +14,10 @@ import re
 
 import part_editing
 import pytest
+import windows
 from garage import status as _status
 from playwright.sync_api import Page, expect
+from viewer_ready import settled
 
 JOIN = "#part-join"
 FITS = "#join-fits"
@@ -68,6 +70,85 @@ def test_a_preset_is_staged_over_the_part_s_defaults_and_applied(page: Page, url
     going_back.click()
     expect(page.locator("#part-preset")).to_have_value("")
     expect(going_back).to_have_text("Revert")
+
+
+@pytest.mark.e2e
+def test_parameters_is_a_line_a_field_with_its_acts_pinned_over_them(page: Page, url):
+    """Parameters lays itself out for the room it has (docs/viewer.md, "Parameters"): a
+    field is one line, its caption its tooltip and under the field with the focus; the
+    fields stand in columns where the window is wide; and the preset, Apply and Revert
+    are in its pinned bar while it is in front, back in the stage bar when it is not."""
+    _port(page, url)
+    settled(page)
+    diameter = part_editing.param(page, "diameter")
+    name, box = diameter.locator(".head .name"), diameter.locator(".param-number")
+    # One line: the name and the number's box stand side by side, and the field is no
+    # taller than a control.
+    at = [name.bounding_box(), box.bounding_box(), diameter.bounding_box()]
+    assert abs((at[0]["y"] + at[0]["height"] / 2) - (at[1]["y"] + at[1]["height"] / 2)) < 8
+    assert at[0]["x"] + at[0]["width"] <= at[1]["x"] and at[2]["height"] < 40
+    # Its caption is the line's tooltip, and is drawn under the field that has the focus.
+    caption = diameter.locator(".caption")
+    said = caption.text_content()
+    assert said and diameter.get_attribute("title") == said
+    expect(caption).to_be_hidden()
+    box.focus()
+    expect(caption).to_be_visible()
+    assert caption.bounding_box()["y"] >= box.bounding_box()["y"] + box.bounding_box()["height"] - 2
+    # A press on a field under it does not move that field between the press and its
+    # release: the caption changes once the press is over.
+    below = page.locator("#part-params > .param:not([data-field='diameter']) .param-number").first
+    target = below.bounding_box()
+    page.mouse.move(target["x"] + target["width"] / 2, target["y"] + target["height"] / 2)
+    page.mouse.down()
+    expect(below).to_be_focused()
+    expect(caption).to_be_visible()
+    assert below.bounding_box() == target
+    page.mouse.up()
+    expect(caption).to_be_hidden()
+    page.locator("#part-preset").focus()
+    expect(page.locator("#part-params .param.captioned")).to_have_count(0)
+    # In front, its pinned bar holds the preset, Apply and Revert, which do not scroll
+    # with the fields.
+    pinned = page.locator(f"{part_editing.PARAMETERS} > .panel-pinned")
+    for act in ("#part-preset", "#apply-btn", "#revert-btn"):
+        expect(pinned.locator(act)).to_be_visible()
+    fields = page.locator(f"{part_editing.PARAMETERS} > .panel-body-slot")
+    fields.evaluate("(el) => { el.scrollTop = el.scrollHeight; }")
+    expect(pinned.locator("#apply-btn")).to_be_in_viewport(ratio=1)
+    # However short the window, the acts are whole and under the hand: the fields give
+    # way, and Apply is what a click at its middle finds.
+    hit = page.locator(part_editing.PARAMETERS).evaluate(
+        """(panel) => {
+            const was = panel.style.cssText;
+            panel.style.flex = 'none';
+            panel.style.height = '70px';
+            const b = panel.querySelector(':scope > .panel-pinned #apply-btn').getBoundingClientRect();
+            const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+            panel.style.cssText = was;
+            return top?.closest('#apply-btn') ? 'apply' : (top?.className || top?.tagName);
+        }"""
+    )
+    assert hit == "apply", hit
+    # Behind another tab of its stack, the two buttons are back in the stage bar, and
+    # the preset over the fields; in front again, pinned again.
+    windows.show(page, "part-history")
+    expect(page.locator("#stage-bar .stage-actions #apply-btn")).to_have_count(1)
+    expect(page.locator("#part-params").locator("xpath=..").locator("#part-presets")).to_have_count(1)
+    expect(pinned.locator("*")).to_have_count(0)
+    windows.show(page, "part-parameters")
+    expect(pinned.locator("#apply-btn")).to_be_visible()
+    # Wide, the fields stand in columns: two of them side by side.
+    one = page.locator("#part-params").evaluate("(el) => getComputedStyle(el).columnCount")
+    assert one == "auto"
+    page.evaluate("() => window.apothecaryPanels.maximise('part-parameters')")
+    settled(page)
+    assert page.locator("#part-params").evaluate("(el) => getComputedStyle(el).columnCount") in ("2", "3")
+    tops = page.locator("#part-params > .param").evaluate_all(
+        "(els) => els.map((el) => { const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top)]; })"
+    )
+    assert len({x for x, _ in tops}) >= 2
+    page.evaluate("() => window.apothecaryPanels.maximise('part-parameters', false)")
 
 
 @pytest.mark.e2e

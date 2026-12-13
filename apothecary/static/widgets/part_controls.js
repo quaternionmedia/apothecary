@@ -152,6 +152,9 @@ export function buildParamControl(field, value, { onStage }) {
     const wrap = document.createElement("div");
     wrap.className = "param" + ((field.contested || []).length ? " is-contested" : "");
     wrap.dataset.field = field.name;
+    // Its caption is the line's tooltip: where a field is one line, the caption is
+    // drawn under the field that has the focus alone.
+    if (field.description) wrap.title = field.description;
     const group = isGroup(field, value);
     const options = choiceOptions(field);
     const kind = group ? "group" : (field.type === "enum" || field.options?.length) && options.length ? "enum"
@@ -288,6 +291,61 @@ export function buildParamControl(field, value, { onStage }) {
         wrap.contested?.();
     }
     return wrap;
+}
+
+// A field's caption is drawn under it while one of its controls has the focus: the
+// field wears `captioned`, and so does the group it stands in. The caption of the field
+// the focus left is taken away, and this one's drawn, once a press is over and never
+// during one: the fields under a caption move as it comes and goes, and a control that
+// moved between the press and its release would not be clicked.
+export function captionsFollowFocus(fields) {
+    let pressedAt = -Infinity, due;
+    const pressing = () => performance.now() - pressedAt < 4000;
+    let named = [];  // the field captioned, by its name and its groups', outermost first
+    const wearing = (param) => {
+        const wear = new Set();
+        for (let el = param; el && fields.contains(el); el = el.parentElement?.closest(".param")) wear.add(el);
+        return wear;
+    };
+    const show = (param) => {
+        const wear = wearing(param);
+        named = [...wear].map((el) => el.dataset.field).reverse();
+        for (const el of fields.querySelectorAll(".param.captioned")) if (!wear.has(el)) el.classList.remove("captioned");
+        for (const el of wear) el.classList.add("captioned");
+    };
+    // The controls built afresh (a preset staged, a check answered) are the same
+    // fields: the one captioned wears it again at once, so nothing under it moves.
+    new MutationObserver(() => {
+        let at = fields, found = null;
+        for (const name of named) {
+            found = [...at.querySelectorAll(".param")].find((el) => el.dataset.field === name && el.parentElement.closest(".param") === (at === fields ? null : at)) || null;
+            if (!found) return;
+            at = found;
+        }
+        for (const el of wearing(found)) el.classList.add("captioned");
+    }).observe(fields, { childList: true, subtree: true });
+    let waiting = null;
+    const settle = () => { clearTimeout(waiting); pressedAt = -Infinity; if (due !== undefined) { show(due); due = undefined; } };
+    // A press whose release the page never hears -- a drop-down's own list takes it --
+    // is over at the click or the change it makes, or after a moment.
+    const defer = (param) => { due = param; clearTimeout(waiting); waiting = setTimeout(settle, 1500); };
+    fields.addEventListener("pointerdown", () => { pressedAt = performance.now(); });
+    // After the release and the click it makes, never between them.
+    const released = () => { clearTimeout(waiting); waiting = setTimeout(settle, 0); };
+    fields.addEventListener("pointerup", released);
+    fields.addEventListener("pointercancel", released);
+    fields.addEventListener("click", settle);
+    // A change ends a press only where a caption waits on it: the box the focus is
+    // leaving says its change as the press on another control begins.
+    fields.addEventListener("change", () => { if (due !== undefined) settle(); });
+    fields.addEventListener("focusin", (ev) => {
+        const param = ev.target.closest?.(".param") || null;
+        if (pressing()) defer(param); else show(param);
+    });
+    fields.addEventListener("focusout", (ev) => {
+        if (fields.contains(ev.relatedTarget)) return;
+        if (pressing()) defer(null); else show(null);
+    });
 }
 
 // Which control in `host` holds the focus, by its field and what it is, so the same

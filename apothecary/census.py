@@ -1514,6 +1514,43 @@ BY_SHAPE: Sequence[Tuple[re.Pattern, str]] = (
 # The third part is load-bearing: without it two buttons in the same row of a
 # list are one entry, and a new control can be added to that row unnoticed.
 LISTENING: Dict[str, Tuple[str, str, str]] = {
+    # A parameter's caption is drawn under the field that has the focus, and changed
+    # once a press is over (widgets/part_controls.js, captionsFollowFocus).
+    "fields:pointerdown:now": (
+        GESTURE,
+        NOTHING,
+        "a press among Parameters' fields begun: no caption is changed until it is over",
+    ),
+    "fields:pointerup:released": (
+        GESTURE,
+        WHAT_YOU_SEE,
+        "a press among Parameters' fields over: the caption of the field with the focus is drawn",
+    ),
+    "fields:pointercancel:released": (
+        GESTURE,
+        WHAT_YOU_SEE,
+        "a press among Parameters' fields given up: the caption of the field with the focus is drawn",
+    ),
+    "fields:click:settle": (
+        GESTURE,
+        WHAT_YOU_SEE,
+        "a click among Parameters' fields: the caption of the field with the focus is drawn",
+    ),
+    "fields:change:settle": (
+        GESTURE,
+        WHAT_YOU_SEE,
+        "a choice made among Parameters' fields: the caption of the field with the focus is drawn",
+    ),
+    "fields:focusin:pressing": (
+        GESTURE,
+        WHAT_YOU_SEE,
+        "the focus come to one of Parameters' fields: its caption is drawn under it",
+    ),
+    "fields:focusout:contains": (
+        GESTURE,
+        WHAT_YOU_SEE,
+        "the focus gone from Parameters' fields: no caption is drawn",
+    ),
     # A drag along a simulated deck's strip is the swipe a real deck reports: the layout
     # changes the screen the strip shows (knobs, Progress, Status).
     "strip:pointerdown:startSwipe": (
