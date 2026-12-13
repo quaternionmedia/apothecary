@@ -111,7 +111,21 @@ def _filament(site, old, new):
 
 
 def _first_layer(site, old, new):
-    return _named_file("first-layer-offset", site, old, new, "printer")
+    """The printer's offset, and the one kept for each other nozzle (``<old>@<bore>``)."""
+    moved = _named_file("first-layer-offset", site, old, new, "printer")
+    folder = state_dir() / "first-layer-offset" / site
+    if "." not in old:
+        for src in sorted(folder.glob(f"{old}@*.json")):
+            dst = src.with_name(f"{new}@{src.stem.split('@', 1)[1]}.json")
+            if dst.exists():
+                raise Refused(
+                    f"first-layer-offset/{site}/{dst.name} is kept already: nothing of "
+                    f"{old}'s is moved over it"
+                )
+            src.replace(dst)
+            _rewrite(dst, lambda d: _at(d, ("site", "printer"), site, old, new))
+            moved.append(f"first-layer-offset/{site}/{dst.name}")
+    return moved
 
 
 def _cut_correction(site, old, new):

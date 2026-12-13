@@ -156,10 +156,15 @@ not where a slice would be refused.
 
 The first-layer offset is how far a printer's nozzle stands on the first layer from
 where its probe puts it (`apothecary/slicer/first_layer_offset.py`). It is kept for the
-printer, and every later slice for it takes it as OrcaSlicer's `z_offset`, added to
-every Z the slicer writes. Negative lowers the nozzle and positive raises it. It is
+printer with the nozzle fitted to it, and every later slice for it takes it as
+OrcaSlicer's `z_offset`, added to every Z the slicer writes. Negative lowers the nozzle and positive raises it. It is
 taken where the printer's profile names the start piece `first-layer-offset`, as
 printer_1's does, and it is 0 until one is kept.
+
+Another nozzle stands at another height and lays another line, so each bore has an
+offset of its own ([the nozzle fitted](#the-nozzle-fitted)). A printer whose nozzle is
+changed takes the offset kept for the bore now fitted, 0 until one is kept, and a slice
+says whose is missing. The first nozzle fitted again has its offset still.
 
 The probe's own offset (`M851`) is the board's, applied when `G28` homes Z with the
 probe. The first-layer offset stands on top of it, and is never written to the board.
@@ -232,7 +237,9 @@ says it after the levelling: *the nozzle 0.05 mm lower*.
 `POST /slicer/first-layer/offset` `{site, printer, offset, note}` keeps one. It is
 refused outside 0.5 mm either way or past a hundredth of a mm, since an offset further
 out is the probe's own to measure again. The state folder's
-`first-layer-offset/<site>/<printer>.json` holds it with every offset kept before.
+`first-layer-offset/<site>/<printer>.json` holds the one found with the nozzle the
+printer's part ships with, and `<printer>@<bore>.json` the one found with any other
+bore, each with every offset kept before. `GET /slicer/nozzle` lists them by bore.
 
 ## A printer parked for the camera
 

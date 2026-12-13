@@ -57,7 +57,7 @@ and the task carries the slice's answer once it ends:
   another loaded, its next slices made with it (slicer/filaments.py).
 - ``GET /slicer/nozzle?site=&printer=``: the nozzle fitted to the printer, the slicer's
   machine and process its slices take for that bore, the bores the installed slicer has
-  the machine for (slicer/nozzle.py).
+  the machine for, and the first-layer offset kept for each bore (slicer/nozzle.py).
 - ``POST /slicer/first-layer/offset`` ``{site, printer, offset, note}``: the printer's
   first-layer offset kept, mm, negative lower: its next slices are made with it, as
   OrcaSlicer's ``z_offset`` (slicer/first_layer_offset.py). ``GET /slicer/first-layer``
@@ -531,11 +531,24 @@ def slicer_nozzle(
 ):
     """The nozzle fitted to ``printer`` and what its slices take from it: the bore its
     profile is for, the slicer's machine and process for the one fitted, the bores the
-    installed slicer has that machine for, and why not where a slice would be refused
-    (slicer/nozzle.py)."""
+    installed slicer has that machine for, why not where a slice would be refused
+    (slicer/nozzle.py); and the first-layer offset kept for each bore, the one fitted
+    marked (slicer/first_layer_offset.py)."""
     profile = _printer_profile(site, printer)
     said = nozzle.answer(profile, site, printer)
-    return said | {"shipped": nozzle.shipped(profile.part)}
+    now = first_layer_offset.answer(profile, site, printer)
+    shipped = nozzle.shipped(profile.part)
+    offsets = [
+        {
+            "nozzle": held.nozzle if held.nozzle is not None else shipped,
+            "offset": held.kept.offset,
+            "words": first_layer_offset.words(held.kept.offset),
+            "at": held.kept.at.isoformat(),
+            "note": held.kept.note,
+        }
+        for held in first_layer_offset.every(site, printer)
+    ]
+    return said | {"shipped": shipped, "offset": now, "offsets": offsets}
 
 
 @router.post("/filaments/loaded")
