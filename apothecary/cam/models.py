@@ -114,6 +114,92 @@ class Groove(BaseModel):
 Operation = Union[Pocket, Hole, Outline, Disc, Groove]
 
 
+# --- on the rotary: round stock turned as A -------------------------------------------
+
+
+class RoundStock(BaseModel):
+    """Round stock held in the router's rotary, between its chuck and its tailstock. Its
+    axis is the work's Y 0, Z 0, and X 0 is where it begins at the tailstock's end: the
+    work zero the kit's manual has a person set, the bit's tip on the tailstock centre's
+    point, then X moved to the stock. X runs toward the chuck."""
+
+    kind: Literal["round"] = "round"
+    diameter: float = Field(..., gt=0)
+    length: float = Field(..., gt=0)
+
+
+class Flats(BaseModel):
+    """``faces`` flats round the stock, each turned to in turn (indexed): every flat the
+    same distance from the axis, ``across`` twice that, from X ``x`` for ``length``. For an
+    even number of flats, ``across`` is what calipers read between two opposite flats."""
+
+    kind: Literal["flats"] = "flats"
+    faces: int = Field(..., ge=2, le=12)
+    across: float = Field(..., gt=0)
+    x: float = Field(0.0, ge=0)
+    length: float = Field(..., gt=0)
+    name: Optional[str] = Field(None, pattern=FEATURE_NAME)
+
+
+class OnFaces(BaseModel):
+    """A part's own cuts made on each of ``faces`` flat faces, each turned to in turn
+    (indexed). Every face stands ``across`` / 2 from the axis, as the flats that made it
+    left it; on each, the part's zero is the face's front-left top corner, its X at
+    ``x`` along the stock and its Y at the face's front edge. The cuts are any the flat
+    toolpath makes (``Operation``)."""
+
+    kind: Literal["on_faces"] = "on_faces"
+    faces: int = Field(..., ge=1, le=12)
+    across: float = Field(..., gt=0)
+    x: float = Field(0.0, ge=0)
+    operations: List[Operation] = Field(..., min_length=1)
+    name: Optional[str] = Field(None, pattern=FEATURE_NAME)
+
+
+RotaryOperation = Union[Flats, OnFaces]
+
+
+class RotaryCuts(BaseModel):
+    """The cuts that make a part from round stock on the rotary, in the order they are
+    made. ``clearance`` is how far over the stock the tool travels, and where it stands
+    while the rotary turns."""
+
+    stock: RoundStock
+    tool: Tool = Field(default_factory=Tool)
+    feeds: Feeds = Field(default_factory=Feeds)
+    operations: List[RotaryOperation] = Field(default_factory=list)
+    step_down: float = Field(2.0, gt=0)
+    stepover: float = Field(0.5, gt=0, le=1)
+    clearance: float = Field(5.0, gt=0)
+
+    def deepest(self) -> float:
+        """The deepest any cut goes into the stock, from its round surface: what the end
+        mill's cutting length is held to."""
+        r = self.stock.diameter / 2
+        out = 0.0
+        for op in self.operations:
+            if isinstance(op, Flats):
+                out = max(out, r - op.across / 2)
+            else:
+                face = max((o.depth for o in op.operations), default=0.0)
+                out = max(out, r - op.across / 2 + face)
+        return out
+
+
+class FacesOf(BaseModel):
+    """Where a flat part's own cuts are made on the rotary (``rotary.on_faces_of``): on
+    each of ``faces`` faces ``across`` apart, of round stock ``diameter`` across and
+    ``length`` long, the part's zero at X ``x``. Flats are cut first where ``flats``, so the
+    faces are there to cut on."""
+
+    faces: int = Field(..., ge=1, le=12)
+    across: float = Field(..., gt=0)
+    diameter: float = Field(..., gt=0)
+    length: float = Field(..., gt=0)
+    x: float = Field(0.0, ge=0)
+    flats: bool = True
+
+
 class Cuts(BaseModel):
     """The cuts that make a part from its stock, in the order they are made."""
 
@@ -195,7 +281,7 @@ class CutRecord(BaseModel):
     variant: Optional[str] = None  # the cached variant the page drew, when it was one
     params: Dict[str, object] = Field(default_factory=dict)
     router: CutFor
-    stock: Stock
+    stock: Union[Stock, RoundStock]
     tool: Tool
     feeds: Feeds
     operations: List[OperationSaid]
