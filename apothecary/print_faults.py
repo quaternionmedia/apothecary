@@ -438,7 +438,13 @@ def next_step(
     said: List[str] = []
     order = [f.id for f in FAULTS]
     worst = sorted((f for f, s in seen.items() if s > 0), key=lambda f: (-seen[f], order.index(f)))
-    waiting = next((p for p in reversed(past) if p.applied), None)
+    # The nozzle's height comes before anything a look could wait on or step.
+    if offset_kept is False and worst and worst[0] == "first_layer":
+        return Decision([], [OFFSET_FIRST])
+    # The last look that stepped a lever: this piece is read for what that step did,
+    # so it must have been sliced with it. A look whose steps were all put back (one
+    # undone) stepped nothing that is waiting to be read.
+    waiting = next((p for p in reversed(past) if any(not st.back for st in p.applied)), None)
     if waiting is not None:
         for st in waiting.applied:
             lv = lever(st.fault, st.key)
@@ -454,8 +460,6 @@ def next_step(
                 )
     if not worst:
         return Decision([], ["nothing seen: no change"])
-    if offset_kept is False and worst[0] == "first_layer":
-        return Decision([], [OFFSET_FIRST])
     for fid in worst:
         f = fault(fid)
         stepped = [s for p in past for s in p.applied if s.fault == fid]
