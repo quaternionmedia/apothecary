@@ -165,6 +165,39 @@ def test_the_routers_fourth_knob_turns_the_spindle_only_while_it_turns_and_withi
     assert " S " in one.strip["small"]  # the fourth quantity is on the strip
 
 
+def test_the_routers_fourth_knob_turns_its_rotary_on_jog_where_one_is_fitted(bench, monkeypatch):
+    """Fitted, the fourth knob on Jog turns the rotary as the pad's Turn A does, by the
+    step chosen in degrees, and its panel says A; on Cut it is the spindle's still. Not
+    fitted, it is the spindle's on Jog as well."""
+    controller, one, links = bench
+    _choose_router(one)
+    links.control.arm(ROUTER)
+
+    def fitted(port, slot):
+        return {"fitted": True} if slot == "rotary" else None
+
+    monkeypatch.setattr(devices, "FITTED_ON_PORT", [fitted])
+    _turn(one, 3, 1)  # the step as it starts: 1 mm, so 10 degrees
+    assert controller.sent == ["$J=G91 G21 A10 F1000"]
+    assert _router(links)["a"] == 10.0
+    assert "A 10.0°" in one.strip["small"]
+    # STEP to 10 mm, 90 degrees a step: five steps is over a turn in one jog, refused.
+    _press(one, 2)
+    controller.sent.clear()
+    _turn(one, 3, 5)
+    assert controller.sent == [] and "360" in one.strip["small"]
+    assert _router(links)["a"] == 10.0
+    # STEP round to 0.1 mm, one degree a step.
+    _press(one, 2)
+    _turn(one, 3, -3)
+    assert controller.sent == ["$J=G91 G21 A-3 F1000"]
+    assert _router(links)["a"] == 7.0
+    monkeypatch.setattr(devices, "FITTED_ON_PORT", [])
+    controller.sent.clear()
+    _turn(one, 3, 1)
+    assert controller.sent == [] and "spindle off" in one.strip["small"]
+
+
 def test_the_spindle_is_not_turned_from_a_reading_that_is_old(bench):
     """A cut holding the port answers a poll with its last reading: the knob turns the
     spindle from what it reads now, or not at all."""
