@@ -852,6 +852,14 @@ error or a resend, ends the print.
   bed and release, reconnect, reset or upload on that port are refused.
 - **Cancel** and a failed line send the safe-off (`M104 S0`, `M140 S0`, `M107`, `M84`).
   E-STOP ends the job with nothing more sent.
+- A print stopped or held while it lays plastic first draws the plastic back 2 mm and
+  raises the nozzle 5 mm, straight up from where it is, then puts absolute mode back
+  (`G91`, `G1 E-2`, `G1 Z5`, `G90`): a hot nozzle left on the part melts into it.
+  **Pause** does that once and **Resume** undoes it before the file goes on. A cancel
+  does it before the safe-off, unless a pause already has. Nothing is moved in the
+  plane. It is not done in a file's start, before its first layer, while the head is
+  parked for the camera, or in a file that marks no layers. The plastic is drawn back
+  only where the file has said its E is relative (`M83`).
 - A cancel breaks a heat-and-wait first (`M108`), so the safe-off is the next thing the
   printer reads. Behind a home or a probe, the cancel waits for that one line to end.
 - Two starts at once on one port are one job and one refusal.

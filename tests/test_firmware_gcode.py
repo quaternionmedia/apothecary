@@ -2197,6 +2197,117 @@ def test_print_job_streams_pauses_resumes_and_polls_between_lines(fake_arduino_c
     assert scripted_links.close(port) is True
 
 
+def _laying(lines: int = 400, e: str = "M83\n") -> bytes:
+    """A file that marks its layers, as a slicer's does: a start, then moves on layer 1."""
+    return (f"G28\n{e};LAYER_CHANGE\n" + "G1 X1 E.1\n" * lines).encode()
+
+
+class _Slow(ScriptedTransport):
+    def write(self, data):
+        if data.decode().strip().startswith("G1 X1"):
+            time.sleep(0.02)  # a slow board: the stream is still going when it is stopped
+        super().write(data)
+
+
+def _ends(sent: list, lines: list) -> bool:
+    """Whether ``sent`` ends with ``lines`` in their order, a poll's or a break-wait's
+    line between them allowed: the board is asked other things while a job stops."""
+    tail = [line for line in sent[-(len(lines) + 4) :] if line in lines]
+    return tail[-len(lines) :] == lines
+
+
+def _laid(job, most: float = 5.0) -> None:
+    """Wait until the print has sent lines of its first layer."""
+    until = time.monotonic() + most
+    while job.sent < 6 and time.monotonic() < until:
+        time.sleep(0.01)
+    assert job.sent >= 6
+
+
+LIFT = ["G91", "G1 E-2 F1800", "G1 Z5 F600", "G90"]
+LOWER = ["G91", "G1 Z-5 F600", "G1 E2 F1800", "G90"]
+SAFE_OFF = ["M104 S0", "M140 S0", "M107", "M84"]
+
+
+def test_a_print_cancelled_while_it_lays_plastic_draws_back_and_lifts_first(
+    fake_arduino_cli, scripted_links
+):
+    """Cancelled on a layer, a print draws its plastic back and raises the nozzle off the
+    part, relative and straight up, puts absolute mode back, and only then turns the
+    heat off. In its start, before the first layer, nothing is moved. A file that has
+    not said its E is relative is lifted and not drawn back."""
+    port = "/dev/ttyFAKE1"
+    scripted_links.factory = _Slow
+    scripted_links.control.arm(port)
+    kept = devices.save_print_file("laid.gcode", _laying(), machine="printer")
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    _laid(job)
+    job.cancel()
+    job.thread.join(5)
+    sent = ScriptedTransport.instances[0].sent
+    assert job.stage == "cancelled" and 2 < job.sent < 400
+    assert _ends(sent, LIFT + SAFE_OFF), sent[-12:]
+    assert "> G1 Z5 F600" in job.record.log
+    # Absolute E, or none said: lifted, and no plastic moved.
+    kept = devices.save_print_file("abs.gcode", _laying(e="M82\n"), machine="printer")
+    drawn = sent.count("G1 E-2 F1800")
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    _laid(job)
+    job.cancel()
+    job.thread.join(5)
+    assert _ends(sent, ["G91", "G1 Z5 F600", "G90"] + SAFE_OFF), sent[-12:]
+    assert sent.count("G1 E-2 F1800") == drawn
+    # Cancelled in its start, before its first layer: the safe-off alone.
+    start = ("G28\n" + "G4 P20\n" * 200 + ";LAYER_CHANGE\nG1 X1 E.1\n").encode()
+    kept = devices.save_print_file("start.gcode", start, machine="printer")
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    lifts = sent.count("G1 Z5 F600")
+    time.sleep(0.2)
+    job.cancel()
+    job.thread.join(5)
+    assert job.stage == "cancelled" and _ends(sent, SAFE_OFF)
+    assert sent.count("G1 Z5 F600") == lifts
+
+
+def test_a_print_held_while_it_lays_plastic_lifts_and_goes_on_from_where_it_was(
+    fake_arduino_cli, scripted_links
+):
+    """Paused on a layer, the nozzle is raised off the part once; resumed, the lift is
+    undone and the plastic pushed back before the next line of the file. Cancelled
+    while held, it is not lifted a second time."""
+    port = "/dev/ttyFAKE1"
+    scripted_links.factory = _Slow
+    scripted_links.control.arm(port)
+    kept = devices.save_print_file("held.gcode", _laying(), machine="printer")
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    _laid(job)
+    job.pause()
+    sent = ScriptedTransport.instances[0].sent
+
+    def wait(seen, most: float = 5.0) -> None:
+        until = time.monotonic() + most
+        while not seen() and time.monotonic() < until:
+            time.sleep(0.01)
+        assert seen(), sent[-12:]
+
+    wait(lambda: _ends(sent, LIFT))
+    assert job.stage == "paused"
+    time.sleep(0.4)
+    assert sent.count("G1 Z5 F600") == 1  # once, and not again while it is held
+    held_at = len(sent)
+    job.resume()
+    wait(lambda: sent.count("G1 X1 E.1") > sent[:held_at].count("G1 X1 E.1"))
+    after = [line for line in sent[held_at:] if line in LOWER or line.startswith("G1 X1")]
+    assert after[:4] == LOWER and after[4].startswith("G1 X1")
+    job.pause()
+    wait(lambda: sent.count("G1 Z5 F600") == 2 and _ends(sent, LIFT))
+    job.cancel()
+    job.thread.join(5)
+    # The lift it held with, and no second one: two holds, two lifts, then the heat off.
+    assert sent[-4:] == SAFE_OFF and sent.count("G1 Z5 F600") == 2, sent[-10:]
+    assert sent.count("G1 Z-5 F600") == 1
+
+
 def test_print_job_cancel_sends_the_safe_off_and_a_stop_does_not(fake_arduino_cli, scripted_links):
     port = "/dev/ttyFAKE1"
     kept = devices.save_print_file("long.gcode", ("G1 X1\n" * 400).encode(), machine="printer")
