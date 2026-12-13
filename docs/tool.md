@@ -14,7 +14,8 @@ numbers and is kept as they are, with **⇩ Keep here**.
 The Tool is a system of windows of its own ([viewer.md](viewer.md#the-windows)), in the
 Machine group. Its subject is the machine in front: the piece selected where that is a
 printer or a router, else the last one that was, which the browser keeps for the site.
-⚙ View › Tool view lays its windows out with Selected and Parameters.
+⚙ View › Tool view lays its windows out with Selected and Parameters, and the tour's
+*Change a tool* goes through them ([tour.md](tour.md)).
 
 | Window | |
 |---|---|

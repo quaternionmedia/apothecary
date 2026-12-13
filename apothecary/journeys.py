@@ -50,7 +50,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Tuple
 
 from .site_names import UNIVERSE
-from .systems import FAMILY, PART, Layout
+from .systems import FAMILY, PART, TOOL, Layout
 
 
 @dataclass(frozen=True)
@@ -1386,6 +1386,81 @@ UPGRADE = Journey(
 )
 
 
+# Change a tool. The bit in a router or the nozzle on a printer is what touches the work,
+# and it is changed more often than anything else on the machine. The Tool's windows show
+# the one fitted, what follows from another before it is kept, the rack of those not
+# fitted, and the machine's record. It is kept as any of the machine's numbers are, with
+# Keep here, and what was found with the old tool is found again in the journey that
+# does it.
+RETOOL = Journey(
+    id="retool",
+    title="Change",
+    group="Machine",
+    requires="tool",
+    opened_by="a printer or a router selected in Site",
+    view=TOOL.view,
+    name="Change a tool",
+    staged_on=(("part", "cnc_router"),),
+    steps=(
+        Step(
+            "fitted",
+            "Fitted",
+            "Choose the machine whose tool is changed. The Tool window draws the end mill or "
+            "the nozzle fitted to it now, to its numbers, and says whether that is kept here "
+            "or as its part ships it.",
+            forward=("tool", "selected"),
+            shown_by=("64-a-tool-changed.md#1",),
+            owns=("tool", "selected"),
+        ),
+        Step(
+            "describe",
+            "Describe",
+            "Set the numbers of the tool going on: an end mill's width, flutes and cutting "
+            "length, or a nozzle's bore and what it is made of. What follows says what a "
+            "toolpath or a slice would take from it, and what it would refuse, before "
+            "anything is kept.",
+            forward=("tool-follows", "tool"),
+            shown_by=("64-a-tool-changed.md#2",),
+            owns=("tool-follows",),
+        ),
+        Step(
+            "rack",
+            "Rack",
+            "The Rack holds the tools not fitted. To rack keeps the one described under a "
+            "name, and Use on a row puts that tool in the controls. A photograph of the "
+            "tool coming off or going on may be chosen in the Tool window, or from a row's "
+            "Photo. It is optional.",
+            forward=("tool-rack", "tool"),
+            shown_by=("64-a-tool-changed.md#3",),
+            owns=("tool-rack",),
+        ),
+        Step(
+            "keep",
+            "Keep",
+            "Press Stage in the Tool window. The numbers are staged on the machine, as "
+            "Parameters shows. ⇩ Keep here keeps them, in the Tool window or in Selected, "
+            "and the machine has the new tool for everyone. The part's own lets it go.",
+            forward=("part-parameters", "tool"),
+            shown_by=("64-a-tool-changed.md#4",),
+            owns=("part-parameters",),
+            puts=(("edit", "cnc_router"),),
+        ),
+        Step(
+            "again",
+            "Again",
+            "The Record has the change, dated. What was found with the old tool is not the "
+            "new one's. A router's allowance is kept for the width it was measured with: "
+            "Calibrate a router cuts a face with the new one. A printer's first-layer "
+            "offset is kept for each bore: print a one-layer square and keep what it shows.",
+            forward=("tool-record", "tool"),
+            shown_by=("64-a-tool-changed.md#5",),
+            owns=("tool-record",),
+            hands_to=(("calibrate", "choose"), ("level", "heat")),
+        ),
+    ),
+)
+
+
 JOURNEYS: Tuple[Journey, ...] = (
     DESIGN,
     MAKE,
@@ -1399,6 +1474,7 @@ JOURNEYS: Tuple[Journey, ...] = (
     LEVEL,
     SETUP,
     UPGRADE,
+    RETOOL,
     COMPOSE,
     JOIN,
 )
