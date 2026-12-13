@@ -242,6 +242,15 @@ def _check_name(name: object, what: str) -> str:
     return name
 
 
+def _chosen_note(section: dict, kind: str, chain: List[str]) -> Optional[str]:
+    """A profile's note: what it inherits, and for a machine or process chosen for the
+    nozzle fitted (slicer/nozzle.py), why it is not the profile's own."""
+    said = [" < ".join(chain)] if len(chain) > 1 else []
+    if kind in ("machine", "process") and section.get("machine_chosen"):
+        said.insert(0, str(section["machine_chosen"]))
+    return "; ".join(said) or None
+
+
 def vendor_index(resources: Path, vendor: str) -> Dict[str, Path]:
     """Every profile of ``vendor`` OrcaSlicer ships, by name: its vendor file lists
     each with the path of its file under the vendor's folder."""
@@ -390,7 +399,7 @@ class OrcaSlicerModule(SlicerModule):
                     value=name,
                     origin="printer",
                     source=f"{profile.file}: {base}'s {section.get('vendor')} {kind} profile",
-                    note=" < ".join(chain) if len(chain) > 1 else None,
+                    note=_chosen_note(section, kind, chain),
                 )
             )
             for key in SHOWN[kind]:
@@ -459,9 +468,11 @@ class OrcaSlicerModule(SlicerModule):
             wanted = float(values["nozzle_diameter"])
             if nozzle is None or abs(wanted - nozzle) > 1e-6:
                 has = f"{nozzle:g} mm" if nozzle is not None else "no nozzle named"
+                fitted = (profile.sections.get(self.id) or {}).get("machine_chosen")
+                whose = "the one fitted to it" if fitted else "its profile"
                 raise SlicerError(
                     f"{declared.by} declares a {wanted:g} mm nozzle; the printer {profile.part} "
-                    f"has {has} (its profile), and a slice cannot change a nozzle"
+                    f"has {has} ({whose}), and a slice cannot change a nozzle"
                 )
             origins[("machine", "nozzle_diameter")] = Setting(
                 name="nozzle_diameter",

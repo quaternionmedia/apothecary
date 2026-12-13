@@ -152,6 +152,17 @@ CREALITY = {
             "printable_area": ["0x0", "220x0", "220x220", "0x220"],
             "max_layer_height": ["0.36"],
         },
+        # The same machine with another bore, naming the process that goes with it.
+        "Creality Ender-3 0.6 nozzle": {
+            "type": "machine",
+            "name": "Creality Ender-3 0.6 nozzle",
+            "inherits": "fdm_creality_common",
+            "from": "system",
+            "nozzle_diameter": ["0.6"],
+            "printable_area": ["0x0", "220x0", "220x220", "0x220"],
+            "max_layer_height": ["0.48"],
+            "default_print_profile": "0.20mm Standard @Creality Ender3 0.6",
+        },
     },
     "process": {
         "fdm_process_common": {
@@ -187,6 +198,14 @@ CREALITY = {
             "top_shell_layers": "7",
             "bottom_shell_layers": "5",
             "compatible_printers": ["Creality Ender-3 0.4 nozzle"],
+        },
+        "0.20mm Standard @Creality Ender3 0.6": {
+            "type": "process",
+            "name": "0.20mm Standard @Creality Ender3 0.6",
+            "inherits": "fdm_process_creality_common",
+            "from": "system",
+            "wall_loops": "2",
+            "compatible_printers": ["Creality Ender-3 0.6 nozzle"],
         },
     },
     "filament": {
@@ -228,7 +247,7 @@ CREALITY = {
             "nozzle_temperature_range_low": ["220"],
             "nozzle_temperature_range_high": ["260"],
             "cool_plate_temp": ["70"],
-            "compatible_printers": ["Creality Ender-3 0.4 nozzle"],
+            "compatible_printers": ["Creality Ender-3 0.4 nozzle", "Creality Ender-3 0.6 nozzle"],
         },
         "Creality Generic PLA @K1": {
             "type": "filament",
