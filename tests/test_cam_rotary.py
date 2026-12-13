@@ -246,3 +246,56 @@ def test_a_wrapped_move_cuts_along_the_surface_at_the_feed_and_turns_within_the_
     assert surface / minutes == pytest.approx(surface_speed) or turning == pytest.approx(
         rotary.kit.RATE_MOST
     )
+
+
+def test_a_flat_part_s_own_cuts_are_engraved_wrapped_round_the_stock_true_to_size():
+    """The 😮's cuts as their centre lines on the stock's surface: its face's circle,
+    drawn onto the stock by the preview and unrolled again, stands 30 mm round its
+    centre, every point the depth under the surface."""
+    from apothecary.cam.models import WrapOf
+    from apothecary.projects.parts.router_emoji import DEFAULT as EMOJI
+
+    cuts = rotary.wrapped_of(EMOJI.cuts(), WrapOf(diameter=40, length=120, x=20, depth=1))
+    tp = rotary.write(cuts, "router_emoji")
+    assert tp.messages == [] and tp.operations[0].cut
+    assert sum(line.startswith("(op 1/1 pass 1/1: line ") for line in tp.lines) == 4
+    drawn = of(tp.lines, SUBTRACTIVE)
+    cut = drawn.kinds.index("cut")
+    tips = [
+        drawn.points[k * 6 + j : k * 6 + j + 3]
+        for k, kind in enumerate(drawn.kind_of)
+        if kind == cut
+        for j in (0, 3)
+    ]
+    face = []
+    for x, y, z in tips:
+        assert math.hypot(y, z) == pytest.approx(19.0, abs=1e-3)
+        round_ = math.atan2(y, z) * 20.0  # the distance round the surface, from the top
+        face.append(math.hypot(x - (20 + 40), round_))
+    assert max(face) == pytest.approx(30.0, abs=0.05)
+    # More than once round the stock is said and not cut.
+    narrow = rotary.wrapped_of(EMOJI.cuts(), WrapOf(diameter=15, length=120, x=20, depth=1))
+    said = rotary.write(narrow)
+    assert said.operations[0].cut is False and "more than once round" in said.messages[0]
+
+
+def test_a_part_is_engraved_wrapped_through_the_route_only_on_a_rotary(garage):
+    body = {
+        "part": "router_emoji",
+        "site": "garage",
+        "router": "cnc_router",
+        "wrap": {"diameter": 40, "length": 120, "x": 20, "depth": 1},
+    }
+    refused = client.post("/cam/cut", json=body)
+    assert refused.status_code == 400 and "no rotary axis fitted" in refused.json()["detail"]
+    as_built.fit(
+        "garage", garage, sites.store.programmed("garage"), "cnc_router", "rotary", {"fitted": True}
+    )
+    done = client.post("/cam/cut", json=body)
+    assert done.status_code == 200, done.text
+    assert done.json()["operations"][0]["kind"] == "wrapped"
+    both = client.post(
+        "/cam/cut",
+        json={**body, "faces": {"faces": 4, "across": 30, "diameter": 40, "length": 120}},
+    )
+    assert both.status_code == 400 and "not both" in both.json()["detail"]

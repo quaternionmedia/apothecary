@@ -218,6 +218,13 @@ the surface where each groove begins.
 
 - **A ring** (`Ring`): a groove once round the stock at one X.
 - **A helix** (`Helix`): a groove wound along the stock, `pitch` along X each turn.
+- **A part's own cuts, wrapped** (`Wrapped`): `POST /cam/cut` with `wrap` (`WrapOf`: the
+  stock's diameter and length, where the part's X 0 stands along it, the depth) engraves a
+  flat part's cuts round the stock as their centre lines: a groove's points, an outline's
+  or a pocket's edge (a pocket is not cleared), a disc's or a bored hole's circle, a
+  plunged hole's point. The part's X runs along the stock and its Y round it, centred on
+  the top at A 0, true to size on the surface. A part more than once round the stock is
+  said and not cut. `faces` and `wrap` are one or the other.
 
 A rotary toolpath is written only for a router with its rotary fitted, and the end mill's
 cutting length is held to the deepest cut from the stock's round surface. Stock wider than
@@ -244,10 +251,9 @@ with the router chosen or its Machine open.
   second tool. Arcs: a circle is written as its segments.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
-- On the rotary: a part's outlines or a word wrapped round the stock, and a turned
-  profile. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
-- Any part's cuts on faces from the page: it is the route's alone (`faces` on
-  `POST /cam/cut`).
+- On the rotary: a word wrapped round the stock, and a turned profile. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
+- Any part's cuts on faces, or wrapped, from the page: each is the route's alone (`faces`
+  or `wrap` on `POST /cam/cut`).
 - The real machine. The toolpath has run on the simulated controller alone. Section I
   of [docs/bench-checklist.md](bench-checklist.md) is the bench.
 - The scale a measured piece tells. It is said and recorded, never written to the

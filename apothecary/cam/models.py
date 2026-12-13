@@ -178,7 +178,19 @@ class Helix(BaseModel):
     name: Optional[str] = Field(None, pattern=FEATURE_NAME)
 
 
-RotaryOperation = Union[Flats, OnFaces, Ring, Helix]
+class Wrapped(BaseModel):
+    """Lines engraved ``depth`` into the stock's round surface, each its points on the
+    surface unrolled: X along the stock from ``x``, Y the distance round it, from the top
+    at A 0 (wrapped). A line of one point is a plunge."""
+
+    kind: Literal["wrapped"] = "wrapped"
+    paths: List[List[Tuple[float, float]]] = Field(..., min_length=1)
+    depth: float = Field(..., gt=0)
+    x: float = Field(0.0, ge=0)
+    name: Optional[str] = Field(None, pattern=FEATURE_NAME)
+
+
+RotaryOperation = Union[Flats, OnFaces, Ring, Helix, Wrapped]
 
 
 class RotaryCuts(BaseModel):
@@ -202,7 +214,7 @@ class RotaryCuts(BaseModel):
         for op in self.operations:
             if isinstance(op, Flats):
                 out = max(out, r - op.across / 2)
-            elif isinstance(op, (Ring, Helix)):
+            elif isinstance(op, (Ring, Helix, Wrapped)):
                 out = max(out, op.depth)
             else:
                 face = max((o.depth for o in op.operations), default=0.0)
@@ -222,6 +234,17 @@ class FacesOf(BaseModel):
     length: float = Field(..., gt=0)
     x: float = Field(0.0, ge=0)
     flats: bool = True
+
+
+class WrapOf(BaseModel):
+    """Where a flat part's own cuts are engraved wrapped round round stock on the rotary
+    (``rotary.wrapped_of``): ``depth`` into stock ``diameter`` across and ``length``
+    long, the part's X 0 at ``x`` along it, the part's Y round it, centred on the top."""
+
+    diameter: float = Field(..., gt=0)
+    length: float = Field(..., gt=0)
+    x: float = Field(0.0, ge=0)
+    depth: float = Field(1.0, gt=0)
 
 
 class Cuts(BaseModel):
