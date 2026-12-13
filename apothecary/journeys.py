@@ -1440,7 +1440,7 @@ RETOOL = Journey(
             "Press Stage in the Tool window. The numbers are staged on the machine, as "
             "Parameters shows. ⇩ Keep here keeps them, in the Tool window or in Selected, "
             "and the machine has the new tool for everyone. The part's own lets it go.",
-            forward=("part-parameters", "tool"),
+            forward=("part-parameters", "selected", "tool"),
             shown_by=("64-a-tool-changed.md#4",),
             owns=("part-parameters",),
             puts=(("edit", "cnc_router"),),
