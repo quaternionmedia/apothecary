@@ -216,6 +216,10 @@ def test_the_selection_reads_its_size_and_where_it_comes_from(page: Page, url: s
     assert re.search(r"along its own axes " + SOURCES, text), text
     # Reset stands above the reading, where it stood before there was one: however long
     # the reading grows, the button under the hand stays put.
+    # The window is drawn again as the reading lands, and its column settles after it.
+    settled(page)
+    expect(page.locator(".panel[data-panel='layers'] .layers-reset-all")).to_be_visible()
+    expect(page.locator(".panel[data-panel='layers'] .layers-reading")).to_be_visible()
     reset = page.locator(".panel[data-panel='layers'] .layers-reset-all").bounding_box()
     reading = page.locator(".panel[data-panel='layers'] .layers-reading").bounding_box()
     assert reset["y"] + reset["height"] <= reading["y"], (reset, reading)
