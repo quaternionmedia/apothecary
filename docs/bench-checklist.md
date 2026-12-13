@@ -311,7 +311,7 @@ last box.
       feeds (`$110` to `$112`). The bounds in `apothecary/firmware/grbl.py` are held to
       what `$$` says here.
 - [ ] Write the settings below from any GRBL terminal, never from here. Apothecary sends
-      no `$` setting. Read each back with `--query '$$'`.
+      no `$` setting but the rotary's three, `$103`, `$113` and `$123`. Read each back with `--query '$$'`.
 - [ ] Set `$13=0` and `$32=0`. Set `$10=3`, so a status report carries `Bf:` (or
       `$10=1`, and the host streams by `ok`).
 - [ ] Check that `$130` to `$132` read 400, 600 and 80, and `$110` to `$112` against the

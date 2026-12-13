@@ -604,7 +604,8 @@ class PrinterJogRequest(ProbeRequest):
     """One relative move of one axis: so many mm (signed) at a feed in mm/min. Bounded
     again by the port's dialect, as the lines it becomes are."""
 
-    axis: Literal["X", "Y", "Z", "x", "y", "z"]
+    # A is a router's rotary, and ``mm`` its turn in degrees, bounded by its dialect.
+    axis: Literal["X", "Y", "Z", "A", "x", "y", "z", "a"]
     mm: float = Field(ge=-600, le=600)
     feed: int = Field(ge=10, le=12000)
 

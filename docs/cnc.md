@@ -77,7 +77,8 @@ area cut on it, a base too narrow for its table.
 **The controller's travel.** Once the router's board is plugged in and polled, the working
 volume drawn is its controller's travel, `$130` to `$132`, whatever is kept. Selected
 says so, and says what the part and the piece say where they differ. A controller whose
-own travel is wrong is set from a GRBL terminal. Apothecary sends no `$` setting.
+own travel is wrong is set from a GRBL terminal. Apothecary sends no `$` setting but the
+rotary's three ([The rotary axis](#the-rotary-axis)).
 
 **What it is fitted with.** A machine's part names what is changed on it, its slots
 (`BasePart.slots`): the router's end mill, its trim router, its touch plate, its rotary and its
@@ -138,6 +139,31 @@ and the work position is the machine's less the offset on every axis both say. T
 Machine window says A beside X, Y and Z where the rotary is fitted, `A89010.0°`. Where
 none is fitted it says nothing of it. The tool's place in the working volume, the table
 map and the toolpath preview count X, Y and Z only, the axes measured in millimetres.
+
+**Turned by hand, zeroed, and the controller set for it.** Three lines turn the rotary or
+set the controller for it, and each goes as every line that moves the machine does: with
+the latch armed, no job holding the port, within its bounds. Each also needs the machine
+the board is pinned to to have its rotary fitted, as its site keeps it: a board pinned to
+no machine, or to one with none fitted, is refused, saying so, before anything is sent.
+The check is the server's, asked in any dialect and of a port nothing has identified yet
+(`devices.check_rotary`, which asks what `api.py` registers on `FITTED_ON_PORT`).
+
+- **A turn**, `$J=G91 G21 A<degrees> F<degrees a minute>`, the jog the pad and the deck
+  send (`POST /firmware/printers/jog` with `axis` `A`): at most a turn, 360°, and no
+  faster than the kit's rate, 3000° a minute. A turn rides no move of X, Y or Z, and
+  no `G0` or `G1` typed turns A: a file does, which is checked as a file is.
+- **A zero**, `G10 L20 P1 A0`, as X, Y and Z are zeroed, alone or with them.
+- **The controller set for it**, `ROTARY-SETTINGS`. It writes `$103=444.444`,
+  `$113=3000.000` and `$123=200.000`, the kit's manual's figures as the kit's wrapper
+  holds them, and no other line; never a figure a caller sends. It goes only while the
+  controller says `Idle`, then reads `$$` back and holds each to what was written: a
+  controller that keeps another figure is said to, and the act is not taken as done.
+  `grbl.rotary_set` says whether settings as read are the kit's. This is the one settings
+  write apothecary makes. Every other setting is typed at a GRBL terminal.
+
+A typed `$103=…`, a setting after the act's name, a second line folded into one, a turn
+to a place rather than by a distance, and a zero that is not here are each refused
+(`tests/test_firmware_rotary.py`).
 
 ## The controller and its dialect
 
