@@ -349,7 +349,8 @@ Slice is a step of the loop from a picture to a print
   of what is measured for the printer, each with its value and its source: a turn or a look
   of its tuning, its first-layer offset, its plate. It says so when it took none of those.
   The printer's parking and the filament loaded on it are chosen, not measured, and are
-  in the list under it. The status line names what was taken too. Under that is what the slice used:
+  in the list under it. The status line names what was taken too. Under the slice, a change the printer's tuning proposes
+  and that is not taken is named, as a slice made now is made without it. Under that is what the slice used:
   each value with `declared` (the part's own, in bold), `printer` or `measured` beside
   it and its source on hover, the slicer's estimate, and its errors and warnings by line. A kept
   file a slice made says, in the card's files, what it was sliced from and for which

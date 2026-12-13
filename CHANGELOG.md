@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- The Print window names a change the printer's tuning proposes and that is not taken. Part › Feedback opened with nothing selected lists every part's pieces. The comparison of two pieces leads with what can be acted on, and says a reordered start as an order.
 - A print keeps the temperatures its printer says, by the stage it is in, and the comparison of two pieces reads them: how cold the bed began, what its wait ended at, what the nozzle read through the start, and what the bed read through the first layer against what was set.
 - The Print window says when the last print from it stopped short with nothing filed about its piece, and when no first-layer offset is kept for a print that stopped on its first layer, before a file is printed again.
 - A look at a print that stopped on its first layer steps only a setting that acts on the first layer. Overall flow, nozzle temperature and the rest are left for a piece that got past it.

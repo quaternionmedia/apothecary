@@ -246,6 +246,7 @@ const CARDS = `
         <div id="print-slice-box" class="slice-box" hidden>
             <div class="bench-ui" id="print-slice-task"></div>
             <div id="print-slice-said" class="slice-said"></div>
+            <div id="print-waiting" class="s print-last" role="status" hidden></div>
         </div>
         <div id="print-history"></div>
     </div>
@@ -1871,6 +1872,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (r && r.toolpath) { $("print-slice-box").hidden = false; $("print-slice-task").hidden = true; $("print-slice-said").innerHTML = toolpathSaid(r); return; }
         $("print-slice-task").hidden = true;
         $("print-slice-said").innerHTML = r ? sliceSaid(r) : "";
+        askWaiting(r || null);
         $("print-slice-box").hidden = !r;
     }
     // The card draws the step a person is at, in the loop's order, and each control
@@ -2057,8 +2059,33 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         el.textContent = said;
         el.hidden = !said;
     }
-    window.addEventListener("apothecary:feedback-shown", askLast);
-    onWindow.push(["apothecary:feedback-shown", askLast]);
+    // A change the printer's tuning proposes for the shown slice's filament and process
+    // and that is not taken: said under the slice, as a slice made now would not have it.
+    const waiting = { asked: 0, of: null };
+    async function askWaiting(r = waiting.of) {
+        waiting.of = r;
+        const asked = ++waiting.asked, at = printerAt();
+        let said = "";
+        if (r && at && Array.isArray(r.settings)) {
+            const named = Object.fromEntries(r.settings.map((x) => [x.name, x.value]));
+            try {
+                const docs = (await api(`/slicer/tuning?site=${encodeURIComponent(at.site)}&printer=${encodeURIComponent(at.printer)}`)).documents || [];
+                const doc = docs.map((d) => d.document).find((d) => d.applies_to.filament === named["filament profile"] && d.applies_to.process === named["process profile"]);
+                const stand = doc ? [...(doc.turns || []), ...(doc.looks || [])].filter((e) => !e.undone).sort((a, b) => (a.at < b.at ? -1 : 1)) : [];
+                const lastOne = stand[stand.length - 1];
+                const moves = lastOne && !lastOne.applied.length ? lastOne.proposed.filter((p) => p.applies !== false && p.new !== null && p.new !== undefined) : [];
+                if (moves.length) said = `${lastOne.id} proposes ${moves.map((p) => `${p.setting} ${p.used} → ${p.new}`).join(", ")}, and it is not taken: a slice made now is made without it. Take turn in Part › Feedback takes it.`;
+            } catch (e) { said = ""; }
+        }
+        if (asked !== waiting.asked) return;
+        const el = $("print-waiting");
+        if (!el) return;
+        el.textContent = said;
+        el.hidden = !said;
+    }
+    const onFiled = () => { askLast(); askWaiting(); };
+    window.addEventListener("apothecary:feedback-shown", onFiled);
+    onWindow.push(["apothecary:feedback-shown", onFiled]);
     // The parts a print here can name, when the printer is pinned in a site: the
     // site's pieces, then every part of the apothecary that stands nowhere in it, by
     // its name, each group under its own heading.
@@ -2380,6 +2407,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             await loadPrintFiles(r.file_id);
             $("print-slice-task").hidden = true;
             $("print-slice-said").innerHTML = sliceSaid(r);
+            askWaiting(r);
             tell(`${r.name} is kept and chosen. It is sliced from ${r.made.name}${r.made.variant ? ` as the variant drawn (${r.made.variant.slice(0, 8)})` : ""} for ${r.printer.name}${estimateWords(r.estimate) ? `: ${estimateWords(r.estimate)}` : ""}. ${took(r).length ? `It took ${took(r).map((s) => s.name).join(", ")}, measured for ${r.printer.name}. ` : ""}▶ Print prints it.`);
             emit("apothecary:sliced", { port: state.port, file_id: r.file_id });
         } else if (task && task.status === "cancelled") {

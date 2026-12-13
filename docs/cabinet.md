@@ -164,6 +164,11 @@ made before it the same way on the same machine, or a drawer named:
 | Findings | Each a sentence with what it rests on: the files, the settings, the jobs, the tuning or the drawers |
 | Not kept | What cannot be said, as nothing records it: how long each layer took, the room, the spool, and the temperatures of a job that ran before jobs kept them |
 
+The findings a person can act on lead: a change proposed and not taken, no first-layer
+offset kept, nothing filed about the piece. Two files that hold the same commands in
+another order say so by the lines where they first part, as a start whose nozzle heat
+moved after its probe does.
+
 It says what is so of the two pieces. It does not say which is better: nothing is
 known of a piece until a look or a reading is filed about it, and a piece with nothing
 filed says so. Two files that are the same say that no slice's change is between the
@@ -187,7 +192,8 @@ Readiness (`widgets/feedback.js`). It opens in three ways:
 - It opens by itself when a print or a cut ends, on the drawer of the piece made.
   Site's Jobs opens a job's Machine and, where the job made a part's piece, its drawer
   beside it.
-- Choose ⊞ Windows › Feedback to open it on the selected piece's part.
+- Choose ⊞ Windows › Feedback to open it on the selected piece's part. With nothing
+  selected it lists every part's pieces, a group each, and one is chosen from there.
 
 **The piece drop-down** lists the part's pieces first, then every other part's, a group
 each. The part's pieces are its drawers, the newest first, then each kept slice or
