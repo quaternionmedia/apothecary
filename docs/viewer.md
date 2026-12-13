@@ -923,6 +923,23 @@ Caution card at a machine's first arming, what a slice took in the Print window,
 the **before** row of Part › Feedback when it is drawn anew. An element asks by a
 `panels:ask` event that bubbles, and `ask` in `panels.js` does the same.
 
+**A window is moved where its column has no room left.** A window whose ask its column
+cannot meet goes beside the world, else under it, and only where what it needs is met
+whole. It is never put in front of a window that was moved there itself, that is loud,
+that asks, or whose stack is held, and it is never moved while the pointer is over it.
+It goes back as soon as it asks no more, where its own column has room for what it
+needs: a tab of the stack it left, at the place it had among its tabs and in front.
+Where that stack is gone, it is a stack of its own at the place it had in its column.
+Where its column is gone it stays. Dragged elsewhere or closed, it is where a person
+put it. What was moved is remembered with the layout: a reload finds it where it stood,
+and it still goes back.
+
+The window manager can also move a window just opened, by the ring, a stage of the tour
+or ⊞ Windows, that its column can give less than 200 pixels while it holds more
+(`moveOpened` in `panels.js`). This page does not turn that on: opening a Machine moved
+its Print window beside the world, which took the room the armed pad opens in
+([the plan](plans/reactive-windows-2026-12-12.md#decided)).
+
 **What is remembered is what a person left.** A stack is remembered at its own size,
 without what it had borrowed or given for the moment, and a held stack at the size it is
 held at. A column or row sized by hand is remembered as sized. Opened again, it stands

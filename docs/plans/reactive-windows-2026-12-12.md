@@ -114,6 +114,7 @@ The answers that shape them:
 | Movement | A window follows what it holds both ways, growing and shrinking |
 | Page sizes | The desktop page. A narrow or phone-sized page is left as it is |
 | In a tour | Only the stage's windows keep their room. Every other stack is minimised to its tabs, one press away |
+| Which window is moved | One whose ask its column cannot meet, or one just opened into a column with no room. A window being pressed in is never moved. It goes only where its need is met whole, never while the pointer is over it |
 
 What these leave to settle in the building: how long the settle is before a window
 follows its content, and where a window that was moved to another column goes back to
