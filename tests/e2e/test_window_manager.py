@@ -99,6 +99,23 @@ const H = {
     // A window's body made `px` tall, and the columns sized to it at once.
     tall(id, px) { document.querySelector(`.body[data-of="${id}"]`).style.height = `${px}px`; P.fit(); return H.height(id); },
     height(id) { const ci = H.item(id); return ci ? ci.parentItem.element.getBoundingClientRect().height : null; },
+    // A window's body made to hold a control `px` wide (none, with no `px`) -- or
+    // words that wide, with `what` "words" -- and the layout sized to it at once; its
+    // stack's width.
+    wide(id, px, what = 'button') {
+        const body = document.querySelector(`.body[data-of="${id}"]`);
+        body.querySelector('.wide')?.remove();
+        if (px) {
+            const el = document.createElement(what === 'words' ? 'div' : 'button');
+            el.className = 'wide';
+            el.style.cssText = `display:block;box-sizing:border-box;width:${px - 8}px;height:14px;padding:0;margin:0;border:0`;
+            body.append(el);
+        }
+        P.fit();
+        return H.width(id);
+    },
+    width(id) { const ci = H.item(id); return ci ? ci.parentItem.element.getBoundingClientRect().width : null; },
+    world() { const b = document.getElementById('world').closest('.lm_stack').getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; },
     // A thing `px` tall in a window's body, `above` pixels of the body over it and
     // `below` under it.
     thing(id, above, px, below = 0) {
@@ -803,6 +820,117 @@ def _an_element_outside_every_window_asks_nothing(page):
 def test_a_window_asks_for_room(wm: Page, case):
     """ask: what a window says must be seen is given room before any other window of
     its column is served, and its body is scrolled to it, once."""
+    case(wm)
+
+
+# --- room from the world --------------------------------------------------------------
+
+
+def _a_window_under_the_world_takes_height_from_it_and_gives_it_back(page):
+    _js(page, "() => { H.reg('u', { home: 'under', open: false }); P.open('u'); P.fit(); }")
+    world, under = _js(page, "() => H.world()")[1], _js(page, "() => H.height('u')")
+    grown = _js(page, "() => H.tall('u', 300)")
+    assert grown > under + 80 and grown >= 300
+    assert _js(page, "() => H.world()")[1] == pytest.approx(world - (grown - under), abs=3)
+    _js(page, "() => H.tall('u', 10)")
+    assert _js(page, "() => H.world()")[1] == pytest.approx(world, abs=2)
+
+
+def _the_world_keeps_its_least_height(page):
+    _js(page, "() => { H.reg('u', { home: 'under', open: false }); P.open('u'); H.tall('u', 2000); }")
+    assert _js(page, "() => H.world()")[1] == pytest.approx(400, abs=3)
+    # Nor does a window's ask take it lower.
+    _js(page, "() => { P.ask(H.thing('u', 0, 700)); P.fit(); }")
+    assert _js(page, "() => H.world()")[1] == pytest.approx(400, abs=3)
+
+
+def _a_column_beside_the_world_takes_width_from_it_and_gives_it_back(page):
+    world, column = _js(page, "() => H.world()")[0], _js(page, "() => H.width('sel')")
+    grown = _js(page, "() => H.wide('sel', 520)")
+    assert grown >= 520 and grown < 560
+    assert _js(page, "() => H.world()")[0] == pytest.approx(world - (grown - column), abs=3)
+    # Every stack of the column is as wide: the column borrowed, not the stack.
+    assert _js(page, "() => H.width('a')") == grown
+    _js(page, "() => H.wide('sel')")
+    assert _js(page, "() => [H.world()[0], H.width('sel')]") == pytest.approx([world, column], abs=2)
+
+
+def _the_world_keeps_its_least_width(page):
+    _js(page, "() => H.wide('sel', 3000)")
+    assert _js(page, "() => H.world()")[0] == pytest.approx(400, abs=3)
+
+
+def _words_wider_than_the_window_borrow_nothing(page):
+    world = _js(page, "() => H.world()")
+    _js(page, "() => H.wide('sel', 900, 'words')")
+    assert _js(page, "() => H.world()") == world
+
+
+def _a_few_pixels_beyond_the_width_borrow_nothing(page):
+    world = _js(page, "() => H.world()")
+    column = _js(page, "() => H.width('sel')")
+    _js(page, "(px) => H.wide('sel', px)", column - 10)
+    assert _js(page, "() => H.world()") == world
+
+
+def _a_row_sized_by_hand_stands_until_what_it_holds_changes(page):
+    _js(page, "() => H.wide('sel', 520)")
+    box = page.locator(".lm_row > .lm_splitter").first.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 100, y, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(50)
+    dragged = _js(page, "() => H.world()")[0]
+    _js(page, "() => P.fit()")
+    assert _js(page, "() => H.world()")[0] == pytest.approx(dragged, abs=2)
+    _js(page, "() => H.wide('sel', 600)")
+    assert _js(page, "() => H.width('sel')") >= 600
+
+
+def _a_window_kept_while_a_column_is_put_aside_takes_from_the_world_too(page):
+    _js(page, "() => { H.reg('x', { home: 'beside', open: false }); P.open('x'); P.setAside(['x']); P.fit(); }")
+    world, has = _js(page, "() => H.world()")[0], _js(page, "() => H.width('x')")
+    grown = _js(page, "(px) => H.wide('x', px)", has + 80)
+    assert grown >= has + 80
+    assert _js(page, "() => H.world()")[0] == pytest.approx(world - (grown - has), abs=3)
+    # The column comes back at the width it had, and the window keeps what it holds.
+    _js(page, "() => { P.setAside(null); P.fit(); }")
+    assert _js(page, "() => H.width('sel')") == pytest.approx(360, abs=6)
+    assert _js(page, "() => H.width('x')") >= min(grown, 1200 - 360 - 400 - 20)
+
+
+def _a_window_closed_gives_the_world_its_width_back(page):
+    _js(page, "() => { H.reg('x', { home: 'beside', open: false }); P.open('x'); P.fit(); }")
+    world = _js(page, "() => H.world()")[0]
+    opened = _js(page, "() => H.width('x')")
+    assert _js(page, "() => H.wide('x', 400)") >= 400 > opened
+    _js(page, "() => P.close('x')")
+    page.wait_for_timeout(50)
+    _js(page, "() => P.fit()")
+    assert _js(page, "() => H.world()")[0] == pytest.approx(world + opened, abs=8)
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    "case",
+    [
+        _a_window_under_the_world_takes_height_from_it_and_gives_it_back,
+        _the_world_keeps_its_least_height,
+        _a_column_beside_the_world_takes_width_from_it_and_gives_it_back,
+        _the_world_keeps_its_least_width,
+        _words_wider_than_the_window_borrow_nothing,
+        _a_few_pixels_beyond_the_width_borrow_nothing,
+        _a_row_sized_by_hand_stands_until_what_it_holds_changes,
+        _a_window_kept_while_a_column_is_put_aside_takes_from_the_world_too,
+        _a_window_closed_gives_the_world_its_width_back,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_windows_take_room_from_the_world_down_to_its_floor(wm: Page, case):
+    """Height under the world and width beside it are borrowed from the world while it
+    keeps 400 pixels each way, and given back."""
     case(wm)
 
 
