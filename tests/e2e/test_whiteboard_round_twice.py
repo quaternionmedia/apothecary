@@ -265,7 +265,8 @@ def test_a_whiteboard_to_a_model_round_twice(page: Page, url: str, walkthrough):
     select(page, "workbench")
     marks.locator(".marks-place").click()
     expect(status(page)).to_contain_text("placed at workbench", timeout=WITHIN)
-    expect(page.locator("#selected-body")).to_contain_text("monday.png")
+    # Said among the bench's picture views, in their window or in Selected.
+    expect(page.locator(".picture-facts").first).to_contain_text("monday.png")
     page.wait_for_function(
         "() => window.apothecaryPictures.state().some((e) => e.host === 'workbench' && e.mat)",
         timeout=WITHIN,

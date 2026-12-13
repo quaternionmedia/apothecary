@@ -999,6 +999,16 @@ def _one_just_opened_with_room_to_work_in_stays_and_scrolls(page):
     assert 200 <= _js(page, "() => H.height('b')") < 740
 
 
+def _the_room_a_column_has_for_one_more_is_what_its_stacks_show_beyond_what_they_hold(page):
+    # Each of the three shows far more than it holds, keeping the least a giver keeps.
+    roomy = _js(page, "() => P.roomUnder('sel')")
+    assert roomy > 300
+    # sel holds all it has, and is in use: it gives nothing, nor do the others now.
+    _js(page, "() => { H.tall('a', 700); H.tall('t1', 700); H.tall('sel', 700); }")
+    assert _js(page, "() => P.roomUnder('sel')") == 0
+    assert _js(page, "() => P.roomUnder('world')") == 0
+
+
 def _one_neither_asking_nor_just_opened_stays(page):
     _js(page, "() => H.tall('sel', 740)")
     assert _moved(page, "sel") is None and _where(page, "sel")["children"] == COLUMN
@@ -1081,6 +1091,7 @@ def _a_view_laid_out_forgets_what_was_moved(page):
         _one_just_opened_as_a_sliver_goes_and_comes_back_to_its_tabs,
         _one_just_opened_stays_where_the_page_has_not_asked_for_it_to_be_moved,
         _one_just_opened_with_room_to_work_in_stays_and_scrolls,
+        _the_room_a_column_has_for_one_more_is_what_its_stacks_show_beyond_what_they_hold,
         _one_neither_asking_nor_just_opened_stays,
         _one_opened_in_the_wake_of_a_press_in_another_window_stays,
         _it_goes_only_where_what_it_needs_is_met_whole,

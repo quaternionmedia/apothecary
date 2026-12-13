@@ -151,13 +151,13 @@ def test_panel_opens_before_devices_finish_loading(page: Page, printer_url: str)
     expect(page.locator("#selected-body .prop-row", has_text="Name")).to_be_visible()
     # The Device section is part of the panel from the first render, and settles
     # once the scan answers rather than holding the panel up.
-    expect(page.locator("#selected-body .device-section")).to_be_visible()
+    expect(page.locator(".device-section")).to_be_visible()
     assert held, "the device scan was never asked for"
     for route in held:
         route.continue_()
     page.unroute("**/sites/garage/devices*")
-    expect(page.locator("#selected-body .device-section .dev-pick")).to_be_visible(timeout=8000)
-    options = page.locator("#selected-body .dev-pick option").all_text_contents()
+    expect(page.locator(".device-section .dev-pick")).to_be_visible(timeout=8000)
+    options = page.locator(".dev-pick option").all_text_contents()
     assert any("/dev/ttyFAKE1" in o for o in options)
 
 
@@ -181,12 +181,12 @@ def test_pin_identify_open_poll_and_sync(page: Page, fresh_url: str):
     page.goto(f"{fresh_url}/viewer/sites/garage")
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=15000)
     _expand_to(page, BOARD)
-    section = page.locator("#selected-body .device-section")
-    pick = page.locator("#selected-body .dev-pick")
+    section = page.locator(".device-section")
+    pick = page.locator(".dev-pick")
     expect(pick).to_be_visible(timeout=8000)
     pick.select_option("/dev/ttyFAKE1")
 
-    page.locator("#selected-body .dev-pin").click()
+    page.locator(".dev-pin").click()
     expect(section.locator(".dev-unpin")).to_be_visible(timeout=5000)
     expect(section.locator(".device-line")).to_contain_text("/dev/ttyFAKE1")
     expect(page.locator("#status")).to_contain_text(
@@ -242,7 +242,65 @@ def test_pin_identify_open_poll_and_sync(page: Page, fresh_url: str):
     # The CNC router is untouched, and the pinned port is no longer offered to it.
     _select(page, "cnc_router")
     expect(page.locator("#status-select")).to_have_value("idle")
-    expect(page.locator("#selected-body .device-section")).not_to_contain_text("/dev/ttyFAKE1")
+    expect(page.locator(".device-section")).not_to_contain_text("/dev/ttyFAKE1")
+
+
+@pytest.mark.e2e
+def test_a_piece_s_board_is_in_its_device_window_while_that_is_open(page: Page, printer_url: str):
+    """Selected holds what a piece is, and its board is in the Part's Device window
+    while that is open (docs/viewer.md, "The piece's own windows"). Where Selected's
+    column has no room for it, the block stays in Selected. Laid out by the Part view,
+    the window takes the block; closed, the block is back in Selected and the window
+    stays closed for this piece; another piece with a board opens it again; a piece with
+    none has it say so; a view that leaves it out puts the block back in Selected; and
+    opened by hand it takes it."""
+    _identify(printer_url)
+    _pin(printer_url, "printer_1")
+    page.goto(f"{printer_url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=15000)
+    device = windows.panel(page, "part-device")
+    in_selected = page.locator("#selected-body .device-section")
+    # The page's own layout: Site, Selected and Pictures fill the column, so the block
+    # stays in Selected and the window stays closed.
+    _select(page, "printer_1")
+    expect(in_selected.locator(".dev-open")).to_be_visible(timeout=8000)
+    assert windows.state(page, "part-device")["open"] is False
+    # The Part view gives the piece's own windows a stack under Selected.
+    page.evaluate("() => window.apothecaryPanels.applyView('part')")
+    expect(device.locator(".device-section .dev-open")).to_be_visible(timeout=8000)
+    expect(in_selected).to_have_count(0)
+    state = windows.state(page, "part-device")
+    assert state["group"] == "Part" and "selected" not in state["stack"]
+    assert device.bounding_box()["y"] > windows.panel(page, "selected").bounding_box()["y"]
+
+    # Closed by a person: the block stands in Selected, and the window stays closed
+    # while this piece is selected, however often Selected is drawn.
+    page.evaluate("() => window.apothecaryPanels.close('part-device')")
+    expect(in_selected.locator(".dev-open")).to_be_visible()
+    page.evaluate("() => window.fractalViewer.renderSelectedPanel()")
+    assert windows.state(page, "part-device")["open"] is False
+    expect(in_selected.locator(".dev-unpin")).to_be_visible()
+
+    # Another piece that holds a board: opened again beside the piece's other windows,
+    # its block in it.
+    _select(page, "cnc_router")
+    expect(device.locator(".device-section")).to_be_visible(timeout=8000)
+    expect(in_selected).to_have_count(0)
+
+    # A piece with none: the window says so.
+    _select(page, "workbench")
+    expect(device.locator(".section-empty")).to_have_text("No Device for workbench.")
+
+    # A view that leaves the window out: the block is back in Selected.
+    _select(page, "printer_1")
+    expect(device.locator(".device-section .dev-open")).to_be_visible(timeout=8000)
+    assert page.evaluate("() => window.apothecaryPanels.reset()") is True
+    assert windows.state(page, "part-device")["open"] is False
+    expect(in_selected.locator(".dev-open")).to_have_count(1)
+    # Opened by hand, it takes its block.
+    windows.open_window(page, "part-device")
+    expect(device.locator(".device-section .dev-open")).to_be_visible()
+    expect(in_selected).to_have_count(0)
 
 
 @pytest.mark.e2e
@@ -254,9 +312,9 @@ def test_editing_survives_polling(page: Page, printer_url: str):
     page.goto(f"{printer_url}/viewer/sites/garage")
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=15000)
     _select(page, "printer_1")
-    expect(page.locator("#selected-body .device-section .dev-open")).to_be_visible(timeout=8000)
+    expect(page.locator(".device-section .dev-open")).to_be_visible(timeout=8000)
     _hold_clock(page)
-    page.locator("#selected-body .dev-open").click()
+    page.locator(".dev-open").click()
     windows.machine_ready(page, "printer")
     _polls_in_the_chart(page, 1)
 
@@ -270,12 +328,12 @@ def test_editing_survives_polling(page: Page, printer_url: str):
     assert page.evaluate("document.activeElement && document.activeElement.id") == "pos-x"
     expect(x).to_have_value("123")
     # And the panel's device section did keep updating underneath.
-    expect(page.locator("#selected-body .device-section .temps")).to_contain_text("/210°")
+    expect(page.locator(".device-section .temps")).to_contain_text("/210°")
     page.clock.resume()
 
     # Unpin from the panel: immediate (no second scan), badge gone, node keeps its last status.
-    page.locator("#selected-body .dev-unpin").click()
-    expect(page.locator("#selected-body .dev-pick")).to_be_visible(timeout=3000)
+    page.locator(".dev-unpin").click()
+    expect(page.locator(".dev-pick")).to_be_visible(timeout=3000)
     expect(
         page.locator("#contents-list .contents-item[data-path='printer_1'] .dev-badge")
     ).to_have_count(0)
@@ -303,7 +361,7 @@ def test_query_from_panel_and_the_machine(page: Page, printer_url: str):
     page.goto(f"{printer_url}/viewer/sites/garage")
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=15000)
     _select(page, "cnc_router")
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     # printer_1 holds /dev/ttyFAKE1; FAKE0 (the Uno) is free.
     expect(section.locator(".dev-pick")).to_be_visible(timeout=8000)
     section.locator(".dev-pick").select_option("/dev/ttyFAKE0")
@@ -317,7 +375,7 @@ def test_query_from_panel_and_the_machine(page: Page, printer_url: str):
 
     # The Machine's query box: a printer's; refuses non-report codes via the API.
     _select(page, "printer_1")
-    page.locator("#selected-body .dev-open").click()
+    page.locator(".dev-open").click()
     windows.machine_ready(page, "printer")
     machine = windows.machine(page)
     expect(machine.locator("#qform")).to_be_visible(timeout=8000)
@@ -343,7 +401,7 @@ def test_manual_pin_poll_and_rescan(page: Page, printer_url: str):
 
     # A typed identity that nothing detects pins as "not connected" and offers Rescan.
     _select(page, "cnc_router")
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     expect(section.locator(".dev-manual")).to_be_visible(timeout=8000)
     section.locator(".dev-manual").fill("/dev/ender")
     section.locator(".dev-manual").press("Enter")
@@ -355,7 +413,7 @@ def test_manual_pin_poll_and_rescan(page: Page, printer_url: str):
     # A poll of the bound printer, through the board model, updates the badge with no
     # Machine open.
     _select(page, "printer_1")
-    expect(page.locator("#selected-body .dev-open")).to_be_visible(timeout=8000)
+    expect(page.locator(".dev-open")).to_be_visible(timeout=8000)
     page.evaluate("() => window.fractalViewer.pollNow('/dev/ttyFAKE1')")
     badge = page.locator("#contents-list .contents-item[data-path='printer_1'] .dev-badge")
     expect(badge).to_contain_text("/", timeout=5000)  # temps, not the bare 🖨
@@ -453,7 +511,7 @@ def test_board_inside_the_printer_drives_it(page: Page, printer_url: str):
     page.clock.install()
     page.goto(f"{printer_url}/viewer/sites/garage")
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=15000)
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     _expand_to(page, BOARD)
     expect(page.locator("#selected-body .prop-row", has_text="Name")).to_contain_text("mainboard")
     expect(section.locator(".dev-pick")).to_be_visible(timeout=8000)
@@ -911,7 +969,7 @@ def _armed(page: Page, url: str):
     page.goto(f"{url}/viewer/sites/garage")
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=15000)
     _select(page, "printer_1")
-    page.locator("#selected-body .dev-open").click()
+    page.locator(".dev-open").click()
     windows.machine_ready(page, "printer")
     page.locator("#ctl").check()
     expect(windows.panel(page, "control").locator("#control")).to_be_visible(timeout=5000)
@@ -984,7 +1042,7 @@ def test_its_board_unpinned_disarms_it(page: Page, printer_url: str):
     """The board leaving the site, its pin taken back in Selected: its Machine goes with
     it, and it is disarmed, said ahead of the unpin."""
     _armed(page, printer_url)
-    page.locator("#selected-body .dev-unpin").click()
+    page.locator(".dev-unpin").click()
     expect(windows.tab(page, "control")).to_have_count(0, timeout=5000)
     expect(page.locator("#status")).to_have_text(
         re.compile(f"^{GONE} · printer_1's board {BOARD}: device unpinned"), timeout=5000

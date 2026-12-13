@@ -559,7 +559,7 @@ export function mountPictures({ base = "", marks, world, log }) {
             // Folder's eighth leaf: every picture is a row of Pictures; one chosen there
             // is this cell the next time, Pin and its name.
             case "picture:more": world.openPanel("pictures"); say(`every picture is in Pictures: choose one there, and Folder's last cell pins it at ${where(target)} as a view`); return true;
-            case "picture:views": world.openPanel("selected"); say("every view here is a row in Selected: click one to draw it"); return true;
+            case "picture:views": world.openPanel("part-pictures"); say("every view here is a row in Picture views: click one to draw it"); return true;
             default: return false;
         }
     }

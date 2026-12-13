@@ -64,7 +64,7 @@ def _machine_open_and_the_part_chosen(page: Page, url: str) -> None:
     open_garage(page, url, settle=False)
     wears(page, "printer_1")
     _select(page, "printer_1")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "printer")
     _select(page, "footpedal")
 

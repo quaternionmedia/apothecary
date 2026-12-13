@@ -141,8 +141,8 @@ def test_a_view_at_the_bench_is_a_mat_with_its_outlines(
         "view": view["id"],
         "index": 1,
     }
-    expect(page.locator("#selected-body [data-facts='shape']")).to_contain_text("Shape 1: a disc")
-    expect(page.locator("#selected-body [data-facts='host']")).to_contain_text(fixture_picture)
+    expect(page.locator("[data-facts='shape']")).to_contain_text("Shape 1: a disc")
+    expect(page.locator("[data-facts='host']")).to_contain_text(fixture_picture)
 
     # printer_1 stands over the block's outline: a click where it covers it is the printer's.
     block = page.evaluate(UNDER_THE_PRINTER, [view["id"], SHAPES[0]])
@@ -206,7 +206,7 @@ def test_the_mat_shows_the_picture_and_the_floor_is_a_selection(
     page.mouse.click(bare["x"], bare["y"])
     assert page.evaluate("() => window.fractalViewer.selectedName") == "@floor"
     expect(page.locator("#selected-body")).to_contain_text("the floor")
-    expect(page.locator("#selected-body [data-facts='floor']")).to_contain_text(fixture_picture)
+    expect(page.locator("[data-facts='floor']")).to_contain_text(fixture_picture)
 
     # An outline on the floor's mat chooses its shape, the floor selected.
     coin = _at(page, view["id"], *_centre(SHAPES[1]))

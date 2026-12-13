@@ -129,7 +129,7 @@ def _open(page: Page, url: str, machine: Machine):
     open_garage(page, url, settle=False)
     wears(page, machine.node)
     _select(page, machine.node)
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, machine.kind)
     body = windows.machine(page)
     windows.from_the_windows_menu(page, "machine-print")

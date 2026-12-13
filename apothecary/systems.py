@@ -168,8 +168,9 @@ PART = System(
     id="part",
     title="Part",
     group="Part",
-    # Selected: the piece, its part, what it is drawn from, its envelope and ghost,
-    # Download SCAD, and the staged changes' bar (Apply, Revert, Defaults, Undo, Redo).
+    # Selected: the piece, its place and facts, its part, what it is drawn from, its
+    # envelope and ghost, Download SCAD, and the staged changes' bar (Apply, Revert,
+    # Defaults, Undo, Redo). Its board, a camera's own and its pictures are sections.
     main="selected",
     cell="Part view",
     opened_by="a piece's row in Site",
@@ -215,6 +216,33 @@ PART = System(
             "whether the part is ready to print and check against a real one",
             home="part-parameters",
         ),
+        # What the piece selected has beside its name, place and facts. Selected draws
+        # each, and the page lifts it into its window (liftPieceSections): a piece newly
+        # selected that has one has its window opened under Selected.
+        Section(
+            "device",
+            "Device",
+            "the board that is this piece: opened as its Machine, pinned to it from the "
+            "ports that answer or by its identity, unpinned, scanned for, and flashed "
+            "with the sketch the piece names",
+            home="column",
+            verbs=("device:pin", "device:unpin", "device:rescan"),
+        ),
+        Section(
+            "camera",
+            "Camera",
+            "what a camera is and sees: its device, where its picture lands, Take "
+            "picture, its preview and the pictures it took",
+            home="column",
+        ),
+        Section(
+            "pictures",
+            "Picture views",
+            "the pictures the piece, or the floor, is seen in: each view a row that "
+            "draws it, the shape chosen on its mat, and how wide the picture is",
+            home="column",
+            verbs=("picture:views",),
+        ),
         # The part's cabinet (apothecary/cabinet.py): filled by its own widget
         # (widgets/feedback.js), not the editor, on the part a piece's ring or a print's
         # end opened it on.
@@ -233,7 +261,10 @@ PART = System(
             {"world": True, "size": 44},
             {
                 "column": [
-                    {"stack": ["selected"], "size": 38},
+                    {"stack": ["selected"], "size": 28},
+                    # What the piece has beside its facts: minimised to its tabs while
+                    # the piece has none of them.
+                    {"stack": ["part-device", "part-camera", "part-pictures"], "size": 18},
                     {
                         "stack": [
                             "part-parameters",
@@ -242,7 +273,7 @@ PART = System(
                             "part-readiness",
                             "part-feedback",
                         ],
-                        "size": 62,
+                        "size": 54,
                         "active": "part-parameters",
                     },
                 ],

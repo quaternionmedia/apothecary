@@ -213,17 +213,17 @@ def test_digits_walk_device_control_jog_and_what_leaves_the_ring_carries_the_add
     expect(page.locator("#status")).to_have_class(re.compile(r"\berror\b"))
     expect(page.locator(".panel[data-panel='machine']")).to_have_count(0)
     # "Appear as generated": the Device section's buttons wear their addresses.
-    opener = page.locator("#selected-body .dev-open")
+    opener = page.locator(".dev-open")
     expect(opener).to_have_attribute("data-address", "78", timeout=5000)
     assert (opener.get_attribute("title") or "").endswith(" · ⌗78")
-    expect(page.locator("#selected-body .dev-unpin")).to_have_attribute("data-address", "79")
+    expect(page.locator(".dev-unpin")).to_have_attribute("data-address", "79")
     # And they survive the panel being redrawn by a poll: the section is replaced,
     # so the one without the mark set here is the redrawn one.
     page.evaluate(
-        "() => { document.querySelector('#selected-body .device-section').dataset.old = 1 }"
+        "() => { document.querySelector('.device-section').dataset.old = 1 }"
     )
     page.evaluate("() => window.fractalViewer.pollNow('/dev/ttyFAKE1')")
-    redrawn = page.locator("#selected-body .device-section:not([data-old]) .dev-open")
+    redrawn = page.locator(".device-section:not([data-old]) .dev-open")
     expect(redrawn).to_have_attribute("data-address", "78", timeout=5000)
 
 

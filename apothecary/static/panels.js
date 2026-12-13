@@ -196,6 +196,8 @@ function kept(config, known, transient) {
 export function mountPanels({ host, world, storageKey = "apothecary.layout", known = [], transient = [], defaultRoot = WORLD_ONLY, columnStacks = 4, onWorldAlone = null, moveOpened = false } = {}) {
     const records = new Map();  // id -> the panel: its element, its body, its callbacks
     const fronters = [];        // told of each window coming in front of its stack, or leaving it
+    const closers = [];         // told of each window closed, other than by a view laid out
+    const viewers = [];         // told of each view laid out
     // The windows made for the moment, never remembered, so a reload does not bring
     // back an empty one.
     const TRANSIENT = new Set(transient);
@@ -273,6 +275,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             r.open = false;
             r.el.remove();
             if (!r.releasing && r.onClose) r.onClose();
+            // Closed by its ✕ or by the page, not by a view laid out over it.
+            if (!r.releasing) for (const fn of closers) fn(id);
         });
     }
     for (const id of knownTypes) layout.registerComponentFactoryFunction(id, factory);
@@ -1848,6 +1852,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             fitEveryEmpty();
             keepLeast();
             remember();
+            for (const fn of viewers) fn(id);
             return true;
         },
         /* The header's Windows menu, drawn into `into` each time it opens: every window
@@ -1875,6 +1880,11 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
          * { x, y, width, height }, pixels -- each time that changes while see-through,
          * and null when it is not; at once, with where it stands now. */
         onFrame(fn) { framers.push(fn); fn(JSON.parse(framed)); },
+        /* `fn(id)` is told of each window closed by its ✕ or by the page; a window a view
+         * leaves out as it is laid out is not told. */
+        onClosed(fn) { closers.push(fn); },
+        /* `fn(id)` is told of each view laid out, after its windows stand. */
+        onView(fn) { viewers.push(fn); },
         /* `fn(id, front)` is told as a window comes in front of its stack (true) and as
          * another takes its place there (false), whoever brought that about. */
         onFront(fn) { fronters.push(fn); },
@@ -1882,6 +1892,22 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         onChoose(fn) { choosers.push(fn); },
         /* Up, down, Home and End along a list's buttons: a menu's keys. */
         stepFocus,
+        /* How many pixels of height the column under window `id` could give a stack
+         * opened in it: what its stacks show beyond what they hold, each keeping the
+         * least a giver keeps, less a splitter -- the window in use and a held stack
+         * giving nothing. 0 where `id` stands in no column. */
+        roomUnder(id) {
+            const column = item(id)?.parentItem?.parent;
+            if (!column?.isColumn) return 0;
+            const span = column.element.getBoundingClientRect().height - LAYOUT_SETTINGS.dimensions.borderWidth * (column.contentItems.length - 1);
+            let room = -LAYOUT_SETTINGS.dimensions.borderWidth;
+            for (const c of column.contentItems) {
+                if (!takesPart(c) || c === inUse) continue;
+                const own = ((c.size - (lent.get(c) || 0)) * span) / 100, px = wants(c);
+                room += Math.max(0, own - Math.max(px ?? own, GIVER_LEAST));
+            }
+            return Math.max(0, Math.round(room));
+        },
         /* The columns sized to what their windows hold, now, without waiting for the
          * settle: see "a window follows what it holds" above. */
         fit() { clearTimeout(fitTimer); fitNow(); },

@@ -36,7 +36,7 @@ MACHINE = windows.MACHINE
 STREAMED = r"\d+/\d+ lines|\(\d+(?:\.\d+)?%\)|\b\d+%|stream\w* \d+|\bG\d+(?: [A-Z][\d.-]+)*"
 WHERE_IT_SHOWS = (
     windows.MACHINE_WINDOWS,
-    "#selected-body .device-section",
+    ".device-section",
     ".world-badge",
     "#status",
 )
@@ -121,7 +121,7 @@ def test_printer_monitor_workflow(page: Page, base_url: str, doc_recorder):
     page.goto(f"{base_url}/viewer/sites/garage")
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=15000)
     _expand_to(page, BOARD)
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     expect(section.locator(".dev-pick")).to_be_visible(timeout=10000)
     # The Device section is below the board's rows and its part: scrolled into view.
     section.evaluate("(el) => el.scrollIntoView({ block: 'center' })")

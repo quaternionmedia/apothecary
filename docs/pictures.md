@@ -75,7 +75,7 @@ gave it. It is kept in the state folder. Nothing about the device goes into the 
 
 **Take picture** keeps a frame and pins it as a view where the camera looks: the first
 upward-facing surface its centre ray meets, a host's top or the floor. It is on the
-camera's ring and in Selected, and is `P` with a camera selected. A picture of a wall or
+camera's ring and in the camera's Camera window, and is `P` with a camera selected. A picture of a wall or
 the sky lands nowhere. It is kept, and nothing is made from it.
 
 A view is a picture lying on a *place*: a host, or the site's floor (the canvas ring's
@@ -92,7 +92,7 @@ On a host's ring, **Picture** holds:
 | Views | Each view at this place, drawn |
 | Find shapes | Runs a finder on the view drawn; the other finders are offered where one can read the picture |
 | Make | Stands a shape up as a piece; Make all makes every shape found that is not made yet |
-| Size | Puts the cursor in Selected's width box: how wide the picture is, or one shape's side |
+| Size | Puts the cursor in the width box of Picture views: how wide the picture is, or one shape's side |
 | Unpin | Takes the view off its place; the picture stays |
 | Forget | Forgets a kept picture (chosen twice) |
 

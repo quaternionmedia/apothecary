@@ -432,7 +432,7 @@ def test_the_deck_window_and_a_control_pad_show_and_steer_the_same_knobs(page: P
 
     # 3. The router's Control pad: where the knobs are, and Knobs here.
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     windows.machine(page).locator("#ctl").check()
     expect(page.locator("#control")).to_be_visible(timeout=5000)

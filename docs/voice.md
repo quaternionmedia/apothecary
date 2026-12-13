@@ -24,7 +24,7 @@ each of which stands alone in the Tour box and in the status line.
 | Before | After |
 |---|---|
 | control armed in the Machine, ▶ Print, the job in Jobs | Arm control in the Machine, then press ▶ Print. The job appears in Jobs. |
-| its numbers as controls in Parameters: staged, checked, then Apply in Selected | Change its numbers in Parameters. Changes are staged and checked. Apply in Selected applies them. |
+| its numbers as controls in Parameters: staged, checked, then Apply in Selected | Change its numbers in Parameters. Changes are staged and checked. Apply, over them, applies them. |
 | the second run less the first in Differences: the floor a shim must clear, and the bow, which no shim fixes | Differences shows the second run less the first. That gives the floor a shim must clear, and the bow, which no shim fixes. |
 
 **A line stays short.** The Tour box grows with its words, and a box that would leave

@@ -120,7 +120,7 @@ def size(w: Walk) -> None:
     )
     _ring_on(w.page, "workbench")
     _press(w.page, "Picture", "Size")
-    box = w.page.locator("#selected-body .view-width")
+    box = w.page.locator(".view-width")
     expect(box).to_be_focused(timeout=3000)
     box.fill(str(WIDTH_MM))
     box.press("Tab")

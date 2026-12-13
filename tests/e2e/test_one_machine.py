@@ -88,7 +88,7 @@ def test_selected_says_one_line_and_open_opens_the_machine(page: Page, url: str)
     with Open, which opens its Machine; the printer's row speaks for the board inside it."""
     open_garage(page, url, settle=False)
     _select(page, "printer_1")
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     expect(section.locator(".device-line")).to_have_count(1, timeout=8000)
     expect(section).to_contain_text(PRINTER)
     expect(section.locator(".dev-open")).to_be_visible()
@@ -109,7 +109,7 @@ def test_one_poller_per_board_whatever_draws_it(page: Page, url: str):
     badge = page.locator(".world-badge[data-path='printer_1']")
     expect(badge).to_be_visible(timeout=15000)
     _select(page, "printer_1")
-    expect(page.locator("#selected-body .device-section")).to_contain_text(PRINTER, timeout=8000)
+    expect(page.locator(".device-section")).to_contain_text(PRINTER, timeout=8000)
     # The badge, and then Device's first cell -- Watch, once: whatever each opened
     # polls the board, and the ring's Machine is the badge's, never a second one.
     badge.click()
@@ -140,7 +140,7 @@ def test_one_poller_per_board_whatever_draws_it(page: Page, url: str):
         "() => window.fractalViewer.boards.board('/dev/ttyFAKE1').status.hotends[0].actual"
     )
     expect(badge).to_contain_text(f"{hot:.0f}°/")
-    expect(page.locator("#selected-body .device-section .temps")).to_contain_text(f"{hot:.1f}/")
+    expect(page.locator(".device-section .temps")).to_contain_text(f"{hot:.1f}/")
     expect(machine.locator("#c-hot")).to_contain_text(f"{hot:.1f}")
 
 
@@ -155,7 +155,7 @@ def test_a_quiet_board_is_asked_less_often_and_at_the_interval_once_it_answers(
     page.clock.install()
     open_garage(page, url, settle=False)
     _select(page, "printer_1")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     machine = windows.machine(page)
     windows.machine_ready(page, "printer")
 
@@ -307,7 +307,7 @@ def test_a_devkit_has_a_machine_with_what_it_should_run_and_what_it_says(page: P
     _flash(url, "footpedal", UNO)
     open_garage(page, url, settle=False)
     _select(page, "footpedal")
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     expect(section).to_contain_text(UNO, timeout=8000)
     expect(section).to_contain_text("footpedal")
     badge = page.locator(".world-badge[data-path='footpedal']")
@@ -397,7 +397,7 @@ def test_a_printers_device_ring_holds_flash_disabled_in_cell_2_and_control_in_7(
     expect(page.locator("#ring-overlay")).to_have_count(0)
     # Selected's buttons wear the same cells.
     _select(page, "printer_1")
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     expect(section.locator(".dev-open")).to_have_attribute("data-address", "78", timeout=5000)
 
 
@@ -484,7 +484,7 @@ def test_the_stream_deck_is_not_made_and_selected_keeps_its_one_section(page: Pa
     _select(page, "footpedal")
     expect(page.locator("#make-here")).to_be_visible(timeout=5000)
     _select(page, "stream_deck")
-    sections = page.locator("#selected-body .device-section")
+    sections = page.locator(".device-section")
     expect(sections.locator(".device-title")).to_have_text(["Deck"], timeout=5000)
     page.wait_for_timeout(2 * POLL_MS + 500)  # the board's words, each redrawing a Device line
     expect(sections.locator(".device-title")).to_have_text(["Deck"])

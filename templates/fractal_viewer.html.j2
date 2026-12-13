@@ -1254,6 +1254,14 @@
         // The site's floor: a selection but not a node. Its key in the page; "" in every
         // view and camera route. Floor things stand this far past the site's roots in +x
         // (vision/views.py's FLOOR_MARGIN_MM).
+        // The blocks of the piece selected that are windows of the Part's own, each by its
+        // section (apothecary/systems.py) and how Selected draws it.
+        const PIECE_SECTIONS = [['device', '.device-section:not(.deck-door)'], ['camera', '.camera-section'], ['pictures', '.picture-facts:not([data-facts="made"])']];
+        // The windows of the Part's that open under Selected: one open there is a stack a
+        // piece's own window joins as a tab.
+        const PIECE_SIBLINGS = ['part-parameters', 'part-device', 'part-camera', 'part-pictures', 'motion', 'badge'];
+        // A window's tabs and padding round what its body holds, pixels.
+        const PIECE_CHROME = 48;
         const FLOOR_KEY = '@floor';
         // The hint bar fades after this many things done -- a selection, a step in or
         // out, a move, however each was asked for -- and is remembered as seen under
@@ -1897,7 +1905,7 @@
                         // A picture lands at the top level, where mats are drawn: step out
                         // first, as ◀ out does -- a view change, never a site switch.
                         stepOut: () => { if (this.focusPath.length) this.jumpTo(0); },
-                        focusWidth: () => { this.panels.open('selected'); this.selectedBodyEl.querySelector('.view-width')?.focus(); },
+                        focusWidth: () => { this.panels.open(this.systems?.part ? 'part-pictures' : 'selected'); this.pieceEl('.view-width')?.focus(); },
                         openPanel: (id) => this.panels.open(id),
                         frameFloor: () => this.frameFloor(),
                         rendered: () => this.renderSelectedPanel(),
@@ -2456,6 +2464,15 @@
                 // Parameters in front, or behind another tab: its acts are pinned in it, or
                 // back in the stage bar where they are seen.
                 this.panels.onFront((id, front) => { if (id === 'part-parameters') this.placeParameterActs(front); });
+                // The piece's own windows: opened by hand, closed, or left out or laid out
+                // by a view, Selected is drawn again, so each block stands in its window
+                // while that is open and in Selected while it is not.
+                const pieceWindow = (id) => PIECE_SECTIONS.some(([own]) => id === `part-${own}`);
+                const again = () => { if (!this.openingPieceSections && this.selectedBodyEl) this.renderSelectedPanel(); };
+                this.panels.onFront((id, front) => { if (front && pieceWindow(id) && this.pieceEl(PIECE_SECTIONS.find(([own]) => id === `part-${own}`)[1])?.closest('#selected-body')) again(); });
+                // Told as the window is going: drawn again once it has gone.
+                this.panels.onClosed((id) => { if (pieceWindow(id)) setTimeout(again, 0); });
+                this.panels.onView(again);
                 // The tour (widgets/tour_popover.js, apothecary/tour.py): the journeys' stages
                 // in a box over the page, opened from the header or the ring. It is where a
                 // journey is chosen and stepped, so the box closed is the journey left: one
@@ -5623,6 +5640,8 @@
             renderSelectedPanel() {
                 const focused = this.focusKey();
                 this.drawSelectedPanel();
+                this.openPieceSections();
+                this.liftPieceSections();
                 this.placeStageBar();
                 this.showPartSections();
                 this.refocus(focused);
@@ -5633,10 +5652,73 @@
             // What has the focus in Selected -- its body, or its pinned bar -- as a selector
             // that finds the same control once the panel is drawn again; null when the
             // focus is elsewhere.
+            // What the piece selected has beside its name, place and facts, each a window
+            // of the Part's own (apothecary/systems.py): the board that is it (Device),
+            // what a camera is and sees (Camera), and the pictures it is seen in (Picture
+            // views). Selected draws each as it always did. While a block's window is
+            // open, in a stack that is not Selected's own, the block is lifted into it,
+            // and Selected holds what a piece is and no more. While the window is closed
+            // the block stands in Selected, so what a piece has is never out of reach.
+            // Where the page has no Part system the blocks stay in Selected.
+            pieceHosts() {
+                const sections = this.systems?.part?.sections;
+                return sections ? PIECE_SECTIONS.map(([id]) => sections[id]).filter(Boolean) : [];
+            }
+            liftPieceSections() {
+                const sections = this.systems?.part?.sections;
+                if (!sections) return;
+                for (const [id, block] of PIECE_SECTIONS) {
+                    const host = sections[id];
+                    if (!host) continue;
+                    const el = this.selectedBodyEl.querySelector(block);
+                    const state = this.panels.state(`part-${id}`);
+                    if (el && state?.open && !state.stack.includes('selected')) host.replaceChildren(el);
+                    else host.replaceChildren();
+                }
+            }
+            // A piece newly selected that has one of them has its window opened under
+            // Selected, where the column has room for it: a tab beside a window of the
+            // Part's open under Selected already, or a stack of its own where the column
+            // holds fewer than four and can give it the block's height without taking it
+            // from the window in use (roomUnder). With no room the block stays in Selected.
+            // A window open already behind another tab comes in front. One a person
+            // closes stays closed until another piece is selected.
+            openPieceSections() {
+                const part = this.systems?.part;
+                if (!part) return;
+                const key = this.selectedName || '';
+                if (key === this.pieceSectionsFor) return;
+                this.pieceSectionsFor = key;
+                const own = this.panels.state('selected')?.stack ?? [];
+                const column = this.panels.layout.findFirstComponentItemById('selected')?.parentItem?.parent;
+                const open = (win) => { const st = this.panels.state(win); return !!st?.open && !st.stack.includes('selected'); };
+                this.openingPieceSections = true;
+                try {
+                    for (const [id, block] of PIECE_SECTIONS) {
+                        if (!this.selectedBodyEl.querySelector(block)) continue;
+                        const win = `part-${id}`, state = this.panels.state(win);
+                        if (state?.open) { if (!state.shown && !state.stack.includes('selected')) part.showSection(id); continue; }
+                        const beside = PIECE_SIBLINGS.some(open);
+                        const tall = this.selectedBodyEl.querySelector(block).getBoundingClientRect().height + PIECE_CHROME;
+                        const room = own.length && column?.isColumn && column.contentItems.length < 4 && this.panels.roomUnder('selected') >= tall;
+                        if (beside || room) part.showSection(id);
+                    }
+                } finally { this.openingPieceSections = false; }
+            }
+            // An element of the piece selected, in Selected or in one of the windows its
+            // blocks were lifted into; and every one.
+            pieceEl(selector) {
+                return this.selectedBodyEl.querySelector(selector)
+                    ?? this.pieceHosts().map((host) => host.querySelector(selector)).find(Boolean) ?? null;
+            }
+            pieceEls(selector) {
+                return [this.selectedBodyEl, ...this.pieceHosts()].flatMap((root) => [...root.querySelectorAll(selector)]);
+            }
+
             focusKey() {
                 const el = document.activeElement;
                 const pinned = this.panels.pinnedSlot('selected');
-                if (!el || el === document.body || !(this.selectedBodyEl.contains(el) || pinned?.contains(el))) return null;
+                if (!el || el === document.body || !(this.selectedBodyEl.contains(el) || pinned?.contains(el) || this.pieceHosts().some((host) => host.contains(el)))) return null;
                 if (el.id) return `#${CSS.escape(el.id)}`;
                 const data = ['field', 'path', 'view', 'variant', 'axis', 'verb', 'camera']
                     .filter((d) => el.dataset[d] !== undefined)
@@ -5647,7 +5729,7 @@
             refocus(key) {
                 if (!key) return;
                 const pinned = this.panels.pinnedSlot('selected');
-                const again = this.selectedBodyEl.querySelector(key) || pinned?.querySelector(key);
+                const again = this.pieceEl(key) || pinned?.querySelector(key);
                 if (again && document.activeElement !== again) again.focus({ preventScroll: true });
             }
 
@@ -6375,6 +6457,27 @@
                     // Feedback is filled by its own widget, on the part it was asked for: it has
                     // nothing to show, and its stack gives its room away, until a part is shown.
                     if (id === 'feedback') { part.setEmpty(id, !this.feedback?.part()); continue; }
+                    // The piece's own: its block lifted here as Selected was drawn, or none.
+                    const lifted = PIECE_SECTIONS.find(([own]) => own === id);
+                    if (lifted) {
+                        const has = !!host.querySelector(lifted[1]);
+                        part.setEmpty(id, !has);
+                        if (has) continue;
+                        const title = SYSTEMS.find((sys) => sys.id === 'part').sections.find((sec) => sec.id === id).title;
+                        const piece = this.selectedName === FLOOR_KEY ? 'the floor' : this.selectedName;
+                        // Not lifted: this window shares Selected's own stack.
+                        const said = !piece ? 'Nothing is selected.'
+                            : this.selectedBodyEl.querySelector(lifted[1]) ? `${piece}'s ${title} is in Selected, which this window shares a stack with.`
+                            : `No ${title} for ${piece}.`;
+                        if (host.firstChild?.dataset?.said !== said) {
+                            const note = document.createElement('p');
+                            note.className = 'section-empty';
+                            note.dataset.said = said;
+                            note.textContent = said;
+                            host.replaceChildren(note);
+                        }
+                        continue;
+                    }
                     const block = editing?.parts?.[id];
                     // Nothing to show: its stack gives its room away (panels.js) until it has.
                     part.setEmpty(id, !block);
@@ -10648,6 +10751,13 @@
             // windows come forward, the one it is about in front; a window of a board's Machine
             // with none open opens the selected machine's, else says how one is opened.
             // A step that draws lands on the chosen file's path, as the Machine view does.
+            // The windows a stage keeps while every other stack is put aside: its own, the
+            // Tour, and with Selected the windows the selected piece's blocks are in.
+            keptAt(step) {
+                const kept = [...step.forward, ...(step.owns || []), 'tour'];
+                return kept.includes('selected') ? [...kept, ...PIECE_SECTIONS.map(([id]) => `part-${id}`)] : kept;
+            }
+
             async enterStep(stepId, { follows = null } = {}) {
                 const journey = this.journey && JOURNEYS.find((j) => j.id === this.journey.id);
                 const step = journey && journey.steps.find((s) => s.id === stepId);
@@ -10661,14 +10771,14 @@
                     const opened = subject && this.bindingFor(subject).row?.device?.port && this.openMachine(subject);
                     if (!opened) {
                         for (const w of [...step.forward].reverse()) if (!machines.includes(w)) this.panels.open(w);
-                        this.panels.setAside([...step.forward, ...(step.owns || []), 'tour']);
+                        this.panels.setAside(this.keptAt(step));
                         return this.said(`${head}: no Machine is open: ${journey.opened_by} opens one`, true);
                     }
                 }
                 for (const w of [...step.forward].reverse()) this.panels.open(w);
                 // The stage's windows have the room: every other stack is put aside,
                 // minimised to its tabs, where a press of a tab brings it back.
-                this.panels.setAside([...step.forward, ...(step.owns || []), 'tour']);
+                this.panels.setAside(this.keptAt(step));
                 const landed = step.draws ? await this.landOnPath() : null;
                 // A path that is not drawn leaves the world on the machine it is for, not
                 // on whatever the world showed before.
@@ -11882,7 +11992,7 @@
                 }
                 // The Device section alone: the Stream Deck +'s door to its Deck wears the
                 // section's look and is no board's line, so a board's word never replaces it.
-                const section = this.selectedBodyEl.querySelector('.device-section:not(.deck-door)');
+                const section = this.pieceEl('.device-section:not(.deck-door)');
                 if (section && this.selectedName) {
                     // Leave it alone while the user is in it (typing an identity,
                     // choosing a port): the next word will catch up.
@@ -11894,7 +12004,7 @@
                     const fresh = this.deviceSectionHtml(this.selectedName);
                     if (fresh === section.outerHTML) return;
                     section.outerHTML = fresh;
-                    const pick = this.selectedBodyEl.querySelector('.device-section:not(.deck-door) .dev-pick');
+                    const pick = this.pieceEl('.device-section:not(.deck-door) .dev-pick');
                     if (pick && picked && [...pick.options].some((o) => o.value === picked)) pick.value = picked;
                     this.bindDeviceSection(this.selectedName);
                 }
@@ -11997,7 +12107,9 @@
             }
 
             bindDeviceSection(path) {
-                const el = this.selectedBodyEl;
+                // Selected's body as it is drawn, or the Device window once it is there.
+                const el = this.pieceEl('.device-section:not(.deck-door)');
+                if (!el) return;
                 el.querySelector('.dev-open')?.addEventListener('click', () => this.openMachine(path));
                 el.querySelector('.dev-unpin')?.addEventListener('click', () => this.setNodeDevice(path, null));
                 el.querySelector('.dev-pin')?.addEventListener('click', () => {
@@ -13494,8 +13606,8 @@
                     // The board's Machine, in front of the world.
                     if (viewer.openMachine(path)) viewer.setStatus(`Opened ${path}${tail}`, 'success');
                 } else if (action === 'device:pin') {
-                    const picked = viewer.selectedBodyEl.querySelector('.dev-pick')?.value
-                        || viewer.selectedBodyEl.querySelector('.dev-manual')?.value.trim() || port;
+                    const picked = viewer.pieceEl('.dev-pick')?.value
+                        || viewer.pieceEl('.dev-manual')?.value.trim() || port;
                     if (picked) await viewer.setNodeDevice(path, picked);
                 } else if (action === 'device:unpin') {
                     await viewer.setNodeDevice(path, null);
@@ -13562,11 +13674,11 @@
             }
             for (const el of document.querySelectorAll('.zoom-in-btn')) pairs.push([el, 'zoom-in']);
             // Selected's view rows are Picture › Views' cells; its width box is Size's.
-            for (const el of viewer.selectedBodyEl.querySelectorAll('.view-row')) pairs.push([el, `picture:draw:${el.dataset.view}`]);
+            for (const el of viewer.pieceEls('.view-row')) pairs.push([el, `picture:draw:${el.dataset.view}`]);
             const floor = viewer.selectedName === '@floor' ? ':@floor' : '';
-            for (const el of viewer.selectedBodyEl.querySelectorAll('.view-width')) pairs.push([el, `picture:size${floor}`]);
+            for (const el of viewer.pieceEls('.view-width')) pairs.push([el, `picture:size${floor}`]);
             // A camera's Take picture is its ring's.
-            for (const el of viewer.selectedBodyEl.querySelectorAll('.cam-take')) pairs.push([el, 'camera:take-picture']);
+            for (const el of viewer.pieceEls('.cam-take')) pairs.push([el, 'camera:take-picture']);
             // The part editor's buttons are the cells of Part, wherever the editor stands
             // (in Selected, popped out, over the page): their tooltips teach the digits.
             for (const [selector, action] of PART_VERBS) for (const el of document.querySelectorAll(selector)) pairs.push([el, action]);

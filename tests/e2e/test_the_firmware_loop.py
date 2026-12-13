@@ -386,7 +386,7 @@ def test_the_firmware_loop_goes_round_with_arduino_then_rust(page: Page, url: st
     expect(log).to_contain_text("chip: ESP32-D0WD-V3 rev 301, 2 core(s), 240 MHz, LED on GPIO 2")
     expect(log).to_contain_text("blink 1")
     expect(badge).to_contain_text("⚡")
-    expect(page.locator("#selected-body .device-section")).to_contain_text(f"runs {RUST} ✓")
+    expect(page.locator(".device-section")).to_contain_text(f"runs {RUST} ✓")
     machine.locator("#release").click()
     page.wait_for_function(
         f"() => !window.fractalViewer.boards.board('{DEVKIT}').stream", timeout=5000
