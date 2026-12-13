@@ -1204,7 +1204,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("c-caution-lines").innerHTML = c.lines.map((l) => `<li>${esc(l)}</li>`).join("");
         $("c-caution-card").hidden = false;
         root.classList.add("cautioning");
-        $("c-caution-card").scrollIntoView({ block: "start" });
+        // The card must be seen whole, its two buttons with it: its window makes room for
+        // it and is scrolled to it (panels.js, a window's ask).
+        $("c-caution-card").dispatchEvent(new CustomEvent("panels:ask", { bubbles: true }));
         tell(`Read the caution in ${name || port}'s Machine. Control is armed from there.`);
         return false;
     }
@@ -2420,6 +2422,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             $("print-slice-task").hidden = true;
             $("print-slice-said").innerHTML = sliceSaid(r);
             askWaiting(r);
+            // What the slice took is what a person reads before ▶ Print: its window makes room for it.
+            $("print-slice-said").querySelector(".slice-took")?.dispatchEvent(new CustomEvent("panels:ask", { bubbles: true }));
             tell(`${r.name} is kept and chosen. It is sliced from ${r.made.name}${r.made.variant ? ` as the variant drawn (${r.made.variant.slice(0, 8)})` : ""} for ${r.printer.name}${estimateWords(r.estimate) ? `: ${estimateWords(r.estimate)}` : ""}. ${took(r).length ? `It took ${took(r).map((s) => s.name).join(", ")}, measured for ${r.printer.name}. ` : ""}▶ Print prints it.`);
             emit("apothecary:sliced", { port: state.port, file_id: r.file_id });
         } else if (task && task.status === "cancelled") {

@@ -229,6 +229,20 @@ def test_a_machine_s_first_arming_shows_the_caution_and_it_is_asked_once(
     assert _armed_ports(page, url) == set()
     settled(page)
     page.screenshot(path=str(shots / "simulated-caution.png"))
+    # On a short page the Machine's window is short: the card asks for room, and its
+    # two buttons are in view with its words.
+    card.locator("#caution-not-now").click()
+    expect(card).to_be_hidden()
+    size = page.viewport_size
+    page.set_viewport_size({"width": size["width"], "height": 640})
+    machine.locator("#ctl").click()
+    expect(card).to_be_visible(timeout=10000)
+    settled(page)
+    expect(card.locator("#c-caution-head")).to_be_in_viewport(ratio=1)
+    expect(card.locator("#caution-read")).to_be_in_viewport(ratio=1)
+    expect(card.locator("#caution-not-now")).to_be_in_viewport(ratio=1)
+    page.set_viewport_size(size)
+    settled(page)
 
     card.locator("#caution-not-now").click()
     expect(card).to_be_hidden()

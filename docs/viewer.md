@@ -901,6 +901,18 @@ not move under the pointer. A column sized by hand stands as it was dragged
 until what its windows hold changes. A window laid out to fill its stack, such as the
 SCAD editor, asks for nothing. Stacks minimised or put aside take no part.
 
+**A window asks for room when a thing in it must be seen.** Its stack is given the
+height of that thing before any other window of the column is served, and its body is
+scrolled to it, once. The room comes from the stacks that show more than they hold, then
+from every other stack, the window in use too, each keeping its tabs and a little, and
+where that is still short each down to its tabs. The
+ask stands while the thing is shown and the window is the front of its stack. It ends
+when the thing is hidden, when the window asks for another, or when a person sizes the
+column by hand. A window behind a tab waits until it is in front. Three things ask: the
+Caution card at a machine's first arming, what a slice took in the Print window, and
+the **before** row of Part › Feedback when it is drawn anew. An element asks by a
+`panels:ask` event that bubbles, and `ask` in `panels.js` does the same.
+
 **A stage of the tour puts the other stacks aside.** Every stack that holds none of the
 stage's windows is minimised to its tabs, whatever it holds. A column that holds none is
 narrowed to its tabs' width, and its room goes to the world and the columns beside it.

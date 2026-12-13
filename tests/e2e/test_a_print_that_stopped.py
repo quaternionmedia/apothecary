@@ -166,6 +166,13 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     drawer = http.get("/cabinet", params={"job": ended["job_id"]}).json()["drawer"]
     assert drawer["part"] == "bed_shims", drawer
     expect(feedback.locator("#feedback-piece")).to_have_value(f"drawer:{drawer['id']}")
+    # The piece against the one before it is drawn as the drawer opens, and asks for
+    # room in the Feedback window: the row is in view, whole.
+    expect(feedback.locator("#feedback-between-said")).to_have_text(
+        "the first piece of it on this machine", timeout=10000
+    )
+    settled(page)
+    expect(feedback.locator("#feedback-between-row")).to_be_in_viewport(ratio=0.99)
     stack = _maximised(page, "part-feedback", "#feedback-stopped-row")
     for try_ in ("#feedback-try-probe", "#feedback-try-brim", "#feedback-try-raft"):
         expect(feedback.locator(try_)).to_be_visible()

@@ -60,6 +60,16 @@
  * (pinnedSlot) above a body that scrolls. The element outlives its component:
  * closed and opened again, the same element, with what it holds, is shown.
  *
+ * A window may ask for room (ask, or a `panels:ask` event from an element in it): the
+ * element must be seen. While that window is the front of its stack, its stack is given
+ * the height of its tabs, its pinned bar and that element before any other window of the
+ * column is served -- from the stacks that show more than they hold, then from every
+ * other, the window in use too, each keeping GIVER_LEAST pixels, and where that is
+ * still short each down to its tabs -- and its body is
+ * scrolled to the element, once. The ask stands while the element is shown, and ends
+ * when it is hidden or taken away, when the window asks for another or for none, or
+ * when a person sizes the column by hand.
+ *
  * See-through (seeThrough), the world is laid under the whole layout rather than in
  * its own window alone, and every other window lets it show through: the host wears
  * `see-through` and `--window-opacity`, how opaque the page's styles draw a window
@@ -167,7 +177,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         const slot = document.createElement("div");
         slot.className = "panel-body-slot";
         el.append(pinned, slot);
-        r = { id, title: id, tab: null, hint: null, flag: null, home: null, after: null, group: null, loud: false, empty: false, least: 0, el, slot, mount: null, filled: true, open: false,
+        r = { id, title: id, tab: null, hint: null, flag: null, home: null, after: null, group: null, loud: false, empty: false, least: 0, ask: null, askScroll: false, el, slot, mount: null, filled: true, open: false,
               registered: false, container: null, onClose: null, onOpen: null, releasing: false };
         records.set(id, r);
         return r;
@@ -643,10 +653,42 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         if (!body) return null;
         return 8 * Math.ceil((body + chrome + 4) / 8);
     }
+    // What a stack's front window has asked to have seen (ask), while it is shown: the
+    // element, and the height its stack needs for it, pixels -- its tabs, its pinned
+    // bar and the element whole. Null with no ask standing; an ask whose element is
+    // hidden or gone is over.
+    function asked(stack) {
+        const r = records.get(stack.getActiveComponentItem()?.id);
+        const el = r?.ask, slot = r?.slot;
+        if (!el) return null;
+        const over = () => { r.ask = null; r.askScroll = false; return null; };
+        if (!el.isConnected || !slot.contains(el)) return over();
+        if (!slot.clientHeight) return null;  // not shown now: the ask waits
+        const box = el.getBoundingClientRect();
+        if (!box.height) return over();
+        const chrome = stack.element.getBoundingClientRect().height - slot.clientHeight;
+        return { r, el, px: 8 * Math.ceil((box.height + chrome + 12) / 8) };
+    }
+    // A window's body scrolled to what it asked to have seen, once the layout has given
+    // it its room: the element's top at the body's top where it is taller than the
+    // body, else moved no further than brings it whole into view.
+    function scrollToAsked() {
+        for (const r of records.values()) {
+            if (!r.ask || !r.askScroll || !r.container?.visible) continue;
+            const slot = r.slot, el = r.ask;
+            if (!el.isConnected || !slot.clientHeight) continue;
+            const box = el.getBoundingClientRect(), view = slot.getBoundingClientRect();
+            if (!box.height) continue;
+            const top = box.top - view.top - 6, bottom = box.bottom - (view.top + slot.clientHeight) + 6;
+            if (top < 0 || box.height + 12 > slot.clientHeight) slot.scrollTop += top;
+            else if (bottom > 0) slot.scrollTop += Math.min(bottom, top);
+            r.askScroll = false;
+        }
+    }
     // What a column's windows hold, in a word: which is in front of each stack, what it
     // wants to the nearest eight pixels, and which is in use.
     function holds(column) {
-        return column.contentItems.filter(takesPart).map((c) => { const px = wants(c); return `${c.getActiveComponentItem()?.id}:${px === null ? "-" : Math.round(px / 8)}`; }).join("|") + `|${inUse?.getActiveComponentItem?.()?.id || ""}`;
+        return column.contentItems.filter(takesPart).map((c) => { const px = wants(c); const must = asked(c); return `${c.getActiveComponentItem()?.id}:${px === null ? "-" : Math.round(px / 8)}${must ? `!${Math.round(must.px / 8)}` : ""}`; }).join("|") + `|${inUse?.getActiveComponentItem?.()?.id || ""}`;
     }
     // Every loan of a column taken back, before something else sizes it.
     function unlend(column) {
@@ -661,13 +703,41 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         if (span <= 0) return false;
         const pc = (px) => (100 * px) / span;
         const rows = stacks.map((c) => {
-            const own = c.size - (lent.get(c) || 0), px = wants(c);
-            const need = px === null ? own : pc(px);
-            // The window in use gives nothing: what a person is reading or pressing stays
-            // where it is.
-            return { c, own, need, short: Math.max(0, need - own), spare: c === inUse ? 0 : Math.max(0, own - Math.max(need, pc(GIVER_LEAST))) };
+            const base = c.size - (lent.get(c) || 0), px = wants(c), must = asked(c);
+            // What must be seen is wanted whatever else the window holds.
+            const mustPc = must ? pc(must.px) : 0;
+            const need = Math.max(px === null ? base : pc(px), mustPc);
+            return { c, base, own: base, need, must: Math.max(0, mustPc - base) };
         });
         if (quiet.has(column)) { if (quiet.get(column) === holds(column)) return false; quiet.delete(column); }
+        // A window's ask first, before any other is served: what its stack is short of
+        // for the thing that must be seen, from the stacks that show more than they
+        // hold, then from every other stack -- the window in use too -- each keeping
+        // the least a giver keeps, then each down to its tabs. From here on a stack's own size is what that left it.
+        const least = pc(GIVER_LEAST);
+        const mustSum = rows.reduce((a, r) => a + r.must, 0);
+        if (mustSum > 0.01) {
+            const give = (room) => {
+                const want = rows.reduce((a, r) => a + (r.must > 0 ? Math.max(0, r.base + r.must - r.own) : 0), 0);
+                const rooms = new Map(rows.map((r) => [r, r.must > 0 ? 0 : Math.max(0, room(r))]));
+                const all = [...rooms.values()].reduce((a, b) => a + b, 0), part = Math.min(want, all);
+                if (part <= 0.01) return;
+                for (const r of rows) {
+                    if (r.must > 0) r.own += part * (Math.max(0, r.base + r.must - r.own) / want);
+                    else r.own -= part * (rooms.get(r) / all);
+                }
+            };
+            give((r) => r.own - Math.max(r.need, least));
+            give((r) => r.own - least);
+            // And where that is still short, down to their tabs: what must be seen is.
+            give((r) => r.own - pc(LOWEST));
+        }
+        // The window in use gives nothing more: what a person is reading or pressing
+        // stays where it is. Nor does one that asked.
+        for (const r of rows) {
+            r.short = Math.max(0, r.need - r.own);
+            r.spare = r.c === inUse || r.must > 0 ? 0 : Math.max(0, r.own - Math.max(r.need, least));
+        }
         const spare = rows.reduce((a, r) => a + r.spare, 0);
         const delta = new Map(rows.map((r) => [r.c, 0]));
         // The window in use first: what it is short of, as far as the spare goes, and
@@ -688,7 +758,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         for (const r of rows) if (r.spare > 0 && spare) delta.set(r.c, delta.get(r.c) - fromSpare * (r.spare / spare));
         const owed = taken - fromSpare;
         if (owed > 0.01) {
-            const room = (r) => (r === using ? 0 : Math.max(0, r.own + delta.get(r.c) - pc(GIVER_LEAST)));
+            const room = (r) => (r === using || r.must > 0 ? 0 : Math.max(0, r.own + delta.get(r.c) - least));
             const all = rows.reduce((a, r) => a + room(r), 0), part = Math.min(owed, all);
             const rooms = new Map(rows.map((r) => [r, room(r)]));
             for (const r of rows) if (all) delta.set(r.c, delta.get(r.c) - part * (rooms.get(r) / all));
@@ -696,17 +766,17 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         }
         let changed = false;
         for (const r of rows) {
-            const size = r.own + delta.get(r.c);
+            const size = r.own + delta.get(r.c), loan = size - r.base;
             if (Math.abs(size - r.c.size) > 0.15) changed = true;
             r.c.size = size;
-            if (Math.abs(delta.get(r.c)) > 0.01) lent.set(r.c, delta.get(r.c)); else lent.delete(r.c);
+            if (Math.abs(loan) > 0.01) lent.set(r.c, loan); else lent.delete(r.c);
         }
         return changed;
     }
     function fitNow() {
         fitTimer = null;
         // A stack maximised covers the layout, which is sized again when it is restored.
-        if (!layout.rootItem || host.querySelector(".lm_maximised")) return;
+        if (!layout.rootItem || host.querySelector(".lm_maximised")) { scrollToAsked(); return; }
         for (const c of [...lent.keys()]) if (!c.parent) lent.delete(c);
         for (const c of [...quiet.keys()]) if (!c.parent) quiet.delete(c);
         const columns = [];
@@ -715,7 +785,20 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         fitting = true;
         try { for (const column of columns) if (fitColumn(column) || fitDirty) column.updateSize(false); }
         finally { fitting = false; fitDirty = false; }
+        scrollToAsked();
     }
+    // A window's ask (see the header): `el`, an element in one of the windows, must be
+    // seen; null for `id`, that window asks for nothing.
+    function ask(el, id = null) {
+        const r = records.get(el ? el.closest?.(".panel")?.dataset.panel : id);
+        if (!r || (el && !r.slot.contains(el))) return false;
+        r.ask = el || null;
+        r.askScroll = !!el;
+        scheduleFit();
+        return true;
+    }
+    const onAsk = (e) => { ask(e.detail?.over ? null : e.target, e.target.closest?.(".panel")?.dataset.panel); };
+    host.addEventListener("panels:ask", onAsk);
     function scheduleFit() {
         if (fitting || fitTimer) return;
         fitTimer = setTimeout(fitNow, FIT_SETTLE);
@@ -725,7 +808,10 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     function sizedByHand() {
         const walk = (it) => {
             if (it.isColumn) {
-                for (const c of it.contentItems) lent.delete(c);
+                for (const c of it.contentItems) {
+                    lent.delete(c);
+                    for (const ci of c.isStack ? c.contentItems : []) { const r = records.get(ci.id); if (r) { r.ask = null; r.askScroll = false; } }
+                }
                 quiet.delete(it);
                 quiet.set(it, holds(it));
             }
@@ -1301,7 +1387,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 id, title: r ? r.title : "World", home: r ? r.home : "world", group: r ? r.group : null, loud: !!(r && r.loud),
                 // A window a remembered layout names is known before it is registered.
                 registered: r ? r.registered : true,
-                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)), inUse: !!(stack && stack === inUse), lent: stack ? lent.get(stack) || 0 : 0,
+                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)), inUse: !!(stack && stack === inUse), asking: !!(r && r.ask), lent: stack ? lent.get(stack) || 0 : 0,
                 open: !!ci, shown: this.isShown(id), where: ci ? "layout" : "closed",
                 stack: stack ? stack.contentItems.map((c) => c.id) : [],
             };
@@ -1387,6 +1473,13 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         /* The columns sized to what their windows hold, now, without waiting for the
          * settle: see "a window follows what it holds" above. */
         fit() { clearTimeout(fitTimer); fitNow(); },
+        /* A window asks for room: `el`, an element in it, must be seen (see the header).
+         * An element anywhere in a window says the same by a `panels:ask` event that
+         * bubbles, and that it need not be seen any more by one whose detail is
+         * { over: true }. Whether a window took the ask. */
+        ask(el) { return ask(el); },
+        /* The window asks for nothing any more. */
+        askOver(id) { return ask(null, id); },
         destroy() {
             clearTimeout(fitTimer);
             fitWatch.disconnect();
@@ -1394,6 +1487,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             host.removeEventListener("pointerdown", onFitDown, true);
             host.removeEventListener("focusin", onFitDown, true);
             host.removeEventListener("pointerup", onFitUp, true);
+            host.removeEventListener("panels:ask", onAsk);
             closeSpawn();
             seeThrough(false);
             watcher?.disconnect();

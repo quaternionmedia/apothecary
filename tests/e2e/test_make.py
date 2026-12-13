@@ -26,6 +26,7 @@ from boards import BOARD, PRINTER
 from garage import open_garage, row, select, to_site
 from playwright.sync_api import Page, expect
 from slicer_helpers import write_fake_orcaslicer
+from viewer_ready import settled
 
 SLICED_MS = 30000
 # A piece drawn about the middle of the world: framed.
@@ -460,6 +461,9 @@ def test_the_filament_loaded_and_a_fault_seen_tune_the_printers_next_slices(page
     expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=SLICED_MS)
     took = windows.in_machine(page, "#print-slice-said .slice-took")
     expect(took).to_contain_text("It took nothing measured for printer_1")
+    # What the slice took asked for room in the Print window: it is in view.
+    settled(page)
+    expect(took).to_be_in_viewport(ratio=0.99)
 
     rings.on_row(page, "footpedal", "Part", "View", "Feedback", "Feedback")
     feedback = windows.panel(page, "part-feedback")
