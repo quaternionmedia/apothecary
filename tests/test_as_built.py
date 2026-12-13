@@ -132,6 +132,7 @@ def test_a_machine_says_what_it_is_fitted_with_as_its_part_ships_it(garage):
         "tool",
         "spindle",
         "touch_plate",
+        "rotary",
         "controller",
     ]
     tool = _slot(router["slots"], "tool")
@@ -252,3 +253,32 @@ def test_a_slot_takes_only_what_it_is_and_a_capability_can_be_taken_off(garage):
     sites.store._sites.pop("garage", None)
     node = _node("cnc_router")
     assert node.params == {**{k: float(v) for k, v in LONGER.items()}, "with_router": False}
+
+
+def test_the_rotary_axis_is_fitted_where_it_is_bolted_and_only_within_reach(garage):
+    """The router ships without its rotary: fitted, it is kept with where it stands, its
+    chuck along X and its axis along Y, and a rotary past the working area is refused."""
+    shipped = _slot(client.get("/sites/garage/nodes/cnc_router/slots").json()["slots"], "rotary")
+    assert shipped["filled"] == {
+        "fitted": False,
+        "chuck_x": 250.0,
+        "axis_y": 300.0,
+        "part": "anolex_rotary_module",
+    }
+    assert shipped["from"] == "part" and "Turns the stock as A, in degrees" in shipped["feeds"]
+    fitted = client.put(
+        "/sites/garage/nodes/cnc_router/slots/rotary",
+        json={"filling": {"fitted": True, "axis_y": 120}},
+    )
+    assert fitted.status_code == 200, fitted.text
+    rotary = _slot(fitted.json()["slots"], "rotary")
+    assert rotary["filled"]["fitted"] is True and rotary["filled"]["axis_y"] == 120
+    assert rotary["from"] == "kept"
+    assert _tree("cnc_router")["params"] == {"with_rotary": True, "rotary_y": 120}
+    # A filling is the whole of the slot: named alone, the chuck's place is the place of a
+    # rotary not fitted, and stands. Fitted there, it is past the tool's reach.
+    past = client.put(
+        "/sites/garage/nodes/cnc_router/slots/rotary",
+        json={"filling": {"fitted": True, "chuck_x": 900}},
+    )
+    assert past.status_code == 400 and "stands past the working area" in past.json()["detail"]

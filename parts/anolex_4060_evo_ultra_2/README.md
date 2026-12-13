@@ -28,6 +28,11 @@ the trim router in its clamp, modelled from the Python wrapper's constants
 `anolex_4060_evo_ultra_2.scad` draws them with its axes at their defaults.
 [docs/cnc.md](../../docs/cnc.md) says what Apothecary does with it.
 
+The maker's 4th axis, its rotary module, is a part of its own
+([parts/anolex_rotary_module](../anolex_rotary_module/README.md)). Fitted (`with_rotary`,
+the slot `rotary`), it is drawn on the table where `rotary_x` and `rotary_y` put it, and
+rides Y with the table.
+
 ## The maker's manual
 
 [`manual.json`](manual.json) is what the maker's user manual says, as a profile: its

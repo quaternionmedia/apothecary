@@ -80,12 +80,12 @@ says so, and says what the part and the piece say where they differ. A controlle
 own travel is wrong is set from a GRBL terminal. Apothecary sends no `$` setting.
 
 **What it is fitted with.** A machine's part names what is changed on it, its slots
-(`BasePart.slots`): the router's end mill, its trim router, its touch plate and its
+(`BasePart.slots`): the router's end mill, its trim router, its touch plate, its rotary and its
 controller; the printer's nozzle, its bed probe and its mainboard. What fills a slot is
 among the machine's numbers, so it is set in Parameters and kept with **⇩ Keep here**
 like its size: `tool_diameter`, `tool_flutes` and `tool_length`, the printer's
 `nozzle_diameter` and `nozzle_material`, and a tick for each thing it has
-(`with_router`, `touch_plate`, the printer's `probe`). Selected lists each slot under
+(`with_router`, `touch_plate`, `with_rotary`, the printer's `probe`). Selected lists each slot under
 **Fitted**, with what fills it, whether that is kept here, and in its title what follows
 from it. `GET /sites/{site}/nodes/{path}/slots` answers the same, with the machine's
 dated record: every keeping and letting go, what it was and what it is now.
@@ -108,6 +108,27 @@ the piece and the part it is built from.
 Any piece built from a part keeps numbers of its own the same way: a coupon cut wider, a
 pedal made longer. The printer has one more number: the plate a slice is laid on is
 kept with **Here** in Bed › Fixes ([docs/bed-shims.md](bed-shims.md)).
+
+### The rotary axis
+
+The maker sells a 4th axis for this router, its rotary module
+([`parts/anolex_rotary_module`](../parts/anolex_rotary_module/README.md)). It is a
+four-jaw chuck on a 50:1 harmonic reducer, with a tailstock, on a 410 × 125 mm plate. The
+plate is bolted across the table, so the line it turns about runs along X, 60 mm over
+the table. Its cable goes into the control box's A-Motor socket, and the controller turns
+it as **A**, in degrees: at `$103=444.444` steps a degree, 50:1 of a 200-step motor at 16
+microsteps. It has no switch and no home, and it turns without end. The maker's sample job
+ends at A 89010°. Its figures are its manual's, read from the maker's own folder and kept
+as a profile (`parts/anolex_rotary_module/manual.json`); the kit's wrapper
+(`apothecary/projects/parts/anolex_rotary_module.py`) holds those the code reads. None has
+been checked at the machine.
+
+It is among what the router is fitted with: the slot **rotary**, `with_rotary` in
+Parameters, off as the router is shipped. Fitted, it is kept with where it is bolted:
+`rotary_x`, where its chuck's jaws stand along X, and `rotary_y`, where its axis stands
+along Y, both in work coordinates. The router draws it on its table, riding Y with it. A
+rotary whose chuck or axis stands past the working area is refused, in the part's words.
+It is fitted in **Upgrade a machine**, which is the journey for a machine that changed.
 
 ## The controller and its dialect
 
