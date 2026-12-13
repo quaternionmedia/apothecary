@@ -28,6 +28,12 @@ is the nearest node up that path that carries a status, as the polls find it. Ev
 later toolpath for that router with a tool of that diameter takes it (``applied``),
 as an ``Allowance`` whose origin is ``measured`` and whose source names the
 measurement; one with another tool takes none, and says so.
+
+A router has more than one bit (``apothecary/rack.py``), and each keeps its own
+allowance. A bit is told by its diameter and its flutes. Measured with another bit, the
+allowance of the one before is set aside in the same file (``others``) and not let go,
+and a toolpath written once that bit is fitted again takes it. Two bits of one diameter
+and one flute count are one bit here: nothing on a machine says which of them is in it.
 """
 
 from __future__ import annotations
@@ -86,8 +92,23 @@ class Correction(BaseModel):
     router: str  # the router's node in the site
     setting: str = SETTING
     tool: float  # the diameter of the tool it was measured with, mm
+    # That tool's flutes; None for one kept before bits were told apart by them.
+    flutes: Optional[int] = None
     value: float
     measurements: List[Measurement] = Field(default_factory=list)
+    # The allowance of each other bit measured on this router, set aside while another
+    # is the one measured last. None of them holds others of its own.
+    others: List["Correction"] = Field(default_factory=list)
+
+    def of(self, tool: float, flutes: Optional[int] = None) -> bool:
+        """Whether this is the allowance of a bit ``tool`` across with ``flutes``."""
+        if abs(self.tool - tool) > EPS:
+            return False
+        return self.flutes is None or flutes is None or self.flutes == flutes
+
+    def every(self) -> List["Correction"]:
+        """Each bit's allowance kept for the router, the one measured last first."""
+        return [self, *self.others]
 
 
 def router_node(site: str, path: str) -> str:
@@ -211,8 +232,17 @@ def measure(record: CutRecord, measured: Dict[str, Optional[float]]) -> Correcti
         )
     node = router_node(at.site, at.path)
     kept = load(at.site, node)
-    if kept is None or abs(kept.tool - record.tool.diameter) > EPS:
-        kept = Correction(site=at.site, router=node, tool=record.tool.diameter, value=0.0)
+    width, flutes = record.tool.diameter, record.tool.flutes
+    if kept is None:
+        kept = Correction(site=at.site, router=node, tool=width, flutes=flutes, value=0.0)
+    elif not kept.of(width, flutes):
+        # Another bit: the one measured last is set aside, and this bit's own taken up
+        # again where it was measured before.
+        aside = [kept.model_copy(update={"others": []}), *kept.others]
+        mine = next((c for c in aside if c.of(width, flutes)), None)
+        kept = mine or Correction(site=at.site, router=node, tool=width, flutes=flutes, value=0.0)
+        kept.others = [c for c in aside if c is not mine]
+    kept.flutes = flutes
     kept.value = correction
     kept.measurements.append(
         Measurement(
@@ -246,21 +276,23 @@ def said(measurement: Measurement) -> str:
 
 
 def applied(
-    site: Optional[str], router: Optional[str], tool: float
+    site: Optional[str], router: Optional[str], tool: float, flutes: Optional[int] = None
 ) -> Tuple[Optional[Allowance], Optional[str]]:
     """The allowance a toolpath for the router node ``router`` of ``site`` takes with a
-    tool of ``tool`` mm, and what is said where one is kept for another tool. None,
-    None where none is kept."""
-    kept = load(site, router)
-    if kept is None:
+    tool of ``tool`` mm and ``flutes``: that bit's own, whichever bit was measured last.
+    And what is said where allowances are kept for other bits alone. None, None where
+    none is kept."""
+    last = load(site, router)
+    if last is None:
         return None, None
-    if abs(kept.tool - tool) > EPS:
+    kept = next((c for c in last.every() if c.of(tool, flutes)), None)
+    if kept is None:
         return None, (
-            f"{kept.router}'s allowance was measured with a {kept.tool:g} mm tool: "
+            f"{last.router}'s allowance was measured with a {last.tool:g} mm tool: "
             f"this toolpath's {tool:g} mm tool takes none"
         )
     newest = kept.measurements[-1] if kept.measurements else None
-    source = f"{site}'s {kept.router}, measured: " + (
+    source = f"{site}'s {last.router}, measured: " + (
         said(newest) + f" ({newest.at:%Y-%m-%d})" if newest else "kept"
     )
     return Allowance(value=kept.value, source=source), None

@@ -38,6 +38,7 @@ def test_a_bit_is_kept_on_the_rack_whole_and_said_as_the_machine_takes_it():
     # What was not said is as the part ships it: the rack holds the whole of a tool.
     assert held["three"]["filling"] == {"diameter": 3.0, "flutes": 1, "length": 20.0}
     assert held["three"]["takes"] is True and held["three"]["fitted"] is False
+    assert held["three"]["allowance"] is None  # never measured on this router
     held = _keep("six", name="6 mm two flute", note="the one it came with")
     assert held["six"]["fitted"] is True and held["six"]["note"] == "the one it came with"
     assert list(held) == ["three", "six"]
@@ -62,6 +63,23 @@ def test_a_bit_is_kept_on_the_rack_whole_and_said_as_the_machine_takes_it():
     assert list(held) == ["three", "six"] and held["three"]["name"] == "3 mm, new"
     assert client.delete("/sites/garage/rack/three").status_code == 200
     assert client.delete("/sites/garage/rack/three").status_code == 404
+
+
+def test_a_racked_bit_says_the_allowance_its_router_keeps_for_it():
+    """The 6 mm measured on the router (cam/measured.py): its rack row says the
+    allowance, and a bit never measured there says none."""
+    from apothecary.cam import measured, service
+    from apothecary.cam.models import CutFor
+
+    router = CutFor(name="cnc_router", site="garage", path="cnc_router")
+    measured.measure(service.cut_into("router_emoji", router), {"face": 59.9})
+    six = _keep("six")["six"]["allowance"]
+    assert six["value"] == 0.1 and "router_emoji measured" in six["source"]
+    assert _keep("three", filling={"diameter": 3})["three"]["allowance"] is None
+    # Asked with no machine, or of a printer, a bit has no allowance to say.
+    assert client.get("/sites/garage/rack").json()["tools"][0]["allowance"] is None
+    printer = client.get("/sites/garage/rack?path=printer_1").json()["tools"]
+    assert [t["allowance"] for t in printer] == [None, None]
 
 
 def test_a_nozzle_is_kept_on_the_same_rack():

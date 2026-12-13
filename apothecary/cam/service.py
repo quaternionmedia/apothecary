@@ -146,7 +146,9 @@ def cut_into(name: str, router: CutFor, variant: Optional[str] = None) -> CutRec
         cuts = fitted_to(cuts, router)
     except CamError as exc:
         raise CamError(f"{name}: {exc}") from exc
-    allowance, unapplied = measured.applied(router.site, router.path, cuts.tool.diameter)
+    allowance, unapplied = measured.applied(
+        router.site, router.path, cuts.tool.diameter, cuts.tool.flutes
+    )
     written = toolpath.write(cuts, name, allowance=allowance.value if allowance else 0.0)
     if unapplied:
         written.messages.append(unapplied)

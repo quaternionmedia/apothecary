@@ -46,6 +46,7 @@
 .tool-ui .tool-thumb { width: 3.4rem; height: 3.4rem; object-fit: cover; border-radius: 4px; background: #0d1014; }
 .tool-ui .tool-thumb.none { display: flex; align-items: center; justify-content: center; font-size: 0.62rem; color: var(--ink-3, #8a8f98); text-align: center; }
 .tool-ui .tool-is-fitted { color: #7fd18b; font-style: normal; font-size: 0.72rem; }
+.tool-ui .tool-allowance { color: #7fd18b; font-size: 0.72rem; }
 .tool-ui .tool-note, .tool-ui .tool-rack-others { color: var(--ink-3, #8a8f98); font-size: 0.72rem; }
 .tool-ui .tool-row-acts { display: flex; flex-direction: column; gap: 0.2rem; }
 .tool-ui .tool-record { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }

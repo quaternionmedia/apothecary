@@ -212,6 +212,34 @@ def test_an_allowance_is_its_tool_s_and_another_tool_takes_none():
     assert (kept.tool, kept.value, len(kept.measurements)) == (3.0, 0.04, 1)
 
 
+def test_each_bit_keeps_its_own_allowance_while_another_is_the_one_measured():
+    """The 6 mm measured, then the 3 mm: the 6 mm's allowance is set aside and not let
+    go, a toolpath with the 6 mm fitted again takes it, and measured again it goes on
+    from where it was. A bit of the same width with other flutes is another bit."""
+    six = service.cut_into("router_emoji", ROUTER)
+    measured.measure(six, {"face": 59.9})
+    small = six.model_copy(
+        update={"tool": six.tool.model_copy(update={"diameter": 3.0}), "allowance": None}
+    )
+    kept = measured.measure(small, {"face": 59.96})
+    assert (kept.tool, kept.flutes, kept.value) == (3.0, 2, 0.04)
+    assert [(c.tool, c.value, len(c.measurements)) for c in kept.others] == [(6.0, 0.1, 1)]
+
+    back, said = measured.applied("garage", "cnc_router", 6.0, 2)
+    assert said is None and back.value == 0.1 and "router_emoji measured" in back.source
+    assert measured.applied("garage", "cnc_router", 3.0, 2)[0].value == 0.04
+    none, said = measured.applied("garage", "cnc_router", 6.0, 1)
+    assert none is None and "this toolpath's 6 mm tool takes none" in said
+
+    # The 6 mm cut and measured again: its own allowance taken up, the 3 mm's set aside.
+    again = service.cut_into("router_emoji", ROUTER)
+    assert again.allowance.value == 0.1
+    kept = measured.measure(again, {"face": 60.0})
+    assert (kept.tool, kept.value, len(kept.measurements)) == (6.0, 0.1, 2)
+    assert [(c.tool, c.value) for c in kept.others] == [(3.0, 0.04)]
+    assert all(not c.others for c in kept.others)
+
+
 # --- the routes --------------------------------------------------------------------
 
 

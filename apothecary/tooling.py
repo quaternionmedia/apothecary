@@ -60,7 +60,7 @@ def _router(site: str, path: str, name: str, filled: Dict[str, Any]) -> List[Dic
                 "the tool's cutting length",
             )
         )
-    allowance, unapplied = measured.applied(site, measured.router_node(site, path), width)
+    allowance, unapplied = measured.applied(site, measured.router_node(site, path), width, flutes)
     if allowance is not None:
         lines.append(_line("Allowance", f"{allowance.value:+.3f} mm", allowance.source))
     else:

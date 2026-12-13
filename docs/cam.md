@@ -153,9 +153,15 @@ leaves the face small and the holes big by the same amount.
   state folder (`corrections/<site>/<node>.json`, beside a printer's), with the
   diameter of the tool it was measured with and every measurement that made it. Every
   later toolpath for that router takes it, and its record says the allowance, with the
-  origin `measured` and the measurement as its source. A toolpath with a tool of
-  another diameter takes none, and says so. A toolpath for a router standing in no
-  site keeps and takes none.
+  origin `measured` and the measurement as its source. A toolpath for a router
+  standing in no site keeps and takes none.
+- **Each bit's own.** A bit is told by its diameter and its flutes. Measured with
+  another bit, the allowance of the one before is set aside in the same file, under
+  `others`, and not let go. A toolpath written once that bit is fitted again takes it,
+  and a measurement goes on from where it was. A toolpath with a bit never measured on
+  the router takes none, and says so. Two bits alike in diameter and flutes are one bit
+  here, since nothing on a machine says which of them is in it. The site's rack says
+  each bit's allowance on its row ([tool.md](tool.md#the-rack)).
 
 In the page it is the **measured** row of the part's Feedback window
 ([cabinet.md](cabinet.md)), under a piece whose toolpath names what to measure. Type the
