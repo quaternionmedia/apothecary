@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- A slice's record keeps the speed its G-code came to where the profile gives a share of another speed, and notes what the profile said.
 - Fixes and `bed shims` say first, in red, when a probe reached well past where the profile places the bed's screws: the plate is larger than the profile's, and shims worked out from the profile's places are for another bed, until each screw is kept with Here.
 - The Print window names a change the printer's tuning proposes and that is not taken. Part › Feedback opened with nothing selected lists every part's pieces. The comparison of two pieces leads with what can be acted on, and says a reordered start as an order.
 - A print keeps the temperatures its printer says, by the stage it is in, and the comparison of two pieces reads them: how cold the bed began, what its wait ended at, what the nozzle read through the start, and what the bed read through the first layer against what was set.
