@@ -33,3 +33,29 @@ it as `rack/<site>/<id>.<type>`. Neither is committed.
 | `DELETE /sites/{site}/rack/{id}` | The tool taken off the rack, its photograph with it |
 | `PUT /sites/{site}/rack/{id}/photo` | The request's body kept as the tool's photograph, by its `Content-Type` |
 | `GET`, `DELETE /sites/{site}/rack/{id}/photo` | The photograph served, or let go |
+
+## What follows
+
+`apothecary/tooling.py` answers for one machine of a site: which slot is its tool, what
+fills it, what its part ships it with, the machine's dated record, and what follows from
+the tool, line by line. Each line is computed by the code that applies it and says
+where it comes from.
+
+| | A router's end mill | A printer's nozzle |
+|---|---|---|
+| What is made | Pass depth: no deeper than half its width | The slicer's machine and its process ([slicer.md](slicer.md#the-nozzle-fitted)) |
+| How fast | The feeds a part that names none is cut at, in proportion to its width | |
+| A limit | Deepest cut: its cutting length | The bores the installed slicer has a machine for |
+| A correction found with it | The allowance kept for that width, or that none is ([cam.md](cam.md#measured-by-hand-fed-back)) | The first-layer offset kept for that bore, or that none is ([slicer.md](slicer.md#a-printers-first-layer-offset)) |
+| A part drawn for a tool | Cut only where it names that width | Sliced only where it declares that bore, or none |
+
+A line is `ok`, `warn` where something found with another tool is missing, or `refused`
+where nothing would be made: a bore the slicer has no machine for.
+
+Asked with another tool, it says what would follow were that fitted. Nothing is kept by
+asking.
+
+| Route | |
+|---|---|
+| `GET /sites/{site}/nodes/{path}/tool` | The machine's tool: `slot`, `filled`, `shipped`, `fields` (each of the slot's numbers as the Parameters window's control needs it), `follows` and `record`. 400 for a piece that is no machine with a tool |
+| `POST /sites/{site}/nodes/{path}/tool/follows` | `{filling}`: the same for that tool in its place, as `proposed`. 400 where the slot refuses it |

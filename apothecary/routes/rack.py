@@ -9,6 +9,11 @@
 - ``PUT /sites/{s}/rack/{id}/photo``: the request's body kept as its photograph, by its
   ``Content-Type`` (JPEG, PNG or WebP). ``GET`` serves it, ``DELETE`` lets it go.
 
+- ``GET /sites/{s}/nodes/{path}/tool``: the machine's tool (``apothecary/tooling.py``):
+  its slot, what fills it, what its part ships it with, what follows from it and the
+  machine's dated record. ``POST .../tool/follows`` ``{filling}``: the same for a tool
+  asked about in its place, and nothing is kept.
+
 Nothing here fits a tool to a machine: the page stages a rack tool's numbers on the
 machine and Keep here keeps them (``PUT /sites/{s}/nodes/{path}/built``).
 """
@@ -20,7 +25,7 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .. import as_built, rack, sites
+from .. import as_built, rack, sites, tooling
 from ..hierarchy import find_node_by_path
 
 router = APIRouter()
@@ -122,3 +127,31 @@ def unphotograph_tool(site: str, tool_id: str):
     if rack.unphotograph(site, tool_id) is None:
         raise HTTPException(status_code=404, detail=f"{site}'s rack has no tool {tool_id!r}")
     return _answer(site)
+
+
+class Asked(BaseModel):
+    """A tool asked about in place of the one fitted: the slot's numbers that differ."""
+
+    filling: Dict[str, Any] = Field(default_factory=dict)
+
+
+def _tool(site: str, path: str, filling: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    at = sites.store.get(site)
+    if find_node_by_path(at, path) is None:
+        raise HTTPException(status_code=404, detail=f"Node '{path}' not found in site '{site}'")
+    try:
+        return tooling.answer(site, at, path, filling)
+    except tooling.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/sites/{site}/nodes/{path}/tool")
+def machine_tool(site: str, path: str):
+    """The machine's tool, what fills it and what follows from it."""
+    return _tool(site, path, None)
+
+
+@router.post("/sites/{site}/nodes/{path}/tool/follows")
+def machine_tool_follows(site: str, path: str, body: Asked):
+    """What would follow from another tool in its place. Nothing is kept."""
+    return _tool(site, path, body.filling)
