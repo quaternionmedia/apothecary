@@ -27,6 +27,8 @@ USED = {
     "slow_down_layer_time": 8.0,
     "fan_max_speed": 100.0,
     "outer_wall_speed": 40.0,
+    "initial_layer_speed": 30.0,
+    "first_layer_flow_ratio": 1.0,
 }
 
 
@@ -197,6 +199,41 @@ def test_a_fault_with_every_lever_spent_says_what_to_look_at():
     (back,) = d.moves
     assert back.back and back.new == 40.0
     assert "no lever left" in d.said[-1] and "a loose belt or wheel" in d.said[-1]
+
+
+def test_a_first_layer_that_does_not_hold_is_the_first_layer_s_own_before_the_bed_s():
+    """The first layer's speed, then its flow, then the bed's temperature: each put back
+    when the fault stays, and the next one stepped in the same look."""
+    assert [lv.key for lv in pf.fault("first_layer").levers] == [
+        "initial_layer_speed",
+        "first_layer_flow_ratio",
+        "cool_plate_temp_initial_layer",
+        "nozzle_temperature_initial_layer",
+    ]
+    d = pf.next_step({"first_layer": 3}, USED, [])
+    (slower,) = d.moves
+    assert (slower.key, slower.used, slower.new) == ("initial_layer_speed", 30.0, 25.0)
+    # No better at 25: the speed is put back, and the flow is stepped.
+    stepped = _stepped("look-1", "first_layer", "initial_layer_speed", 30, 25, 3)
+    past = [pf.Past("look-1", {"first_layer": 3}, [stepped])]
+    d = pf.next_step({"first_layer": 3}, {**USED, "initial_layer_speed": 25.0}, past)
+    back, fuller = d.moves
+    assert (back.key, back.new, back.back) == ("initial_layer_speed", 30.0, True)
+    assert (fuller.key, fuller.used, fuller.new) == ("first_layer_flow_ratio", 1.0, 1.05)
+
+
+def test_with_no_first_layer_offset_kept_a_first_layer_fault_moves_no_setting():
+    """The nozzle's height comes first: a look that sees the first layer not hold, on a
+    slice that took no kept offset, changes nothing and says to find one. With one kept,
+    or where it is not known, or where another fault is worse, the levers are stepped."""
+    d = pf.next_step({"first_layer": 3, "under_extrusion": 3}, USED, [], offset_kept=False)
+    assert d.moves == [] and d.said == [pf.OFFSET_FIRST]
+    assert "first_layer_square" in pf.OFFSET_FIRST
+    for kept in (True, None):
+        (m,) = pf.next_step({"first_layer": 3}, USED, [], offset_kept=kept).moves
+        assert m.key == "initial_layer_speed"
+    (m,) = pf.next_step({"first_layer": 1, "stringing": 3}, USED, [], offset_kept=False).moves
+    assert m.fault == "stringing"
 
 
 @pytest.mark.parametrize("fault_id", [f.id for f in pf.FAULTS])

@@ -133,6 +133,27 @@ FAULTS: Tuple[Fault, ...] = (
         "the first layer peels, lines do not stick to each other or the bed, or the "
         "piece comes off the bed during the print",
         (
+            # The first layer's own settings before the bed's temperature: a slower and a
+            # fuller first layer act on the first layer alone, where a warmer bed also
+            # lengthens the wait for it and softens the layers above.
+            Lever(
+                "initial_layer_speed",
+                "process",
+                "mm/s",
+                -5.0,
+                10.0,
+                100.0,
+                "a slower first layer has time to stick as it is laid",
+            ),
+            Lever(
+                "first_layer_flow_ratio",
+                "process",
+                "",
+                0.05,
+                0.9,
+                1.2,
+                "more plastic in the first layer presses it into the bed",
+            ),
             Lever(
                 "cool_plate_temp_initial_layer",
                 "filament",
@@ -393,12 +414,27 @@ def _fmt(v: Optional[float], unit: str) -> str:
     return text + (f" {unit}" if unit and unit != "%" else ("%" if unit == "%" else ""))
 
 
+# What a look says where the first layer is the fault and no first-layer offset is kept
+# for the printer: the nozzle's height comes before any setting of the slicer's.
+OFFSET_FIRST = (
+    "first layer does not hold: no first-layer offset is kept for the printer, and the "
+    "nozzle's height over the bed comes before any setting a slicer has. Print "
+    "first_layer_square, keep the offset it shows in the Print window's first layer row "
+    "(0 where it shows the height is right), then look at a piece sliced since"
+)
+
+
 def next_step(
-    seen: Mapping[str, int], used: Mapping[str, Optional[float]], past: Sequence[Past]
+    seen: Mapping[str, int],
+    used: Mapping[str, Optional[float]],
+    past: Sequence[Past],
+    offset_kept: Optional[bool] = None,
 ) -> Decision:
     """The one fault this look changes a setting for, and the change: see the module's
     words. ``seen`` is this look's severities by fault, ``used`` what its slice used,
-    ``past`` the looks before it, oldest first."""
+    ``past`` the looks before it, oldest first. ``offset_kept`` is whether the slice took
+    a first-layer offset kept for its printer, where that is known: with none kept, a
+    first layer that does not hold changes no setting, and says to find the offset."""
     said: List[str] = []
     order = [f.id for f in FAULTS]
     worst = sorted((f for f, s in seen.items() if s > 0), key=lambda f: (-seen[f], order.index(f)))
@@ -418,6 +454,8 @@ def next_step(
                 )
     if not worst:
         return Decision([], ["nothing seen: no change"])
+    if offset_kept is False and worst[0] == "first_layer":
+        return Decision([], [OFFSET_FIRST])
     for fid in worst:
         f = fault(fid)
         stepped = [s for p in past for s in p.applied if s.fault == fid]
