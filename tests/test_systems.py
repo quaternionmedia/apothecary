@@ -53,7 +53,31 @@ def test_each_system_and_window_is_named_once():
 
 def test_the_ring_has_a_cell_for_each_systems_view_in_the_registrys_order():
     # The journeys' views follow (tests/test_journeys_registry.py).
-    assert VIEWS[: len(SYSTEMS)] == tuple((s.id, s.cell) for s in SYSTEMS)
+    listed = tuple((s.id, s.cell) for s in SYSTEMS if s.cell_in is None)
+    assert VIEWS[: len(listed)] == listed
+
+
+def test_a_view_with_no_room_under_windows_has_its_cell_in_its_own_ring():
+    """Panels › Windows holds eight cells and has them: the layout's two, four views, the
+    Tour and its dock. A system added since names the window whose ring holds its view's
+    cell instead (``cell_in``), and the ring offers that cell there."""
+    from apothecary.menu import MOST_OPTIONS, _panels
+
+    def every_action(options):
+        for option in options:
+            if option.action:
+                yield option.action
+            yield from every_action(option.children or [])
+
+    panels = _panels()
+    windows = next(c for c in panels.children if c.label == "Windows")
+    assert len(windows.children) == MOST_OPTIONS
+    elsewhere = [s for s in SYSTEMS if s.cell_in is not None]
+    assert [s.id for s in elsewhere] == ["tool"]
+    for system in elsewhere:
+        assert system.cell_in in system.windows()
+        assert f"panel:view:{system.id}" not in set(every_action([windows]))
+        assert f"panel:view:{system.id}" in set(every_action([panels]))
 
 
 def test_every_window_a_view_lays_out_is_one_the_page_has():
@@ -73,7 +97,7 @@ def test_the_page_is_given_the_registry_as_it_is_rendered():
     assert given is not None
     assert json.loads(given.group(1)) == manifest()
     assert manifest()[2]["sections"][0]["window"] == f"{by_id('airgap').id}-metrics"
-    assert manifest()[-1]["id"] == "family"
+    assert [s["id"] for s in manifest()] == ["part", "machine", "airgap", "family", "tool"]
 
 
 def test_the_page_registers_systems_from_the_registry_alone():

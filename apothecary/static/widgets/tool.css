@@ -1,0 +1,52 @@
+/* The Tool's windows (widgets/tool.js): the bit or nozzle fitted to a machine, the one
+ * described in its place, what follows, the rack and the record. Scoped to .tool-ui. */
+.tool-ui { font-size: 0.8rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; padding: 0.4rem 0.5rem; }
+.tool-ui [hidden] { display: none !important; }
+.tool-ui .tool-none { color: var(--ink-3, #8a8f98); margin: 0.3rem 0; }
+.tool-ui .tool-head { display: flex; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.tool-ui .tool-slot { color: var(--group-machine, #f0906a); }
+.tool-ui .tool-fitted { color: var(--ink-2, #b6bcc6); }
+.tool-ui .tool-drawing { background: #0d1014; border-radius: 6px; display: flex; justify-content: center; }
+.tool-ui .tool-drawing svg { width: 100%; max-width: 260px; height: auto; }
+.tool-ui .tool-shank { fill: #59616b; stroke: #8a93a0; }
+.tool-ui .tool-cut { fill: #aab4c0; stroke: #dfe5ec; }
+.tool-ui .tool-flute { stroke: #3a4250; stroke-width: 1.5; }
+.tool-ui .tool-body { fill: var(--metal, #888); stroke: #1b1f25; }
+.tool-ui .tool-bore { fill: #0d1014; }
+.tool-ui .tool-ruby { fill: #d0364f; }
+.tool-ui .tool-dim { stroke: #f0906a; stroke-width: 1.2; fill: none; }
+.tool-ui .tool-said { fill: #e4e8ee; font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; text-anchor: middle; }
+.tool-ui .tool-said.left { text-anchor: start; }
+.tool-ui .tool-said.on { fill: #14171c; }
+.tool-ui .tool-ghost rect, .tool-ui .tool-ghost path { fill: none; stroke: #6c7684; stroke-dasharray: 4 3; }
+.tool-ui .tool-fields, .tool-ui .tool-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.35rem 0.6rem; }
+.tool-ui label { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.tool-ui label span { color: var(--ink-2, #b6bcc6); font-size: 0.72rem; }
+.tool-ui select, .tool-ui input[type=number], .tool-ui input[type=text], .tool-ui button {
+    font: inherit; font-size: 0.78rem; background: #232823; color: #ddd; border: 1px solid #3a443a; border-radius: 4px; padding: 0.2rem 0.45rem; min-width: 0;
+}
+.tool-ui input[type=file] { font-size: 0.7rem; min-width: 0; }
+.tool-ui button { cursor: pointer; }
+.tool-ui button:hover:not(:disabled) { border-color: var(--group-machine, #f0906a); }
+.tool-ui button:disabled { opacity: 0.45; cursor: default; }
+.tool-ui .tool-bar { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.tool-ui .tool-staged { color: #e7c873; }
+.tool-ui .tool-refused { color: #f08080; }
+.tool-ui .tool-follows { border-collapse: collapse; width: 100%; }
+.tool-ui .tool-follows th { text-align: left; vertical-align: top; font-weight: 600; padding: 0.25rem 0.6rem 0.25rem 0; white-space: nowrap; color: var(--ink-2, #b6bcc6); }
+.tool-ui .tool-follows td { padding: 0.25rem 0; border-bottom: 1px solid #262b33; }
+.tool-ui .tool-source { color: var(--ink-3, #8a8f98); font-size: 0.72rem; }
+.tool-ui .tool-line[data-state="warn"] .tool-value { color: #e7c873; }
+.tool-ui .tool-line[data-state="refused"] .tool-value { color: #f08080; }
+.tool-ui .tool-rack-add { display: flex; gap: 0.3rem; }
+.tool-ui .tool-rack-name { flex: 1; }
+.tool-ui .tool-rack { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.tool-ui .tool-row { display: grid; grid-template-columns: 3.4rem 1fr auto; gap: 0.5rem; align-items: center; padding: 0.3rem; border: 1px solid #262b33; border-radius: 5px; cursor: pointer; }
+.tool-ui .tool-row.chosen { border-color: var(--group-machine, #f0906a); }
+.tool-ui .tool-thumb { width: 3.4rem; height: 3.4rem; object-fit: cover; border-radius: 4px; background: #0d1014; }
+.tool-ui .tool-thumb.none { display: flex; align-items: center; justify-content: center; font-size: 0.62rem; color: var(--ink-3, #8a8f98); text-align: center; }
+.tool-ui .tool-is-fitted { color: #7fd18b; font-style: normal; font-size: 0.72rem; }
+.tool-ui .tool-note, .tool-ui .tool-rack-others { color: var(--ink-3, #8a8f98); font-size: 0.72rem; }
+.tool-ui .tool-row-acts { display: flex; flex-direction: column; gap: 0.2rem; }
+.tool-ui .tool-record { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.tool-ui .tool-record time { color: var(--ink-3, #8a8f98); font: 0.72rem ui-monospace, SFMono-Regular, Menlo, monospace; }

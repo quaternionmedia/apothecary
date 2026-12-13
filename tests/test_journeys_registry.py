@@ -147,7 +147,7 @@ def test_a_journey_s_view_is_laid_out_by_the_tour_and_listed_nowhere_else():
     """A journey is chosen in the Tour box and nowhere else, so its view is neither an
     entry of ⚙ View nor a cell of the ring's Panels › Windows: those are the systems'
     views alone, and the page defines each journey's view unlisted."""
-    assert VIEWS == tuple((s.id, s.cell) for s in SYSTEMS)
+    assert VIEWS == tuple((s.id, s.cell) for s in SYSTEMS if s.cell_in is None)
     assert not {j.id for j in JOURNEYS} & {vid for vid, _ in VIEWS}
     assert "listed: false" in SYSTEMS_JS.read_text(encoding="utf-8")
     assert all("cell" not in entry for entry in manifest())

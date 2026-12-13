@@ -1105,6 +1105,10 @@ PANELS: Sequence[Tuple[str, str]] = (
     # part's text while the part is edited. Its verbs are a ring of their own under
     # its cell (_airgap), seated last.
     ("airgap", "Airgap"),
+    # The Tool: the bit in a router or the nozzle on a printer (widgets/tool.js), a
+    # window registered at start and closed until asked for. Its sections and verbs are
+    # a ring of their own under its cell (_tool), seated last under Machine.
+    ("tool", "Tool"),
     # The Deck: the Stream Deck + as apothecary has drawn it and what it has heard
     # (widgets/deck.js), a stack beside the world registered at start and closed until
     # asked for; the Stream Deck + piece's Open Deck opens it too.
@@ -1163,6 +1167,7 @@ PANEL_GROUPS = {
     "deck": "Tools",
     "instructions": "Tools",
     "airgap": "Airgap",
+    "tool": "Machine",
     "loops": "Machine",
     "bed-runs": "Machine",
     "bed-differences": "Machine",
@@ -1178,7 +1183,7 @@ MARK_KINDS = ("diagram", "writing", "unsure", "nothing")
 # page defines each from the same entry; a view's windows the page has not got are left
 # out of it. A journey's view is laid out by the tour going to its stages, where a
 # journey is chosen, and is listed in neither.
-VIEWS = tuple((system.id, system.cell) for system in SYSTEMS)
+VIEWS = tuple((system.id, system.cell) for system in SYSTEMS if system.cell_in is None)
 # Panels is one cell per group of windows, each a ring of its group's windows and their
 # verbs: Site 8, Part 6, Pictures 2, Machine 4, then the layout's own Windows 9, Tools 3,
 # Family 1 and Airgap 7. These four come before Windows.
@@ -1266,6 +1271,8 @@ def _panels(rig: bool = False) -> Option:
                 _bed([toggle(pid, labels[pid]) for pid in BED_WINDOWS]),
                 # Its name, typed in Selected: last, so no cell before it moves.
                 Option(id="machine:rename", label="Rename", action="machine:rename"),
+                # The Tool, its sections and its verbs: seated after Rename for the same.
+                _tool(toggle("tool", labels["tool"])),
             ],
         ),
     }
@@ -1992,6 +1999,53 @@ def _marks(toggle: Option) -> Option:
             Option(id="marks:earlier", label="Earlier", action="marks:earlier"),
             Option(id="marks:later", label="Later", action="marks:later"),
             Option(id="marks:place", label="Place", action="marks:place"),
+        ],
+    )
+
+
+def _tool(show: Option) -> Option:
+    """Panels › Machine › Tool: the window, its sections (``systems.TOOL``), its view, and
+    its verbs, which the page hands to it (widgets/tool.js) on the machine in front.
+    Stage puts the tool described on the machine as its Parameters stage any number, and
+    Part › Keep here keeps it; Revert puts the controls back on the tool fitted. Under
+    Rack: To rack keeps the tool described on the site's rack, and Use, Photo and Remove
+    act on the rack's tool chosen in its window."""
+    tool = by_id("tool")
+
+    def window(section: Section) -> Option:
+        return Option(
+            id=f"panel:{tool.window(section.id)}",
+            label=section.title,
+            group=tool.group,
+            action=f"panel:toggle:{tool.window(section.id)}",
+        )
+
+    sections = {section.id: section for section in tool.sections}
+    return Option(
+        id="panels:tool",
+        label="Tool",
+        group=tool.group,
+        children=[
+            show,
+            window(sections["follows"]),
+            Option(
+                id="panels:tool:rack",
+                label="Rack",
+                group=tool.group,
+                children=[
+                    window(sections["rack"]),
+                    Option(id="tool:rack", label="To rack", action="tool:rack"),
+                    Option(id="tool:use", label="Use", action="tool:use"),
+                    Option(id="tool:photo", label="Photo", action="tool:photo"),
+                    Option(id="tool:remove", label="Remove", action="tool:remove"),
+                ],
+            ),
+            window(sections["record"]),
+            Option(
+                id="panel:view:tool", label=tool.cell, group=tool.group, action="panel:view:tool"
+            ),
+            Option(id="tool:stage", label="Stage", action="tool:stage"),
+            Option(id="tool:revert", label="Revert", action="tool:revert"),
         ],
     )
 
@@ -3134,6 +3188,14 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "panel:toggle:machine": None,
     "panel:pad": None,
     "machine:rename": None,
+    # The Tool's windows, its view and its verbs: the page's own, on a machine's numbers
+    # and the site's rack, which no board answers for.
+    "panel:toggle:tool": None,
+    "panel:toggle:tool-follows": None,
+    "panel:toggle:tool-rack": None,
+    "panel:toggle:tool-record": None,
+    "panel:view:tool": None,
+    "tool:": None,
     "deck:knobs": ByJob("knobs.stop", "knobs.start", running="knobs.machine"),
     "deck:machine:": "knobs.machine",
     "deck:step:": "knobs.step",
@@ -3505,6 +3567,10 @@ CARRIED_BY: Dict[str, Carries] = {
     "bench": Carries.VIEWER,
     # The Airgap panel's verbs: the page carries each to the panel (widgets/airgap.js).
     "airgap": Carries.VIEWER,
+    # The Tool's verbs: the page carries each to its windows (widgets/tool.js), which
+    # stage a machine's numbers as Parameters does and keep the site's rack (PUT and
+    # DELETE /sites/{s}/rack/{id}), never through the intent route.
+    "tool": Carries.VIEWER,
     # Models' verbs: the page carries each to the window (widgets/models.js), which
     # asks the server about the shape chosen on a mat.
     "models": Carries.VIEWER,

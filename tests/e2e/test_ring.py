@@ -599,6 +599,11 @@ def test_the_world_and_the_panels_are_windows_of_one_layout(page: Page, ring_url
         "family-deliveries",
         "family-joe",
         "family-alfred",
+        # The Tool and its sections, of the Machine's group, closed until asked for.
+        "tool",
+        "tool-follows",
+        "tool-rack",
+        "tool-record",
         # The Layers window, beside the world and a cell of Site's ring, closed until
         # asked for.
         "layers",
@@ -812,10 +817,10 @@ def test_the_view_menu_lists_the_views_and_a_view_pressed_there_lays_its_windows
     expect(page.locator("#view-menu > summary")).to_have_text("⚙ View")
     body = page.locator(windows.VIEW_MENU)
     expect(body.locator(".view-menu-views .spawn-group")).to_have_text(["Views"])
-    # The systems' views, each named as its cell on Panels › Windows is: a journey's is
-    # the tour's to lay out, and is not listed.
+    # The systems' views, each named as its cell of the ring is (the Tool view's is under
+    # Panels › Machine › Tool): a journey's is the tour's to lay out, and is not listed.
     expect(body.locator(".view-item")).to_have_text(
-        ["Reset layout", "Part view", "Machine view", "Airgap view", "Family view"]
+        ["Reset layout", "Part view", "Machine view", "Airgap view", "Family view", "Tool view"]
     )
     # The views first, then how the world is drawn; Settings is a window, not here.
     order = body.evaluate(
@@ -837,7 +842,7 @@ def test_the_view_menu_lists_the_views_and_a_view_pressed_there_lays_its_windows
     page.keyboard.press("ArrowDown")
     assert page.evaluate("() => document.activeElement.dataset.view") == "part"
     page.keyboard.press("End")
-    assert page.evaluate("() => document.activeElement.dataset.view") == "family"
+    assert page.evaluate("() => document.activeElement.dataset.view") == "tool"
     page.keyboard.press("Home")
     page.keyboard.press("ArrowDown")
     page.keyboard.press("Enter")

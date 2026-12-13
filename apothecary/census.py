@@ -989,6 +989,67 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a line naming two ranges and the metric to map over them",
     ),
     "airgap-run": (WIDGET, WHAT_YOU_SEE, "a button that maps the metric the sweep line names"),
+    # ---- the Tool, apothecary/static/widgets/tool.js ---------------------------
+    # The bit in a router or the nozzle on a printer. Its numbers are the Parameters
+    # window's controls (part_controls.js, counted there); these are its own: the
+    # verbs, each a cell of Panels › Machine › Tool, the rack's name box, and the three
+    # places a photograph is chosen.
+    "tool-stage": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that stages the tool described on the machine, as Parameters stages a number",
+    ),
+    "tool-keep": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps the numbers staged for the machine, as Selected's Keep here does",
+    ),
+    "tool-revert": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that puts the controls back on the tool fitted",
+    ),
+    "tool-photo-off": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a file chooser for a photograph of the tool coming off, kept on the rack at Stage",
+    ),
+    "tool-photo-on": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a file chooser for a photograph of the tool going on, kept on the rack at Stage",
+    ),
+    "tool-rack-name": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a box for the name the tool described is racked under",
+    ),
+    "tool-to-rack": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps the tool described on the site's rack",
+    ),
+    "tool-use": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per rack tool that puts it in the controls and stages it on the machine",
+    ),
+    "tool-photo": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per rack tool that opens the chooser for its photograph",
+    ),
+    "tool-photo-file": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "the hidden file chooser a rack tool's Photo opens: the picture chosen is kept as its "
+        "photograph",
+    ),
+    "tool-remove": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button per rack tool that takes it off the rack, its photograph with it",
+    ),
     # ---- Motion, apothecary/static/widgets/motion.js ------------------------------
     # A part's pieces moved through its motion, from the table the server samples. Each
     # control is a cell of the part's ring, Part › View › Motion; the slider is Back and
@@ -1152,6 +1213,15 @@ RING_BACKED: Dict[str, str] = {
     # alfred's timeline is Earlier and Later, the cells of Panels › Family › alfred
     "member-timeline-at": "member:later:alfred",
     "memberWindow:input:closest": "member:later:alfred",
+    # the Tool's verbs are the cells of Panels › Machine › Tool, and its Keep here is
+    # Selected's
+    "tool-stage": "tool:stage",
+    "tool-revert": "tool:revert",
+    "tool-keep": "part:built:keep",
+    "tool-to-rack": "tool:rack",
+    "tool-use": "tool:use",
+    "tool-photo": "tool:photo",
+    "tool-remove": "tool:remove",
     # the Airgap's verbs are the cells of Panels › Airgap
     "airgap-play": "airgap:play",
     "playEl:click:setPlaying": "airgap:play",
@@ -2360,6 +2430,17 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         GESTURE,
         WHAT_YOU_SEE,
         "that cell's two values taken, into the text where it is edited",
+    ),
+    # ---- the Tool (widgets/tool.js): one listener of each kind on each of its windows ----
+    "toolEl:click:toolClicked": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a Tool button doing what it names, or a rack row chosen for the ring's Rack cells",
+    ),
+    "toolEl:change:toolChosen": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a picture chosen in the rack's hidden chooser, kept as the chosen tool's photograph",
     ),
     # ---- Motion (widgets/motion.js): one listener of each kind on the window ----
     "motionEl:click:clicked": (
