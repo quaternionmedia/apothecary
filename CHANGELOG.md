@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- `apothecary/slicer/first_layer_ladder.py` makes a first-layer ladder of a kept slice: strips each laid 0.05 mm lower than the last in one print, so the first-layer offset is found without a print for each step.
 - Undo turn keeps a look whose change was taken, marked undone, and rules its lever out for that fault: the next look steps the lever after it and does not propose the same change again.
 - A look that sees the first layer not hold says to find the first-layer offset first, where none is kept for the printer, and changes no setting. With one kept it slows the first layer, then fills it more, before it warms the bed.
 - Part › Feedback sets the piece chosen against the one made before it, under **before**: each finding with what it rests on, and what is not kept.

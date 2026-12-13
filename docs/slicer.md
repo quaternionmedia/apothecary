@@ -158,6 +158,18 @@ layer has too little. So `probe-each-print` puts two things right round the prob
 A start that levels by `home` or `stored-mesh` probes nothing and keeps the profile's
 order: its nozzle is at temperature through the bed's wait.
 
+**A ladder finds the offset in one print.** A square a print finds one step of 0.05 mm,
+and a print's start, the bed's wait and the probe, is most of its time.
+`apothecary/slicer/first_layer_ladder.py` makes one file that lays every step: strips
+side by side, the first where the probe puts the nozzle, each after it 0.05 mm lower.
+The strip whose lines are pressed flat into one sheet names the offset to keep. It is
+made from a kept slice of a one-layer part for the printer: the slice's own start and
+end are kept as they are and its layers are replaced by the strips, each pushing the
+plastic a first layer asks for whatever height it is laid at, as a kept offset does. No
+strip is laid under 0.04 mm over where the probe puts the bed. The module is pure, text
+in and text out. No command or window makes a ladder yet: one is made by calling
+`ladder()` on a kept slice and keeping the result as a print file.
+
 `first_layer_square` says which way to go. It is a square one first layer thick that declares the first layer `bed_shims` prints with: the bed probed
 first, no brim, no skirt ([its README](../parts/first_layer_square/README.md)).
 
