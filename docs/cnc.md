@@ -130,6 +130,15 @@ along Y, both in work coordinates. The router draws it on its table, riding Y wi
 rotary whose chuck or axis stands past the working area is refused, in the part's words.
 It is fitted in **Upgrade a machine**, which is the journey for a machine that changed.
 
+**Its turn, as the controller says it.** A status report names no axis. It carries as
+many numbers as the build has axes, in Grbl_ESP32's order, X, Y, Z, A, B, C. The bench's
+controller says four whether or not a rotary is plugged in. Each is kept by its letter
+(`grbl.AXES`): the position, the work position and the offset carry `a`, in degrees,
+and the work position is the machine's less the offset on every axis both say. The
+Machine window says A beside X, Y and Z where the rotary is fitted, `A89010.0°`. Where
+none is fitted it says nothing of it. The tool's place in the working volume, the table
+map and the toolpath preview count X, Y and Z only, the axes measured in millimetres.
+
 ## The controller and its dialect
 
 The 4060-Evo Ultra 2's controller is an ESP32 running Grbl_ESP32, which reports as `Grbl
@@ -340,7 +349,11 @@ router instead, a pretend Grbl_ESP32 (`grbl.SimulatedRouter`). The simulated rou
 - holds and resumes, runs its spindle, and takes a work zero;
 - probes a plate 20 mm under the tool;
 - answers `$I`, `$$`, `$#`, `$G` and `?`;
-- goes into alarm on a reset in motion or a move past its travel.
+- goes into alarm on a reset in motion or a move past its travel;
+- has a fourth axis, A, as the bench's build does: a rotary in degrees, with no switch
+  and no travel, which a home leaves where it stands. Its `$103` and `$113` are not set
+  for the maker's rotary until they are written (`$113` at 1000, as the kit's manual
+  says it is shipped).
 
 It starts idle with the tool over the middle of the table, as the part draws it.
 `APOTHECARY_SIMULATED_ROUTER_STATE=alarm` starts it as a real one powers up with homing

@@ -87,6 +87,8 @@ The simulated controller behind the transport slot answers as Grbl_ESP32 does. I
 machine coordinates run negative from the home corner at the back right and the top of
 Z, as a Grbl machine homed to its maximum switches has them. So the tool stands in the
 working area at `mpos + travel`, here the middle of the table, where the part draws it.
+It reports a fourth axis, A, as the bench's controller does: the rotary's turn, in
+degrees, whether or not a rotary is fitted.
 
     >>> from apothecary.firmware import gcode
     >>> links = gcode.PrinterLinks(factory=grbl.SimulatedRouter)
@@ -97,7 +99,7 @@ working area at `mpos + travel`, here the middle of the table, where the part dr
     ('Grbl 1.3a', 'router', 'grbl')
     >>> status = grbl.poll_router(link)
     >>> status.state, status.machine_state, status.position
-    ('idle', 'Idle', {'x': -200.0, 'y': -300.0, 'z': -40.0})
+    ('idle', 'Idle', {'x': -200.0, 'y': -300.0, 'z': -40.0, 'a': 0.0})
 
 The spindle on at a speed and a jog are each one allowlisted line. The next poll says
 what they did.
@@ -140,7 +142,7 @@ same way. The controller's own word on the last touch (`$#`) is kept with the li
 after the touch itself.
 
     >>> [ln for ln in reading.lines if ln.startswith("[PRB:")][-2:]
-    ['[PRB:-50.000,-50.000,-23.000:1]', '[PRB:-50.000,-50.000,-23.000:1]']
+    ['[PRB:-50.000,-50.000,-23.000,0.000:1]', '[PRB:-50.000,-50.000,-23.000,0.000:1]']
     >>> links.close("/dev/ttySIM")
     True
 

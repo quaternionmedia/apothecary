@@ -47,7 +47,9 @@ const trimmed = (v) => String(Number(v.toFixed(3)));
 export const mm = (v) => (v == null || !Number.isFinite(v) ? "—" : `${trimmed(v)} mm`);
 export const dims = (...sides) => `${sides.map((v) => (v == null || !Number.isFinite(v) ? "—" : trimmed(v))).join(" × ")} mm`;
 
-export const xyz = (p) => `X${p.x.toFixed(1)} Y${p.y.toFixed(1)} Z${p.z.toFixed(2)}`;
+// A position: X, Y and Z, and with `turns` the rotary's A in degrees where it is reported.
+// A machine with no rotary fitted reports an A all the same; it is said only where one is.
+export const xyz = (p, turns = false) => `X${p.x.toFixed(1)} Y${p.y.toFixed(1)} Z${p.z.toFixed(2)}${turns && Number.isFinite(p.a) ? ` A${p.a.toFixed(1)}°` : ""}`;
 
 // A status line says which cell of the ring it was asked by, in one form: the label, the address.
 export const viaRing = (label, address) => `${label} (⌗${address})`;

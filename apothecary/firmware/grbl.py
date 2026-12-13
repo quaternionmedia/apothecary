@@ -43,7 +43,11 @@ MACHINE = MACHINE_OF[DIALECT]
 # <Idle|MPos:0.000,0.000,0.000|FS:0,0|WCO:0.000,0.000,0.000>
 # <Run|WPos:12.500,-3.000,-1.000|Bf:12,120|FS:800,12000|Pn:XZ|Ov:100,100,100|A:S>
 STATUS_RE = re.compile(r"^<([A-Za-z]+)(?::(\d+))?((?:\|[^|>]*)*)>$")
-XYZ_RE = re.compile(r"^(-?\d+\.?\d*),(-?\d+\.?\d*),(-?\d+\.?\d*)")
+# X, Y and Z, and whatever axes a build has after them, in Grbl_ESP32's order: a report
+# names none of them, and says as many numbers as the build has axes.
+AXES = "xyzabc"
+LINEAR = "xyz"  # the axes counted in millimetres; any after them turns, in degrees
+NUMBER_RE = re.compile(r"^-?\d+\.?\d*$")
 # [VER:1.3a.20230715:]  (grbl 1.1: [VER:1.1h.20190825:]); [OPT:VNMPH,35,1024,3]
 VER_RE = re.compile(r"^\[VER:([^:\]]*):?([^\]]*)\]$")
 OPT_RE = re.compile(r"^\[OPT:([^\]]*)\]$")
@@ -109,12 +113,23 @@ ERRORS: Dict[int, str] = {
 }
 
 
-def _xyz(text: str) -> Optional[dict]:
-    m = XYZ_RE.match(text)
-    if not m:
+def _axes(text: str) -> Optional[dict]:
+    """A report's coordinates by axis: X, Y and Z, and A and on where the build has them.
+    None for fewer than three numbers, more than ``AXES`` names, or any that is none."""
+    values = text.split(",")
+    if not 3 <= len(values) <= len(AXES) or not all(NUMBER_RE.match(v) for v in values):
         return None
-    x, y, z = (float(v) for v in m.groups())
-    return {"x": x, "y": y, "z": z}
+    return {axis: float(v) for axis, v in zip(AXES[: len(values)], values, strict=True)}
+
+
+def _less(a: dict, b: dict) -> dict:
+    """``a - b`` on the axes both have."""
+    return {k: round(a[k] - b[k], 3) for k in a if k in b}
+
+
+def _more(a: dict, b: dict) -> dict:
+    """``a + b`` on the axes both have."""
+    return {k: round(a[k] + b[k], 3) for k in a if k in b}
 
 
 def parse_status(line: str) -> Optional[dict]:
@@ -145,11 +160,11 @@ def parse_status(line: str) -> Optional[dict]:
     for field in rest.split("|")[1:]:
         key, _, value = field.partition(":")
         if key == "MPos":
-            out["mpos"] = _xyz(value)
+            out["mpos"] = _axes(value)
         elif key == "WPos":
-            out["wpos"] = _xyz(value)
+            out["wpos"] = _axes(value)
         elif key == "WCO":
-            out["wco"] = _xyz(value)
+            out["wco"] = _axes(value)
         elif key == "FS":
             f, _, s = value.partition(",")
             out["feed"], out["spindle_rpm"] = float(f or 0), float(s or 0)
@@ -173,9 +188,9 @@ def parse_status(line: str) -> Optional[dict]:
         elif key == "A":
             out["accessories"] = list(value)
     if out["mpos"] and out["wco"] and not out["wpos"]:
-        out["wpos"] = {k: round(out["mpos"][k] - out["wco"][k], 3) for k in "xyz"}
+        out["wpos"] = _less(out["mpos"], out["wco"])
     elif out["wpos"] and out["wco"] and not out["mpos"]:
-        out["mpos"] = {k: round(out["wpos"][k] + out["wco"][k], 3) for k in "xyz"}
+        out["mpos"] = _more(out["wpos"], out["wco"])
     return out
 
 
@@ -611,7 +626,10 @@ class SimulatedRouter:
     time its distance and feed say), and a line that finds the queue full waits
     for room, as a sender counting characters would. Homing answers when it is
     done, as Grbl's does: ``$H`` homes all three axes, ``$HX``, ``$HY`` or ``$HZ``
-    the one it names, and the others stay where they stand. Its machine coordinates are negative from the home
+    the one it names, and the others stay where they stand. It has a fourth axis, A, as
+    the bench's Grbl_ESP32 build reports one: a rotary in degrees, with no switch and no
+    travel, that a home leaves where it stands, and that turns as the maker's 4th axis
+    does once ``$103`` is set for it. Its machine coordinates are negative from the home
     corner at the back right and the top of Z, as a Grbl machine homed to its
     maximum switches has them, so the tool stands in the working area at
     ``mpos + travel``. It starts idle with the tool over the middle of the
@@ -647,8 +665,8 @@ class SimulatedRouter:
             )
         # Where the tool stands, in machine coordinates: the middle of the table,
         # 40 mm up, as the part's defaults draw it.
-        self.pos = {"x": -200.0, "y": -300.0, "z": -40.0}
-        self.wco = {"x": 0.0, "y": 0.0, "z": 0.0}
+        self.pos = {"x": -200.0, "y": -300.0, "z": -40.0, "a": 0.0}
+        self.wco = {"x": 0.0, "y": 0.0, "z": 0.0, "a": 0.0}
         self.relative = False
         self.spindle_on = False
         self.s = 0.0
@@ -672,6 +690,9 @@ class SimulatedRouter:
             27: 3.000, 30: 24000, 31: 0, 32: 0, 100: 800.000, 101: 800.000, 102: 800.000,
             110: 4000.000, 111: 4000.000, 112: 2000.000, 120: 200.000, 121: 200.000,
             122: 100.000, 130: 400.000, 131: 600.000, 132: 80.000,
+            # A, as a build with a fourth axis ships it: not yet set for the rotary (the
+            # kit's manual has $113 at 1000 as shipped; $103 is chosen, unset).
+            103: 100.000, 113: 1000.000, 123: 200.000, 133: 300.000,
         }  # fmt: skip
 
     # -- the planner, as time passes -----------------------------------------------------
@@ -690,7 +711,8 @@ class SimulatedRouter:
                 if kind == "dwell":
                     length = feed * self.time_scale  # a dwell's "feed" is its seconds
                 else:
-                    dist = sum((target[k] - start[k]) ** 2 for k in "xyz") ** 0.5
+                    # Grbl plans a rotary's degrees as it plans millimetres.
+                    dist = sum((target[k] - start[k]) ** 2 for k in self.pos) ** 0.5
                     length = (dist / max(feed, 1.0)) * 60.0 * self.time_scale
                 self._current = (start, dict(target), time.monotonic(), length, kind)
                 self.state = {"jog": "Jog", "home": "Home"}.get(kind, "Run")
@@ -702,8 +724,8 @@ class SimulatedRouter:
             if kind in ("move", "rapid"):
                 self.trace.append(
                     {
-                        "start": {k: round(start[k] - self.wco[k], 3) for k in "xyz"},
-                        "end": {k: round(end[k] - self.wco[k], 3) for k in "xyz"},
+                        "start": {k: round(start[k] - self.wco[k], 3) for k in self.pos},
+                        "end": {k: round(end[k] - self.wco[k], 3) for k in self.pos},
                         "rapid": kind == "rapid",
                     }
                 )
@@ -716,7 +738,7 @@ class SimulatedRouter:
             return dict(self.pos)
         start, end, since, length, _ = self._current
         done = self._held_at if self._held_at is not None else self._fraction_done()
-        return {k: round(start[k] + (end[k] - start[k]) * done, 3) for k in "xyz"}
+        return {k: round(start[k] + (end[k] - start[k]) * done, 3) for k in start}
 
     def _end_of_queue(self) -> dict:
         """Where the tool will be once every queued block has run."""
@@ -731,7 +753,7 @@ class SimulatedRouter:
     def _target(self, args: Dict[str, str], relative: bool) -> dict:
         here = self._end_of_queue()
         target = dict(here)
-        for axis in "xyz":
+        for axis in self.pos:
             if axis.upper() in args:
                 v = float(args[axis.upper()])
                 target[axis] = (here[axis] + v) if relative else (v + self.wco[axis])
@@ -787,7 +809,7 @@ class SimulatedRouter:
 
     def _status(self) -> str:
         where = self._where()
-        mpos = ",".join(f"{where[k]:.3f}" for k in "xyz")
+        mpos = ",".join(f"{where[k]:.3f}" for k in self.pos)
         state = self.state
         if state == "Hold":
             state = (
@@ -800,7 +822,7 @@ class SimulatedRouter:
             fields.append(f"Bf:{self.PLANNER - len(self._queue)},127")
         if self.pins:
             fields.append(f"Pn:{self.pins}")
-        fields.append("WCO:" + ",".join(f"{self.wco[k]:.3f}" for k in "xyz"))
+        fields.append("WCO:" + ",".join(f"{self.wco[k]:.3f}" for k in self.pos))
         fields.append(f"Ov:{self.feed_override},100,100")
         if self.spindle_on:
             fields.append("A:S")
@@ -821,12 +843,14 @@ class SimulatedRouter:
         if upper == "$$":
             return [f"${k}={v}" for k, v in sorted(self.settings.items())] + ["ok"]
         if upper == "$#":
-            out = ["[G54:" + ",".join(f"{self.wco[k]:.3f}" for k in "xyz") + "]"]
+            out = ["[G54:" + ",".join(f"{self.wco[k]:.3f}" for k in self.pos) + "]"]
             out += [f"[G5{n}:0.000,0.000,0.000]" for n in range(5, 10)]
             out += ["[G28:0.000,0.000,0.000]", "[G30:0.000,0.000,0.000]", "[G92:0.000,0.000,0.000]"]
             out += ["[TLO:0.000]"]
-            p = self.probe or {"x": 0.0, "y": 0.0, "z": 0.0, "touched": False}
-            out.append(f"[PRB:{p['x']:.3f},{p['y']:.3f},{p['z']:.3f}:{1 if p['touched'] else 0}]")
+            p = self.probe or {"x": 0.0, "y": 0.0, "z": 0.0, "a": 0.0, "touched": False}
+            out.append(
+                f"[PRB:{p['x']:.3f},{p['y']:.3f},{p['z']:.3f},{p['a']:.3f}:{1 if p['touched'] else 0}]"
+            )
             return out + ["ok"]
         if upper == "$G":
             return [
@@ -883,7 +907,7 @@ class SimulatedRouter:
             if code not in ("G0", "G00") and not self.f:
                 return ["error:22"]
             # A line that only sets modes (G1 F800) moves nothing.
-            if any(a in args for a in "XYZ"):
+            if any(a in args for a in "XYZA"):
                 target = self._target(args, self.relative)
                 if self.settings.get(20) and any(
                     target[k] > 0.001 or target[k] < -self.TRAVEL[k] - 0.001 for k in "xyz"
@@ -920,7 +944,7 @@ class SimulatedRouter:
             self.spindle_on = False
         elif code == "G10" and args.get("L") == "20":
             here = self._end_of_queue()
-            for axis in "xyz":
+            for axis in self.pos:
                 if axis.upper() in args:
                     self.wco[axis] = round(here[axis] - float(args[axis.upper()]), 3)
         elif code == "G38.2":
@@ -935,11 +959,19 @@ class SimulatedRouter:
             self.pos = {**here, "z": z}
             self._queue.clear()
             self._current = None
-            self.probe = {"x": here["x"], "y": here["y"], "z": z, "touched": touched}
+            self.probe = {
+                "x": here["x"],
+                "y": here["y"],
+                "z": z,
+                "a": here["a"],
+                "touched": touched,
+            }
+            # Grbl_ESP32 says the touch on every axis it has, as the bench's did.
+            touch = f"[PRB:{here['x']:.3f},{here['y']:.3f},{z:.3f},{here['a']:.3f}"
             if not touched:
                 self.state, self.alarm = "Alarm", 5
-                return [f"[PRB:{here['x']:.3f},{here['y']:.3f},{z:.3f}:0]", "ALARM:5"]
-            return [f"[PRB:{here['x']:.3f},{here['y']:.3f},{z:.3f}:1]", "ok"]
+                return [touch + ":0]", "ALARM:5"]
+            return [touch + ":1]", "ok"]
         elif code in ("M2", "M30"):
             self.spindle_on, self.f = False, 0.0
         elif code in (
@@ -1060,9 +1092,9 @@ def with_offset(link: GcodeLink, status: dict) -> dict:
         return status
     status["wco"] = last
     if status["mpos"] and not status["wpos"]:
-        status["wpos"] = {k: round(status["mpos"][k] - last[k], 3) for k in "xyz"}
+        status["wpos"] = _less(status["mpos"], last)
     elif status["wpos"] and not status["mpos"]:
-        status["mpos"] = {k: round(status["wpos"][k] + last[k], 3) for k in "xyz"}
+        status["mpos"] = _more(status["wpos"], last)
     return status
 
 

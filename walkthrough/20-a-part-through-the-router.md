@@ -140,7 +140,7 @@ height.
     ('cut', 'router', 'done', 105)
     >>> status = devices.printer_status(PORT, links=links)
     >>> (status.state, status.spindle.on, status.work_position)
-    ('idle', False, {'x': 0.0, 'y': 0.0, 'z': 5.0})
+    ('idle', False, {'x': 0.0, 'y': 0.0, 'z': 5.0, 'a': 0.0})
 
 A cut that takes time is watched the same way, poll by poll. The Machine's progress line
 names the operation beside the percentage, the badge reads *running · cut*, and the

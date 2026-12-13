@@ -9,6 +9,7 @@ and Grbl_ESP32's report code, not a recording of the garage's router
 """
 
 import dataclasses
+import re
 import threading
 import time
 import types
@@ -214,7 +215,9 @@ def test_the_simulated_router_homes_the_axis_it_is_told_and_no_other(router_link
     link = router_links.open(PORT, 115200)
 
     def at():
-        return grbl.poll_router(link).position
+        where = grbl.poll_router(link).position
+        assert where["a"] == 0.0  # a home leaves the rotary where it stands
+        return {k: where[k] for k in "xyz"}
 
     assert at() == {"x": -200.0, "y": -300.0, "z": -40.0}
     # Each axis alone: it goes to its switch and pulls off; the others stay put.
@@ -240,7 +243,7 @@ def test_the_simulated_router_is_a_plausible_grbl(router_links):
     assert info.machine_type == grbl.SimulatedRouter.MACHINE_NAME
     st = grbl.poll_router(link)
     assert (st.dialect, st.state, st.machine_state) == ("grbl", "idle", "Idle")
-    assert st.position == {"x": -200.0, "y": -300.0, "z": -40.0} == st.work_position
+    assert st.position == {"x": -200.0, "y": -300.0, "z": -40.0, "a": 0.0} == st.work_position
     assert st.spindle is not None and not st.spindle.on and st.spindle.rpm == 0
     assert (
         st.alarm is None
@@ -257,15 +260,16 @@ def test_the_simulated_router_is_a_plausible_grbl(router_links):
     # Work zero here: the work position reads zero, the offset is where the tool is.
     assert grbl.control_router(link, "G10 L20 P1 X0 Y0 Z0") == ["ok"]
     st = grbl.poll_router(link)
-    assert st.work_position == {"x": 0.0, "y": 0.0, "z": 0.0}
-    assert st.work_offset == {"x": -190.0, "y": -300.0, "z": -40.0}
-    assert "[G54:-190.000,-300.000,-40.000]" in grbl.query_router(link, "$#")
+    assert st.work_position == {"x": 0.0, "y": 0.0, "z": 0.0, "a": 0.0}
+    assert st.work_offset == {"x": -190.0, "y": -300.0, "z": -40.0, "a": 0.0}
+    assert "[G54:-190.000,-300.000,-40.000,0.000]" in grbl.query_router(link, "$#")
     # A probe touches the plate 20 mm down and says where.
-    assert grbl.control_router(link, "G38.2 Z-25 F100")[0] == "[PRB:-190.000,-300.000,-60.000:1]"
+    touch = "[PRB:-190.000,-300.000,-60.000,0.000:1]"
+    assert grbl.control_router(link, "G38.2 Z-25 F100")[0] == touch
     assert grbl.poll_router(link).position["z"] == -60.0
     # Homing pulls off the switches at the back-right-top corner.
     assert grbl.control_router(link, "$H") == ["ok"]
-    assert grbl.poll_router(link).position == {"x": -3.0, "y": -3.0, "z": -3.0}
+    assert grbl.poll_router(link).position == {"x": -3.0, "y": -3.0, "z": -3.0, "a": 0.0}
     # A hold with nothing in motion still holds; a resume lets go.
     grbl.control_router(link, "HOLD")
     assert grbl.poll_router(link).machine_state == "Hold:0"
@@ -424,7 +428,9 @@ def test_a_cut_streams_and_is_a_job_of_the_router(fake_arduino_cli, router_links
     assert any(e["kind"] == "sys" and "cut done: pocket.nc, 9/9" in e["text"] for e in log)
     st = devices.printer_status(PORT)
     assert (
-        st.job is None and st.state == "idle" and st.position == {"x": -50.0, "y": -50.0, "z": 0.0}
+        st.job is None
+        and st.state == "idle"
+        and st.position == {"x": -50.0, "y": -50.0, "z": 0.0, "a": 0.0}
     )
 
 
@@ -876,27 +882,18 @@ def test_probe_z_goes_down_its_depth_wherever_the_work_zero_is(fake_arduino_cli,
 
 
 def test_a_touch_is_read_from_a_controller_that_reports_a_fourth_axis(
-    fake_arduino_cli, router_links, monkeypatch
+    fake_arduino_cli, router_links
 ):
     """The AnoleX's Grbl_ESP32 answers a probe with four coordinates; the line is the
-    bench's own. Read as three, the touch was no touch, and Probe Z to plate set nothing."""
+    bench's own. Read as three, the touch was no touch, and Probe Z to plate set nothing.
+    The simulated router answers with four, as the bench's does."""
     said = ["[PRB:168.074,-126.100,-78.175,0.000:1]", "ok"]
     assert grbl.parse_probe(said) == {"x": 168.074, "y": -126.1, "z": -78.175, "touched": True}
     assert grbl.parse_probe(["[PRB:0.000,0.000,-5.000,0.000:0]"])["touched"] is False
     router_links.control.arm(PORT)
     devices.printer_status(PORT)
-    sim = router_links.get(PORT)._t
-    three = sim._reply
-
-    def four(cmd):
-        return [
-            line.replace(":1]", ",0.000:1]") if line.startswith("[PRB:") else line
-            for line in three(cmd)
-        ]
-
-    monkeypatch.setattr(sim, "_reply", four)
     lines = devices.printer_control(PORT, "PROBE-PLATE Z19.08 D50 F100").lines
-    assert any(line.endswith(",0.000:1]") for line in lines)
+    assert any(re.match(r"^\[PRB:[^,]+,[^,]+,[^,]+,0\.000:1\]$", line) for line in lines)
     assert "G10 L20 P1 Z19.08" in _sent(router_links.get(PORT))
 
 
@@ -909,12 +906,48 @@ def test_the_work_position_is_known_between_the_reports_that_carry_the_offset():
     carrying = grbl.parse_status(
         "<Idle|MPos:168.074,-127.100,-68.765,0.000|FS:0,0|Pn:0|WCO:168.074,-126.100,-73.265,0.000>"
     )
-    assert grbl.with_offset(link, carrying)["wpos"] == {"x": 0.0, "y": -1.0, "z": 4.5}
+    assert grbl.with_offset(link, carrying)["wpos"] == {"x": 0.0, "y": -1.0, "z": 4.5, "a": 0.0}
     after = grbl.with_offset(link, dict(bare))
-    assert after["wpos"] == {"x": 0.0, "y": -1.0, "z": 4.5}
-    assert after["wco"] == {"x": 168.074, "y": -126.1, "z": -73.265}
+    assert after["wpos"] == {"x": 0.0, "y": -1.0, "z": 4.5, "a": 0.0}
+    assert after["wco"] == {"x": 168.074, "y": -126.1, "z": -73.265, "a": 0.0}
     moved = grbl.parse_status("<Idle|MPos:170.074,-127.100,-68.765,0.000|FS:0,0|Pn:0>")
     assert grbl.with_offset(link, moved)["wpos"]["x"] == 2.0
+
+
+def test_every_axis_a_report_carries_is_kept_by_its_letter():
+    """A report names no axis: its numbers are X, Y and Z, then A and on, as many as the
+    build has. The fourth was dropped, so a rotary's turn was never seen."""
+    four = grbl.parse_status(
+        "<Idle|MPos:1.000,2.000,3.000,90.500|FS:0,0|WCO:0.000,0.000,0.000,10.000>"
+    )
+    assert four["mpos"] == {"x": 1.0, "y": 2.0, "z": 3.0, "a": 90.5}
+    assert four["wpos"] == {"x": 1.0, "y": 2.0, "z": 3.0, "a": 80.5}
+    three = grbl.parse_status(IDLE)
+    assert set(three["mpos"]) == {"x", "y", "z"}
+    # Six is the most a build has; a seventh, or a word where a number is, is no report.
+    assert grbl.parse_status("<Idle|MPos:1,2,3,4,5,6,7|FS:0,0>")["mpos"] is None
+    assert grbl.parse_status("<Idle|MPos:1,2,x|FS:0,0>")["mpos"] is None
+    assert grbl.parse_status("<Idle|MPos:1,2|FS:0,0>")["mpos"] is None
+    # An offset given on fewer axes than the position takes those it gives.
+    mixed = grbl.parse_status("<Idle|MPos:1.000,2.000,3.000,4.000|FS:0,0|WCO:1.000,1.000,1.000>")
+    assert mixed["wpos"] == {"x": 0.0, "y": 1.0, "z": 2.0}
+
+
+def test_the_simulated_router_turns_a_and_a_home_leaves_it_where_it_stands():
+    """Its A is the rotary's, in degrees: no travel, no switch, zeroed as any axis is."""
+    sim = grbl.SimulatedRouter("SIM", 115200)
+    sim.time_scale = 0.0
+    assert sim._reply("G1 A450 F1000") == ["ok"]  # past a turn: it turns without end
+    sim._settle()
+    assert grbl.parse_status(sim._status())["mpos"]["a"] == 450.0
+    assert sim._reply("G10 L20 P1 A0") == ["ok"]
+    assert grbl.parse_status(sim._status())["wpos"]["a"] == 0.0
+    sim._reply("$H")
+    sim._settle()
+    assert grbl.parse_status(sim._status())["mpos"]["a"] == 450.0
+    settings = grbl.parse_settings(sim._reply("$$"))
+    assert settings[103] != 444.444  # not yet set for the maker's rotary
+    assert settings[113] == 1000.0
 
 
 # --- where the tool is in the machine's volume -------------------------------------------

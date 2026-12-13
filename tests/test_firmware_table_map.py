@@ -94,9 +94,9 @@ def test_the_simulated_router_takes_a_g53_move_in_every_axis_and_alarms_past_its
     link = router_links.open(PORT, 115200)
     assert grbl.control_router(link, "G10 L20 P1 X0 Y0 Z0") == ["ok"]  # a work zero, mid-table
     assert grbl.control_router(link, "G53 G0 X-380 Y-580 Z-3") == ["ok"]
-    assert grbl.poll_router(link).position == {"x": -380.0, "y": -580.0, "z": -3.0}
+    assert grbl.poll_router(link).position == {"x": -380.0, "y": -580.0, "z": -3.0, "a": 0.0}
     # In machine coordinates whatever the work zero: the work position reads the offset.
-    assert grbl.poll_router(link).work_position == {"x": -180.0, "y": -280.0, "z": 37.0}
+    assert grbl.poll_router(link).work_position == {"x": -180.0, "y": -280.0, "z": 37.0, "a": 0.0}
     with pytest.raises(ToolchainError, match="ALARM:2"):
         grbl.control_router(link, "G53 G0 X-401")
 
@@ -146,10 +146,10 @@ def test_a_table_map_probes_each_point_from_the_top_of_z_within_the_bounds(route
 
     assert stages[0] == ("homing", None) and stages[-1] == ("reading", {"done": 9, "total": 9})
     assert stages[1:-1] == [("probing", {"done": k, "total": 9}) for k in range(9)]
-    assert reading.lines.count("[PRB:-20.000,-20.000,-23.000:1]") == 2  # the touch, and $#'s
+    assert reading.lines.count("[PRB:-20.000,-20.000,-23.000,0.000:1]") == 2  # the touch, $#'s
     assert sum(ln.startswith("[PRB:") for ln in reading.lines) == 10
     st = grbl.poll_router(link)
-    assert st.position == {"x": -20.0, "y": -20.0, "z": TOP} and not st.spindle.on
+    assert st.position == {"x": -20.0, "y": -20.0, "z": TOP, "a": 0.0} and not st.spindle.on
 
 
 def test_a_point_the_probe_does_not_reach_stops_the_map_and_says_why(router_links):
