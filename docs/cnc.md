@@ -184,6 +184,11 @@ rotary slot's `needs` is `turn`.
 The Stream Deck's fourth knob turns it on Jog where it is fitted
 ([docs/stream-deck.md](stream-deck.md)); on Cut it is the spindle's.
 
+**Toolpaths for it.** apothecary's own CAM writes rotary work from round stock, indexed
+(flats, a part's cuts on faces) and wrapped (rings, a helix, a part's outlines, a word),
+from the Cut window's rotary row or a part's own rotary cuts:
+[docs/cam.md](cam.md#on-the-rotary). The rotary coupon is its first piece.
+
 **A file that turns it.** A kept file with an A word in any line's command turns the
 rotary (`grbl.file_turns`; a comment that names A turns nothing). It is kept for a router as
 any file is, and is started, and ▶ Cut offered, only where the site says the machine has
@@ -481,6 +486,26 @@ tool, placed from the controller's machine coordinates and the working area.
 Machine against it.
 
 ## Not built
+
+- **The rotary, at the machine.** Every figure of the kit is its manual's, and nothing of
+  it has turned the real rotary: the steps per degree, the direction +A turns, the axis's
+  height and where the chuck stands are checked in [the bench
+  checklist](bench-checklist.md#the-rotary-axis).
+- **The rotary in the world.** The rotary is drawn on the table where it is bolted, and rides
+  Y with it. Its chuck does not turn with A: a machine's pieces move by translation only
+  (`moveKinematic`), and a piece that turns needs an axis and a pivot in the part's
+  kinematics.
+- **More axes, and other rotaries.** A status's fourth number is read as A, and any after it
+  as B and C (`grbl.AXES`), but only A is shown, turned, zeroed or set, and only for the
+  AnoleX kit, whose figures the code reads from its wrapper. Another rotary, or a B or C, is
+  a part of its own with its figures, a slot naming its letter, and the guards asking for
+  the letter rather than A alone.
+- **A rotary that replaces Y.** The kit plugs into its own socket here. A rotary on a Y
+  socket, turning as Y, would need every place that reads Y as millimetres to know.
+- **A turned profile.** Roughing a revolved shape, A spinning while X steps, is not
+  written: the CAM's rotary work is indexed faces and wrapped lines.
+- **X zero here.** The pad zeroes XYZ or Z, and now A; the kit's manual zeroes X alone once
+  the bar is in.
 
 - **The bench, past the first answer.** The real controller identifies itself as `Grbl
   1.3a · Grbl_ESP32` at 115200 baud, `Idle`, behind a CH340 bridge (`0x1A86:0x7523`)
