@@ -44,6 +44,7 @@
 .bed-history .bed-point.heated circle { fill: #e8b04a; stroke: #e8b04a; }
 .bed-history .bed-point.cold circle { fill: none; stroke: #6fb3e8; }
 .bed-history .bed-point.read circle { stroke-dasharray: 2 2; }
+.bed-doubt { margin: 0.3rem 0; padding: 0.35rem 0.5rem; border-left: 3px solid #e06c6c; background: rgba(224, 108, 108, 0.12); color: #f0b0b0; }
 .bed-default { padding: 0 4px; border-radius: 3px; font-size: 11px; border: 1px dashed #e8b04a; color: #e8b04a; }
 .bed-mount { margin-top: 8px; }
 .bed-where { margin-top: 8px; }
