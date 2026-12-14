@@ -64,10 +64,19 @@ def part_cuts(name: str, variant: Optional[str] = None):
     return part, params, cuts
 
 
+def feed_share(width: float) -> float:
+    """The share of a part's feeds a tool ``width`` across is fed at: in proportion to
+    the tool a part's cuts are written for, and never under a quarter."""
+    from .models import Tool
+
+    return max(min(1.0, width / Tool().diameter), 0.25)
+
+
 def fitted_to(cuts, router: CutFor):
     """``cuts`` as ``router`` cuts them: with the end mill fitted to it
     (``apothecary/as_built.py``, its part's ``tool`` slot), a pass no deeper than half
-    the tool and its feeds slower the smaller it is. A part that names its own tool
+    the tool and its feeds slower the smaller it is, and no cut deeper than the tool's
+    cutting length, which is refused. A part that names its own tool
     (a badge sized for a small one) is cut only where that is the tool fitted, and
     refused otherwise, saying which. A router with no spindle fitted cuts nothing.
     Unchanged for a router that is no piece of a site, or whose part names no tool."""
@@ -89,6 +98,13 @@ def fitted_to(cuts, router: CutFor):
     if tool is None:
         return cuts
     width, flutes = float(tool["diameter"]), int(tool["flutes"])
+    reach = tool.get("length")
+    deepest = max((op.depth for op in cuts.operations), default=0.0)
+    if reach is not None and deepest > float(reach) + 1e-6:
+        raise CamError(
+            f"it is cut {deepest:g} mm deep, and the end mill fitted to {router.name} cuts "
+            f"{float(reach):g} mm: fit a longer one (Tool), or cut it shallower"
+        )
     named = "tool" in cuts.model_fields_set
     if named and abs(cuts.tool.diameter - width) > 1e-6:
         raise CamError(
@@ -98,7 +114,7 @@ def fitted_to(cuts, router: CutFor):
         )
     if named:
         return cuts
-    share = max(min(1.0, width / Tool().diameter), 0.25)
+    share = feed_share(width)
     return cuts.model_copy(
         update={
             "tool": Tool(

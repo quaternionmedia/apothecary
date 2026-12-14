@@ -47,14 +47,14 @@ def test_a_router_s_end_mill_is_kept_and_cuts_and_no_spindle_greys_toolpath(page
     page.evaluate(f"() => {VIEWER}.selectPath('cnc_router')")
     fitted = page.locator("[data-facts='fitted']")
     expect(fitted.locator("[data-slot='tool']")).to_have_text(
-        "End mill diameter 6, flutes 2", timeout=15000
+        "End mill diameter 6, flutes 2, length 20", timeout=15000
     )
     expect(fitted.locator("[data-slot='controller']")).to_contain_text("parts/anolex_grbl_esp32")
 
     # Another end mill, kept: listed as this machine's own, and the next toolpath's tool.
     _keep(page, {"tool_diameter": 3})
     expect(fitted.locator("[data-slot='tool']")).to_have_text(
-        "End mill diameter 3, flutes 2 · kept here", timeout=15000
+        "End mill diameter 3, flutes 2, length 20 · kept here", timeout=15000
     )
     page.evaluate(f"() => {VIEWER}.openMachine('cnc_router')")
     machine = windows.machine(page)
@@ -80,6 +80,6 @@ def test_a_router_s_end_mill_is_kept_and_cuts_and_no_spindle_greys_toolpath(page
     # Let go, the router is as its part ships it.
     page.evaluate(f"() => {VIEWER}.forgetBuilt('cnc_router')")
     expect(fitted.locator("[data-slot='tool']")).to_have_text(
-        "End mill diameter 6, flutes 2", timeout=DRAWN_MS
+        "End mill diameter 6, flutes 2, length 20", timeout=DRAWN_MS
     )
     assert errors == [], errors

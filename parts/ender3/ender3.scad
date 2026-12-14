@@ -26,6 +26,8 @@ y_axis = 110;   // [0:1:220] Where the bed stands along Y, in bed coordinates (m
 with_spool = true;   // Draw a spool on the holder
 with_lcd = true;     // Draw the LCD and its bracket
 probe = true;        // A bed probe is fitted: Probe bed's, not drawn
+nozzle_diameter = 0.4;      // [0.1:0.05:1.2] The nozzle fitted, its bore (mm): a slice's, not drawn
+nozzle_material = "brass";  // [brass, hardened steel, stainless steel, ruby] What the nozzle fitted is made of
 piece = "all";  // [all, fixed, bed, gantry, hotend] What to draw: the whole printer, or one of what moves -- the bed (Y), the X gantry (Z), the hotend carriage (X and Z) -- or all that stands still
 
 /* [Hidden] */
