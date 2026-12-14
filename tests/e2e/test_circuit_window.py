@@ -88,7 +88,8 @@ def test_the_ring_shows_a_part_s_board_and_what_its_readings_say(page: Page, url
     # Each mark wears its number, and the list under the map names it by the same.
     expect(window.locator(mark("A-CLM") + " text")).to_have_text("1")
     expect(window.locator(".circuit-name[data-thing='A-CLM']")).to_have_text("1 A-CLM")
-    expect(window.locator(".circuit-name")).to_have_count(len(names))
+    expect(window.locator("#circuit-names .circuit-name")).to_have_count(len(names))
+    expect(window.locator("#circuit-nets .circuit-net")).to_have_count(9)
     # What a person turns the board by, and how far its places are to be trusted.
     expect(window.locator("#circuit-map .edge").first).to_have_text("USB end")
     assert window.locator("#circuit-map .landmark").count() >= 8
@@ -98,27 +99,45 @@ def test_the_ring_shows_a_part_s_board_and_what_its_readings_say(page: Page, url
     )
     # What the two readings say: two modes ruled out, each by its reading.
     expect(window.locator("#circuit-said p").first).to_have_text("5 of 7 remain.")
-    ruled = window.locator("#circuit-modes li.ruled")
+    ruled = window.locator("#circuit-ruled li.ruled")
     expect(ruled).to_have_count(2)
     expect(ruled.nth(0)).to_contain_text("ruled out: supply-short read clear")
     expect(ruled.nth(1)).to_contain_text("ruled out: browned-pin read ground")
+    # Under a heading each: what is still possible first, then what is ruled out.
+    expect(window.locator("#circuit-modes-head")).to_have_text("Still possible (5)")
+    expect(window.locator("#circuit-modes li.remains")).to_have_count(5)
+    expect(window.locator("#circuit-ruled-head")).to_have_text("Ruled out (2)")
+    expect(window.locator("#circuit-readings-head")).to_have_text("Readings filed (2)")
     expect(window.locator("#circuit-readings li")).to_have_text(
         ["supply-short: 480 Ω, clear", "browned-pin: ground"]
     )
     # The check to take next, with the command that files it at the bench.
-    expect(window.locator("#circuit-said p").nth(1)).to_contain_text("Next, power off: ")
+    # The power it is taken in is a line of its own, before the check.
+    expect(window.locator("#circuit-said p.power b")).to_have_text("POWER OFF")
+    expect(window.locator("#circuit-said p.power")).to_contain_text("the supply unplugged")
+    expect(window.locator("#circuit-said p.circuit-check")).to_contain_text(
+        "Next: Ohms from the header"
+    )
+    # What an outcome would rule out is said by the failures' titles.
+    expect(window.locator("#circuit-next li").nth(1)).to_contain_text(
+        "Rules out: A part on the logic side failed shorted"
+    )
     expect(window.locator("#circuit-next code")).to_contain_text("apothecary circuit read bench ")
     expect(window.locator("#circuit-next .held")).to_contain_text("usb waits for rail-5v")
-    # The next check's two places are lettered on the map, joined, and said in words.
+    # The next check's two places are lettered on the map, each letter outside the board
+    # with a line to its mark, and are a button each over the drawing.
     expect(window.locator("#circuit-map .probe text")).to_have_text(["A", "B"])
-    expect(window.locator("#circuit-map .probe-line")).to_have_count(1)
-    expect(window.locator("#circuit-next")).to_contain_text("On the map: A ")
+    expect(window.locator("#circuit-map .probe line")).to_have_count(2)
+    outside = window.locator("#circuit-map .probe circle").evaluate_all(
+        "(all) => all.map((c) => +c.getAttribute('cx'))"
+    )
+    assert all(x < 0 for x in outside), outside
+    assert "probed" in window.locator(mark("header 5V")).get_attribute("class")
+    expect(window.locator(".circuit-probe")).to_have_text(["A 14 header 5V", "B 13 USB shell"])
     expect(window.locator(".circuit-name[data-thing='USB shell'] .at")).to_have_text("B")
-    # A halo is on what a failure that remains reaches -- by a net it is on, too -- and
-    # not on what only a ruled-out one did.
-    expect(window.locator(mark("USB chip") + " .halo")).to_have_count(1)
-    expect(window.locator(mark("header 5V") + " .halo")).to_have_count(1)
-    expect(window.locator(mark("A driver") + " .halo")).to_have_count(0)
+    # A halo is where the most of the failures that remain reach, and nowhere else.
+    expect(window.locator(mark("3V3 regulator") + " .halo")).to_have_count(1)
+    expect(window.locator("#circuit-map .halo")).to_have_count(1)
     # A failure that remains says its fix in the open.
     expect(window.locator("#circuit-modes li.remains .fix").first).to_contain_text("Fix: ")
 
@@ -198,22 +217,38 @@ def test_schematic_shows_the_circuit_as_one_sheet_and_a_net_s_name_lights_its_pi
     # A box for each thing, its reference and the map's number over it, its pins named.
     expect(sheet.locator(".box")).to_have_count(15)
     clm = sheet.locator(".box[data-thing='A-CLM']")
-    expect(clm.locator(".ref")).to_have_text("J1 · 1")
+    expect(clm.locator(".ref")).to_have_text("J1 · map 1")
     expect(clm.locator(".pin-name")).to_have_text(["EN", "DIR", "STP", "GND", "DC"])
     # The motor's four pins are on no net: a cross each.
     assert sheet.locator(".unjoined").count() == 6
     # The next check's places wear their letters here as on the map, and the halo too.
     expect(sheet.locator(".box[data-thing='header 5V'] .probe text")).to_have_text("A")
-    expect(sheet.locator(".box[data-thing='USB chip'] .halo")).to_have_count(1)
+    expect(sheet.locator(".box[data-thing='3V3 regulator'] .halo")).to_have_count(1)
     # A net's name pressed lights every pin on it and says them; again lets it go.
     sheet.locator(".net[data-net='24V']").first.click()
     expect(sheet.locator(".net.lit")).to_have_count(4)
     expect(sheet.locator(".pin.lit")).to_have_count(4)
-    expect(window.locator("#circuit-sheet-said")).to_contain_text(
-        "24V, 24 V, motor side: A-CLM DC; "
-    )
+    said_net = window.locator("#circuit-net-said")
+    expect(said_net).to_contain_text("24V, 24 V, motor side: A-CLM DC; ")
     sheet.locator(".net[data-net='24V']").first.click()
     expect(sheet.locator(".net.lit")).to_have_count(0)
+    expect(said_net).to_be_hidden()
+    # By the keyboard: a net's button under the drawing, which says it is pressed.
+    ground = window.locator(".circuit-net[data-net='GND']")
+    ground.focus()
+    page.keyboard.press("Enter")
+    expect(ground).to_have_attribute("aria-pressed", "true")
+    expect(sheet.locator(".pin.lit")).to_have_count(3)
+    # The key is the schematic's own: a cross is said, a landmark is not.
+    expect(window.locator("#circuit-key")).to_contain_text("a pin on no net")
+    expect(window.locator("#circuit-key")).not_to_contain_text("landmark")
+    # In a window too narrow for three columns side by side they stand one under
+    # another, so the logic side's boxes are in the window's width.
+    row = window.locator("#circuit-sheet-row")
+    assert row.evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+    box = sheet.locator(".box[data-thing='header 5V']").bounding_box()
+    frame = row.bounding_box()
+    assert frame["x"] <= box["x"] and box["x"] + box["width"] <= frame["x"] + frame["width"]
     # A box is chosen as its mark is.
     clm.click()
     expect(window.locator("#circuit-chosen")).to_contain_text("Pin 1 is at the end beside A-Motor.")
@@ -221,8 +256,16 @@ def test_schematic_shows_the_circuit_as_one_sheet_and_a_net_s_name_lights_its_pi
     # The file KiCad opens is the sheet drawn.
     link = window.locator("#circuit-kicad")
     assert link.get_attribute("href").endswith(f"/circuits/{PART}/schematic.kicad_sch")
-    # The ring's Map is the other drawing again.
+    # The ring's Map is the other drawing again, the net still lit: on its marks there.
     rings.on_row(page, ROUTER, "Part", "View", "Circuit", "Map")
     said(page, f"Map: {PART}'s board from above")
     expect(sheet).to_be_hidden()
     expect(window.locator("#circuit-map")).to_be_visible()
+    assert "on-net" in window.locator("#circuit-map [data-thing='DC24V-']").get_attribute("class")
+    assert "on-net" not in window.locator("#circuit-map [data-thing='USB']").get_attribute("class")
+    # A place of the next check pressed over the drawing chooses it.
+    window.locator(".circuit-probe").first.click()
+    assert "chosen" in window.locator("#circuit-map [data-thing='header 5V']").get_attribute(
+        "class"
+    )
+    expect(window.locator("#circuit-chosen")).to_be_in_viewport()

@@ -13,31 +13,43 @@
 .circuit-said, .circuit-next, .circuit-chosen { font-size: 0.8rem; color: var(--ink-2); margin: 0.35rem 0; }
 .circuit-said p, .circuit-next p, .circuit-chosen p { margin: 0.2rem 0; }
 .circuit-said p:first-child { color: var(--ink); font-weight: 600; }
-.circuit-said p:nth-child(2) { color: var(--ink); }
+.circuit-said p.circuit-check { color: var(--ink); }
+.circuit-said .circuit-slug { color: var(--ink-3); font-size: 0.74rem; }
+/* The power the next check is taken in: a line of its own, its words on a badge. Off is
+ * an outlined badge and on a filled one, so the two differ without their colour. */
+.circuit-said p.power { margin: 0.35rem 0; color: var(--ink); }
+.circuit-said p.power b { display: inline-block; margin-right: 0.4rem; padding: 0.1rem 0.45rem; border: 2px solid #7df2c8; border-radius: 3px; color: #7df2c8; letter-spacing: 0.04em; }
+.circuit-said p.power-on b, .circuit-said p.power-cabled b { background: #ffd447; border-color: #ffd447; color: #1a1400; }
+.circuit-probes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0.35rem 0; font-size: 0.78rem; }
+#circuit-card .circuit-probe { border-color: #7df2c8; }
+.circuit-probe .at { color: #7df2c8; font-weight: 700; }
+.circuit-head { margin: 0.7rem 0 0.2rem; font-size: 0.8rem; font-weight: 600; color: var(--ink); }
 .circuit-next ul { margin: 0.2rem 0; padding-left: 1.3rem; }
 .circuit-next code { display: inline-block; background: #1a1e1a; border: 1px solid #2b332b; border-radius: 3px; padding: 0.15rem 0.4rem; user-select: all; overflow-wrap: anywhere; }
 .circuit-next .held { color: var(--ink-2); }
 
 /* The map. Its marks are sized in the board's millimetres; the names are under it at
  * the page's own size. */
-#circuit-map { display: block; width: 100%; min-height: 9rem; max-height: 22rem; background: #141814; border: 1px solid #2b332b; border-radius: 4px; }
+#circuit-map { display: block; width: 100%; background: #141814; border: 1px solid #2b332b; border-radius: 4px; }
 #circuit-map .outline { fill: #18301f; stroke: #3d6b4a; stroke-width: 0.5; }
 #circuit-map .outline.approx { stroke-dasharray: 2.4 1.6; }
 #circuit-map .landmark rect { fill: #23382a; stroke: #35523f; stroke-width: 0.3; }
-#circuit-map .edge { font-size: 3.6px; fill: #9aa69a; text-anchor: middle; letter-spacing: 0.2px; }
+#circuit-map .edge { font-size: 4.2px; fill: #9aa69a; text-anchor: middle; letter-spacing: 0.2px; }
 #circuit-map .scale line { stroke: #9aa69a; stroke-width: 0.6; }
 #circuit-map .scale text { font-size: 3px; fill: #9aa69a; text-anchor: middle; }
 #circuit-map .thing { cursor: pointer; }
 #circuit-map .thing .mark { stroke-width: 0.5; }
-#circuit-map .thing text { font-size: 4.4px; font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; }
+#circuit-map .thing text { font-size: 4.8px; font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; }
 #circuit-map .side-motor .mark { fill: #8f4a17; stroke: #f0a868; }
 #circuit-map .side-logic .mark { fill: #1c5a96; stroke: #7dbdf2; }
 #circuit-map .side-both .mark { fill: #62438f; stroke: #c0a6ea; }
 #circuit-map .side-mains .mark { fill: #8f2a2a; stroke: #ee8a8a; }
 #circuit-map .side-unknown .mark { fill: #474e47; stroke: #a3ada3; }
 #circuit-map .halo { fill: none; stroke: #ffd447; stroke-width: 1.1; }
-#circuit-map .chosen .mark { stroke: #fff; stroke-width: 1.2; }
-#circuit-map .probe-line { stroke: #7df2c8; stroke-width: 0.7; stroke-dasharray: 2 1.4; }
+#circuit-map .probed .mark { stroke: #7df2c8; stroke-width: 1.1; }
+#circuit-map .on-net .mark { stroke: #7df2c8; stroke-width: 1.1; stroke-dasharray: 1.6 0.9; }
+#circuit-map .chosen .mark { stroke: #fff; stroke-width: 1.4; }
+#circuit-map .probe line { stroke: #7df2c8; stroke-width: 0.6; stroke-dasharray: 2 1.4; }
 #circuit-map .probe circle { fill: #0f2a22; stroke: #7df2c8; stroke-width: 0.7; }
 #circuit-map .probe text { font-size: 4px; font-weight: 700; fill: #7df2c8; text-anchor: middle; }
 #circuit-placed { margin: 0.25rem 0; font-size: 0.74rem; color: var(--ink-2); }
@@ -52,6 +64,8 @@
 .circuit-key .landmark { background: #23382a; border-color: #35523f; }
 .circuit-key .probe { background: #0f2a22; border-color: #7df2c8; color: #7df2c8; border-radius: 50%; width: 0.9rem; height: 0.9rem; font-size: 0.6rem; line-height: 0.9rem; font-weight: 700; }
 .circuit-key .halo { background: none; border: 2px solid #ffd447; }
+.circuit-key .lit { background: none; border: 2px dashed #7df2c8; }
+.circuit-key .cross { background: none; border: none; color: #a3ada3; font-size: 0.8rem; line-height: 0.6rem; }
 
 .circuit-names { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.35rem 0; }
 #circuit-card .circuit-name { border-left-width: 4px; padding: 0.15rem 0.45rem; }
@@ -61,6 +75,9 @@
 #circuit-card .circuit-name.side-mains { border-left-color: #ee8a8a; }
 #circuit-card .circuit-name.chosen { background: #3a463a; border-color: #fff; }
 .circuit-name .at { color: #7df2c8; font-weight: 700; }
+.circuit-nets { align-items: center; }
+#circuit-card .circuit-net.chosen { border-color: #7df2c8; text-decoration: underline; }
+#circuit-net-said { margin: 0.25rem 0; font-size: 0.74rem; color: var(--ink-2); border-left: 2px dashed #7df2c8; padding-left: 0.6rem; }
 
 .circuit-chosen { border-left: 2px solid #fff; padding: 0.1rem 0 0.1rem 0.6rem; }
 .circuit-chosen .head { color: var(--ink); }
@@ -79,16 +96,19 @@
 /* Map or Schematic, and the schematic: the sheet's own millimetres, light on dark. */
 #circuit-card button[aria-pressed="true"] { background: #3a463a; border-color: var(--ink-2); }
 #circuit-kicad { color: var(--ink-2); margin-left: 0.4rem; }
-#circuit-sheet-row { overflow-x: auto; }
 #circuit-sheet { display: block; width: 100%; background: #141814; border: 1px solid #2b332b; border-radius: 4px; }
 #circuit-sheet .column { font-size: 3px; fill: #9aa69a; }
 #circuit-sheet .wire, #circuit-sheet .pin { stroke: #6f7a6f; stroke-width: 0.25; }
 #circuit-sheet .pin.lit { stroke: #7df2c8; stroke-width: 0.6; }
 #circuit-sheet .unjoined { stroke: #a3ada3; stroke-width: 0.3; fill: none; }
-#circuit-sheet .net { font-size: 2.4px; fill: var(--ink); cursor: pointer; }
-#circuit-sheet .net.side-motor { fill: #f0a868; }
-#circuit-sheet .net.side-logic { fill: #7dbdf2; }
-#circuit-sheet .net.lit { fill: #7df2c8; font-weight: 700; text-decoration: underline; }
+#circuit-sheet .net { cursor: pointer; }
+#circuit-sheet .net rect { fill: transparent; }
+#circuit-sheet .net text { font-size: 2.4px; fill: var(--ink); }
+#circuit-sheet .net.side-motor text { fill: #f0a868; }
+#circuit-sheet .net.side-logic text { fill: #7dbdf2; }
+#circuit-sheet .net.lit text { fill: #7df2c8; font-weight: 700; text-decoration: underline; }
+#circuit-sheet .probed .mark { stroke: #7df2c8; stroke-width: 0.6; }
+#circuit-sheet .no-pins { font-size: 2px; fill: #a3ada3; text-anchor: middle; }
 #circuit-sheet .box { cursor: pointer; }
 #circuit-sheet .box .mark { stroke-width: 0.3; fill-opacity: 0.5; }
 #circuit-sheet .side-motor .mark { fill: #8f4a17; stroke: #f0a868; }
@@ -101,7 +121,7 @@
 #circuit-sheet .ref { font-size: 2.2px; fill: #9aa69a; }
 #circuit-sheet .name { font-size: 2.6px; fill: var(--ink); font-weight: 600; }
 #circuit-sheet .pin-name { font-size: 2.2px; fill: #fff; text-anchor: end; pointer-events: none; }
-#circuit-sheet .pin-number { font-size: 1.6px; fill: #9aa69a; }
+#circuit-sheet .pin-number { font-size: 1.9px; fill: #9aa69a; }
 #circuit-sheet .probe circle { fill: #0f2a22; stroke: #7df2c8; stroke-width: 0.4; }
 #circuit-sheet .probe text { font-size: 2.6px; font-weight: 700; fill: #7df2c8; text-anchor: middle; }
 #circuit-sheet-said { margin: 0.25rem 0; font-size: 0.74rem; color: var(--ink-2); }

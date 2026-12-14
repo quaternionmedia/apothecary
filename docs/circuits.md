@@ -115,34 +115,44 @@ written down.
 A piece whose part has a circuit has **Circuit** under its ring's Part › View. It opens
 the **Circuit** window, one of the Part's, on the part's board.
 
-- **What to do** comes first: how many failures remain, the next check with the power
-  it is taken in, what each outcome would rule out, the command that files it, and the
-  checks held back.
+- **What to do** comes first: how many failures remain, then the power the next check
+  is taken in on a line of its own, then the check. The power is a badge: outlined for
+  **POWER OFF**, filled for **POWER ON**, with what that power is beside it.
+- **Probe at** has a button for each of the check's two places, A and B. Pressed, the
+  place is chosen on the drawing.
+- **Map** and **Schematic** choose the drawing, and **KiCad file** saves the sheet as a
+  KiCad schematic.
+- **The nets** are a button each over the drawing. One pressed is lit on the drawing
+  shown and said: its pins on the schematic, the marks on it on the map. Pressed again,
+  it is let go.
 - **The map** is the board from above, drawn from the record's places. Each connector,
   component and test point is a numbered mark, coloured by the side of the board its
   nets are on. A test point is round.
 - **To turn the board by**, the map has a word on an edge, the landmarks the record
-  names in grey, and a 10 mm bar. Under it is where the places came from. They are one
+  names, and a 10 mm bar. Under the names is where the places came from. They are one
   source for the whole board (`board.placed`), and the outline is dashed where that is
   an inference.
-- **The next check's two places** are marked A and B on the map and joined.
-- **A halo** is on a mark that a failure still remaining reaches, by the thing itself or
-  by a net it is on. It is stronger the more of them do. There is none until a reading
-  has ruled something out.
-- **Map** and **Schematic** choose the drawing. The schematic is the circuit as one sheet:
-  a box for each thing with its reference and the map's number, each pin with its net's
-  name. A net's name pressed lights every pin on that net and says them. A box wears
-  the same halo and the same A and B as its mark, and is chosen by a click as its mark
-  is. **KiCad file** saves the sheet as a KiCad schematic.
-- **The names** under the map list every mark by its number, a button each. A name
+- **The next check's two places** wear a ring on the map. Their letters stand outside
+  the board's nearest edge with a line to the mark, so no letter covers a number.
+- **A halo** is on the marks that the most of the failures still remaining reach, by
+  the thing itself or by a net it is on. There is none until a reading has ruled
+  something out, and none where they reach every mark alike.
+- **The schematic** is the circuit as one sheet: a box for each thing with its reference
+  and the map's number, each pin with its net's name. A net's name pressed is that net's
+  button pressed. A box wears the same halo and the same A and B as its mark, and is
+  chosen by a click as its mark is. Its three columns stand side by side where the
+  window is wide enough to read them, and one under another where it is not.
+- **The names** under the drawing list every mark by its number, a button each. A name
   pressed, or its mark clicked, chooses the thing. Pressed again, it is let go.
-- **A thing chosen** says what it is, its pins or nets, where each fact came from, the
-  checks taken there with what each read, and the failures that reach it.
+- **A thing chosen** says, right under the names, what it is, its pins or nets, where
+  each fact came from, the checks taken there with what each read, and the failures
+  that reach it.
+- **The key** is for the drawing shown.
+- **What it may show** has each outcome of the next check with the failures it would
+  rule out, by their titles, the command that files it, and the checks that come later.
 - **The board** drop-down holds the boards readings are filed under for the part.
-- **Last** are every failure mode, remaining with its fix or ruled out with the reading
-  that did it, and the readings that count.
-- **Read again** asks for the readings anew, after one is filed at the bench. It, Map and
-  Schematic are also cells of the ring's Circuit.
+- **Last**, under a heading each, are the failures still possible with their fixes,
+  those ruled out with the reading that did it, and the readings that count.
 
 The page files nothing. `/circuits` serves what it draws:
 

@@ -5,32 +5,42 @@
  * The part is the one a piece's ring's Part › View › Circuit opened it on, or ⊞ Windows ›
  * Circuit with a piece selected whose part has a circuit.
  *
- * First, what to do: how many failures remain, the check to take next with the power it
- * is taken in, what each thing it may show would rule out, and the command that files it
- * at the bench. Then the map: the board from above, its lower-left corner at the lower
- * left, with the words for its edges, its landmarks in grey and a 10 mm bar. Each
- * connector, component and test point that has a place is a numbered mark, coloured by
- * the side of the board its nets are on; a test point is round. The two places the next
- * check is taken between are marked A and B and joined. A mark has a halo once a reading
- * has ruled something out, stronger the more of the failures that remain reach it, by
- * the thing itself or a net it is on. Where the places came from is said under the map:
- * they are one source for the whole board, and its outline is dashed where that is an
- * inference.
+ * First, what to do: how many failures remain, the power the next check is taken in on
+ * a line of its own (a badge, outlined for off and filled for on), the check, and a
+ * button for each of its two places, which chooses that place on the drawing.
  *
- * Map and Schematic choose which drawing is shown. The schematic is the circuit laid out
- * as one sheet by rule (apothecary/circuits/schematic.py, GET /circuits/{part}/sheet):
- * a box for each connector, component and test point, its reference and the map's number
- * over it, its pins down its right side, and at each pin a short wire and its net's name.
- * Pins with one name are one net; a name pressed lights every pin of that net, and
- * pressed again lets it go. A pin on no net carries a cross. A box wears the same halo
- * and the same A and B as its mark, and is chosen by a click as its mark is. It is the
- * sheet the KiCad file holds, which the link beside the two buttons saves.
+ * Then the drawing, Map or Schematic. The map is the board from above, its lower-left
+ * corner at the lower left, with the words for its edges, its landmarks dark and a 10 mm
+ * bar.
+ * Each connector, component and test point that has a place is a numbered mark, coloured
+ * by the side of the board its nets are on; a test point is round. The next check's two
+ * places wear a ring, and their letters A and B stand outside the board's nearest edge
+ * with a line to the mark, so no letter covers a number. Once a reading has ruled
+ * something out, a halo is on the marks the most of the failures that remain reach, by
+ * the thing itself or a net it is on.
  *
- * Under the map every mark is listed by its number and name, a button each: pressed, or
- * its mark clicked, it is chosen, and pressed again it is let go. One chosen says what
- * it is, its pins or nets, where each fact came from, and the checks taken there with
- * what each read. Then every failure, remaining with its fix or ruled out with the
- * reading that did it, and the readings that count.
+ * The schematic is the circuit laid out as one sheet by rule
+ * (apothecary/circuits/schematic.py, GET /circuits/{part}/sheet): a box for each
+ * connector, component and test point, its reference and the map's number over it, its
+ * pins down its right side, and at each pin a short wire and its net's name. Pins with
+ * one name are one net. A pin on no net carries a cross. A box wears the same halo and
+ * the same A and B as its mark, and is chosen by a click as its mark is. Its columns
+ * stand side by side where the window is wide enough to read them and one under another
+ * where it is not. It is the sheet the KiCad file holds, which the link beside the two
+ * buttons saves.
+ *
+ * Over the drawing are the nets, a button each: one pressed (or its name on the
+ * schematic) is lit on the drawing shown, its pins on the schematic and the marks on it
+ * on the map, and said there. Under the drawing every mark is listed by its number and
+ * name, a button each: pressed, or its mark clicked, it is chosen, and pressed again it
+ * is let go. One thing chosen says, right under those, what it is, its pins or nets, where each fact came from, and
+ * the checks taken there with what each read. Where the places came from and the key
+ * for the drawing shown follow.
+ *
+ * Then what the next check may show, with the failures each outcome would rule out by
+ * their titles, and the command that files it at the bench. Last, under a heading each:
+ * the failures still possible with their fixes, those ruled out with the reading that
+ * did it, and the readings that count.
  *
  * Readings are filed at the bench, `apothecary circuit read`, under a board's name. The
  * board drop-down holds the boards filed for this part; Read again asks for them anew.
@@ -43,6 +53,7 @@
  *                           (the drawing shown): { said } or { refused }
  *   choose(name)            the thing of that name chosen, or let go where it is chosen
  *                           already: { said } or { refused }
+ *   light(net)              that net lit on the drawing, or let go where it is lit
  *   part()                  the part shown, or null
  *   has(part)               whether the part has a circuit kept, asked of the server once
  *   redraw()                its readings again, as the window comes to the front
@@ -54,6 +65,16 @@ import { esc } from "/static/board_text.js";
 
 export const VERBS = ["circuit:again", "circuit:map", "circuit:schematic"];
 const POWER = { off: "power off", on: "power on", cabled: "a cable plugged in" };
+// The power a check is taken in, said so that it cannot be missed: the words on the
+// badge, then what that power is (apothecary/circuits/models.py, the order checks go in).
+const POWER_SAID = {
+    off: ["POWER OFF", "nothing powered: the supply unplugged, no cable to another machine"],
+    on: ["POWER ON", "the supply on, no cable to another machine"],
+    cabled: ["POWER ON, CABLED", "the supply on and a cable to another machine plugged in"],
+};
+// A sheet narrower than this many pixels to its millimetre stands its columns one under
+// another, and none is drawn larger than the second.
+const SHEET_LEAST = 4, SHEET_MOST = 6.5;
 const SIDES = { motor: "motor side", logic: "logic side", mains: "mains", both: "across both sides", unknown: "side not known" };
 const KINDS = { connector: "connector", component: "component", point: "test point" };
 const NS = "http://www.w3.org/2000/svg";
@@ -77,24 +98,31 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             <span class="s" id="circuit-board-said"></span>
         </div>
         <div class="circuit-said" id="circuit-said" aria-live="polite" hidden></div>
-        <div class="circuit-next" id="circuit-next" hidden></div>
+        <div class="circuit-probes" id="circuit-probes" hidden></div>
         <div class="row" id="circuit-view-row" hidden>
             <button type="button" id="circuit-view-map" aria-pressed="true" title="The board from above, each thing where it stands">Map</button>
             <button type="button" id="circuit-view-schematic" aria-pressed="false" title="The circuit as one schematic sheet: each thing a box, each pin with its net's name">Schematic</button>
             <a id="circuit-kicad" class="s" download title="The schematic as a KiCad file, its symbols its own: open it in KiCad 10">KiCad file</a>
         </div>
-        <div id="circuit-sheet-row" hidden>
-            <svg id="circuit-sheet" xmlns="${NS}" role="img" aria-label="The circuit as a schematic sheet: each box is listed under it by its number"></svg>
-            <p class="s" id="circuit-sheet-said"></p>
-        </div>
         <div id="circuit-map-row" hidden>
-            <svg id="circuit-map" xmlns="${NS}" role="img" aria-label="The board from above: each numbered mark is listed under it"></svg>
+            <div class="circuit-names circuit-nets" id="circuit-nets" role="group" aria-label="The nets: one pressed is lit on the drawing"></div>
+            <p class="s" id="circuit-net-said" aria-live="polite" hidden></p>
+            <div id="circuit-map-scroll"><svg id="circuit-map" xmlns="${NS}" role="img" aria-label="The board from above: each numbered mark is listed under it"></svg></div>
+            <div id="circuit-sheet-row" hidden>
+                <p class="s" id="circuit-sheet-said"></p>
+                <svg id="circuit-sheet" xmlns="${NS}" role="img" aria-label="The circuit as a schematic sheet: each box is listed under it by its number"></svg>
+            </div>
+            <div class="circuit-names" id="circuit-names" role="group" aria-label="The things drawn, by number"></div>
+            <div class="circuit-chosen" id="circuit-chosen" hidden></div>
             <p class="s" id="circuit-placed"></p>
             <ul class="circuit-key" id="circuit-key"></ul>
-            <div class="circuit-names" id="circuit-names" role="group" aria-label="The things on the map"></div>
         </div>
-        <div class="circuit-chosen" id="circuit-chosen" hidden></div>
+        <div class="circuit-next" id="circuit-next" hidden></div>
+        <p class="circuit-head" id="circuit-modes-head" hidden></p>
         <ul class="circuit-modes" id="circuit-modes" hidden></ul>
+        <p class="circuit-head" id="circuit-ruled-head" hidden></p>
+        <ul class="circuit-modes" id="circuit-ruled" hidden></ul>
+        <p class="circuit-head" id="circuit-readings-head" hidden></p>
         <ol class="circuit-readings" id="circuit-readings" hidden></ol>
     </div></div>`;
     const $ = (id) => root.querySelector(`#${id}`);
@@ -143,6 +171,12 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             const n = remain.filter((m) => reaches(m, t)).length;
             if (n) out[t.name] = n / remain.length;
         }
+        // A halo on most marks points at nothing: it is worn where the most failures
+        // reach, and nowhere when they reach every mark alike.
+        const most = Math.max(0, ...Object.values(out));
+        const top = Object.keys(out).filter((name) => out[name] === most);
+        if (top.length === c.map.length) return {};
+        for (const name of Object.keys(out)) if (out[name] < most) delete out[name];
         return out;
     }
     // The marks the next check is taken at, in the order it names them.
@@ -157,26 +191,31 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const c = st.circuit;
         const svg = $("circuit-map");
         const wide = c.board.wide || 100, deep = c.board.deep || 60;
-        const pad = 9;
-        svg.setAttribute("viewBox", `${-pad} ${-pad} ${wide + 2 * pad} ${deep + 2 * pad}`);
         const y = (v) => deep - v;
+        // Room about the board: enough for an edge's word, and more on an edge a letter
+        // of the next check stands outside.
+        const nearest = (t) => [[t.at.x, "left"], [wide - t.at.x, "right"], [y(t.at.y), "top"], [deep - y(t.at.y), "bottom"]].sort((a, b) => a[0] - b[0])[0][1];
+        const lettered = new Set(probes().map(drawn).map(nearest));
+        const room = (edge) => (lettered.has(edge) ? 14 : 7);
+        const pad = { left: room("left"), right: room("right"), top: room("top"), bottom: room("bottom") };
+        svg.setAttribute("viewBox", `${-pad.left} ${-pad.top} ${wide + pad.left + pad.right} ${deep + pad.top + pad.bottom}`);
         const approx = !c.board.placed || c.board.placed.how === "inferred";
         const parts = [`<rect class="outline${approx ? " approx" : ""}" x="0" y="0" width="${wide}" height="${deep}" rx="2"/>`];
         for (const l of c.board.landmarks || []) {
             parts.push(`<g class="landmark"><rect x="${l.at.x - l.wide / 2}" y="${y(l.at.y) - l.deep / 2}" width="${l.wide}" height="${l.deep}" rx="1"/><title>${esc(l.name)}: a landmark, not part of the circuit kept here</title></g>`);
         }
         const edges = c.board.edges || {};
-        if (edges.left) parts.push(`<text class="edge" transform="translate(${-pad / 2 + 1} ${deep / 2}) rotate(-90)">${esc(edges.left)}</text>`);
-        if (edges.right) parts.push(`<text class="edge" transform="translate(${wide + pad / 2 - 1} ${deep / 2}) rotate(90)">${esc(edges.right)}</text>`);
-        if (edges.top) parts.push(`<text class="edge" x="${wide / 2}" y="${-pad / 2 + 1}">${esc(edges.top)}</text>`);
-        if (edges.bottom) parts.push(`<text class="edge" x="${wide / 2}" y="${deep + pad / 2 + 1}">${esc(edges.bottom)}</text>`);
+        if (edges.left) parts.push(`<text class="edge" transform="translate(${-pad.left + 4} ${deep / 2}) rotate(-90)">${esc(edges.left)}</text>`);
+        if (edges.right) parts.push(`<text class="edge" transform="translate(${wide + pad.right - 4} ${deep / 2}) rotate(90)">${esc(edges.right)}</text>`);
+        if (edges.top) parts.push(`<text class="edge" x="${wide / 2}" y="${-pad.top + 5}">${esc(edges.top)}</text>`);
+        if (edges.bottom) parts.push(`<text class="edge" x="${wide / 2}" y="${deep + pad.bottom - 2}">${esc(edges.bottom)}</text>`);
         parts.push(`<g class="scale"><line x1="${wide - 10}" y1="${deep + 3}" x2="${wide}" y2="${deep + 3}"/><text x="${wide - 5}" y="${deep + 7}">10 mm</text></g>`);
         const weigh = weights();
         const at = probes();
         const size = (t) => (t.kind === "connector" ? Math.max(7, t.pins * 2.5 + 2) : 7);
         for (const t of c.map) {
             const x = t.at.x, yy = y(t.at.y), w = size(t);
-            const cls = `thing ${t.kind} side-${t.side}${st.chosen === t.name ? " chosen" : ""}`;
+            const cls = `thing ${t.kind} side-${t.side}${st.chosen === t.name ? " chosen" : ""}${at.includes(t.name) ? " probed" : ""}${st.net && t.nets.includes(st.net) ? " on-net" : ""}`;
             const halo = weigh[t.name]
                 ? (t.kind === "point"
                     ? `<circle class="halo" cx="${x}" cy="${yy}" r="5.2" opacity="${(0.25 + 0.75 * weigh[t.name]).toFixed(2)}"/>`
@@ -187,56 +226,116 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
                 : `<rect class="mark" x="${x - w / 2}" y="${yy - 3.5}" width="${w}" height="7" rx="${t.kind === "component" ? 0.6 : 1.8}"/>`;
             parts.push(`<g class="${cls}" data-thing="${esc(t.name)}">${halo}${shape}<text x="${x}" y="${yy + 1.6}">${t.number}</text><title>${t.number} ${esc(t.name)}: a ${KINDS[t.kind]}, ${esc(SIDES[t.side])}</title></g>`);
         }
-        // The next check's two places, lettered and joined, over everything else.
+        // The next check's two places: a letter each, outside the board's nearest edge
+        // with a line to its mark, so that no letter covers a mark or its number.
         const spots = at.map(drawn);
-        if (spots.length === 2 && spots[0] !== spots[1]) {
-            parts.push(`<line class="probe-line" x1="${spots[0].at.x}" y1="${y(spots[0].at.y)}" x2="${spots[1].at.x}" y2="${y(spots[1].at.y)}"/>`);
-        }
+        const badges = [];
         const seen = new Set();
         spots.forEach((t, i) => {
             if (seen.has(t.name)) return;
             seen.add(t.name);
             const letter = spots.length === 2 && spots[0] === spots[1] ? "A B" : "AB"[i];
-            const up = y(t.at.y) > 12 ? -7.4 : 9.6;
-            parts.push(`<g class="probe"><circle cx="${t.at.x}" cy="${y(t.at.y) + up}" r="${letter.length > 1 ? 4.6 : 3.2}"/><text x="${t.at.x}" y="${y(t.at.y) + up + 1.5}">${letter}</text></g>`);
+            const x = t.at.x, yy = y(t.at.y);
+            const near = nearest(t);
+            const b = { letter, x, y: yy, near, bx: x, by: yy };
+            if (near === "left") b.bx = -pad.left + 9;
+            if (near === "right") b.bx = wide + pad.right - 9;
+            if (near === "top") b.by = -pad.top + 9;
+            if (near === "bottom") b.by = deep + pad.bottom - 9;
+            badges.push(b);
         });
+        // Two at one edge stand apart along it.
+        if (badges.length === 2 && badges[0].near === badges[1].near) {
+            const along = badges[0].near === "left" || badges[0].near === "right" ? "by" : "bx";
+            const gap = badges[1][along] - badges[0][along];
+            if (Math.abs(gap) < 9) {
+                const push = (9 - Math.abs(gap)) / 2 * (gap < 0 ? -1 : 1);
+                badges[0][along] -= push; badges[1][along] += push;
+            }
+        }
+        for (const b of badges) {
+            parts.push(`<g class="probe"><line x1="${b.bx}" y1="${b.by}" x2="${b.x}" y2="${b.y}"/><circle cx="${b.bx}" cy="${b.by}" r="${b.letter.length > 1 ? 4.8 : 3.6}"/><text x="${b.bx}" y="${b.by + 1.6}">${b.letter}</text></g>`);
+        }
         svg.innerHTML = parts.join("");
     }
 
     // The schematic: the sheet's boxes, pins, wires and labels, in its own millimetres.
+    // Its columns stand side by side where the window has the room to read them, and
+    // one under another where it has not: nothing is off to one side.
     function drawSheet() {
         const s = st.sheet, svg = $("circuit-sheet");
         if (!s) { svg.innerHTML = ""; return; }
         const c = st.circuit;
-        const right = Math.max(...s.symbols.map((y) => y.x + y.wide), ...s.labels.map((l) => l.x + 3 + 1.6 * l.net.length));
-        const bottom = Math.max(...s.symbols.map((y) => y.y + y.deep));
-        const left = Math.min(...s.symbols.map((y) => y.x)) - 4, top = Math.min(...s.columns.map(() => 20 * 1.27)) - 5;
-        svg.setAttribute("viewBox", `${left} ${top} ${right - left + 4} ${bottom - top + 6}`);
-        // Drawn at a size its names are read at, four pixels to the sheet's millimetre:
-        // a window narrower than that scrolls it sideways.
-        svg.style.width = `max(100%, ${Math.round((right - left + 4) * 4)}px)`;
+        const TITLE = 20 * 1.27;
+        const col = (x) => { let k = 0; s.columns.forEach(([cx], i) => { if (x >= cx - 0.01) k = i; }); return k; };
+        const cols = s.columns.map(([x, title]) => ({ x, title, right: x, bottom: TITLE, parts: [] }));
+        for (const y of s.symbols) {
+            const k = cols[col(y.x)];
+            k.right = Math.max(k.right, y.x + y.wide);
+            k.bottom = Math.max(k.bottom, y.y + y.deep);
+        }
+        for (const l of s.labels) { const k = cols[col(l.x - 6)]; k.right = Math.max(k.right, l.x + 3 + 1.6 * l.net.length); }
+        const left = Math.min(...cols.map((k) => k.x)) - 7, top = TITLE - 5;
+        const across = Math.max(...cols.map((k) => k.right)) - left + 4;
+        const room = $("circuit-sheet-row").clientWidth || 0;
+        const stacked = room > 0 && room < across * SHEET_LEAST;
+        st.stacked = stacked;
+        // Where each column is moved to: nowhere side by side; under the one before it,
+        // at the first's left edge, when stacked.
+        let down = 0, wide = across, deep = Math.max(...cols.map((k) => k.bottom)) - top + 6;
+        cols.forEach((k) => {
+            k.dx = stacked ? cols[0].x - k.x : 0;
+            k.dy = stacked ? down : 0;
+            if (stacked) down += k.bottom - top + 8;
+        });
+        if (stacked) { wide = Math.max(...cols.map((k) => k.right - k.x)) + 11; deep = down; }
+        svg.setAttribute("viewBox", `${left} ${top} ${wide} ${deep}`);
+        svg.style.width = `min(100%, ${Math.round(wide * SHEET_MOST)}px)`;
         const weigh = weights(), at = probes();
         const side = (net) => (c.nets.find((n) => n.name === net) || {}).side || "unknown";
-        const parts = s.columns.map(([x, title]) => `<text class="column" x="${x}" y="${20 * 1.27}">${esc(title)}</text>`);
-        for (const w of s.wires) parts.push(`<line class="wire" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}"/>`);
-        for (const [x, y] of s.unjoined) parts.push(`<path class="unjoined" d="M${x - 0.8} ${y - 0.8}l1.6 1.6m0 -1.6l-1.6 1.6"><title>on no net</title></path>`);
+        cols.forEach((k) => k.parts.push(`<text class="column" x="${k.x}" y="${TITLE}">${esc(k.title)}</text>`));
+        for (const w of s.wires) cols[col(w.x1 - 6)].parts.push(`<line class="wire" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}"/>`);
+        for (const [x, y] of s.unjoined) cols[col(x - 6)].parts.push(`<path class="unjoined" d="M${x - 0.8} ${y - 0.8}l1.6 1.6m0 -1.6l-1.6 1.6"><title>on no net</title></path>`);
         for (const l of s.labels) {
-            parts.push(`<text class="net side-${side(l.net)}${st.net === l.net ? " lit" : ""}" data-net="${esc(l.net)}" x="${l.x + 0.8}" y="${l.y + 1}">${esc(l.net)}</text>`);
+            // The name, and a larger place under it to press.
+            cols[col(l.x - 6)].parts.push(`<g class="net side-${side(l.net)}${st.net === l.net ? " lit" : ""}" data-net="${esc(l.net)}"><rect x="${l.x}" y="${l.y - 1.25}" width="${2 + 1.6 * l.net.length}" height="2.5"/><text x="${l.x + 0.8}" y="${l.y + 0.9}">${esc(l.net)}</text><title>${esc(l.net)}: press to light every pin on it</title></g>`);
         }
         for (const y of s.symbols) {
             const n = drawn(y.name);
-            const cls = `box ${y.kind} side-${y.side}${st.chosen === y.name ? " chosen" : ""}`;
-            const halo = weigh[y.name] ? `<rect class="halo" x="${y.x - 1.2}" y="${y.y - 1.2}" width="${y.wide + 2.4}" height="${y.deep + 2.4}" rx="1.4" opacity="${(0.25 + 0.75 * weigh[y.name]).toFixed(2)}"/>` : "";
+            const cls = `box ${y.kind} side-${y.side}${st.chosen === y.name ? " chosen" : ""}${at.includes(y.name) ? " probed" : ""}`;
+            const halo = weigh[y.name] ? `<rect class="halo" x="${y.x - 1}" y="${y.y - 1}" width="${y.wide + 2}" height="${y.deep + 2}" rx="1.4"/>` : "";
             const letters = at.map((name, i) => (name === y.name ? "AB"[i] : "")).join(" ").trim();
             const pins = y.pins.map((p) => `<line class="pin${st.net && p.net === st.net ? " lit" : ""}" x1="${y.x + y.wide}" y1="${p.y}" x2="${p.x}" y2="${p.y}"/><text class="pin-name" x="${y.x + y.wide - 0.8}" y="${p.y + 0.9}">${esc(p.name)}</text><text class="pin-number" x="${y.x + y.wide + 0.5}" y="${p.y - 0.5}">${esc(p.number)}</text>`).join("");
-            parts.push(`<g class="${cls}" data-thing="${esc(y.name)}">${halo}<rect class="mark" x="${y.x}" y="${y.y}" width="${y.wide}" height="${y.deep}" rx="0.6"/><text class="ref" x="${y.x}" y="${y.y - 4.2}">${esc(y.ref)}${n ? ` · ${n.number}` : ""}</text><text class="name" x="${y.x}" y="${y.y - 1.3}">${esc(y.name)}</text>${pins}${letters ? `<g class="probe"><circle cx="${y.x - 3.4}" cy="${y.y + 2.4}" r="${letters.length > 1 ? 3.4 : 2.2}"/><text x="${y.x - 3.4}" y="${y.y + 3.4}">${letters}</text></g>` : ""}<title>${esc(y.ref)} ${esc(y.name)}: a ${KINDS[y.kind]}, ${esc(SIDES[y.side])}</title></g>`);
+            const none = y.pins.length ? "" : `<text class="no-pins" x="${y.x + y.wide / 2}" y="${y.y + y.deep / 2 + 0.8}">no nets kept</text>`;
+            cols[col(y.x)].parts.push(`<g class="${cls}" data-thing="${esc(y.name)}">${halo}<rect class="mark" x="${y.x}" y="${y.y}" width="${y.wide}" height="${y.deep}" rx="0.6"/><text class="ref" x="${y.x}" y="${y.y - 5}">${esc(y.ref)}${n ? ` · map ${n.number}` : ""}</text><text class="name" x="${y.x}" y="${y.y - 2}">${esc(y.name)}</text>${pins}${none}${letters ? `<g class="probe"><circle cx="${y.x - 3.6}" cy="${y.y + 2.6}" r="${letters.length > 1 ? 3.4 : 2.4}"/><text x="${y.x - 3.6}" y="${y.y + 3.6}">${letters}</text></g>` : ""}<title>${esc(y.ref)} ${esc(y.name)}: a ${KINDS[y.kind]}, ${esc(SIDES[y.side])}</title></g>`);
         }
-        svg.innerHTML = parts.join("");
-        const lit = st.net ? s.symbols.flatMap((y) => y.pins.filter((p) => p.net === st.net).map((p) => `${y.name} ${p.name}`)) : [];
+        svg.innerHTML = cols.map((k) => `<g class="col" transform="translate(${k.dx} ${k.dy})">${k.parts.join("")}</g>`).join("");
+        $("circuit-sheet-said").textContent = `Laid out by rule from the record, not the maker's schematic${stacked ? "; its three columns stand one under another in a window this narrow" : ""}. A component's pins are its nets: which leg is which is not kept.`;
+    }
+
+    // The nets, a button each: one pressed is lit on the drawing shown, its pins on the
+    // schematic and the marks on it on the map, and said under them. Pressed again, or
+    // Let go, and none is lit.
+    function drawNets() {
+        const c = st.circuit;
+        $("circuit-nets").innerHTML = `<span class="s">nets</span>` + c.nets.map((n) => `<button type="button" class="circuit-name circuit-net side-${n.side}${st.net === n.name ? " chosen" : ""}" data-net="${esc(n.name)}" aria-pressed="${st.net === n.name}" title="${esc(`${n.volts != null ? `${n.volts} V, ` : ""}${SIDES[n.side]}. ${n.words || ""}`.trim())}">${esc(n.name)}</button>`).join("");
+        const said = $("circuit-net-said");
         const net = st.net ? c.nets.find((n) => n.name === st.net) : null;
-        $("circuit-sheet-said").textContent = st.net
-            ? `${st.net}${net && net.volts != null ? `, ${net.volts} V` : ""}${net ? `, ${SIDES[net.side]}` : ""}: ${lit.join("; ")}.${net && net.words ? ` ${net.words}` : ""}`
-            : "Laid out by rule from the record, not the maker's schematic. A component's pins are its nets: which leg is which is not kept. Press a net's name to light every pin on it.";
+        said.hidden = !net;
+        if (!net) return;
+        const on = [];
+        for (const k of c.connectors) for (const p of k.pins) if (p.net === net.name) on.push(`${k.name} ${p.name}`);
+        for (const k of c.components) if (k.nets.includes(net.name)) on.push(k.name);
+        for (const k of c.points) if (k.net === net.name) on.push(k.name);
+        said.textContent = `${net.name}${net.volts != null ? `, ${net.volts} V` : ""}, ${SIDES[net.side]}: ${on.join("; ") || "nothing kept is on it"}.${net.words ? ` ${net.words}` : ""} Press ${net.name} again to let it go.`;
+    }
+
+    function light(name) {
+        if (!st.circuit) return { refused: "no circuit is shown" };
+        if (!st.circuit.nets.some((n) => n.name === name)) return { refused: `${name} is no net of this board` };
+        st.net = st.net === name ? null : name;
+        drawMap(); drawNets(); drawView();
+        return { said: st.net ? `${name} lit` : `${name} let go` };
     }
 
     function drawView() {
@@ -244,7 +343,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const sheet = st.view === "schematic";
         $("circuit-view-row").hidden = !c;
         $("circuit-sheet-row").hidden = !c || !sheet;
-        $("circuit-map").style.display = sheet ? "none" : "";
+        $("circuit-map-scroll").hidden = sheet;
         $("circuit-placed").hidden = sheet;
         $("circuit-view-map").setAttribute("aria-pressed", String(!sheet));
         $("circuit-view-schematic").setAttribute("aria-pressed", String(sheet));
@@ -256,12 +355,15 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const c = st.circuit;
         const placed = c.board.placed || c.board.source;
         $("circuit-placed").textContent = `${c.board.name}, ${c.board.wide} by ${c.board.deep} mm. Places are ${from(placed)}.`;
+        const sheet = st.view === "schematic";
         const sides = [...new Set(c.map.map((t) => t.side))];
         const rows = sides.map((s) => `<li><span class="swatch side-${s}"></span>${esc(SIDES[s])}</li>`);
-        rows.push('<li><span class="swatch round"></span>round: a test point</li>');
-        if ((c.board.landmarks || []).length) rows.push('<li><span class="swatch landmark"></span>grey: a landmark, not in the circuit kept</li>');
-        if (probes().length) rows.push('<li><span class="swatch probe">A</span>A and B: where the next check is taken</li>');
-        if (Object.keys(weights()).length) rows.push('<li><span class="swatch halo"></span>halo: a failure that remains reaches it, stronger the more that do</li>');
+        if (!sheet) rows.push('<li><span class="swatch round"></span>round: a test point</li>');
+        if (!sheet && (c.board.landmarks || []).length) rows.push('<li><span class="swatch landmark"></span>dark: a landmark, not in the circuit kept</li>');
+        if (sheet) rows.push('<li><span class="swatch cross">×</span>a pin on no net</li>');
+        if (probes().length) rows.push('<li><span class="swatch probe">A</span>A and B: the next check\'s two places</li>');
+        if (Object.keys(weights()).length) rows.push('<li><span class="swatch halo"></span>halo: where the most of the failures that remain reach</li>');
+        if (st.net) rows.push(`<li><span class="swatch lit"></span>lit: on ${esc(st.net)}</li>`);
         $("circuit-key").innerHTML = rows.join("");
         const at = probes();
         $("circuit-names").innerHTML = c.map.map((t) => {
@@ -315,35 +417,60 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         box.innerHTML = lines.join("");
     }
 
+    const title = (mode) => (st.circuit.modes.find((m) => m.name === mode) || { title: mode }).title;
+
     function drawSaid() {
         const c = st.circuit, d = diagnosis();
-        const said = $("circuit-said"), next = $("circuit-next"), modes = $("circuit-modes"), list = $("circuit-readings");
-        said.hidden = next.hidden = modes.hidden = !d;
+        const said = $("circuit-said"), where = $("circuit-probes"), next = $("circuit-next");
+        const heads = { modes: $("circuit-modes-head"), ruled: $("circuit-ruled-head"), readings: $("circuit-readings-head") };
+        const modes = $("circuit-modes"), ruledList = $("circuit-ruled"), list = $("circuit-readings");
+        for (const el of [said, where, next, modes, ruledList, list, ...Object.values(heads)]) el.hidden = !d;
         if (!d) return;
-        said.innerHTML = d.words.map((w) => `<p>${esc(w)}</p>`).join("");
         const board = st.board || "bench";
-        const held = d.held.map((h) => `<p class="s held">Held back: ${esc(h.words)}</p>`).join("");
-        if (d.next) {
-            const check = c.checks.find((k) => k.name === d.next.check);
-            const unit = check.kind === "voltage" ? "volts" : check.kind === "resistance" ? "ohms" : "one of these words";
-            const at = probes().map((name, i) => `${"AB"[i]} ${drawn(name).number} ${esc(name)}`).join(", ");
-            next.innerHTML = `${at ? `<p class="s">On the map: ${at}.</p>` : ""}<p class="s">It may show:</p><ul>${check.outcomes.map((o) => {
+        const check = d.next ? c.checks.find((k) => k.name === d.next.check) : null;
+        // The count, then the power the next check is taken in on a line of its own, then
+        // the check. With no next check, what the diagnosis says of that.
+        const lines = [`<p>${esc(d.words[0] || "")}</p>`];
+        if (check) {
+            const [badge, what] = POWER_SAID[check.power];
+            const why = d.next.waited_by.length ? ` ${esc(d.next.waited_by.join(" and "))} waits for it.` : "";
+            lines.push(`<p class="power power-${check.power}"><b>${badge}</b> ${esc(what)}</p>`);
+            lines.push(`<p class="circuit-check">Next: ${esc(check.words)}${why} <span class="circuit-slug">(${esc(check.name)})</span></p>`);
+        } else {
+            for (const w of d.words.slice(1)) lines.push(`<p>${esc(w)}</p>`);
+        }
+        said.innerHTML = lines.join("");
+        // Where its two places are: a button each, which chooses the place on the drawing.
+        const at = check ? probes() : [];
+        where.hidden = !at.length;
+        where.innerHTML = at.length
+            ? `<span class="s">Probe at</span> ${at.map((name, i) => `<button type="button" class="circuit-probe" data-thing="${esc(name)}" title="Choose ${esc(name)} on the drawing"><span class="at">${"AB"[i]}</span> <b>${drawn(name).number}</b> ${esc(name)}</button>`).join(" ")}`
+            : "";
+        const held = d.held.map((h) => `<p class="s held">Later: ${esc(h.words)}</p>`).join("");
+        if (check) {
+            const unit = check.kind === "voltage" ? "volts" : check.kind === "resistance" ? "ohms" : "one of the words above";
+            const number = check.kind === "voltage" || check.kind === "resistance";
+            next.innerHTML = `<p class="circuit-head">What it may show</p><ul>${check.outcomes.map((o) => {
                 const out = d.next.would[o.name];
-                return `<li><b>${esc(o.name)}</b> ${esc(o.words)}${out ? `: rules out ${esc(out.join(", "))}` : ""}</li>`;
-            }).join("")}</ul><p class="s">Filed at the bench, as ${esc(unit)}:</p><p><code>apothecary circuit read ${esc(board)} ${esc(check.name)} VALUE${st.board ? "" : ` --part ${esc(st.part)}`}</code></p>${held}`;
+                return `<li><b>${esc(o.name)}</b> ${esc(o.words)}${out && out.length ? `. Rules out: ${out.map((m) => esc(title(m))).join("; ")}` : ""}</li>`;
+            }).join("")}</ul><p class="s">Filed at the bench, VALUE ${number ? `the meter's ${esc(unit)}` : esc(unit)}:</p><p><code>apothecary circuit read ${esc(board)} ${esc(check.name)} VALUE${st.board ? "" : ` --part ${esc(st.part)}`}</code></p>${held}`;
         } else {
             next.innerHTML = held;
         }
         next.hidden = !next.innerHTML;
+        // What remains, each with its fix; then what is ruled out, each with the reading
+        // that did it; then the readings.
         const ruled = Object.fromEntries(d.ruled.map((r) => [r.mode, r]));
-        modes.innerHTML = c.modes.map((m) => {
-            const out = ruled[m.name];
-            return out
-                ? `<li class="ruled"><b>${esc(m.title)}</b> ruled out: ${esc(out.check)} read ${esc(out.outcome)}</li>`
-                : `<li class="remains"><b>${esc(m.title)}</b> remains. <span class="why">${esc(m.words)}</span> <span class="fix">Fix: ${esc(m.fix)}</span></li>`;
-        }).join("");
+        const remain = c.modes.filter((m) => !ruled[m.name]), out = c.modes.filter((m) => ruled[m.name]);
+        heads.modes.textContent = `Still possible (${remain.length})`;
+        heads.modes.hidden = modes.hidden = !remain.length;
+        modes.innerHTML = remain.map((m) => `<li class="remains"><b>${esc(m.title)}</b> remains. <span class="why">${esc(m.words)}</span> <span class="fix">Fix: ${esc(m.fix)}</span></li>`).join("");
+        heads.ruled.textContent = `Ruled out (${out.length})`;
+        heads.ruled.hidden = ruledList.hidden = !out.length;
+        ruledList.innerHTML = out.map((m) => `<li class="ruled"><b>${esc(m.title)}</b> ruled out: ${esc(ruled[m.name].check)} read ${esc(ruled[m.name].outcome)}</li>`).join("");
         const read = st.read ? st.read.readings : [];
-        list.hidden = !read.length;
+        heads.readings.textContent = `Readings filed (${read.length})`;
+        heads.readings.hidden = list.hidden = !read.length;
         list.innerHTML = read.map((r) => `<li>${esc(r.said)}</li>`).join("");
     }
 
@@ -354,7 +481,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         $("circuit-board-row").hidden = $("circuit-map-row").hidden = !c;
         if (!c) {
             $("circuit-empty").textContent = st.part ? `${st.part} has no circuit kept.` : "A piece's ring, Part › View › Circuit, shows its part's board here.";
-            for (const id of ["circuit-chosen", "circuit-said", "circuit-next", "circuit-modes", "circuit-readings", "circuit-view-row", "circuit-sheet-row"]) $(id).hidden = true;
+            for (const id of ["circuit-chosen", "circuit-said", "circuit-probes", "circuit-next", "circuit-modes-head", "circuit-modes", "circuit-ruled-head", "circuit-ruled", "circuit-readings-head", "circuit-readings", "circuit-view-row", "circuit-sheet-row"]) $(id).hidden = true;
             return;
         }
         const select = $("circuit-board");
@@ -364,7 +491,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         select.disabled = !st.boards.length;
         const n = st.read ? st.read.readings.length : 0;
         $("circuit-board-said").textContent = st.board ? `${n} reading${n === 1 ? "" : "s"} filed` : "nothing is read on a board of this part yet";
-        drawSaid(); drawMap(); drawKey(); drawChosen(); drawView();
+        drawSaid(); drawMap(); drawNets(); drawChosen(); drawView(); drawKey();
     }
 
     // The part's boards and the one chosen's readings, asked for; drawn when this is
@@ -410,6 +537,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const let_go = st.chosen === name;
         st.chosen = let_go ? null : name;
         drawMap(); drawKey(); drawChosen(); drawView();
+        if (!let_go) $("circuit-chosen").scrollIntoView({ block: "nearest" });
         return { said: let_go ? `${name} let go` : `${name}: a ${KINDS[t.kind]}, chosen on the map` };
     }
 
@@ -423,10 +551,33 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
     $("circuit-view-schematic").addEventListener("click", () => { verb("circuit:schematic"); });
     $("circuit-sheet").addEventListener("click", (e) => {
         const net = e.target.closest("[data-net]");
-        if (net) { st.net = st.net === net.dataset.net ? null : net.dataset.net; drawSheet(); return; }
+        if (net) { light(net.dataset.net); return; }
         const g = e.target.closest("[data-thing]");
         if (g) choose(g.dataset.thing);
     });
+    $("circuit-nets").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-net]");
+        if (!b) return;
+        light(b.dataset.net);
+        root.querySelector(`.circuit-net[data-net="${CSS.escape(b.dataset.net)}"]`)?.focus();
+    });
+    // A place of the next check pressed is chosen, never let go, and its mark or box
+    // brought into view.
+    $("circuit-probes").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-thing]");
+        if (!b) return;
+        if (st.chosen !== b.dataset.thing) choose(b.dataset.thing);
+        const svg = st.view === "schematic" ? $("circuit-sheet") : $("circuit-map");
+        svg.querySelector(`[data-thing="${CSS.escape(b.dataset.thing)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    // The sheet is laid out for the room it has, so it is drawn again as that changes.
+    if (typeof ResizeObserver === "function") {
+        new ResizeObserver(() => {
+            if (!st.circuit || st.view !== "schematic" || !st.sheet) return;
+            const room = $("circuit-sheet-row").clientWidth;
+            if (room && room !== st.room) { st.room = room; drawSheet(); }
+        }).observe(root);
+    }
     $("circuit-names").addEventListener("click", (e) => {
         const b = e.target.closest("[data-thing]");
         if (!b) return;
@@ -444,7 +595,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         }
         if (action !== "circuit:again") {
             st.view = action === "circuit:schematic" ? "schematic" : "map";
-            drawView();
+            drawView(); drawKey();
             const said = st.view === "schematic"
                 ? `${st.part}'s circuit as one schematic sheet, ${st.sheet ? st.sheet.symbols.length : 0} boxes`
                 : `${st.part}'s board from above`;
@@ -463,6 +614,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         show,
         verb,
         choose,
+        light,
         part: () => (st.circuit ? st.part : null),
         has: async (part) => (await known()).parts.some((p) => p.part === part && !p.refused),
         redraw: () => { if (st.circuit) load({ again: true }); },

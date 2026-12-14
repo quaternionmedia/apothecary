@@ -13,8 +13,8 @@ here: run `apothecary problems`.
   ([docs/circuits.md](docs/circuits.md#written-out-for-codecarto)).
 - The router's board is kept from its maker's photograph, not from the board on the
   bench. No reading is filed of it: `pin-order` confirms its A-CLM socket, and a
-  ruler its size. On the Circuit window's map, names of things that stand close
-  together overlap.
+  ruler its size. On the Circuit window's map, marks that stand close
+  together touch.
 - A piece larger than the router's table cut as several files: planned and
   decided, not built ([the plan](docs/plans/split-cuts-2026-12-13.md)). Its
   spoilboard's pin pitch is left to the building.

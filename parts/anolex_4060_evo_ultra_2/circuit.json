@@ -624,7 +624,7 @@
       "power": "off",
       "between": [
         "A-CLM.4",
-        "A-CLM.2"
+        "DC24V-"
       ],
       "words": "Continuity from the browned pin of A-CLM to the - end of the white socket marked +DC24V-.",
       "outcomes": [

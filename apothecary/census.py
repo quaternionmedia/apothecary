@@ -911,6 +911,12 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a button per thing on the board's map that chooses it by its number and name, "
         "and lets it go",
     ),
+    "circuit-probe": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per place of the next check, A and B, that chooses the place on the "
+        "drawing shown",
+    ),
     # ---- Part › Feedback, apothecary/static/widgets/feedback.js ---------------
     # A part's cabinet: a drawer for each piece made of it, and what is said of a piece
     # filed there. Its acts are the cells of a part's piece's Feedback (RING_BACKED).
@@ -2290,6 +2296,17 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "a connector, component or test point chosen on the board's map: what it is, where "
         "that came from and what was read there",
+    ),
+    "circuit-nets:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a net lit on the drawing shown, its pins on the schematic and the marks on it on "
+        "the map, and let go",
+    ),
+    "circuit-probes:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a place of the next check chosen on the drawing shown and brought into view",
     ),
     "circuit-view-map:click:verb": (WIDGET, WHAT_YOU_SEE, "showing the board from above"),
     "circuit-view-schematic:click:verb": (
