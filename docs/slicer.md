@@ -140,6 +140,13 @@ probe. The first-layer offset stands on top of it, and is never written to the b
 The start's own lines, its prime among them, are the profile's and are not moved, but
 for the two a probe moves (below).
 
+### The feed rate and the flow as the file has them
+
+Every composed start begins with `M220 S100` and `M221 S100`. Marlin keeps both
+percentages until they are set again or the board restarts, so one left on the
+printer's knob, or by a print before, would carry into the next print and nothing in
+the file or its record would show it. A start that sets either itself is left as it is.
+
 ### A probe before the nozzle is hot
 
 OrcaSlicer's start for the Ender sets the nozzle to its temperature and then waits for
