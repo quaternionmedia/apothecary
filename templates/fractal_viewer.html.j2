@@ -707,6 +707,37 @@
         .param fieldset.param-group .param.sub { margin: 6px 0; }
         .param select { width: 100%; background: #14161a; color: #d7dae0;
                         border: 1px solid #2a2f38; padding: 3px; }
+        /* Parameters lays itself out for the room it has. A field is one line: its name,
+           its control, its unit. Its caption is the line's tooltip, and is drawn under the
+           field that has the focus (`captioned`, part_controls.js). Where the window is wide the fields stand in two
+           columns, or three. */
+        .panel[data-panel="part-parameters"] > .panel-body-slot { container-type: inline-size; container-name: parameters; }
+        #part-params { column-gap: 16px; }
+        @container parameters (min-width: 560px) { #part-params { columns: 2; } }
+        @container parameters (min-width: 900px) { #part-params { columns: 3; } }
+        #part-params .param:not(.param-group-wrap) {
+            display: grid; grid-template-columns: minmax(5.5em, 40%) minmax(0, 1fr); column-gap: 8px;
+            align-items: center; margin: 2px 0; min-height: 24px; break-inside: avoid;
+        }
+        #part-params .param.param-group-wrap { margin: 4px 0; }
+        #part-params .param:not(.param-group-wrap) > * { grid-column: 1 / -1; }
+        #part-params .param:not(.param-group-wrap) > .head { grid-column: 1; grid-row: 1; min-width: 0; gap: 6px; }
+        #part-params .param > .head .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        #part-params .param:not(.param-group-wrap) > :is(.num-row, .param-choice, .param-tick, .vector, .param-text) {
+            grid-column: 2; grid-row: 1; margin-top: 0; min-width: 0;
+        }
+        #part-params .param > .param-tick { justify-self: start; }
+        /* The control says the value: the head repeats it only for a tick, as yes or no. */
+        #part-params .param:not([data-kind="boolean"]):not(.param-group-wrap) > .head .val { display: none; }
+        #part-params .param > .caption, #part-params .param-group > .caption { display: none; }
+        #part-params .param.captioned > .caption, #part-params .param.captioned > .param-group > .caption { display: block; }
+        #part-params .param fieldset.param-group .param.sub { margin: 2px 0; }
+        /* Parameters' pinned bar: the preset, and Apply and Revert while it is in front. */
+        /* The acts are never cut: however short the window, the fields scroll under them. */
+        .panel[data-panel="part-parameters"] > .panel-pinned { padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-height: none; overflow: visible; }
+        .panel[data-panel="part-parameters"] > .panel-pinned:empty { display: none; }
+        .panel[data-panel="part-parameters"] > .panel-pinned > .part-presets { flex: 1 1 12em; margin: 0; }
+        .panel[data-panel="part-parameters"] > .panel-pinned > .stage-actions { flex: 1 1 12em; }
         .badge-contested { background: #e0a33e; color: #14161a; font-size: 10px;
                            font-weight: 700; padding: 1px 5px; border-radius: 999px; }
         .cand { display: block; width: 100%; text-align: left; margin-top: 5px;
@@ -972,7 +1003,7 @@
         import { mountFeedback } from '/static/widgets/feedback.js';
         import { knownWindows, transientWindows, mountSystems, defineJourneyViews, openFor } from '/static/systems.js';
         import { mountScadEditor, variantChoices, historyRows, trashRows, madeOf, madeApart } from '/static/widgets/scad_editor.js';
-        import { buildParamControl, described, sameValue, shown, focusedControl, refocus } from '/static/widgets/part_controls.js';
+        import { buildParamControl, captionsFollowFocus, described, sameValue, shown, focusedControl, refocus } from '/static/widgets/part_controls.js';
         import { parseAssignments, lastOf, literalText, writeValues } from '/static/widgets/assignments.js';
         import { makeMachineMarks, makeBoardBadge, sayBoard, toolPosition as toolPositionOf, makeBedGrid } from '/static/machine_marks.js';
         import { sceneAt, siteAt, toScene as marksToScene, volumeToSite, bedOffsetAt } from '/static/frames.js';
@@ -2422,6 +2453,9 @@
                 });
                 viewsBody.addEventListener('keydown', (ev) => this.panels.stepFocus(viewsBody, ev));
                 this.panels.onChoose((id) => this.onWindowChosen(id));
+                // Parameters in front, or behind another tab: its acts are pinned in it, or
+                // back in the stage bar where they are seen.
+                this.panels.onFront((id, front) => { if (id === 'part-parameters') this.placeParameterActs(front); });
                 // The tour (widgets/tour_popover.js, apothecary/tour.py): the journeys' stages
                 // in a box over the page, opened from the header or the ring. It is where a
                 // journey is chosen and stepped, so the box closed is the journey left: one
@@ -5626,6 +5660,35 @@
                 return this.editorOpenFor === this.selectedName || !!this.stageBusy;
             }
 
+            // Parameters' pinned bar: the part's presets, and Apply and Revert, while
+            // Parameters is in front of its stack with a part's controls in it. They are
+            // the acts a person changing a number is after, and they do not scroll with
+            // the fields. At any other time each is back where the editor drew it: the
+            // presets over the fields, the two buttons in the stage bar.
+            placeParameterActs(shown = null) {
+                const pinned = this.panels.pinnedSlot('part-parameters');
+                if (!pinned) return;
+                const block = this.partSection && this.selectedBodyEl.contains(this.partSection) ? this.partSection.parts?.parameters : null;
+                // Told as the window leaves the front, it is still the front of its stack.
+                const front = !!block && block.isConnected && (shown ?? this.panels.isShown('part-parameters'));
+                // What is pinned for another piece, or while it should not be, goes back.
+                for (const el of [...pinned.children]) {
+                    const from = this.parameterActsFrom?.get(el);
+                    if (front && from && from.block === block) continue;
+                    if (from && el.classList.contains('stage-actions')) from.bar.querySelector('#stage-summary')?.after(el);
+                    else if (from) from.block.prepend(el);
+                    else el.remove();
+                }
+                if (!front) return;
+                this.parameterActsFrom ??= new WeakMap();
+                const bar = this.partEl('#stage-bar');
+                const presets = block.querySelector('#part-presets');
+                const acts = bar?.querySelector('.stage-actions');
+                // Moved once: a control that has the focus keeps it while it stays.
+                if (presets && presets.parentElement !== pinned) { this.parameterActsFrom.set(presets, { block, bar }); pinned.prepend(presets); }
+                if (acts && acts.parentElement !== pinned) { this.parameterActsFrom.set(acts, { block, bar }); pinned.append(acts); }
+            }
+
             placeStageBar() {
                 const pinned = this.panels.pinnedSlot('selected');
                 if (!pinned) return;
@@ -6293,6 +6356,7 @@
                 return this.partSection?.querySelector(selector)
                     ?? Object.values(this.partSection?.parts ?? {}).map((block) => block.querySelector(selector)).find(Boolean)
                     ?? this.panels.pinnedSlot('selected')?.querySelector(selector)
+                    ?? this.panels.pinnedSlot('part-parameters')?.querySelector(selector)
                     ?? null;
             }
 
@@ -6327,6 +6391,7 @@
                         host.replaceChildren(note);
                     }
                 }
+                this.placeParameterActs();
             }
 
             // The editor's section in Selected, for a target. The section being
@@ -6386,6 +6451,9 @@
                 this.partSection.parts = Object.fromEntries([...this.partSection.querySelectorAll('[data-section]')]
                     .map((block) => { block.remove(); return [block.dataset.section, block]; }));
                 this.partSection.label = target.label ?? target.part ?? target.key;
+                // A field's caption is drawn under it while it has the focus.
+                const fields = this.partSection.parts.parameters?.querySelector('#part-params');
+                if (fields) captionsFollowFocus(fields);
                 this.showPartSections();
                 // The part's saved variants, in its Variants window: one chosen draws it;
                 // its ⋯ unfolds what can be done to it, each of which manageVariant does.

@@ -204,7 +204,11 @@ def test_apply_is_off_up_front_where_this_openscad_cannot_build_the_part(page: P
     define = page.locator("#part-params > .param[data-field='gridz_define'] select.param-choice")
     expect(define.locator("option")).to_have_count(4)
     group = page.locator("#part-params > .param[data-field='hole_options']")
-    expect(group.locator(".param.sub .caption").first).to_be_visible()
+    # A sub-field's caption is its line's tooltip, drawn under it while it has the focus.
+    sub = group.locator(".param.sub").first
+    expect(sub.locator(".caption")).to_be_hidden()
+    sub.locator("input, select").first.focus()
+    expect(sub.locator(".caption")).to_be_visible()
     # Part › Apply says why, rather than a refusal after a render was asked for.
     _ring(page, "gridfinity", "Part", "Apply")
     expect(_status(page)).to_contain_text("gridfinity: needs OpenSCAD", timeout=10000)

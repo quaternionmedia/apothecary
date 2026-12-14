@@ -1179,6 +1179,15 @@ A number's step is the one the field states (a SCAD customizer's `[1:0.5:20]`), 
 for a field that says it is an integer. Otherwise it is a power of ten that crosses the
 range in a hundred to a thousand steps. A field that declares a **unit** shows it.
 
+**Parameters lays itself out for the room it has.** A field is one line: its name, its
+control and its unit. Its caption is the line's tooltip, and is drawn under the field
+that has the focus. It changes once a press is over, so a control under it does not move
+between a press and its release. Where the window is wide the fields stand in two columns, or three.
+While Parameters is the front of its stack, the preset, Apply and Revert are in its
+pinned bar over the fields, and do not scroll with them. However short the window is
+made, the bar keeps them whole and the fields give way under it. Behind another tab, the two
+buttons are back in the bar of what is staged, in Selected.
+
 **The parameters and the SCAD are one draft.** A part's values are the top-level
 assignments in its SCAD, read as
 [parts-authoring.md](parts-authoring.md#in-the-page-the-text-is-the-truth) says.
@@ -1209,7 +1218,8 @@ a made piece have controls that drive the model. The SCAD follows, read only.
 ### The bar, staging and Apply
 
 **The bar** of what is staged holds Apply, Revert, Undo, Redo and Ghost. It is pinned
-at the top of Selected while the piece is being edited.
+at the top of Selected while the piece is being edited. Apply and Revert stand in
+Parameters' pinned bar instead while Parameters is the front of its stack.
 
 **Moving a control stages a value.** Its line is rewritten and nothing is drawn. Once
 the controls rest, the text is checked, with its values against the part's own model.
