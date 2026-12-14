@@ -187,6 +187,7 @@ GROUPS = {
             "test_filaments_and_looks.py",
             "test_cabinet.py",
             "test_between.py",
+            "test_first_layer_ladder.py",
             "test_tuning_cli.py",
             "test_tuning_js.py",
             "test_first_layer_js.py",
