@@ -3170,6 +3170,14 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "print:park-here": None,
     # A ladder is sliced, not sent: no command of the machine's gates it.
     "print:ladder": None,
+    # The extrusion check's moves are refused by the page itself where control is not
+    # armed or the nozzle is cold, with its own words; keeping what was measured sends
+    # the machine nothing.
+    "print:extrude": None,
+    "print:retract": None,
+    "print:extrusion-keep": None,
+    "print:extrusion-steady": None,
+    "print:extrusion-hesitates": None,
     "control:unlock": "unlock",
     "control:spindle-on": "spindle",
     "control:spindle-off": "off",
@@ -3368,6 +3376,31 @@ def control_options(device: Device) -> List[Option]:
                         # A first-layer ladder sliced for the printer: every step of the
                         # first-layer offset in one print.
                         Option(id="print:ladder", label="Ladder", action="print:ladder"),
+                    ],
+                ),
+                # The printer's extrusion check: the feed asked for and measured, and the
+                # return after retractions, kept for the printer (slicer/extrusion_check.py).
+                Option(
+                    id="print:check",
+                    label="Check",
+                    children=[
+                        Option(id="print:extrude", label="Extrude 100", action="print:extrude"),
+                        Option(
+                            id="print:extrusion-keep",
+                            label="Keep left",
+                            action="print:extrusion-keep",
+                        ),
+                        Option(id="print:retract", label="Retract", action="print:retract"),
+                        Option(
+                            id="print:extrusion-steady",
+                            label="Came at once",
+                            action="print:extrusion-steady",
+                        ),
+                        Option(
+                            id="print:extrusion-hesitates",
+                            label="Hesitated",
+                            action="print:extrusion-hesitates",
+                        ),
                     ],
                 ),
             ],

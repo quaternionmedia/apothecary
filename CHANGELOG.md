@@ -9,6 +9,8 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- A printer is made ready before a part is printed on it. The Print window has an **extrusion** row: *Extrude 100 mm* and *Retract and return* send the check's lines, and what is measured and seen is kept for the printer. Two journeys go through it, *Feed a printer* and *Place a nozzle*, chained into *Level a bed* and *Print a part*, and the Print window says, with a link, where a printer is not yet checked or has no first-layer offset kept.
+- *Retract and return* is one act the server sends (`POST /firmware/printers/retract-check`): relative extrusion said first, then the retractions at a slice's speeds. A hand-sent extruder move keeps its 300 mm/min limit at any length.
 - A slice's record keeps the speed its G-code came to where the profile gives a share of another speed, and notes what the profile said.
 - Fixes and `bed shims` say first, in red, when a probe reached well past where the profile places the bed's screws: the plate is larger than the profile's, and shims worked out from the profile's places are for another bed, until each screw is kept with Here.
 - The Print window names a change the printer's tuning proposes and that is not taken. Part › Feedback opened with nothing selected lists every part's pieces. The comparison of two pieces leads with what can be acted on, and says a reordered start as an order.

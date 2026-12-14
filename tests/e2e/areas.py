@@ -245,6 +245,7 @@ AREAS = {
             "test_loops_window.py",
             "test_level_a_bed.py",
             "test_a_print_that_stopped.py",
+            "test_a_printer_made_ready.py",
         ),
     },
     "parts": {

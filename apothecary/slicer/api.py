@@ -82,7 +82,17 @@ from .. import bed_shims, cabinet
 from .. import print_faults as pf
 from ..firmware.models import Port
 from ..firmware.tasks import Running, TaskBusy, TaskRunner
-from . import compose, filaments, first_layer_offset, nozzle, parking, print_area, service, tuning
+from . import (
+    compose,
+    extrusion_check,
+    filaments,
+    first_layer_offset,
+    nozzle,
+    parking,
+    print_area,
+    service,
+    tuning,
+)
 from .models import SliceRecord, SlicerStatus
 from .modules import NotInstalled, SlicerError, chosen_id, get_module, modules, reset_modules
 from .profiles import printers
@@ -321,6 +331,34 @@ def slicer_first_layer(
         "offset": first_layer_offset.answer(at.profile, at.at.site, at.at.path),
         "parking": parking.answer(on_its_plate, at.at.site, at.at.path),
     }
+
+
+class ExtrusionRequest(BaseModel):
+    site: str = Field(..., pattern=SITE_NAME)
+    printer: str = Field(..., pattern=NODE_PATH)
+    # mm from the extruder's inlet to the mark after the feed; None keeps the return alone.
+    left: Optional[float] = None
+    retraction: Optional[str] = None  # "steady" or "hesitates"
+    note: str = Field("", max_length=extrusion_check.NOTE_MOST)
+
+
+@router.get("/extrusion")
+def slicer_extrusion(
+    site: str = Query(..., pattern=SITE_NAME), printer: str = Query(..., pattern=NODE_PATH)
+):
+    """The printer's extrusion check as it is kept: what it fed of what was asked, what
+    its return after retractions showed, and the lines each button of the check sends."""
+    return extrusion_check.answer(site, printer)
+
+
+@router.post("/extrusion")
+def slicer_extrusion_keep(body: ExtrusionRequest):
+    """What was measured and seen of the printer's extrusion, kept for it."""
+    try:
+        extrusion_check.keep(body.site, body.printer, body.left, body.retraction, body.note)
+    except extrusion_check.Refused as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return extrusion_check.answer(body.site, body.printer)
 
 
 @router.post("/first-layer/offset")

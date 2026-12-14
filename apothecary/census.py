@@ -809,6 +809,43 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a button that slices a first-layer ladder for the printer: strips each laid a step"
         " lower, in one print, to choose the first-layer offset from",
     ),
+    "print-extrude": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that feeds 100 mm of filament through the hot nozzle, for the printer's"
+        " extrusion check",
+    ),
+    "print-extrusion-left": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a field for what is left from the extruder's inlet to the mark after the feed",
+    ),
+    "print-extrusion-keep": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps what is left to the mark as the printer's extrusion check",
+    ),
+    "print-retract": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that retracts and returns the filament at a print's speeds, then feeds a"
+        " little, for the printer's extrusion check",
+    ),
+    "print-extrusion-steady": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps that plastic came at once after the retractions",
+    ),
+    "print-extrusion-hesitates": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps that plastic waited or came thin after the retractions",
+    ),
+    "print-unchecked-go": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a link that opens the tour on the journey a printer not yet checked is checked by",
+    ),
     "print-filament": (
         WIDGET,
         WHAT_IS_THERE,
@@ -1397,6 +1434,12 @@ RING_BACKED: Dict[str, str] = {
     # Its parking for the camera: Parking and Hold step the rows, Park here keeps the spot.
     "print-parking": "print:parking",
     "print-ladder": "print:ladder",
+    "print-extrude": "print:extrude",
+    "print-retract": "print:retract",
+    "print-extrusion-keep": "print:extrusion-keep",
+    "print-extrusion-left:keydown:keepLeft": "print:extrusion-keep",
+    "print-extrusion-steady": "print:extrusion-steady",
+    "print-extrusion-hesitates": "print:extrusion-hesitates",
     "print-park-hold": "print:park-hold",
     "print-park-here": "print:park-here",
     # A part's piece's Feedback › Measure is Keep: what is typed and chosen under measured,

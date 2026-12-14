@@ -1709,6 +1709,26 @@ JOG_MAX_MM = 300
 FEED_MAX = 12000
 EXTRUDE_MAX_MM = 10  # one extrude or retract move, relative: filament, never a whole spool
 EXTRUDE_FEED_MAX = 300  # mm/min; a move names its feed, never inheriting a print's
+# The check of a printer's retraction (slicer/extrusion_check.py): so many retractions
+# and returns as a slice makes them, then a little fed to see. Its moves are faster than
+# a hand-sent line may be, so no hand sends them: ``devices.retract_check`` sends them
+# itself, relative extrusion said first on the same held link, so a length here is
+# never read as a place to go to.
+RETRACT_CHECK_MM = 4
+RETRACT_CHECK_FEED = 3600
+RETURN_CHECK_FEED = 2400
+RETRACT_CHECK_CYCLES = 5
+
+
+def retract_check_lines() -> List[str]:
+    """The retractions and returns of the check, without the mode said before them or
+    the feed after."""
+    return [
+        f"G1 E-{RETRACT_CHECK_MM:g} F{RETRACT_CHECK_FEED}",
+        f"G1 E{RETRACT_CHECK_MM:g} F{RETURN_CHECK_FEED}",
+    ] * RETRACT_CHECK_CYCLES
+
+
 CONTROL_CODES: List[tuple] = [
     (re.compile(r"^M104 S(\d{1,3})$"), "hotend target"),
     (re.compile(r"^M140 S(\d{1,3})$"), "bed target"),
@@ -2344,6 +2364,14 @@ def control_printer(link: GcodeLink, command: str, timeout: float = 30.0) -> Lis
     if cmd in AHEAD:
         return link.ahead(cmd, timeout=timeout)
     return link.command(cmd, timeout=timeout, origin="control")
+
+
+def send_retract_check(link: GcodeLink, timeout: float = 30.0) -> None:
+    """The retraction check's own lines (``retract_check_lines``), written to the link
+    as they are: the one place a line faster than ``EXTRUDE_FEED_MAX`` is sent. The
+    caller has said ``M83`` on the same held link, and holds the latch."""
+    for line in retract_check_lines():
+        link.command(line, timeout=timeout, origin="control")
 
 
 def query_printer(link: GcodeLink, command: str, timeout: float = 15.0) -> List[str]:

@@ -640,7 +640,11 @@ endstops (after a homing) are what keeps the head on the machine.
 **An extrude** is one relative `E` move with its own feed, `G1 E<mm> F<mm/min>`. It is
 at most `gcode.EXTRUDE_MAX_MM` (10 mm) either way, at most `gcode.EXTRUDE_FEED_MAX` (300
 mm/min), and no axis goes beside it. The feed is required, so a print's faster one is
-never inherited. It is armed like the rest. `M83` is allowed beside it, since an `M82` a
+never inherited. The one thing faster is the printer's
+[retraction check](slicer.md#a-printers-extrusion-check), which no hand sends: `POST
+/firmware/printers/retract-check` has the server say `M83` and send the retractions as
+one act on the held link, so a length is never read as a place the extruder goes to
+(`devices.retract_check`). It is armed like the rest. `M83` is allowed beside it, since an `M82` a
 print leaves set would keep `G91` from making `E` relative. Marlin's own refusal to
 extrude below its minimum temperature is the only guard against a cold extrude:
 apothecary does not read the hotend's temperature before sending the line.

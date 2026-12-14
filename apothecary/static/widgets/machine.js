@@ -192,6 +192,7 @@ const CARDS = `
         <div class="k"><span id="print-title"></span></div>
         <div class="s print-next" id="print-next"></div>
         <div class="s print-last" id="print-last" role="status" hidden></div>
+        <div class="s print-last" id="print-unchecked" role="status" hidden><span id="print-unchecked-said"></span> <a href="#" id="print-unchecked-go"></a></div>
         <div class="row"><label for="print-part">makes</label>
             <select id="print-part"><option value="">— no part named —</option></select>
             <button type="button" id="print-slice">Slice</button>
@@ -222,6 +223,16 @@ const CARDS = `
             <select id="print-offset" title="This printer's first-layer offset: the nozzle lower or higher than its probe puts it, kept for the printer, and every slice made for it after is made with it (OrcaSlicer's z_offset). A one-layer square (first_layer_square) says which way: lines round and standing apart, or not holding, lower; lines thin, see-through or scraped, higher"></select>
             <button type="button" id="print-ladder" title="Slice a first-layer ladder for this printer (parts/first_layer_ladder): strips side by side, the first as the probe puts the nozzle and each after it 0.05 mm lower, in one print. The strip pressed flat into one sheet names the offset to keep in this row">Ladder</button>
             <span class="s" id="print-offset-said"></span>
+        </div>
+        <div class="row" id="print-extrusion-row" hidden><label for="print-extrusion-left">extrusion</label>
+            <button type="button" id="print-extrude" title="Feeds 100 mm of filament through the hot nozzle, slowly, in ten moves. Mark the filament 120 mm above where it enters the extruder first, and measure what is left to the mark after: what is left says what was fed. Control must be armed and the nozzle at its temperature">Extrude 100 mm</button>
+            <input id="print-extrusion-left" size="5" inputmode="decimal" spellcheck="false" placeholder="20" title="Millimetres from the extruder's inlet to the mark after Extrude 100 mm: 20 where the printer fed all it was asked; Enter keeps">
+            <span class="s">mm left</span>
+            <button type="button" id="print-extrusion-keep" title="Keeps what is left to the mark as this printer's extrusion check">Keep</button>
+            <button type="button" id="print-retract" title="Draws the filament back 4 mm and returns it, five times at a print's own speeds, then feeds 10 mm slowly. Watch the nozzle: plastic that comes at once is steady; plastic that waits or comes thin hesitates">Retract and return</button>
+            <button type="button" id="print-extrusion-steady" title="After Retract and return, plastic came at once: kept with the check">Came at once</button>
+            <button type="button" id="print-extrusion-hesitates" title="After Retract and return, plastic waited or came thin: kept with the check">Hesitated</button>
+            <span class="s" id="print-extrusion-said"></span>
         </div>
         <div class="row" id="print-parking-row" hidden><label for="print-parking">camera</label>
             <select id="print-parking" title="When this printer's head parks clear of the part for a camera over the bed, kept for the printer: its next slices are parked with it -- at the end, lifted a little over the part rather than to the top of the frame, and every so many layers, held at the spot and returned to where it was"></select>
@@ -1946,10 +1957,12 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("print-level-row").hidden = !words().slice || !part;
         $("print-adhesion-row").hidden = !words().slice || !part;
         // The printer's first-layer offset, where its profile's start names it.
-        $("print-offset-row").hidden = !words().slice || !part || !(prt.offset && prt.offset.named);
+        // It is the printer's, as its extrusion row is: both stand with no part named.
+        $("print-offset-row").hidden = !words().slice || !(prt.offset && prt.offset.named);
         $("print-parking-row").hidden = !words().slice || !part || !(prt.parking && prt.parking.named);
         renderRotaryRow();
-        if (words().slice) sayTheOwn(part);
+        // With no part named the printer's own rows are asked for the ladder, its own part.
+        if (words().slice) sayTheOwn(part || "first_layer_ladder");
         // A router with no trim router fitted writes no toolpath (its part's spindle slot).
         const noSpindle = words().slice ? null : unfitted("toolpath");
         if (noSpindle) $("print-slice").dataset.unfitted = noSpindle.id; else delete $("print-slice").dataset.unfitted;
@@ -2295,6 +2308,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         }
         prt.offset = (resolved && resolved.offset) || null;
         prt.parking = (resolved && resolved.parking) || null;
+        askExtrusion();
         renderOffset(true);
         renderParking(true);
         renderPrint();
@@ -2326,6 +2340,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         catch (e) { refuse(`first layer: ${e.message}`); renderOffset(true); return false; }
         prt.offset = kept;
         renderOffset(true);
+        renderUnchecked();
         tell(`${at.printer}'s first layer: the nozzle ${kept.words}; its next slices are made with it`);
         return true;
     }
@@ -2340,6 +2355,90 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         return keepOffset();
     }
     $("print-offset").onchange = () => keepOffset();
+    // The printer's extrusion check (slicer/extrusion_check.py): what it feeds of what it
+    // is asked, and what its return after retractions shows. The two buttons send the
+    // check's own lines, with control armed and the nozzle hot; what a person measures
+    // and sees is kept for the printer.
+    async function askExtrusion() {
+        const at = printerAt();
+        prt.extrusion = null;
+        if (at && words().slice) {
+            try { prt.extrusion = await api(`/slicer/extrusion?site=${encodeURIComponent(at.site)}&printer=${encodeURIComponent(at.printer)}`); } catch (e) { prt.extrusion = null; }
+        }
+        renderExtrusion();
+    }
+    function renderExtrusion() {
+        const row = $("print-extrusion-row");
+        if (!row) return;
+        const x = prt.extrusion;
+        row.hidden = !x;
+        if (x) $("print-extrusion-said").textContent = x.said;
+        renderUnchecked();
+    }
+    // What is not yet done for this printer before a part is printed on it, in a line with
+    // a link to the journey that does it. A word, and no refusal.
+    function renderUnchecked() {
+        const el = $("print-unchecked");
+        if (!el) return;
+        const x = prt.extrusion, o = prt.offset, who = printerName();
+        const unfed = x && !x.checked, unset = o && o.named && !o.kept;
+        el.hidden = !(unfed || unset);
+        if (el.hidden) return;
+        $("print-unchecked-said").textContent = unfed && unset
+            ? `${who}'s extrusion is not checked and no first-layer offset is kept for it.`
+            : unfed ? `${who}'s extrusion is not checked.` : `No first-layer offset is kept for ${who}.`;
+        const go = $("print-unchecked-go");
+        go.dataset.journey = unfed ? "extrusion" : "first-layer";
+        go.textContent = unfed ? "Check its extrusion ›" : "Find its first layer ›";
+    }
+    function fedBy(lines, said, send = undefined) {
+        const x = prt.extrusion;
+        if (!x) return { refused: `${said}: no printer here has an extrusion check` };
+        if (!ctl.armed) { refuse(`${said}: control is not armed: ⚙ Control in the Machine's head arms it`); return { refused: lastRefusal }; }
+        if (prt.job && prt.job.running) { refuse(`${said}: a ${prt.job.kind || "job"} is running`); return { refused: lastRefusal }; }
+        const hot = state.status && state.status.hotends && state.status.hotends[0];
+        if (!hot || hot.actual < x.hot) { refuse(`${said}: the nozzle is at ${hot ? Math.round(hot.actual) : "?"} °C: heat it to the filament's temperature first (Heaters in the pad), ${x.hot} °C at least`); return { refused: lastRefusal }; }
+        enqueue(lines, send, said);
+        return { said };
+    }
+    function extrude() {
+        const done = fedBy(prt.extrusion ? prt.extrusion.moves : [], "Extrude 100 mm");
+        if (!done.refused) tell("Extrude 100 mm: feeding, about a minute. Measure from the extruder's inlet to the mark when it stops, type it under mm left, and Keep.");
+        return done;
+    }
+    function retractAndReturn() {
+        // Sent by the server as one act, relative extrusion said first: its retractions
+        // are faster than a hand-sent line may be (POST /firmware/printers/retract-check).
+        const done = fedBy(prt.extrusion ? prt.extrusion.cycles : [], "Retract and return",
+            () => post("/firmware/printers/retract-check", { port: state.port }).catch((e) => refuse(`Retract and return: ${e.message}`)));
+        if (!done.refused) tell("Retract and return: five retractions, then 10 mm fed. Watch the nozzle, then press Came at once or Hesitated.");
+        return done;
+    }
+    async function keepExtrusion(body, said) {
+        const at = printerAt();
+        if (!at) { refuse(`${said}: this printer stands in no site`); return { refused: lastRefusal }; }
+        try { prt.extrusion = await post("/slicer/extrusion", { ...at, ...body }); }
+        catch (e) { refuse(`${said}: ${e.message}`); return { refused: lastRefusal }; }
+        if ("left" in body) $("print-extrusion-left").value = "";
+        renderExtrusion();
+        tell(`${printerName()}'s extrusion: ${prt.extrusion.said}`);
+        return { said: lastTold };
+    }
+    function keepLeft() {
+        const typed = $("print-extrusion-left").value.trim().replace(",", ".");
+        if (!typed || Number.isNaN(Number(typed))) { refuse("Keep: type what is left to the mark, in mm"); return { refused: lastRefusal }; }
+        return keepExtrusion({ left: Number(typed) }, "Keep");
+    }
+    $("print-extrude").onclick = () => extrude();
+    $("print-retract").onclick = () => retractAndReturn();
+    $("print-extrusion-keep").onclick = () => keepLeft();
+    $("print-extrusion-left").addEventListener("keydown", (ev) => { if (ev.key === "Enter") keepLeft(); });
+    $("print-extrusion-steady").onclick = () => keepExtrusion({ retraction: "steady" }, "Came at once");
+    $("print-extrusion-hesitates").onclick = () => keepExtrusion({ retraction: "hesitates" }, "Hesitated");
+    $("print-unchecked-go").onclick = (ev) => {
+        ev.preventDefault();
+        emit("apothecary:tour-open", { journey: ev.currentTarget.dataset.journey });
+    };
     // A first-layer ladder sliced for this printer: one print that shows every step of
     // this row, so the offset is chosen by looking and not by a print for each step.
     async function ladder() {
@@ -2740,6 +2839,11 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (action === "print:adhesion") { stepRow("print-adhesion", "adhesion"); return true; }
         if (action === "print:offset") return stepOffset();
         if (action === "print:ladder") return ladder();
+        if (action === "print:extrude") return extrude();
+        if (action === "print:retract") return retractAndReturn();
+        if (action === "print:extrusion-keep") return keepLeft();
+        if (action === "print:extrusion-steady") return keepExtrusion({ retraction: "steady" }, "Came at once");
+        if (action === "print:extrusion-hesitates") return keepExtrusion({ retraction: "hesitates" }, "Hesitated");
         if (action === "print:parking") return stepPark("print-parking");
         if (action === "print:park-hold") return stepPark("print-park-hold");
         if (action === "print:park-here") return keepHere();
@@ -2798,6 +2902,11 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         out.push([$("print-offset"), "print:offset"]);
         out.push([$("print-parking"), "print:parking"]);
         out.push([$("print-ladder"), "print:ladder"]);
+        out.push([$("print-extrude"), "print:extrude"]);
+        out.push([$("print-retract"), "print:retract"]);
+        out.push([$("print-extrusion-keep"), "print:extrusion-keep"]);
+        out.push([$("print-extrusion-steady"), "print:extrusion-steady"]);
+        out.push([$("print-extrusion-hesitates"), "print:extrusion-hesitates"]);
         out.push([$("print-park-hold"), "print:park-hold"]);
         out.push([$("print-park-here"), "print:park-here"]);
         out.push([$("print-pause"), "control:sd-pause"]);

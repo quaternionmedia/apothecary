@@ -474,6 +474,20 @@ def firmware_printer_jog(body: PrinterJogRequest):
     return data
 
 
+@router.post("/printers/retract-check")
+def firmware_printer_retract_check(body: ProbeRequest):
+    """A printer's retractions and returns as a slice makes them, then a little fed:
+    one act on the port (latch required), its lines the server's own
+    (devices.retract_check). What the Print window's Retract and return sends."""
+    _busy_guard(body.port)
+    try:
+        data = devices.retract_check(body.port).model_dump(mode="json")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    data["control"] = _control_state(body.port)
+    return data
+
+
 # -- the touch plate ---------------------------------------------------------------
 
 

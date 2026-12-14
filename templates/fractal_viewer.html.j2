@@ -2585,6 +2585,12 @@
                 });
                 // A print begun or ended from a Machine: the site's jobs, asked for again.
                 window.addEventListener('apothecary:jobs-changed', () => this.loadSiteJobs());
+                // A window's link to a journey (the Print window's word on a printer not
+                // yet checked): the Tour box opened on that journey's first stage.
+                window.addEventListener('apothecary:tour-open', (ev) => {
+                    const journey = JOURNEYS.find((j) => j.id === (ev.detail && ev.detail.journey));
+                    if (journey) this.tourPop.openOn(journey.id, (ev.detail.step || journey.steps[0].id));
+                });
                 this.snapToggle.addEventListener('change', () => {
                     this.transformControls.setTranslationSnap(this.snapToggle.checked ? SNAP_INCREMENT : null);
                 });
