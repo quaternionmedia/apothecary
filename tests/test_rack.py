@@ -135,3 +135,77 @@ def test_a_tool_has_a_photograph_where_one_was_taken():
     client.put(url, content=PNG, headers={"Content-Type": "image/png"})
     client.delete("/sites/garage/rack/six")
     assert not (state_dir() / "rack" / "garage" / "six.png").exists()
+
+
+# --- a machine's tool, and what follows from it (apothecary/tooling.py) ----------------
+
+
+def _follows(answer: dict) -> dict:
+    return {line["label"]: line for line in answer["follows"]}
+
+
+def test_a_router_says_its_end_mill_and_what_follows_from_it():
+    said = client.get("/sites/garage/nodes/cnc_router/tool")
+    assert said.status_code == 200, said.text
+    tool = said.json()
+    assert tool["machine"] == "router" and tool["slot"]["id"] == "tool"
+    assert tool["filled"] == tool["shipped"] == {"diameter": 6.0, "flutes": 2, "length": 20.0}
+    assert tool["proposed"] is None
+    assert [f["name"] for f in tool["fields"]] == ["diameter", "flutes", "length"]
+    # Each as the Parameters window's control needs it, under the slot's word for it.
+    width = tool["fields"][0]
+    assert width["param"] == "tool_diameter" and width["field"]["name"] == "tool_diameter"
+    assert (width["field"]["type"], width["field"]["max"]) == ("number", 12)
+    lines = _follows(tool)
+    assert lines["Pass depth"]["value"] == "no deeper than 3 mm a pass"
+    assert lines["Feeds"]["value"].startswith("cut 800, plunge 300 mm/min")
+    assert lines["Deepest cut"]["value"].startswith("20 mm")
+    assert lines["Allowance"]["value"].startswith("none")
+
+    # Asked about a 3 mm in its place: what would follow, and nothing kept.
+    asked = client.post(
+        "/sites/garage/nodes/cnc_router/tool/follows", json={"filling": {"diameter": 3}}
+    )
+    assert asked.status_code == 200, asked.text
+    would = asked.json()
+    assert would["proposed"] == {"diameter": 3.0, "flutes": 2, "length": 20.0}
+    assert would["filled"]["diameter"] == 6.0
+    assert _follows(would)["Pass depth"]["value"] == "no deeper than 1.5 mm a pass"
+    assert _follows(would)["Feeds"]["value"].startswith("cut 400, plunge 150 mm/min")
+    assert client.get("/sites/garage/nodes/cnc_router/tool").json()["filled"]["diameter"] == 6.0
+
+    wide = client.post(
+        "/sites/garage/nodes/cnc_router/tool/follows", json={"filling": {"diameter": 40}}
+    )
+    assert wide.status_code == 400 and "tool_diameter" in wide.json()["detail"]
+
+
+def test_a_printer_says_its_nozzle_and_what_its_slices_take(fake_orcaslicer):
+    tool = client.get("/sites/garage/nodes/printer_1/tool").json()
+    assert tool["machine"] == "printer" and tool["slot"]["id"] == "nozzle"
+    assert tool["filled"] == {"diameter": 0.4, "material": "brass"}
+    material = next(f for f in tool["fields"] if f["name"] == "material")
+    assert material["field"]["type"] == "enum"
+    assert "hardened steel" in [o["value"] for o in material["field"]["options"]]
+    lines = _follows(tool)
+    assert lines["Slicer's machine"]["value"] == "Creality Ender-3 0.4 nozzle"
+    assert lines["Bores the slicer has"]["value"] == "0.4, 0.6 mm"
+    assert lines["First-layer offset"]["state"] == "warn"
+
+    would = client.post(
+        "/sites/garage/nodes/printer_1/tool/follows", json={"filling": {"diameter": 0.6}}
+    ).json()
+    assert _follows(would)["Slicer's machine"]["value"] == "Creality Ender-3 0.6 nozzle"
+    assert _follows(would)["Process"]["value"] == "0.20mm Standard @Creality Ender3 0.6"
+    none = client.post(
+        "/sites/garage/nodes/printer_1/tool/follows", json={"filling": {"diameter": 0.8}}
+    ).json()
+    refused = _follows(none)["Slices"]
+    assert refused["state"] == "refused"
+    assert "would have a 0.8 mm nozzle fitted" in refused["source"]
+
+
+def test_a_piece_that_is_no_machine_has_no_tool():
+    r = client.get("/sites/garage/nodes/router_coupon/tool")
+    assert r.status_code == 400 and "no machine with a tool of its own" in r.json()["detail"]
+    assert client.get("/sites/garage/nodes/nowhere/tool").status_code == 404

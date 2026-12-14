@@ -163,6 +163,7 @@ GROUPS = {
             "apothecary/cli/cabinet.py",
             "apothecary/static/widgets/feedback.js",
             # A machine's tool, what follows from it, and the site's rack of the others.
+            "apothecary/tooling.py",
             "apothecary/rack.py",
             "apothecary/routes/rack.py",
             "parts/router_coupon/*",
