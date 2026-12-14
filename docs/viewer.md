@@ -892,6 +892,13 @@ scrolls.
 **A window with nothing to show gives its room away.** A stack of nothing but such
 windows is minimised to its tabs.
 
+**A stage of the tour puts the other stacks aside.** Every stack that holds none of the
+stage's windows is minimised to its tabs, whatever it holds. A column that holds none is
+narrowed to its tabs' width, and its room goes to the world and the columns beside it.
+A stack put aside comes back when its tab is pressed, a window of it is opened, or a
+stage wants it. Leaving the tour brings every one back at the size it had
+(`setAside` in `panels.js`). A loud window's stack is never put aside.
+
 ### Focused systems
 
 The Part, the Machine, the Airgap and the Family are each one subject in windows of its

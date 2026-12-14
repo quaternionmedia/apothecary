@@ -10586,10 +10586,14 @@
                     const opened = subject && this.bindingFor(subject).row?.device?.port && this.openMachine(subject);
                     if (!opened) {
                         for (const w of [...step.forward].reverse()) if (!machines.includes(w)) this.panels.open(w);
+                        this.panels.setAside([...step.forward, ...(step.owns || []), 'tour']);
                         return this.said(`${head}: no Machine is open: ${journey.opened_by} opens one`, true);
                     }
                 }
                 for (const w of [...step.forward].reverse()) this.panels.open(w);
+                // The stage's windows have the room: every other stack is put aside,
+                // minimised to its tabs, where a press of a tab brings it back.
+                this.panels.setAside([...step.forward, ...(step.owns || []), 'tour']);
                 const landed = step.draws ? await this.landOnPath() : null;
                 // A path that is not drawn leaves the world on the machine it is for, not
                 // on whatever the world showed before.
@@ -10892,6 +10896,8 @@
                 if (!journey) return;
                 this.journey = null;
                 this.keepJourneyInAddress();
+                // The stacks the journey's stages put aside have their height back.
+                this.panels.setAside(null);
                 // A site the tour opened gives way to the one the page was on before it. A
                 // page no longer on the journey's site was moved by a person, and stays.
                 const back = this.siteBeforeTour;

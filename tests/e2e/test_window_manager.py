@@ -479,6 +479,90 @@ def test_a_window_with_nothing_to_show_gives_its_room_away(wm: Page, case):
     case(wm)
 
 
+def _aside(page: Page, pid: str) -> bool:
+    return _js(page, "(id) => P.state(id).aside", pid)
+
+
+def _every_stack_but_the_kept_one_is_minimised_to_its_tabs(page):
+    before = _js(page, "() => H.height('sel')")
+    assert _js(page, "() => P.setAside(['sel'])") == ["a", "b", "t1", "t2"]
+    assert _aside(page, "a") and _minimised(page, "a") and _minimised(page, "t1")
+    assert not _aside(page, "sel") and not _minimised(page, "sel")
+    assert _js(page, "() => H.height('a')") <= 42 and _js(page, "() => H.height('t1')") <= 42
+    assert _js(page, "() => H.height('sel')") > before
+
+
+def _none_kept_puts_none_aside_and_each_has_its_height_back(page):
+    sizes = _js(page, "() => ['a', 'sel', 't1'].map((id) => H.size(id))")
+    _js(page, "() => P.setAside(['sel'])")
+    assert _js(page, "() => P.setAside(null)") == []
+    assert not any(_minimised(page, w) for w in ("a", "sel", "t1"))
+    assert _js(page, "() => ['a', 'sel', 't1'].map((id) => H.size(id))") == pytest.approx(
+        sizes, abs=0.5
+    )
+
+
+def _the_next_keep_brings_back_what_it_wants(page):
+    _js(page, "() => P.setAside(['sel'])")
+    assert _js(page, "() => P.setAside(['b'])") == ["sel", "t1", "t2"]
+    assert not _minimised(page, "a") and _minimised(page, "sel")
+
+
+def _a_tab_pressed_or_a_window_opened_brings_its_stack_back(page):
+    _js(page, "() => P.setAside(['sel'])")
+    page.locator(".lm_tab[data-panel='t1']").click()
+    assert not _aside(page, "t1") and not _minimised(page, "t1")
+    _js(page, "() => P.open('b')")
+    assert not _aside(page, "a") and not _minimised(page, "a")
+
+
+def _a_loud_window_s_stack_is_kept(page):
+    _js(page, "() => H.reg('alarm', { home: 't1', loud: true })")
+    assert _js(page, "() => P.setAside(['sel'])") == ["a", "b"]
+    assert not _minimised(page, "t1")
+
+
+def _a_column_that_keeps_none_is_narrowed_whole_and_comes_back(page):
+    width = "() => H.item('sel').parentItem.parent.element.getBoundingClientRect().width"
+    before, world = _js(page, width), _js(page, "() => H.item('world').parentItem.size")
+    assert _js(page, "() => P.setAside(['elsewhere'])") == ["a", "b", "sel", "t1", "t2"]
+    assert all(_minimised(page, w) for w in ("a", "sel", "t1"))
+    assert _js(page, width) <= 165  # ASIDE_WIDE, or the layout's own least width
+    assert _js(page, "() => H.item('world').parentItem.size") > world
+    # A tab of it pressed: the column has its width back, its other stacks still aside.
+    page.locator(".lm_tab[data-panel='sel']").click()
+    assert _js(page, width) == pytest.approx(before, abs=3)
+    assert not _minimised(page, "sel") and _minimised(page, "a") and _minimised(page, "t1")
+    _js(page, "() => P.setAside(null)")
+    assert _js(page, "() => H.item('world').parentItem.size") == pytest.approx(world, abs=0.5)
+
+
+def _a_window_that_has_something_again_stays_aside(page):
+    _js(page, "() => { P.setEmpty('t1'); P.setEmpty('t2'); P.setAside(['sel']); }")
+    _js(page, "() => { P.setEmpty('t1', false); }")
+    assert _minimised(page, "t1")
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    "case",
+    [
+        _every_stack_but_the_kept_one_is_minimised_to_its_tabs,
+        _none_kept_puts_none_aside_and_each_has_its_height_back,
+        _the_next_keep_brings_back_what_it_wants,
+        _a_tab_pressed_or_a_window_opened_brings_its_stack_back,
+        _a_loud_window_s_stack_is_kept,
+        _a_column_that_keeps_none_is_narrowed_whole_and_comes_back,
+        _a_window_that_has_something_again_stays_aside,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_stacks_put_aside_leave_the_room_to_the_ones_kept(wm: Page, case):
+    """setAside: every stack that holds none of the windows kept is minimised to its
+    tabs, whatever it holds, until it is wanted, pressed or opened."""
+    case(wm)
+
+
 @pytest.mark.e2e
 @pytest.mark.parametrize("reloaded", [False, True], ids=["at-once", "after-a-reload"])
 def test_with_the_world_alone_on_the_root_a_window_opens_beside_it(wm: Page, reloaded: bool):

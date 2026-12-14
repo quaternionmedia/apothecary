@@ -1,8 +1,8 @@
 # Windows that make room: a plan
 
-*A plan, dated. Nothing here is built. It opens with what is asked and what the page does
-now, then lays out what "reactive" could mean, each with its cost, and the questions
-whose answers choose between them.*
+*A plan, dated. Decided: all four behaviours below, and the answers under
+[Decided](#decided). Built: a stage of the tour puts the other stacks aside
+([tour.md](../tour.md), [viewer.md](../viewer.md#the-windows)). The rest is not built.*
 
 ## What this plans
 
@@ -88,20 +88,36 @@ much room there is, each folded section naming what it holds.
 - **Costs:** it is done window by window, and the page's rule that every section is a
   window of its own stands against folds inside one.
 
-## Questions
+## Decided
 
-1. Which of these is meant? Or, where were options buried when this was asked, so the
-   plan starts from that window?
-2. May a window take room from a stack a person sized by hand? If so, is the hand's
-   size the one it returns to?
-3. May the windows take room from the world, down to its 400 pixels, or only from each
-   other?
-4. When a column has no more room to give, what should happen: the window scrolls as
-   now, a neighbour is minimised to its tabs, or the window opens in another column?
-5. Should a stack have a hold, so a person can say this one keeps its size?
-6. Is the phone-sized page in this plan, or the desktop page alone?
+All four are wanted, A, B, C and D. They are layers of one rule, not a choice:
 
-## Slices, once the questions are answered
+- **D** is each window's own layout: its acts in the pinned bar, its sections folding for
+  the room it has.
+- **A** is the default for every window: it follows what it holds, growing and
+  shrinking, after a short settle.
+- **B** breaks a tie: when two windows of a column want more than there is, the one in
+  use has it.
+- **C** is a window's ask, which outranks both: what must be seen is given room and
+  scrolled to.
+
+The answers that shape them:
+
+| | |
+|---|---|
+| A stack sized by hand | A growing window may borrow its room, and the stack returns to the size it was dragged to when the need ends |
+| The world | Windows may take room from the world, down to its 400 pixel floor |
+| A column with no room left | The window that needs room is moved to another column, beside the world or under it, where there is room |
+| A hold | A stack can be held: a mark in its header keeps its size while the others react |
+| Movement | A window follows what it holds both ways, growing and shrinking |
+| Page sizes | The desktop page. A narrow or phone-sized page is left as it is |
+| In a tour | Only the stage's windows keep their room. Every other stack is minimised to its tabs, one press away |
+
+What these leave to settle in the building: how long the settle is before a window
+follows its content, and where a window that was moved to another column goes back to
+once its own has room.
+
+## Slices
 
 1. **Measure before changing.** A browser test walks the tour's stages at the page's
    ordinary size and records, for each window a stage brings forward, the height it
@@ -111,8 +127,10 @@ much room there is, each folded section naming what it holds.
    and tested on the window manager's own page, with no window of the page's named.
 3. **The windows that need it.** The Machine, Print and Feedback first, then what
    slice 1 listed. Each window's change is one pull request.
-4. **The tour's stages.** A stage that brings a window forward gives it the room its
-   step needs.
+4. **The tour's stages.** Built first, as it stands alone: a stage keeps the stacks of
+   its windows and puts every other stack aside, minimised to its tabs, and a column
+   with none of them is narrowed whole (`setAside` in `panels.js`). Once slice 2 is
+   built, a stage's windows also take the room their step needs.
 5. **The docs and the walkthrough.** `docs/viewer.md` says the rule, and the pictures
    whose windows changed size are recorded again.
 

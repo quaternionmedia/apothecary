@@ -585,3 +585,39 @@ def test_a_reload_takes_the_page_to_its_stage_and_starts_no_job(page, url):
         lambda r: r.method == "POST" and "/cam/cut" in r.url, timeout=30000
     ):
         box.locator(".tour-pop-put").click()
+
+
+@pytest.mark.e2e
+def test_a_stage_keeps_its_windows_and_puts_the_other_stacks_aside(page, url):
+    """A stage entered: the stacks holding its windows keep their room, and every other
+    stack standing in a column with one of them is minimised to its tabs. A tab pressed
+    brings its stack back, and the box closed brings every stack back."""
+    box = page.locator(BOX)
+    open_garage(page, url)
+    page.evaluate(
+        "() => localStorage.setItem('apothecary.tour', JSON.stringify({ open: true, stage: 'design/numbers' }))"
+    )
+    page.reload()
+    expect(box).to_be_visible(timeout=30000)
+    _taken_to(page, "numbers")
+    listed = """() => window.apothecaryPanels.list()
+        .filter((w) => w.open && w.id !== 'world')
+        .map((w) => ({ id: w.id, stack: w.stack, aside: w.aside, low: w.minimised, loud: w.loud }))"""
+    stage = {"part-parameters", "selected", "tour"}
+    now = page.evaluate(listed)
+    aside = [w["id"] for w in now if w["aside"]]
+    assert aside, now
+    for w in now:
+        kept = bool(stage & set(w["stack"])) or w["loud"]
+        assert w["aside"] == (not kept) or not w["aside"], w
+        if w["aside"]:
+            assert w["low"] and not kept, w
+    for name in ("part-parameters", "selected"):
+        assert not windows.state(page, name)["minimised"], name
+    # A tab pressed: its stack has its height back, the others stay aside.
+    windows.tab(page, aside[0]).click()
+    assert not windows.state(page, aside[0])["minimised"]
+    # The box closed: the journey is left, and nothing is aside.
+    box.locator(".tour-pop-close").click()
+    expect(box).to_be_hidden()
+    assert [w["id"] for w in page.evaluate(listed) if w["aside"] or w["low"]] == []

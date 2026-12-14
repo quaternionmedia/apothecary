@@ -92,6 +92,8 @@ const BESIDE_LEAST = 280;
 const UNDER = 26;
 // How low a stack goes, its tabs and a sliver: the height a minimised one is given.
 const LOWEST = 40;
+// How narrow a column goes when every stack of it is put aside, pixels.
+const ASIDE_WIDE = 150;
 
 const LAYOUT_SETTINGS = {
     settings: { showPopoutIcon: false, constrainDragToContainer: true, reorderEnabled: true },
@@ -197,7 +199,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             if (!tab.element.dataset.maximises) {
                 tab.element.dataset.maximises = "dblclick";
                 tab.element.addEventListener("dblclick", () => tab.contentItem?.parentItem?.toggleMaximise());
-                tab.element.addEventListener("click", () => { const stack = tab.contentItem?.parentItem; gaveFront.delete(stack); if (minimised.has(stack)) unminimise(stack); });
+                tab.element.addEventListener("click", () => { const stack = tab.contentItem?.parentItem; gaveFront.delete(stack); if (minimised.has(stack)) unminimise(stack); if (aside.delete(stack)) layAsideUp(stack?.parent); });
             }
         };
         markTab(container.tab);
@@ -562,6 +564,47 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // The window that gave the front away for being empty: in front again once the
     // whole stack is empty, or once it has something to show, until a tab is pressed.
     const gaveFront = new Map();  // stack -> component item
+    // Stacks put aside (setAside): minimised whatever they hold, until they are wanted
+    // again, a tab of theirs is pressed, or a window of theirs is opened.
+    const aside = new Set();
+    const asideBase = new Map();  // item -> the size it had before any beside it was put aside
+    // Whether everything an item holds is put aside: a stack, or a column or row of them.
+    const allAside = (it) => (it.isStack ? aside.has(it) : it.contentItems.length > 0 && it.contentItems.every(allAside));
+    const stacksUnder = (it, out = []) => { if (it.isStack) out.push(it); else it.contentItems.forEach((c) => stacksUnder(c, out)); return out; };
+    // A column or a row laid out for what is put aside in it: each child wholly put aside
+    // as low as it goes -- a stack in a column to its tabs, a column in a row to ASIDE_WIDE
+    // pixels -- and the others sharing the rest as they shared it before. With none put
+    // aside, each has the size it had. A stack minimised for being empty keeps what it
+    // has. Where every child is put aside nothing is sized here: the row it stands in
+    // narrows it whole.
+    function layAside(parent) {
+        const children = parent.contentItems;
+        const low = children.filter((c) => allAside(c) && !minimised.has(c));
+        const moved = children.some((c) => asideBase.has(c));
+        if (!low.length && !moved) return;
+        const hide = (c, on) => { for (const st of stacksUnder(c)) if (!minimised.has(st)) setLow(st, on); };
+        const free = children.filter((c) => !minimised.has(c) && !low.includes(c));
+        for (const c of children) if (!minimised.has(c) && !asideBase.has(c)) asideBase.set(c, c.size);
+        if (!free.length) { for (const c of low) hide(c, true); return; }
+        const box = parent.element.getBoundingClientRect();
+        const span = (parent.isColumn ? box.height : box.width) - LAYOUT_SETTINGS.dimensions.borderWidth * (children.length - 1);
+        if (span <= 0) return;
+        const fixed = children.filter((c) => !free.includes(c) && !low.includes(c)).reduce((a, c) => a + c.size, 0);
+        const each = Math.min((100 * (parent.isColumn ? LOWEST : ASIDE_WIDE)) / span, 100 / (children.length + 1));
+        const sum = free.reduce((a, c) => a + asideBase.get(c), 0);
+        const room = 100 - fixed - each * low.length;
+        if (sum <= 0 || room <= 0) return;
+        for (const c of free) c.size = room * (asideBase.get(c) / sum);
+        for (const c of low) { c.size = each; hide(c, true); }
+        for (const c of free) if (c.isStack) hide(c, false);
+        if (!low.length) for (const c of children) asideBase.delete(c);
+        parent.updateSize(false);
+    }
+    // Every column and row from `from` up to the root laid out again, the inner first.
+    function layAsideUp(from) {
+        for (let p = from; p; p = p.parent) if (p.isColumn || p.isRow) layAside(p);
+    }
+    const isLow = (stack) => minimised.has(stack) || (aside.has(stack) && stack.element.classList.contains("minimised"));
     const isEmpty = (ci) => !!records.get(ci.id)?.empty;
     function setLow(stack, low) {
         const items = stack.element.querySelector(":scope > .lm_items");
@@ -605,6 +648,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             if (was && stack.contentItems.includes(was)) stack.setActiveComponentItem(was, false);
             minimise(stack);
         } else unminimise(stack);
+        if (stack.parent?.isColumn) layAside(stack.parent);
     }
     // A window with a least height (`least`) whose stack stands lower in a column: given
     // it from the stacks beside it in their shares -- none minimised, each keeping its
@@ -982,6 +1026,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             const shown = show(id);
             const stack = item(id)?.parentItem;
             if (minimised.has(stack)) unminimise(stack);
+            if (aside.delete(stack)) layAsideUp(stack?.parent);
             if (shown && r.mount && r.container?.visible) { const mount = r.mount; r.mount = null; mount(r.slot); r.filled = true; }
             return shown;
         },
@@ -990,6 +1035,29 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             if (!ci) return false;
             ci.remove();
             return true;
+        },
+        /* Every stack but those holding one of `keep`'s windows put aside: minimised to
+         * its tabs whatever it holds, where it stands in a column beside a stack that is
+         * kept. A column that keeps none is narrowed whole, to its tabs' width, in its
+         * row. A loud window's stack is kept, and so is the world's. `null` puts none
+         * aside. A stack put aside comes back when it is wanted by the next call, a tab
+         * of it is pressed, or a window of it is opened. The ids put aside. */
+        setAside(keep) {
+            for (const stack of [...aside]) if (!stack.parent) aside.delete(stack);
+            const wanted = keep ? new Set(keep) : null;
+            const stacks = new Set([...records.values()].filter((r) => r.registered).map((r) => item(r.id)?.parentItem).filter(Boolean));
+            const kept = (stack) => !wanted || stack === worldStack() || stack.contentItems.some((c) => wanted.has(c.id) || records.get(c.id)?.loud);
+            const out = [];
+            for (const stack of stacks) {
+                if (kept(stack)) aside.delete(stack);
+                else { aside.add(stack); out.push(...stack.contentItems.map((c) => c.id)); }
+            }
+            // Every column and row, the deepest first.
+            const holders = [];
+            const walk = (it, depth) => { if (it.isColumn || it.isRow) holders.push([depth, it]); if (!it.isStack) it.contentItems.forEach((c) => walk(c, depth + 1)); };
+            if (layout.rootItem) walk(layout.rootItem, 0);
+            for (const [, it] of holders.sort((a, b) => b[0] - a[0])) layAside(it);
+            return out;
         },
         /* The window has nothing to show (`empty`), or has again: see the header. */
         setEmpty(id, empty = true) {
@@ -1078,7 +1146,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 id, title: r ? r.title : "World", home: r ? r.home : "world", group: r ? r.group : null, loud: !!(r && r.loud),
                 // A window a remembered layout names is known before it is registered.
                 registered: r ? r.registered : true,
-                empty: !!(r && r.empty), minimised: !!(ci && minimised.has(ci.parentItem)),
+                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)),
                 open: !!ci, shown: this.isShown(id), where: ci ? "layout" : "closed",
                 stack: stack ? stack.contentItems.map((c) => c.id) : [],
             };
@@ -1125,7 +1193,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 if (wereOpen.has(r.id) && r.registered && !item(r.id)) addAt(r, false);
             }
             for (const r of records.values()) if (r.container?.visible && r.onOpen && r.filled) r.onOpen();
-            minimised.clear();
+            minimised.clear(); aside.clear(); asideBase.clear();
             gaveFront.clear();
             fitEveryEmpty();
             keepLeast();
