@@ -855,6 +855,10 @@ error or a resend, ends the print.
   Feedback files what it showed before a file is printed again. Stopped on its first
   layer with no first-layer offset kept, it says that too. It is a word, not a refusal:
   ▶ Print still prints. It goes once a look, a reading or a note is filed.
+- A print keeps what its printer says of its temperatures with the stage it is in
+  (`detail.stages[].temps`): what the nozzle and the bed read as the stage began and
+  as it last said, the least and the most between, and what each was set to. A wait
+  for heat and a probe say them about once a second. No line is sent to ask for them.
 - **Cancel** and a failed line send the safe-off (`M104 S0`, `M140 S0`, `M107`, `M84`).
   E-STOP ends the job with nothing more sent.
 - A print stopped or held while it lays plastic first draws the plastic back 2 mm and

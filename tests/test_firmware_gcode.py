@@ -2308,6 +2308,40 @@ def test_a_print_held_while_it_lays_plastic_lifts_and_goes_on_from_where_it_was(
     assert sent.count("G1 Z-5 F600") == 1
 
 
+def test_a_print_keeps_the_temperatures_its_printer_said_with_the_stage_it_was_in(
+    fake_arduino_cli, scripted_links
+):
+    """A wait for heat says the nozzle and the bed once a second. The job keeps, for the
+    stage it was in, what each read first and last, the least and the most, and what
+    each was set to. A stage that said none keeps none."""
+    port = "/dev/ttyFAKE1"
+    scripted_links.control.arm(port)
+    heating = [
+        "T:151.0 /150.00 B:13.5 /60.00 @:0 B@:127",
+        "T:149.2 /150.00 B:41.0 /60.00 @:20 B@:127",
+        "T:150.4 /150.00 B:60.1 /60.00 @:18 B@:60",
+        "ok",
+    ]
+
+    class Warm(ScriptedTransport):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.replies = {**self.replies, "M190 S60": heating}
+
+    scripted_links.factory = Warm
+    kept = devices.save_print_file("warm.gcode", b"G28\nM190 S60\nG1 X1\n", machine="printer")
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    job.thread.join(5)
+    stages = {s["stage"]: s for s in job.record.detail["stages"]}
+    temps = stages["heating"]["temps"]
+    assert temps["said"] == 3
+    assert temps["first"] == {"nozzle": 151.0, "nozzle_to": 150.0, "bed": 13.5, "bed_to": 60.0}
+    assert temps["last"]["bed"] == 60.1
+    assert (temps["nozzle_least"], temps["nozzle_most"]) == (149.2, 151.0)
+    assert (temps["bed_least"], temps["bed_most"]) == (13.5, 60.1)
+    assert "temps" not in stages["homing"]
+
+
 def test_print_job_cancel_sends_the_safe_off_and_a_stop_does_not(fake_arduino_cli, scripted_links):
     port = "/dev/ttyFAKE1"
     kept = devices.save_print_file("long.gcode", ("G1 X1\n" * 400).encode(), machine="printer")
