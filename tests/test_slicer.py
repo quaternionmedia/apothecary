@@ -836,6 +836,72 @@ def test_a_probe_each_print_goes_after_homing_and_the_wait_for_the_bed(fake_orca
     )
 
 
+# OrcaSlicer 2.4.2's start for the Creality Ender-3 0.4 nozzle, as its profile has it.
+ENDER_START = """G90 ; use absolute coordinates
+M83 ; extruder relative mode
+M140 S[bed_temperature_initial_layer_single] ; set final bed temp
+M104 S150 ; set temporary nozzle temp to prevent oozing during homing
+G4 S10 ; allow partial nozzle warmup
+G28 ; home all axis
+G1 Z50 F240
+G1 X2 Y10 F3000
+M104 S[nozzle_temperature_initial_layer] ; set final nozzle temp
+M190 S[bed_temperature_initial_layer_single] ; wait for bed temp to stabilize
+M109 S[nozzle_temperature_initial_layer] ; wait for nozzle temp to stabilize
+G1 Z0.28 F240
+G92 E0
+G1 Y140 E10 F1500 ; prime the nozzle
+G1 X2.3 F5000
+G92 E0
+G1 Y10 E10 F1200 ; prime the nozzle
+G92 E0"""
+
+
+def test_a_probe_each_print_leaves_the_nozzle_standing_by_and_puts_the_head_back(
+    fake_orcaslicer,
+):
+    """The profile's own start sets the nozzle to its temperature before it waits for the
+    bed. With the bed probed first, that line is after the probe, so the nozzle stands by
+    through the wait and the probe. The probe leaves the head over its last point, so the
+    start's last move in the plane is made again before the prime."""
+    from apothecary.slicer import compose
+
+    probe = [compose.piece("start", "home"), compose.piece("start", "probe-each-print")]
+    lines = compose.compose_start(ENDER_START, probe).splitlines()
+
+    def at(begins: str, after: int = 0) -> int:
+        return next(i for i, line in enumerate(lines) if i >= after and line.startswith(begins))
+
+    # Between the homing and the probe the nozzle is set to nothing past standby.
+    probed = at("G29")
+    hot = [
+        line
+        for line in lines[at("G28") : probed]
+        if line.startswith("M104") and not compose._stands_by(line)
+    ]
+    assert hot == []
+    assert any(line.startswith("M104 S150") for line in lines[:probed])
+    # After the probe: the head back at the prime's start, then the nozzle's own heat,
+    # then the start's wait for it, then the prime.
+    back = at("G1 X2 Y10", probed)
+    final = at("M104", probed)
+    assert probed < back < final < at("M109") < at("G1 Y140")
+    assert lines[back].endswith("; back where the start had the head")
+    assert not compose._stands_by(lines[final])
+    # A start with no move in the plane, or no nozzle line, is left as it was but for
+    # the probe; a standby line stays where it is.
+    assert compose.compose_start("G28\nM104 S150\nM190 S60\nM109 S220", probe) == (
+        f"G28\nM104 S150\nM190 S60\n{compose.PROBE_LINE}\nM109 S220"
+    )
+    assert compose.compose_start("G28\nG1 X5 Y5\nM104 S215\nM190 S60\nM109 S215", probe) == (
+        f"G28\nG1 X5 Y5\nM190 S60\n{compose.PROBE_LINE}\n"
+        "G1 X5 Y5 ; back where the start had the head\nM104 S215\nM109 S215"
+    )
+    # A stored mesh probes nothing, and its start is the profile's own order.
+    mesh = [compose.piece("start", "home"), compose.piece("start", "stored-mesh")]
+    assert "M104 S215\nM190" in compose.compose_start("G28\nM104 S215\nM190 S60", mesh)
+
+
 def test_a_probe_each_print_needs_a_probe_and_a_start_levels_one_way(fake_orcaslicer):
     profile = _start("home", "probe-each-print")
     del profile.measured["probe_offset"]

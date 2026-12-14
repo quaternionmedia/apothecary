@@ -79,7 +79,7 @@ each with its source.
 |---|---|---|---|
 | start | `home` | The printer's own start, as its OrcaSlicer profile has it: heat, home every axis (G28), prime the nozzle; no levelling | printer_1's |
 | start | `stored-mesh` | After the last G28, turn on the stored bed mesh (M420 S1), and have the board say it and the probe's offset (M420 V, M851), which the print keeps; refused unless the newest bed reading of the printer's board is a probe whose range is under the profile's bound | built; named in the profile |
-| start | `probe-each-print` | After the last G28 and the wait for the bed, probe the bed before each print (G29 V3, saying each point), turn levelling on (M420 S1) and have the board say the mesh and the probe's offset (M420 V, M851), which the print keeps; refused without the probe whose offset the profile holds | built; named in the profile |
+| start | `probe-each-print` | After the last G28 and the wait for the bed, probe the bed before each print (G29 V3, saying each point), turn levelling on (M420 S1) and have the board say the mesh and the probe's offset (M420 V, M851), which the print keeps. The nozzle stands by until the probe is done, and the head goes back where the start had it ([below](#a-probe-before-the-nozzle-is-hot)); refused without the probe whose offset the profile holds | built; named in the profile |
 | start | `first-layer-offset` | The nozzle raised or lowered by the [first-layer offset](#a-printers-first-layer-offset) kept for the printer in its Print window: OrcaSlicer's `z_offset`, added to every Z the slicer writes; 0 until one is kept. Writes nothing into the start | printer_1's |
 | start | `parking` | The head parked clear of the part for a camera over the bed, every so many layers and at the end, as [kept for the printer](#a-printer-parked-for-the-camera) in its Print window | printer_1's |
 | filament | `printer` | The printer's one filament, named in its profile | built |
@@ -137,7 +137,26 @@ printer_1's does, and it is 0 until one is kept.
 
 The probe's own offset (`M851`) is the board's, applied when `G28` homes Z with the
 probe. The first-layer offset stands on top of it, and is never written to the board.
-The start's own lines, its prime among them, are the profile's and are not moved.
+The start's own lines, its prime among them, are the profile's and are not moved, but
+for the two a probe moves (below).
+
+### A probe before the nozzle is hot
+
+OrcaSlicer's start for the Ender sets the nozzle to its temperature and then waits for
+the bed. That is sound when the two heat together. With the bed probed first
+(`probe-each-print`) the nozzle would stand at its temperature through the bed's wait
+and the probe, which is minutes on a slow bed: the plastic runs out of it, and the first
+layer has too little. So `probe-each-print` puts two things right round the probe:
+
+- A line between the homing and the probe that sets the nozzle past standby (`M104`,
+  over 170 °C or the slice's own temperature) is moved to after the probe. The nozzle
+  keeps the standby the start gave it, and the start's own `M109` brings it up after.
+- The last move in the plane before the probe is made again after it. The probe leaves
+  the head over its last point, and the prime lines name only the axis they move along,
+  so without this the first prime line is drawn wherever the probe ended.
+
+A start that levels by `home` or `stored-mesh` probes nothing and keeps the profile's
+order: its nozzle is at temperature through the bed's wait.
 
 `first_layer_square` says which way to go. It is a square one first layer thick that declares the first layer `bed_shims` prints with: the bed probed
 first, no brim, no skirt ([its README](../parts/first_layer_square/README.md)).

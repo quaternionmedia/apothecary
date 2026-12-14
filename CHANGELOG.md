@@ -353,6 +353,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- A slice that probes the bed first no longer holds the nozzle at its temperature through the bed's wait and the probe: the nozzle stands by and is heated after the probe. The head goes back where the start had it after the probe, so the first prime line is drawn at the bed's edge and not where the probe ended.
 - Settings lists the keys the page holds under its shortcuts, each with what it does: Escape, `~`, `?`, the arrows, undo, redo, the SCAD editor's. The window listed the keys a person may change and none of these. ([doc](docs/viewer.md#settings))
 - ⏹ E-STOP says on the status line what went and to which port, that control is disarmed, and the alarm the poll after it found with what clears it. A job the stop ended says the alarm too, after "ended: cancelled". The stop wrote no line, and the job's end said cancelled alone while the alarm stood in another window. ([doc](docs/cnc.md))
 - The `~` key says what it did on the status line, as the ring's World alone does: the world alone, or every window back. The key changed the page and left the line as it was. ([doc](docs/viewer.md))
