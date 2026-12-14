@@ -130,6 +130,10 @@ STOP_ALL_COLOUR, STOP_ONE_COLOUR = "red", "#7a2a22"
 # What HOME sends, as the Machine's ⌂ does: each dialect's home of every axis.
 HOME_LINE = {"printer": "G28", "router": "$H"}
 KNOB_FOURTH = 3
+# A router with its rotary fitted turns it with the fourth knob on Jog: each step of the
+# knob this many degrees, by the step chosen (STEPS_MM), at TURN_FEED degrees a minute.
+TURN_DEG = {0.1: 1.0, 1.0: 10.0, 10.0: 90.0}
+TURN_FEED = 1000
 FEED = {"printer": 3000, "router": 1000}  # the page's jog feeds (machine_words.js)
 EXTRUDE_MM_PER_STEP = 1.0
 EXTRUDE_FEED = 200  # under gcode.EXTRUDE_FEED_MAX
@@ -516,6 +520,8 @@ class DeckController:
                         )
                     elif event.index < len(AXES):
                         self._jog(AXES[event.index], int(event.value))
+                    elif event.index == KNOB_FOURTH and self._turns_a():
+                        self._turn_a(int(event.value))
                     elif event.index == KNOB_FOURTH:
                         self._fourth(int(event.value))
                 elif event.kind == decks.KNOB_PRESS:
@@ -997,6 +1003,36 @@ class DeckController:
         )
         self._after(port)
 
+    def _turns_a(self) -> bool:
+        """Whether the fourth knob turns the rotary: on Jog, of a router whose rotary is
+        fitted, as its site says (``devices.fitted_on_port``). Elsewhere it is the spindle's."""
+        if self.machine.kind != "router" or self.screens.current != screens.KNOBS:
+            return False
+        port = self._port_quiet()
+        try:
+            filled = devices.fitted_on_port(port, "rotary") if port else None
+        except Exception:  # noqa: BLE001 -- a site not read leaves the knob the spindle's
+            return False
+        return bool(filled and filled.get("fitted"))
+
+    def _turn_a(self, steps: int) -> None:
+        """The rotary turned ``steps`` of the knob, each ``TURN_DEG`` of the step chosen, as
+        the pad's Turn A turns it: one jog, which the server bounds and asks is fitted."""
+        port = self._port()
+        if port is None or not self._ready(port) or self._stale():
+            return
+        if self._stops != self._epoch:
+            return  # a stop key since: what was turned before it is not sent
+        degrees = round(steps * TURN_DEG[self.step_mm], 2)
+        try:
+            went = self.jog(port, "A", degrees, TURN_FEED)
+        except Exception as exc:  # noqa: BLE001 -- sorted by _refused, said on the strip
+            self._refused(exc)
+            return
+        self.sent.append(getattr(went, "command", None) or f"jog A{_mm(degrees)}")
+        self.said = (f"A {'+' if degrees > 0 else ''}{_mm(degrees)}°", "grey")
+        self._after(port)
+
     def _fourth(self, steps: int) -> None:
         port = self._port()
         if port is None or not self._ready(port) or self._stale():
@@ -1108,6 +1144,8 @@ class DeckController:
             return None
 
     def _fourth_readout(self) -> Tuple[str, str]:
+        if self._turns_a():
+            return "A", f"{self._readout('a')}° · {_mm(TURN_DEG[self.step_mm])}° a step"
         if self.machine.kind == "printer":
             return "E", "1 mm a step"
         status = self._newest()

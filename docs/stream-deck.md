@@ -203,6 +203,11 @@ a program, or the deck once armed again.
 - The fourth turns the router's spindle speed in steps of 1000 rpm, or extrudes 1 mm a
   step on the printer. The spindle is turned only from a reading a few seconds old at
   most, and never down to nothing. Off is the Machine's, or a stop.
+- On a router with its rotary fitted ([docs/cnc.md](cnc.md#the-rotary-axis)), the fourth
+  on Jog turns the rotary instead: 1°, 10° or 90° a step for the steps 0.1, 1 and 10,
+  at 1000° a minute, one jog as the pad's **Turn A** sends. Its panel says A, where it
+  stands and the degrees a step. A turn of more than a turn in one jog is refused, and
+  so is any where the site says no rotary is fitted. On Cut it is the spindle's still.
 - A turn made while the machine was busy with something else, a home or a probe, is
   dropped once it is two seconds old, and the strip says so. It is never sent when the
   machine comes free.
