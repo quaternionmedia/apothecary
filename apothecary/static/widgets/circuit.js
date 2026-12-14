@@ -17,6 +17,15 @@
  * they are one source for the whole board, and its outline is dashed where that is an
  * inference.
  *
+ * Map and Schematic choose which drawing is shown. The schematic is the circuit laid out
+ * as one sheet by rule (apothecary/circuits/schematic.py, GET /circuits/{part}/sheet):
+ * a box for each connector, component and test point, its reference and the map's number
+ * over it, its pins down its right side, and at each pin a short wire and its net's name.
+ * Pins with one name are one net; a name pressed lights every pin of that net, and
+ * pressed again lets it go. A pin on no net carries a cross. A box wears the same halo
+ * and the same A and B as its mark, and is chosen by a click as its mark is. It is the
+ * sheet the KiCad file holds, which the link beside the two buttons saves.
+ *
  * Under the map every mark is listed by its number and name, a button each: pressed, or
  * its mark clicked, it is chosen, and pressed again it is let go. One chosen says what
  * it is, its pins or nets, where each fact came from, and the checks taken there with
@@ -30,7 +39,8 @@
  * mountCircuit(root, { base, say }) -> handle
  *   show(part, { board })   this part's circuit, the board named (or its first) chosen:
  *                           the part shown, or null where it has no circuit
- *   verb(action)            circuit:again (Read again): { said } or { refused }
+ *   verb(action)            circuit:again (Read again), circuit:map, circuit:schematic
+ *                           (the drawing shown): { said } or { refused }
  *   choose(name)            the thing of that name chosen, or let go where it is chosen
  *                           already: { said } or { refused }
  *   part()                  the part shown, or null
@@ -42,7 +52,7 @@
 
 import { esc } from "/static/board_text.js";
 
-export const VERBS = ["circuit:again"];
+export const VERBS = ["circuit:again", "circuit:map", "circuit:schematic"];
 const POWER = { off: "power off", on: "power on", cabled: "a cable plugged in" };
 const SIDES = { motor: "motor side", logic: "logic side", mains: "mains", both: "across both sides", unknown: "side not known" };
 const KINDS = { connector: "connector", component: "component", point: "test point" };
@@ -55,7 +65,8 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
     // part: shown; circuit: its record with its map; boards: those filed for the part;
     // board: the one chosen, or null; read: that board's readings and diagnosis;
     // chosen: the name of the thing chosen on the map.
-    const st = { part: null, circuit: null, boards: [], board: null, read: null, chosen: null, known: null, asking: 0 };
+    // view: "map" or "schematic"; sheet: the circuit as a sheet; net: the net lit on it.
+    const st = { part: null, circuit: null, boards: [], board: null, read: null, chosen: null, known: null, asking: 0, view: "map", sheet: null, net: null };
 
     root.innerHTML = `<div class="cards circuit"><div class="card wide" id="circuit-card">
         <div class="k"><span id="circuit-title">Circuit</span></div>
@@ -67,6 +78,15 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         </div>
         <div class="circuit-said" id="circuit-said" aria-live="polite" hidden></div>
         <div class="circuit-next" id="circuit-next" hidden></div>
+        <div class="row" id="circuit-view-row" hidden>
+            <button type="button" id="circuit-view-map" aria-pressed="true" title="The board from above, each thing where it stands">Map</button>
+            <button type="button" id="circuit-view-schematic" aria-pressed="false" title="The circuit as one schematic sheet: each thing a box, each pin with its net's name">Schematic</button>
+            <a id="circuit-kicad" class="s" download title="The schematic as a KiCad file, its symbols its own: open it in KiCad 10">KiCad file</a>
+        </div>
+        <div id="circuit-sheet-row" hidden>
+            <svg id="circuit-sheet" xmlns="${NS}" role="img" aria-label="The circuit as a schematic sheet: each box is listed under it by its number"></svg>
+            <p class="s" id="circuit-sheet-said"></p>
+        </div>
         <div id="circuit-map-row" hidden>
             <svg id="circuit-map" xmlns="${NS}" role="img" aria-label="The board from above: each numbered mark is listed under it"></svg>
             <p class="s" id="circuit-placed"></p>
@@ -183,6 +203,55 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         svg.innerHTML = parts.join("");
     }
 
+    // The schematic: the sheet's boxes, pins, wires and labels, in its own millimetres.
+    function drawSheet() {
+        const s = st.sheet, svg = $("circuit-sheet");
+        if (!s) { svg.innerHTML = ""; return; }
+        const c = st.circuit;
+        const right = Math.max(...s.symbols.map((y) => y.x + y.wide), ...s.labels.map((l) => l.x + 3 + 1.6 * l.net.length));
+        const bottom = Math.max(...s.symbols.map((y) => y.y + y.deep));
+        const left = Math.min(...s.symbols.map((y) => y.x)) - 4, top = Math.min(...s.columns.map(() => 20 * 1.27)) - 5;
+        svg.setAttribute("viewBox", `${left} ${top} ${right - left + 4} ${bottom - top + 6}`);
+        // Drawn at a size its names are read at, four pixels to the sheet's millimetre:
+        // a window narrower than that scrolls it sideways.
+        svg.style.width = `max(100%, ${Math.round((right - left + 4) * 4)}px)`;
+        const weigh = weights(), at = probes();
+        const side = (net) => (c.nets.find((n) => n.name === net) || {}).side || "unknown";
+        const parts = s.columns.map(([x, title]) => `<text class="column" x="${x}" y="${20 * 1.27}">${esc(title)}</text>`);
+        for (const w of s.wires) parts.push(`<line class="wire" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}"/>`);
+        for (const [x, y] of s.unjoined) parts.push(`<path class="unjoined" d="M${x - 0.8} ${y - 0.8}l1.6 1.6m0 -1.6l-1.6 1.6"><title>on no net</title></path>`);
+        for (const l of s.labels) {
+            parts.push(`<text class="net side-${side(l.net)}${st.net === l.net ? " lit" : ""}" data-net="${esc(l.net)}" x="${l.x + 0.8}" y="${l.y + 1}">${esc(l.net)}</text>`);
+        }
+        for (const y of s.symbols) {
+            const n = drawn(y.name);
+            const cls = `box ${y.kind} side-${y.side}${st.chosen === y.name ? " chosen" : ""}`;
+            const halo = weigh[y.name] ? `<rect class="halo" x="${y.x - 1.2}" y="${y.y - 1.2}" width="${y.wide + 2.4}" height="${y.deep + 2.4}" rx="1.4" opacity="${(0.25 + 0.75 * weigh[y.name]).toFixed(2)}"/>` : "";
+            const letters = at.map((name, i) => (name === y.name ? "AB"[i] : "")).join(" ").trim();
+            const pins = y.pins.map((p) => `<line class="pin${st.net && p.net === st.net ? " lit" : ""}" x1="${y.x + y.wide}" y1="${p.y}" x2="${p.x}" y2="${p.y}"/><text class="pin-name" x="${y.x + y.wide - 0.8}" y="${p.y + 0.9}">${esc(p.name)}</text><text class="pin-number" x="${y.x + y.wide + 0.5}" y="${p.y - 0.5}">${esc(p.number)}</text>`).join("");
+            parts.push(`<g class="${cls}" data-thing="${esc(y.name)}">${halo}<rect class="mark" x="${y.x}" y="${y.y}" width="${y.wide}" height="${y.deep}" rx="0.6"/><text class="ref" x="${y.x}" y="${y.y - 4.2}">${esc(y.ref)}${n ? ` · ${n.number}` : ""}</text><text class="name" x="${y.x}" y="${y.y - 1.3}">${esc(y.name)}</text>${pins}${letters ? `<g class="probe"><circle cx="${y.x - 3.4}" cy="${y.y + 2.4}" r="${letters.length > 1 ? 3.4 : 2.2}"/><text x="${y.x - 3.4}" y="${y.y + 3.4}">${letters}</text></g>` : ""}<title>${esc(y.ref)} ${esc(y.name)}: a ${KINDS[y.kind]}, ${esc(SIDES[y.side])}</title></g>`);
+        }
+        svg.innerHTML = parts.join("");
+        const lit = st.net ? s.symbols.flatMap((y) => y.pins.filter((p) => p.net === st.net).map((p) => `${y.name} ${p.name}`)) : [];
+        const net = st.net ? c.nets.find((n) => n.name === st.net) : null;
+        $("circuit-sheet-said").textContent = st.net
+            ? `${st.net}${net && net.volts != null ? `, ${net.volts} V` : ""}${net ? `, ${SIDES[net.side]}` : ""}: ${lit.join("; ")}.${net && net.words ? ` ${net.words}` : ""}`
+            : "Laid out by rule from the record, not the maker's schematic. A component's pins are its nets: which leg is which is not kept. Press a net's name to light every pin on it.";
+    }
+
+    function drawView() {
+        const c = st.circuit;
+        const sheet = st.view === "schematic";
+        $("circuit-view-row").hidden = !c;
+        $("circuit-sheet-row").hidden = !c || !sheet;
+        $("circuit-map").style.display = sheet ? "none" : "";
+        $("circuit-placed").hidden = sheet;
+        $("circuit-view-map").setAttribute("aria-pressed", String(!sheet));
+        $("circuit-view-schematic").setAttribute("aria-pressed", String(sheet));
+        if (c) $("circuit-kicad").href = `${base}/circuits/${encodeURIComponent(st.part)}/schematic.kicad_sch`;
+        if (c && sheet) drawSheet();
+    }
+
     function drawKey() {
         const c = st.circuit;
         const placed = c.board.placed || c.board.source;
@@ -285,7 +354,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         $("circuit-board-row").hidden = $("circuit-map-row").hidden = !c;
         if (!c) {
             $("circuit-empty").textContent = st.part ? `${st.part} has no circuit kept.` : "A piece's ring, Part › View › Circuit, shows its part's board here.";
-            for (const id of ["circuit-chosen", "circuit-said", "circuit-next", "circuit-modes", "circuit-readings"]) $(id).hidden = true;
+            for (const id of ["circuit-chosen", "circuit-said", "circuit-next", "circuit-modes", "circuit-readings", "circuit-view-row", "circuit-sheet-row"]) $(id).hidden = true;
             return;
         }
         const select = $("circuit-board");
@@ -295,7 +364,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         select.disabled = !st.boards.length;
         const n = st.read ? st.read.readings.length : 0;
         $("circuit-board-said").textContent = st.board ? `${n} reading${n === 1 ? "" : "s"} filed` : "nothing is read on a board of this part yet";
-        drawSaid(); drawMap(); drawKey(); drawChosen();
+        drawSaid(); drawMap(); drawKey(); drawChosen(); drawView();
     }
 
     // The part's boards and the one chosen's readings, asked for; drawn when this is
@@ -326,7 +395,8 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         }
         if (st.part !== part || !st.circuit) {
             st.circuit = await api(`/circuits/${encodeURIComponent(part)}`);
-            st.chosen = null;
+            st.sheet = await api(`/circuits/${encodeURIComponent(part)}/sheet`).catch(() => null);
+            st.chosen = null; st.net = null;
         }
         st.part = part;
         await load({ again: true, board });
@@ -339,13 +409,21 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         if (!t) return { refused: `${name} is nothing on this board's map` };
         const let_go = st.chosen === name;
         st.chosen = let_go ? null : name;
-        drawMap(); drawKey(); drawChosen();
+        drawMap(); drawKey(); drawChosen(); drawView();
         return { said: let_go ? `${name} let go` : `${name}: a ${KINDS[t.kind]}, chosen on the map` };
     }
 
     $("circuit-board").addEventListener("change", (e) => { load({ board: e.target.value || null }); });
     $("circuit-again").addEventListener("click", () => { verb("circuit:again"); });
     $("circuit-map").addEventListener("click", (e) => {
+        const g = e.target.closest("[data-thing]");
+        if (g) choose(g.dataset.thing);
+    });
+    $("circuit-view-map").addEventListener("click", () => { verb("circuit:map"); });
+    $("circuit-view-schematic").addEventListener("click", () => { verb("circuit:schematic"); });
+    $("circuit-sheet").addEventListener("click", (e) => {
+        const net = e.target.closest("[data-net]");
+        if (net) { st.net = st.net === net.dataset.net ? null : net.dataset.net; drawSheet(); return; }
         const g = e.target.closest("[data-thing]");
         if (g) choose(g.dataset.thing);
     });
@@ -357,11 +435,21 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
     });
 
     async function verb(action) {
-        if (action !== "circuit:again") return { refused: `${action} is no act of the Circuit window` };
+        if (!VERBS.includes(action)) return { refused: `${action} is no act of the Circuit window` };
+        const what = { "circuit:again": "Read again", "circuit:map": "Map", "circuit:schematic": "Schematic" }[action];
         if (!st.circuit) {
             const refused = "no circuit is shown";
-            if (say) say(`Read again: ${refused}`, "error");
+            if (say) say(`${what}: ${refused}`, "error");
             return { refused };
+        }
+        if (action !== "circuit:again") {
+            st.view = action === "circuit:schematic" ? "schematic" : "map";
+            drawView();
+            const said = st.view === "schematic"
+                ? `${st.part}'s circuit as one schematic sheet, ${st.sheet ? st.sheet.symbols.length : 0} boxes`
+                : `${st.part}'s board from above`;
+            if (say) say(`${what}: ${said}`);
+            return { said };
         }
         await load({ again: true });
         const d = diagnosis();
@@ -378,6 +466,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         part: () => (st.circuit ? st.part : null),
         has: async (part) => (await known()).parts.some((p) => p.part === part && !p.refused),
         redraw: () => { if (st.circuit) load({ again: true }); },
-        pairs: () => [[$("circuit-again"), "circuit:again"]],
+        net: () => st.net,
+        pairs: () => [[$("circuit-again"), "circuit:again"], [$("circuit-view-map"), "circuit:map"], [$("circuit-view-schematic"), "circuit:schematic"]],
     };
 }

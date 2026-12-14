@@ -2185,13 +2185,16 @@ def _feedback() -> Option:
 def _circuit() -> Option:
     """Part › View › Circuit: the part's board in Part › Circuit, drawn from its
     circuit's places, with what the readings filed at the bench say (widgets/circuit.js),
-    and Read again, which asks for them anew. Readings are filed at the command line."""
+    Read again, which asks for them anew, and Map and Schematic, the drawing shown.
+    Readings are filed at the command line."""
     return Option(
         id="circuit",
         label="Circuit",
         children=[
             Option(id="circuit:open", label="Circuit", action="circuit:open"),
             Option(id="circuit:again", label="Read again", action="circuit:again"),
+            Option(id="circuit:map", label="Map", action="circuit:map"),
+            Option(id="circuit:schematic", label="Schematic", action="circuit:schematic"),
         ],
     )
 

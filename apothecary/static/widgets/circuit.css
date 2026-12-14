@@ -75,3 +75,33 @@
 .circuit-modes li.ruled { text-decoration: line-through; }
 .circuit-modes li.remains b { color: var(--ink); }
 .circuit-modes .fix { display: block; }
+
+/* Map or Schematic, and the schematic: the sheet's own millimetres, light on dark. */
+#circuit-card button[aria-pressed="true"] { background: #3a463a; border-color: var(--ink-2); }
+#circuit-kicad { color: var(--ink-2); margin-left: 0.4rem; }
+#circuit-sheet-row { overflow-x: auto; }
+#circuit-sheet { display: block; width: 100%; background: #141814; border: 1px solid #2b332b; border-radius: 4px; }
+#circuit-sheet .column { font-size: 3px; fill: #9aa69a; }
+#circuit-sheet .wire, #circuit-sheet .pin { stroke: #6f7a6f; stroke-width: 0.25; }
+#circuit-sheet .pin.lit { stroke: #7df2c8; stroke-width: 0.6; }
+#circuit-sheet .unjoined { stroke: #a3ada3; stroke-width: 0.3; fill: none; }
+#circuit-sheet .net { font-size: 2.4px; fill: var(--ink); cursor: pointer; }
+#circuit-sheet .net.side-motor { fill: #f0a868; }
+#circuit-sheet .net.side-logic { fill: #7dbdf2; }
+#circuit-sheet .net.lit { fill: #7df2c8; font-weight: 700; text-decoration: underline; }
+#circuit-sheet .box { cursor: pointer; }
+#circuit-sheet .box .mark { stroke-width: 0.3; fill-opacity: 0.5; }
+#circuit-sheet .side-motor .mark { fill: #8f4a17; stroke: #f0a868; }
+#circuit-sheet .side-logic .mark { fill: #1c5a96; stroke: #7dbdf2; }
+#circuit-sheet .side-both .mark { fill: #62438f; stroke: #c0a6ea; }
+#circuit-sheet .side-mains .mark { fill: #8f2a2a; stroke: #ee8a8a; }
+#circuit-sheet .side-unknown .mark { fill: #474e47; stroke: #a3ada3; }
+#circuit-sheet .chosen .mark { stroke: #fff; stroke-width: 0.7; fill-opacity: 0.9; }
+#circuit-sheet .halo { fill: none; stroke: #ffd447; stroke-width: 0.6; }
+#circuit-sheet .ref { font-size: 2.2px; fill: #9aa69a; }
+#circuit-sheet .name { font-size: 2.6px; fill: var(--ink); font-weight: 600; }
+#circuit-sheet .pin-name { font-size: 2.2px; fill: #fff; text-anchor: end; pointer-events: none; }
+#circuit-sheet .pin-number { font-size: 1.6px; fill: #9aa69a; }
+#circuit-sheet .probe circle { fill: #0f2a22; stroke: #7df2c8; stroke-width: 0.4; }
+#circuit-sheet .probe text { font-size: 2.6px; font-weight: 700; fill: #7df2c8; text-anchor: middle; }
+#circuit-sheet-said { margin: 0.25rem 0; font-size: 0.74rem; color: var(--ink-2); }

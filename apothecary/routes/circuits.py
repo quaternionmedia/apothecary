@@ -6,6 +6,11 @@ page's Circuit window draws them (``apothecary/circuits``; docs/circuits.md).
 - ``GET /circuits/{part}``: the part's circuit whole, its ``map`` (each connector,
   component and test point that has a place, with the side of the board its net is on),
   and ``unread``, the diagnosis of a board nothing has been read on.
+- ``GET /circuits/{part}/sheet``: the circuit laid out as one schematic sheet
+  (``circuits.schematic``): each symbol with its pins and their nets, the wires and the
+  labels, which the page draws.
+- ``GET /circuits/{part}/schematic.kicad_sch``: that sheet as a KiCad schematic, a file
+  to save and open in KiCad.
 - ``GET /circuits/{part}/boards/{board}``: the readings filed under the board that
   count, the diagnosis, and the places a reading confirmed. A board nothing is filed
   under answers the diagnosis of no readings.
@@ -21,8 +26,9 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import PlainTextResponse
 
-from ..circuits import diagnosis, readings, record, seam
+from ..circuits import diagnosis, kicad, readings, record, schematic, seam
 from ..circuits.models import Circuit
 
 router = APIRouter(tags=["circuits"])
@@ -140,6 +146,22 @@ def circuit(part: str) -> Dict[str, Any]:
         "map": drawn(found),
         "unread": diagnosis.diagnose(found, []).model_dump(mode="json"),
     }
+
+
+@router.get("/circuits/{part}/sheet")
+def sheet(part: str) -> Dict[str, Any]:
+    """The part's circuit as one schematic sheet."""
+    return schematic.sheet_of(_circuit(part)).model_dump(mode="json")
+
+
+@router.get("/circuits/{part}/schematic.kicad_sch", response_class=PlainTextResponse)
+def kicad_schematic(part: str) -> PlainTextResponse:
+    """The sheet as a KiCad schematic, offered as a file."""
+    text = kicad.schematic_text(schematic.sheet_of(_circuit(part)))
+    return PlainTextResponse(
+        text,
+        headers={"Content-Disposition": f'attachment; filename="{part}.kicad_sch"'},
+    )
 
 
 def _taken(part: str, board: str) -> List[readings.Reading]:

@@ -5,6 +5,9 @@ here: run `apothecary problems`.
 
 ## Open in this repository
 
+- A circuit's KiCad schematic joins pins by their nets' names, with no wire drawn from
+  one box to another, and a KiCad schematic is not read into a record. KiCad is not
+  among what `apothecary check` lists ([docs/circuits.md](docs/circuits.md#as-a-schematic-and-in-kicad)).
 - A board's circuit is written out for codecarto and nothing there reads it: the
   reader of the seam, its routes and its panel are codecarto's own change
   ([docs/circuits.md](docs/circuits.md#written-out-for-codecarto)).

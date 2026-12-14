@@ -180,3 +180,49 @@ def test_a_part_with_no_circuit_has_no_circuit_cell(page: Page, url: str):
     open_garage(page, url)
     rings.on_row(page, "printer_1", "Part", "View")
     assert "Circuit" not in rings.labels(page)
+
+
+@pytest.mark.e2e
+def test_schematic_shows_the_circuit_as_one_sheet_and_a_net_s_name_lights_its_pins(
+    page: Page, url: str
+):
+    _open(page, url)
+    window = _circuit(page)
+    sheet = window.locator("#circuit-sheet")
+    expect(sheet).to_be_hidden()
+    window.locator("#circuit-view-schematic").click()
+    said(page, f"Schematic: {PART}'s circuit as one schematic sheet, 15 boxes")
+    expect(sheet).to_be_visible()
+    expect(window.locator("#circuit-map")).to_be_hidden()
+    expect(window.locator("#circuit-view-schematic")).to_have_attribute("aria-pressed", "true")
+    # A box for each thing, its reference and the map's number over it, its pins named.
+    expect(sheet.locator(".box")).to_have_count(15)
+    clm = sheet.locator(".box[data-thing='A-CLM']")
+    expect(clm.locator(".ref")).to_have_text("J1 · 1")
+    expect(clm.locator(".pin-name")).to_have_text(["EN", "DIR", "STP", "GND", "DC"])
+    # The motor's four pins are on no net: a cross each.
+    assert sheet.locator(".unjoined").count() == 6
+    # The next check's places wear their letters here as on the map, and the halo too.
+    expect(sheet.locator(".box[data-thing='header 5V'] .probe text")).to_have_text("A")
+    expect(sheet.locator(".box[data-thing='USB chip'] .halo")).to_have_count(1)
+    # A net's name pressed lights every pin on it and says them; again lets it go.
+    sheet.locator(".net[data-net='24V']").first.click()
+    expect(sheet.locator(".net.lit")).to_have_count(4)
+    expect(sheet.locator(".pin.lit")).to_have_count(4)
+    expect(window.locator("#circuit-sheet-said")).to_contain_text(
+        "24V, 24 V, motor side: A-CLM DC; "
+    )
+    sheet.locator(".net[data-net='24V']").first.click()
+    expect(sheet.locator(".net.lit")).to_have_count(0)
+    # A box is chosen as its mark is.
+    clm.click()
+    expect(window.locator("#circuit-chosen")).to_contain_text("Pin 1 is at the end beside A-Motor.")
+    assert "chosen" in clm.get_attribute("class")
+    # The file KiCad opens is the sheet drawn.
+    link = window.locator("#circuit-kicad")
+    assert link.get_attribute("href").endswith(f"/circuits/{PART}/schematic.kicad_sch")
+    # The ring's Map is the other drawing again.
+    rings.on_row(page, ROUTER, "Part", "View", "Circuit", "Map")
+    said(page, f"Map: {PART}'s board from above")
+    expect(sheet).to_be_hidden()
+    expect(window.locator("#circuit-map")).to_be_visible()

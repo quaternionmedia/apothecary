@@ -894,6 +894,17 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "a button that asks for the board's readings again",
     ),
+    "circuit-view-map": (WIDGET, WHAT_YOU_SEE, "a button that shows the board from above"),
+    "circuit-view-schematic": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that shows the circuit as one schematic sheet",
+    ),
+    "circuit-kicad": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a link that saves the schematic as a KiCad file",
+    ),
     "circuit-name": (
         WIDGET,
         WHAT_YOU_SEE,
@@ -1482,6 +1493,10 @@ RING_BACKED: Dict[str, str] = {
     # seen and note filed, or a person taken to the first field when nothing is. Note files
     # the note alone, or takes a person to its field; Take turn and Undo turn are the buttons'.
     "circuit-again": "circuit:again",
+    "circuit-view-map": "circuit:map",
+    "circuit-view-map:click:verb": "circuit:map",
+    "circuit-view-schematic": "circuit:schematic",
+    "circuit-view-schematic:click:verb": "circuit:schematic",
     "circuit-again:click:verb": "circuit:again",
     "feedback-measure": "feedback:measure",
     "measure-read": "feedback:measure",
@@ -2275,6 +2290,18 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "a connector, component or test point chosen on the board's map: what it is, where "
         "that came from and what was read there",
+    ),
+    "circuit-view-map:click:verb": (WIDGET, WHAT_YOU_SEE, "showing the board from above"),
+    "circuit-view-schematic:click:verb": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "showing the circuit as one schematic sheet",
+    ),
+    "circuit-sheet:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a net's name pressed on the schematic, lighting every pin on it, or a box chosen "
+        "as its mark on the map is",
     ),
     "circuit-names:click:closest": (
         LIST,

@@ -109,6 +109,7 @@ GROUPS = {
             "test_circuit_router_board.py",
             "test_circuit_cli.py",
             "test_circuit_routes.py",
+            "test_circuit_schematic.py",
             "test_board_by_part.py",
             "test_rotary_module.py",
             "test_firmware_rotary.py",

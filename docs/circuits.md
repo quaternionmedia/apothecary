@@ -129,6 +129,11 @@ the **Circuit** window, one of the Part's, on the part's board.
 - **A halo** is on a mark that a failure still remaining reaches, by the thing itself or
   by a net it is on. It is stronger the more of them do. There is none until a reading
   has ruled something out.
+- **Map** and **Schematic** choose the drawing. The schematic is the circuit as one sheet:
+  a box for each thing with its reference and the map's number, each pin with its net's
+  name. A net's name pressed lights every pin on that net and says them. A box wears
+  the same halo and the same A and B as its mark, and is chosen by a click as its mark
+  is. **KiCad file** saves the sheet as a KiCad schematic.
 - **The names** under the map list every mark by its number, a button each. A name
   pressed, or its mark clicked, chooses the thing. Pressed again, it is let go.
 - **A thing chosen** says what it is, its pins or nets, where each fact came from, the
@@ -136,8 +141,8 @@ the **Circuit** window, one of the Part's, on the part's board.
 - **The board** drop-down holds the boards readings are filed under for the part.
 - **Last** are every failure mode, remaining with its fix or ruled out with the reading
   that did it, and the readings that count.
-- **Read again** asks for the readings anew, after one is filed at the bench. It is also
-  the ring's Circuit › Read again.
+- **Read again** asks for the readings anew, after one is filed at the bench. It, Map and
+  Schematic are also cells of the ring's Circuit.
 
 The page files nothing. `/circuits` serves what it draws:
 
@@ -145,8 +150,45 @@ The page files nothing. `/circuits` serves what it draws:
 |---|---|
 | `GET /circuits` | The parts with a circuit, and the boards read |
 | `GET /circuits/{part}` | The circuit, its `map`, and `unread`: the diagnosis of a board nothing is read on |
+| `GET /circuits/{part}/sheet` | The circuit laid out as one schematic sheet |
+| `GET /circuits/{part}/schematic.kicad_sch` | That sheet as a KiCad schematic, a file to save |
 | `GET /circuits/{part}/boards/{board}` | The board's readings that count, and the diagnosis |
 | `GET /circuits/{part}/boards/{board}/seam` | The seam, as `circuit export` writes it |
+
+## As a schematic, and in KiCad
+
+A circuit kept here is no drawn schematic. It says what is on which net, and a sheet is
+laid out from that by rule (`apothecary/circuits/schematic.py`), the same each time.
+
+- A connector, a component and a test point are each a **box**, its pins down its right
+  side. A connector's pins are its own. A component has a pin for each net it is across,
+  named for the net, since which of its legs is which is not kept.
+- Boxes stand in three **columns** by the side of the board they are on: the motor side,
+  what is across both or on neither, and the logic side.
+- Each pin on a net has a short wire and the net's name. Pins with one name are one net.
+  A pin on no net carries a cross.
+- A box's reference is J, U or TP and a number, in the record's order.
+
+```bash
+apothecary circuit schematic anolex_4060_evo_ultra_2 --out router.kicad_sch --check
+```
+
+`circuit schematic` writes the sheet as a KiCad schematic, in the format KiCad 10 saves
+(`apothecary/circuits/kicad.py`). Its symbols are drawn here and carried in the file.
+Nothing of KiCad's symbol libraries is used, and KiCad is not needed to write it. Every
+id in the file is made from the names in it, so one circuit is one file.
+
+`--check` asks KiCad, where it is installed: the nets KiCad reads in the file are set
+beside the record's, pin for pin, and KiCad's own rules check is run. A net that differs
+or an error ends the command with 1. KiCad's command line is `kicad-cli` on `PATH`, the
+Flatpak `org.kicad.KiCad`, or what `APOTHECARY_KICAD_CLI` names. The tests that ask
+KiCad skip where it is not installed.
+
+KiCad warns of two things in such a file, and both are so: its symbols are in no
+library of KiCad's, and a net may have one pin.
+
+On the page, **Schematic** beside **Map** draws the same sheet
+([On the page](#on-the-page)), and **KiCad file** saves it.
 
 ## Written out for codecarto
 

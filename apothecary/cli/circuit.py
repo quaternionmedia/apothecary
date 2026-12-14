@@ -5,7 +5,8 @@ filed under. ``circuit show PART`` is the board: its connectors pin by pin, its 
 components and test points, each with where the fact came from, and its checks and
 failure modes. ``circuit read`` files one reading of a check under a board's name, a
 number or an outcome's name, and says what it changed. ``circuit undo`` marks one
-undone. ``circuit diagnose`` says which failure modes remain, which are ruled out
+undone. ``circuit schematic`` writes the circuit as a KiCad schematic, and with
+``--check`` has KiCad read it back. ``circuit diagnose`` says which failure modes remain, which are ruled out
 and by what, and the check to take next. ``circuit export`` writes the circuit, its
 readings and the diagnosis as one graph document, the seam codecarto reads
 (``apothecary/circuits/seam.py``).
@@ -24,8 +25,8 @@ from typing import Optional
 import click
 
 from ..circuits import diagnosis as dx
+from ..circuits import kicad, record, schematic, seam
 from ..circuits import readings as rd
-from ..circuits import record, seam
 from ..circuits.models import Circuit
 
 POWER = {"off": "power off", "on": "power on", "cabled": "a cable plugged in"}
@@ -180,6 +181,64 @@ def diagnose(board: str, part: Optional[str]):
     for place in result.confirmed:
         click.echo(f"confirmed: {place}")
     _said(result, found)
+
+
+@circuit.command("schematic")
+@click.argument("part")
+@click.option(
+    "--out",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Write the KiCad schematic here; without it, to standard output.",
+)
+@click.option(
+    "--check",
+    is_flag=True,
+    help="Ask KiCad for the nets it reads in the file and for its rules check of it.",
+)
+def schematic_(part: str, out: Optional[Path], check: bool):
+    """A part's circuit as a KiCad schematic, laid out by rule from the record: every
+    pin on a net carries the net's name, and the symbols are the file's own. With
+    --check, KiCad's command line reads the file back and its nets are set beside the
+    record's."""
+    found = _or_die(record.of, part)
+    sheet = schematic.sheet_of(found)
+    text = kicad.schematic_text(sheet)
+    if out is not None:
+        out.write_text(text, encoding="utf-8")
+        click.echo(
+            f"{out}: {len(sheet.symbols)} symbols, {len(sheet.nets())} nets, "
+            f"{len(sheet.unjoined)} pins left unjoined"
+        )
+    elif not check:
+        click.echo(text, nl=False)
+    if not check:
+        return
+    try:
+        read = kicad.netlist_of(text)
+        report = kicad.erc(text)
+    except (kicad.Missing, kicad.Failed) as exc:
+        raise click.ClickException(str(exc)) from exc
+    kept = {name: sorted(pins) for name, pins in sheet.nets().items()}
+    click.echo(f"KiCad {kicad.version()} reads {len(read)} nets in it")
+    wrong = sorted(n for n in set(read) | set(kept) if read.get(n) != kept.get(n))
+    for name in wrong:
+        click.echo(
+            f"  {name}: KiCad reads {', '.join(read.get(name, [])) or 'no such net'}; "
+            f"the record has {', '.join(kept.get(name, [])) or 'no such net'}"
+        )
+    if not wrong:
+        click.echo("  each is the record's, pin for pin")
+    found_ = kicad.violations(report)
+    errors = [words for severity, words in found_ if severity == "error"]
+    counted: dict = {}
+    for severity, words in found_:
+        counted[(severity, words)] = counted.get((severity, words), 0) + 1
+    click.echo(f"KiCad's rules check: {len(errors)} errors, {len(found_) - len(errors)} warnings")
+    for (severity, words), n in sorted(counted.items()):
+        click.echo(f"  {n} {severity}: {words}")
+    if wrong or errors:
+        raise click.ClickException("the file does not say what the record says")
 
 
 @circuit.command("export")
