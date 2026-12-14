@@ -9,6 +9,44 @@ The tool fitted is one of the machine's slots
 ([cnc.md](cnc.md#the-machines-size-and-changing-it)), so it is among the machine's
 numbers and is kept as they are, with **⇩ Keep here**.
 
+## The windows
+
+The Tool is a system of windows of its own ([viewer.md](viewer.md#the-windows)), in the
+Machine group. Its subject is the machine in front: the piece selected where that is a
+printer or a router, else the last one that was, which the browser keeps for the site.
+⚙ View › Tool view lays its windows out with Selected and Parameters.
+
+| Window | |
+|---|---|
+| Tool | The machine and its slot, the tool fitted in words, and a drawing to its numbers: an end mill by its width, flutes and cutting length, a nozzle in section by its bore and what it is made of. Under it, each of the slot's numbers as the control Parameters builds for it, two places to choose a photograph, and **Stage**, **⇩ Keep here** and **Revert** |
+| What follows | The lines of [What follows](#what-follows) for the tool fitted. Once a number is changed it says what would follow from the tool described, headed *Were … fitted (not kept)* |
+| Rack | The site's [rack](#the-rack): the tools this machine takes, each with its photograph, its numbers and its note, then other machines'. A name box and **To rack**; on each row **Use**, **Photo** and **Remove** |
+| Record | The machine's dated record of its tool: what was fitted, and what it replaced |
+
+Changing a number in the Tool window describes a tool and keeps nothing. The drawing
+shows the tool described over a dashed outline of the one fitted.
+
+- **Stage** puts the tool described on the machine as Parameters stages any number. The
+  window then says what is staged and not kept.
+- **⇩ Keep here** keeps what is staged for the machine, as the same button in Selected
+  does. The machine has the new tool for everyone, and its record has a line.
+- **Revert** puts the controls back on the tool fitted.
+- **Use** on a rack row puts that tool in the controls and stages it.
+
+**A photograph** is optional. Choose one of the tool coming off, of the tool going on,
+or both, before Stage: each tool is then kept on the rack, under its description where
+it had no name, with its photograph. **Photo** on a rack row takes or replaces that
+tool's photograph at any time. On a phone the chooser opens the camera.
+
+The Tool's verbs are cells of the ring, Panels › Machine › Tool: the window, What
+follows, Rack, Record, Tool view, Stage and Revert. Rack is its window, then To rack,
+Use, Photo and Remove, the last three on the rack's tool chosen by a click on its row.
+The Tool view's cell is here because Panels › Windows has its eight.
+
+The Tool is meant to have a group of its own on the ring, beside the Airgap. Panels has
+its eight groups, so that waits for the ring's top level to be laid out again. Until
+then the Tool is the Machine's: its cell, and its colour.
+
 ## The rack
 
 A machine has one tool fitted at a time and a workshop has several. A site's rack

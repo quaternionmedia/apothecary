@@ -98,7 +98,20 @@ OPENING = {
         "/viewer/sites/garage",
         lambda page: page.evaluate("() => window.apothecaryPanels.open('procedure')"),
     ),
+    # The Tool: the garage's router chosen, its end mill the machine in front's tool.
+    "tool": Opening(
+        "tool",
+        "/viewer/sites/garage",
+        lambda page: page.evaluate(
+            "() => { window.fractalViewer.selectPath('cnc_router');"
+            " window.apothecaryPanels.open('tool'); }"
+        ),
+    ),
 }
+
+# Where a system's view has its cell on the ring, where that is not Panels › Windows
+# (its entry's `cell_in`).
+VIEW_AT = {"tool": ("Panels", "Machine", "Tool")}
 
 
 # What a section's window shows once its subject is open: a selector inside it that is
@@ -138,6 +151,9 @@ SHOWS = {
     "family-deliveries": ".family-deliveries",
     "family-joe": ".member-ui[data-member='joe'] .member-said",
     "family-alfred": ".member-ui[data-member='alfred'] .member-said",
+    "tool-follows": ".tool-follows .tool-line",
+    "tool-rack": ".tool-rack-name",
+    "tool-record": ".tool-none, .tool-record",
 }
 
 # A verb on a ring that acts on a section, carried as a person carries it: the ring
@@ -147,6 +163,8 @@ VERB = {
     "machine-printer": ("printer_1", ("Device", "Poll"), "machine-status"),
     "machine-router": ("cnc_router", ("Device", "Poll"), "machine-status"),
     "airgap": ("", ("Panels", "Airgap", "Sweep"), "airgap-sweep"),
+    # Revert keeps nothing: the controls are on the tool fitted already.
+    "tool": ("", ("Panels", "Machine", "Tool", "Revert"), "tool-follows"),
 }
 
 CASES = list(OPENING)
@@ -252,6 +270,7 @@ def test_every_system_and_section_has_a_line_here():
     """A system the registry gains says how it is opened, and each section what its
     window shows: the two tables above."""
     assert {o.system for o in OPENING.values()} == {system.id for system in SYSTEMS}
+    assert set(VIEW_AT) == {system.id for system in SYSTEMS if system.cell_in}
     # A system with sections for kinds of subject has a case for each kind.
     for system in SYSTEMS:
         kinds = {k for s in system.sections for k in _kinds(s)}
@@ -310,7 +329,7 @@ def test_a_system_opens_its_main_window_and_each_section_opened_from_windows_sho
 def test_a_systems_view_lays_out_every_window_of_it(page: Page, url: str, case: str):
     _opened(page, url, case)
     system, sections = _sections(case)
-    rings.on_world(page, "Panels", "Windows", system.cell)
+    rings.on_world(page, *VIEW_AT.get(system.id, ("Panels", "Windows")), system.cell)
     expect(page.locator("#status")).to_contain_text(f"The {system.title} view")
     for window in [system.main, *(system.window(s.id) for s in sections)]:
         assert windows.state(page, window)["open"] is True, window
@@ -412,7 +431,7 @@ def test_sections_with_nothing_to_show_are_minimised_until_they_have(
     page.goto(f"{url}{where}")
     _loaded(page)
     system, sections = _sections(case)
-    rings.on_world(page, "Panels", "Windows", system.cell)
+    rings.on_world(page, *VIEW_AT.get(system.id, ("Panels", "Windows")), system.cell)
     emptied(page)
     for section in sections:
         state = windows.state(page, system.window(section.id))

@@ -1562,7 +1562,30 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
         ("Bed", None, 4),
         # Its name, typed in Selected.
         ("Rename", "machine:rename", 9),
+        # Its tool: the bit or nozzle, its sections, its view and its verbs.
+        ("Tool", None, 3),
     ]
+    tool = machine.children[-1]
+    assert [(c.label, c.action, c.cell) for c in tool.children] == [
+        ("Tool", "panel:toggle:tool", 8),
+        ("What follows", "panel:toggle:tool-follows", 6),
+        ("Rack", None, 2),
+        ("Record", "panel:toggle:tool-record", 4),
+        # Its view, here since Panels › Windows has no ninth cell.
+        ("Tool view", "panel:view:tool", 9),
+        ("Stage", "tool:stage", 3),
+        ("Revert", "tool:revert", 1),
+    ]
+    assert [(c.label, c.action) for c in tool.children[2].children] == [
+        ("Rack", "panel:toggle:tool-rack"),
+        ("To rack", "tool:rack"),
+        ("Use", "tool:use"),
+        ("Photo", "tool:photo"),
+        ("Remove", "tool:remove"),
+    ]
+    assert address_of(root, "tool:stage") == "4433"
+    for verb in ("stage", "revert", "rack", "use", "photo", "remove"):
+        assert carried_by(f"tool:{verb}").name == "VIEWER"
     assert address_of(root, "panel:pad") == "446"
     assert carried_by("panel:pad").name == "VIEWER"
     assert address_of(root, "machine:rename") == "449"
@@ -1826,7 +1849,7 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
     # A focused system whose main window the page hands to the systems module
     # (static/systems.js, a hook with `main`) is registered there, from its entry.
     by_systems = re.findall(r"^ {20}([\w-]+): \{\n {24}main:", page, re.M)
-    assert by_systems == ["airgap"]
+    assert by_systems == ["airgap", "tool"]
     registered += [by_id(sid).main for sid in by_systems]
     # An armed printer's control pad is Panels › Machine › Control pad's, not a toggle;
     # the Tour docked is Panels › Windows › Tour's and Dock tour's.

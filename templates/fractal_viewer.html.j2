@@ -921,6 +921,7 @@
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/deck.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/tour_popover.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/airgap.css">
+    <link rel="stylesheet" href="{{ base_url }}/static/widgets/tool.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/models.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/instructions.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/marks.css">
@@ -998,6 +999,7 @@
         import { mountBuild, mountRawFlash } from '/static/widgets/sketches.js';
         import { mountTasks } from '/static/widgets/tasks.js';
         import { mountAirgap } from '/static/widgets/airgap.js';
+        import { mountTool } from '/static/widgets/tool.js';
         import { mountMotion } from '/static/widgets/motion.js';
         import { mountBadge } from '/static/widgets/badge.js';
         import { mountFeedback } from '/static/widgets/feedback.js';
@@ -2106,6 +2108,18 @@
                             this.airgap = this.mountAirgap(slot, sections);
                             window.apothecaryAirgap = this.airgap;
                             return this.airgap;
+                        },
+                        shown: (widget) => widget.load(),
+                    },
+                    // The Tool: the bit in a router or the nozzle on a printer
+                    // (widgets/tool.js), on the machine in front: the piece selected
+                    // where it is a machine with a tool of its own, else the last that was.
+                    tool: {
+                        main: { title: 'Tool' },
+                        mount: (slot, sections) => {
+                            this.tool = this.mountTool(slot, sections);
+                            window.apothecaryTool = this.tool;
+                            return this.tool;
                         },
                         shown: (widget) => widget.load(),
                     },
@@ -5647,6 +5661,8 @@
                 this.refocus(focused);
                 // Models follows the shape chosen on a mat, while it is shown.
                 if (this.modelsWidget && this.panels.isShown('models')) this.modelsWidget.follow();
+                // The Tool follows the machine in front and what is kept for it, while shown.
+                if (this.tool && this.systems.tool && [this.systems.tool.id, ...Object.keys(this.systems.tool.sections).map((id) => `tool-${id}`)].some((id) => this.panels.isShown(id))) this.tool.follow();
             }
 
             // What has the focus in Selected -- its body, or its pinned bar -- as a selector
@@ -6753,6 +6769,8 @@
             }
 
             async refreshStage() {
+                // The Tool says what is staged for its machine's tool, as it changes.
+                if (this.tool) this.tool.redraw();
                 const target = this.editorTarget;
                 const summary = this.partEl('#stage-summary');
                 const apply = this.partEl('#apply-btn');
@@ -11490,6 +11508,46 @@
                 return bench;
             }
 
+            // The Tool's world: the machine in front, its numbers staged as Parameters
+            // stages them, and Keep here (widgets/tool.js).
+            toolMachine() {
+                const selected = this.selectedName && this.selectedName !== FLOOR_KEY ? this.renderNodeByKey[this.selectedName] : null;
+                const has = (node) => (node?.slots || []).some((s) => (s.id === 'tool' || s.id === 'nozzle') && Object.keys(s.params || {}).length);
+                // The last one is kept per browser, by site, so a page loaded again has it in front.
+                const key = `apothecary.tool-machine:${this.siteName}`;
+                if (has(selected)) {
+                    this._toolMachine = { site: this.siteName, path: this.selectedName };
+                    try { localStorage.setItem(key, this.selectedName); } catch (e) { /* kept for this page alone */ }
+                } else if (!this._toolMachine || this._toolMachine.site !== this.siteName) {
+                    let last = null;
+                    try { last = localStorage.getItem(key); } catch (e) { last = null; }
+                    if (last && has(this.renderNodeByKey[last])) this._toolMachine = { site: this.siteName, path: last };
+                }
+                const kept = this._toolMachine;
+                return kept && kept.site === this.siteName && has(this.renderNodeByKey[kept.path]) ? kept : null;
+            }
+            async stageTool(path, numbers) {
+                if (this.selectedName !== path && !this.selectPath(path)) return { ok: false, said: `${path} is not in ${this.siteName}` };
+                const target = await this.editorOn(path, { focus: false });
+                const stage = target && this.partStages[target.key];
+                if (!stage) return { ok: false, said: `${path}'s numbers could not be opened: Part › Edit opens them` };
+                if (target.part && target.scadUrl) await this.scadLoading;
+                for (const [name, value] of Object.entries(numbers)) this.stageValue(target, name, value);
+                this.showStaged(target);
+                return { ok: true, said: `${path}: staged` };
+            }
+            mountTool(slot, sections) {
+                const world = {
+                    machine: () => this.toolMachine(),
+                    stage: (path, numbers) => this.stageTool(path, numbers),
+                    staged: (path) => (this.selectedName === path && this.editorTarget ? this.partStages[this.editorTarget.key]?.staged ?? null : null),
+                    keep: (path) => this.keepBuilt(path),
+                    controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
+                    showSection: (id) => this.systems.tool.showSection(id),
+                };
+                return mountTool(slot, { base: BASE_URL, say: (text, kind) => this.setStatus(text, kind), world, sections });
+            }
+
             // The Airgap panel's world: the airgap part's text as the editor has it (its
             // own file while it is not being edited), whether the editor is on it, a write of
             // values into that text (the text is the truth: the panel then follows the text),
@@ -13368,6 +13426,14 @@
                     viewer.systems.airgap.widget().act(action.slice('airgap:'.length));
                     return;
                 }
+                // A Tool verb: its window shown, and the verb done on the machine in
+                // front; what it did, or refused, is the window's own last word.
+                if (action.startsWith('tool:')) {
+                    viewer.panels.open('tool');
+                    await viewer.systems.tool.widget().load();
+                    await viewer.systems.tool.widget().act(action.slice('tool:'.length));
+                    return;
+                }
                 // Panels › Tools › Docs: the documentation in a new tab, as the header's Docs opens it.
                 if (action === 'panel:docs') {
                     const docs = document.getElementById('docs-link');
@@ -13717,6 +13783,11 @@
             ['.airgap-play', 'airgap:play'], ['.airgap-run', 'airgap:sweep'], ['.airgap-to-editor', 'airgap:to-editor'], ['.airgap-from-editor', 'airgap:from-editor'],
             ['.airgap-copy-scad', 'airgap:copy-scad'], ['.airgap-copy-metrics', 'airgap:copy-metrics'], ['.airgap-reset', 'airgap:reset'],
         ];
+        // The Tool's buttons, by the verb each one is (Panels › Machine › Tool).
+        const TOOL_VERBS = [
+            ['.tool-stage', 'tool:stage'], ['.tool-revert', 'tool:revert'], ['.tool-to-rack', 'tool:rack'],
+            ['.tool-use', 'tool:use'], ['.tool-photo', 'tool:photo'], ['.tool-remove', 'tool:remove'],
+        ];
         // The header's Tour and the tour box's controls, by the cell each one is
         // (Panels › Windows › Tour, widgets/tour_popover.js).
         const TOUR_VERBS = [
@@ -13814,6 +13885,7 @@
             }
             const airgap = document.querySelector(".panel[data-panel='airgap']");
             if (airgap) for (const [selector, action] of AIRGAP_VERBS) for (const el of airgap.querySelectorAll(selector)) pairs.push([el, action]);
+            for (const root of document.querySelectorAll('.tool-ui')) for (const [selector, action] of TOOL_VERBS) for (const el of root.querySelectorAll(selector)) pairs.push([el, action]);
             annotate(ring, pairs);
         }
         let pending = null;

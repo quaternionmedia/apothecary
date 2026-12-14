@@ -68,6 +68,9 @@ class System:
     cell: str
     # How a person opens its subject: said where its view is asked for without it.
     opened_by: str
+    # The ring that holds its view's cell where that is not Panels › Windows, whose
+    # eight cells are taken: a window's id, the view's cell being in that window's ring.
+    cell_in: Optional[str] = None
     # Registered only while its subject is open (a board's Machine), and left out
     # of the layout a browser remembers.
     transient: bool = False
@@ -469,9 +472,77 @@ FAMILY = System(
 )
 
 
+TOOL = System(
+    id="tool",
+    title="Tool",
+    # A machine's tool is the machine's: its windows wear the Machine's colour and its
+    # cell is Panels › Machine › Tool.
+    group="Machine",
+    # The Tool: the bit in a router or the nozzle on a printer, drawn to its numbers,
+    # with a control for each, and Stage, Keep here and Revert.
+    main="tool",
+    cell="Tool view",
+    cell_in="tool",
+    opened_by="a printer or a router selected in Site",
+    sections=(
+        Section(
+            "follows",
+            "What follows",
+            "what a toolpath or a slice takes from the tool fitted, or would from the one "
+            "described: passes, feeds, the deepest cut and the allowance; the slicer's "
+            "machine, its process and the first-layer offset",
+            home="column",
+            verbs=("tool:stage", "tool:revert"),
+        ),
+        Section(
+            "rack",
+            "Rack",
+            "the site's bits and nozzles not fitted, each with its numbers, a note and a "
+            "photograph where one was taken: kept from the one described, used from its "
+            "row, removed",
+            home="column",
+            verbs=("tool:rack", "tool:use", "tool:photo", "tool:remove"),
+        ),
+        Section(
+            "record",
+            "Record",
+            "the machine's dated record of its tool: what was fitted, and what it replaced",
+            home="tool-follows",
+        ),
+    ),  # fmt: skip
+    # The Tool beside the world with what follows under it, then the rack over Selected
+    # and Parameters, where what is staged is seen and Keep here keeps it.
+    view={
+        "row": [
+            {"world": True, "size": 36},
+            {
+                "column": [
+                    {"stack": ["tool"], "size": 56},
+                    {
+                        "stack": ["tool-follows", "tool-record"],
+                        "size": 44,
+                        "active": "tool-follows",
+                    },
+                ],
+                "size": 32,
+            },
+            {
+                "column": [
+                    {"stack": ["tool-rack"], "size": 40},
+                    {"stack": ["selected", "site"], "size": 30, "active": "selected"},
+                    {"stack": ["part-parameters"], "size": 30},
+                ],
+                "size": 32,
+            },
+        ]
+    },
+)
+
+
 # In the order their views are listed: under Panels › Windows, after the
-# layout's own two cells, and in ⚙ View after Default.
-SYSTEMS: Tuple[System, ...] = (PART, MACHINE, AIRGAP, FAMILY)
+# layout's own two cells, and in ⚙ View after Default. The Tool's view is listed in
+# ⚙ View and has its cell in the Tool's own ring (``cell_in``).
+SYSTEMS: Tuple[System, ...] = (PART, MACHINE, AIRGAP, FAMILY, TOOL)
 
 
 def by_id(system_id: str) -> System:
@@ -487,6 +558,7 @@ def manifest(systems: Tuple[System, ...] = SYSTEMS) -> List[Dict[str, Any]]:
             "group": s.group,
             "main": s.main,
             "cell": s.cell,
+            "cell_in": s.cell_in,
             "opened_by": s.opened_by,
             "transient": s.transient,
             "sections": [
