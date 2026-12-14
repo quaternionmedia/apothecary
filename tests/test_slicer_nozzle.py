@@ -178,6 +178,12 @@ def test_the_square_is_as_thick_as_the_first_layer_it_is_told():
     params, settings = part.for_nozzle(0.4, 0.2)
     assert params == {} and settings == part.print_settings
     assert part.for_nozzle(0.6)[0] == {}
+    # The ladder follows the nozzle as the square does.
+    ladder = load_part("first_layer_ladder")
+    params, settings = ladder.for_nozzle(0.6, 0.3)
+    assert params == {"height": 0.3} and settings.nozzle_diameter == 0.6
+    assert ladder.get_bounds(params).max_point.z == 0.3
+    assert ladder.for_nozzle(0.4, 0.2) == ({}, ladder.print_settings)
     # A part that is one thing whatever prints it follows no nozzle.
     assert load_part("calibration_cube").for_nozzle(0.6) is None
 

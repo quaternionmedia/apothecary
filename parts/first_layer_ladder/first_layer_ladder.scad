@@ -13,9 +13,7 @@ steps = 4;          // [2:1:8] how many strips: the first as the probe puts the 
 strip_width = 16;   // [8:1:40] a strip across X, mm
 strip_length = 40;  // [20:1:120] a strip along Y, mm
 gap = 6;            // [4:1:20] between two strips, mm
-
-/* [Hidden] */
-height = 0.2;       // one first layer: the printer profile's first layer
+height = 0.2;       // [0.04:0.01:0.8] one first layer: the printer's, with the nozzle that prints it
 
 for (i = [0 : steps - 1])
     translate([i * (strip_width + gap), 0, 0])
