@@ -800,6 +800,7 @@ def test_the_control_ring_offers_every_allowlisted_verb():
         "print:parking",
         "print:park-hold",
         "print:park-here",
+        "print:ladder",
         "control:motors-off",
         "control:quickstop",
         "control:break-wait",

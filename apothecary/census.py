@@ -784,6 +784,12 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a drop-down of the printer's first-layer offset, the nozzle lower or higher than"
         " its probe puts it, which keeps the one chosen: its next slices are made with it",
     ),
+    "print-ladder": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that slices a first-layer ladder for the printer: strips each laid a step"
+        " lower, in one print, to choose the first-layer offset from",
+    ),
     "print-filament": (
         WIDGET,
         WHAT_IS_THERE,
@@ -1297,6 +1303,7 @@ RING_BACKED: Dict[str, str] = {
     "print-offset": "print:offset",
     # Its parking for the camera: Parking and Hold step the rows, Park here keeps the spot.
     "print-parking": "print:parking",
+    "print-ladder": "print:ladder",
     "print-park-hold": "print:park-hold",
     "print-park-here": "print:park-here",
     # A part's piece's Feedback › Measure is Keep: what is typed and chosen under measured,

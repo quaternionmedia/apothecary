@@ -3113,6 +3113,8 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "print:parking": None,
     "print:park-hold": None,
     "print:park-here": None,
+    # A ladder is sliced, not sent: no command of the machine's gates it.
+    "print:ladder": None,
     "control:unlock": "unlock",
     "control:spindle-on": "spindle",
     "control:spindle-off": "off",
@@ -3297,6 +3299,9 @@ def control_options(device: Device) -> List[Option]:
                         Option(id="print:parking", label="Parking", action="print:parking"),
                         Option(id="print:park-hold", label="Hold", action="print:park-hold"),
                         Option(id="print:park-here", label="Park here", action="print:park-here"),
+                        # A first-layer ladder sliced for the printer: every step of the
+                        # first-layer offset in one print.
+                        Option(id="print:ladder", label="Ladder", action="print:ladder"),
                     ],
                 ),
             ],
