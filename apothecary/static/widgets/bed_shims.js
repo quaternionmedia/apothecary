@@ -242,6 +242,7 @@ export function mountBedShims(sections, { base, printer, say, draw, shims, make,
         const cold = s.runs.some((r) => r.heated === false);
         const floor = s.floor == null ? "not known from one reading" : `${mm(s.floor)} mm`;
         el.fixes.innerHTML = `<p class="bed-head">From ${esc(reads)}${cold ? ` <span class="bed-warm cold">cold</span>: the bed is levelled at the temperature it prints at` : ""}. The highest corner gets no shim. Each other corner gets what lifts it to the highest, rounded to a 0.1 mm layer. A shim under one layer, or under the floor (${esc(floor)}), is not made.</p>`
+            + (s.doubt ? `<p class="bed-doubt" role="alert">${esc(s.doubt)}</p>` : "")
             + bedSvg(s)
             + `<ul class="bed-shims">${lines}</ul>`
             + `<p class="bed-left">Rounding and the skipped corners leave up to ${esc(mm(s.left))} mm between corners. The plane leaves the bow, ${esc(mm(s.residual.range))} mm.</p>`

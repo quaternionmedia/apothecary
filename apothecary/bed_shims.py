@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
@@ -343,6 +343,9 @@ class Shims:
     bound: Optional[float] = None  # the profile's measured.mesh_range_bound, mm
     mesh: List[List[float]] = field(default_factory=list)  # the readings' mean
     mount: Optional[Mount] = None  # what the shims fit; None, the part's defaults unsaid
+    # Why the screws' places are in doubt, where they are: the probe reached well past
+    # where the profile says they stand, so the profile's bed is not this machine's.
+    doubt: Optional[str] = None
 
     @property
     def printed(self) -> Tuple[Shim, ...]:
@@ -400,6 +403,8 @@ class Shims:
         what is left for the plate's shape and for rounding."""
         least, most, rms = self.residual
         lines = [f"reading {r.said()}" for r in self.runs]
+        if self.doubt:
+            lines.insert(0, self.doubt)
         if any(r.heated is False for r in self.runs):
             lines.append(
                 "a cold reading: the bed is levelled at the temperature it prints at, so heat "
@@ -777,14 +782,45 @@ def for_printer(
     empty = [r.id for r in chosen if not r.mesh]
     if empty:
         raise ShimError(f"no mesh in the reading {', '.join(empty)}")
-    return compute(
+    area = grid_area(profile, chosen[0])
+    found = compute(
         [r.mesh for r in chosen],
         bed,
-        grid_area(profile, chosen[0]),
+        area,
         runs=[run_of(r) for r in chosen],
         fitted=fitted,
         bound=range_bound(profile),
         mount=mount(site, printer),
+    )
+    return replace(found, doubt=screws_doubt(site, printer, profile, bed, area))
+
+
+# How far past the profile's furthest screw a probe may reach before the profile's bed is
+# doubted, mm: a probe stands inside the screws, and its offset is a few centimetres.
+PAST_THE_SCREWS = 25.0
+
+
+def screws_doubt(site: str, printer: str, profile, bed: BedScrews, area: Area) -> Optional[str]:
+    """Why ``printer``'s screws are not where the shims take them to be, or None. A probe
+    touches the plate, and the screws stand at its corners: a probe that reached well past
+    where the profile says a screw stands says the plate is larger than the profile's.
+    A screw kept where the nozzle stood over it (Here) is not doubted."""
+    kept = positions(site, printer).get("screws") or {}
+    from_profile = [s for s in bed.screws if s.name not in kept]
+    if not from_profile or not area.source.startswith("the points its probe said"):
+        return None
+    far_x = max(s.x for s in bed_screws(profile).screws)
+    far_y = max(s.y for s in bed_screws(profile).screws)
+    if area.x1 <= far_x + PAST_THE_SCREWS and area.y1 <= far_y + PAST_THE_SCREWS:
+        return None
+    labels = ", ".join(s.label for s in from_profile)
+    return (
+        f"The probe touched the plate out to x {area.x1:g}, y {area.y1:g}, well past where "
+        f"the profile says the furthest screw stands ({far_x:g}, {far_y:g}): the plate is "
+        f"larger than the profile's, and {labels} {'is' if len(from_profile) == 1 else 'are'} "
+        "placed by the profile and not by this machine. Shims worked out from those places "
+        "are for another bed. Home, jog the nozzle over each screw and keep it with Here "
+        "before any are made."
     )
 
 
@@ -975,6 +1011,7 @@ def as_json(found: Shims) -> dict:
         "bound": found.bound,
         "left": round(found.left, 4),
         "outside": round(found.outside, 2),
+        "doubt": found.doubt,
         "mount": mount_json(found.mount) if found.mount else None,
         "params": found.params(),
         "slice": found.slice_command(),

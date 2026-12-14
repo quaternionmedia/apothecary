@@ -676,3 +676,43 @@ def test_the_render_has_each_shim_s_faces_where_the_plan_draws_them(tmp_path):
         f.read_on(triangles) != pytest.approx(f.faces, abs=MEASURE_TOLERANCE)
         for f in other.features
     )
+
+
+def test_a_probe_that_reaches_well_past_the_profile_s_screws_puts_their_places_in_doubt(
+    tmp_path, monkeypatch
+):
+    """A probe touches the plate, and the screws stand at its corners. Where the probe
+    said it reached well past the profile's furthest screw, the plate is larger than the
+    profile's, and screws placed by the profile are said to be in doubt, first. A probe
+    inside the profile's screws raises none, nor does one whose screws are all kept with
+    Here, nor a grid placed by an estimate and not by what the probe said."""
+    monkeypatch.setenv("APOTHECARY_STATE_DIR", str(tmp_path / "state"))
+    from apothecary.slicer.profiles import load_profile
+
+    profile = load_profile("ender3")
+    bed = bs.bed_screws(profile)
+    said_by_probe = "the points its probe said it touched"
+    wide = bs.Area(35.0, 35.0, 256.0, 265.0, said_by_probe)
+    doubt = bs.screws_doubt("garage", "printer_1", profile, bed, wide)
+    assert doubt.startswith(
+        "The probe touched the plate out to x 256, y 265, well past where the profile says "
+        "the furthest screw stands (212.5, 212.5)"
+    )
+    assert "FL, FR, BR, BL are placed by the profile and not by this machine" in doubt
+    assert "keep it with Here before any are made" in doubt
+    inside = bs.Area(35.0, 35.0, 200.0, 200.0, said_by_probe)
+    assert bs.screws_doubt("garage", "printer_1", profile, bed, inside) is None
+    estimated = bs.Area(35.0, 35.0, 256.0, 265.0, "an estimate")
+    assert bs.screws_doubt("garage", "printer_1", profile, bed, estimated) is None
+    # Three kept: the one left is named alone. All four kept: no doubt.
+    for name, x, y in (("front_left", 22.0, 18.5), ("front_right", 280.0, 18.5), ("back_right", 280.0, 282.0)):
+        bs.keep_position("garage", "printer_1", name, x, y)
+    one = bs.screws_doubt("garage", "printer_1", profile, bed, wide)
+    assert "and BL is placed by the profile" in one
+    bs.keep_position("garage", "printer_1", "back_left", 22.0, 282.0)
+    assert bs.screws_doubt("garage", "printer_1", profile, bed, wide) is None
+    # A set of shims carries it, says it first, and gives it to the page.
+    found = bs.compute([[[0.0, 0.1], [0.2, 0.4]]], bed, wide)
+    doubted = bs.replace(found, doubt=doubt)
+    assert doubted.said()[0] == doubt and bs.as_json(doubted)["doubt"] == doubt
+    assert bs.as_json(found)["doubt"] is None

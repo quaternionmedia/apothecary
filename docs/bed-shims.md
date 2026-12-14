@@ -133,6 +133,16 @@ each is done or seen. It does not heat, probe, measure or fit
 [Walkthrough page 53](../walkthrough/53-a-bed-levelled-in-the-page.md) walks it on a
 simulated printer.
 
+## A plate larger than the profile's
+
+A probe touches the plate, and the screws stand at its corners. Where a probe said it
+reached well past where the profile says the furthest screw stands, 25 mm or more in X
+or Y, the plate is larger than the profile's, and the screws the profile places are
+not where this machine has them. Fixes then says so first, in red, and `bed shims` says
+it as its first line: shims worked out from those places are for another bed, and each
+screw is to be kept with ⌖ Here before any are made. A screw kept with Here is not
+doubted, and the word goes once all are kept. It is a word and no refusal.
+
 ## What is computed
 
 | | |
