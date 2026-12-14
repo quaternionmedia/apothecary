@@ -911,6 +911,17 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a button per thing on the board's map that chooses it by its number and name, "
         "and lets it go",
     ),
+    "circuit-part": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a drop-down of every part a circuit is kept beside, a cable among them, that "
+        "shows the one chosen",
+    ),
+    "circuit-copy": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that copies the command that files the next check's reading",
+    ),
     "circuit-probe": (
         WIDGET,
         WHAT_YOU_SEE,
@@ -2324,6 +2335,62 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         LIST,
         WHAT_YOU_SEE,
         "the same, by its button in the list of names under the map; again lets it go",
+    ),
+    "circuit-part:change:show": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "showing the circuit of the part chosen in the Circuit window's drop-down",
+    ),
+    "circuit-copy:click:copyCommand": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "copying the command that files the next check's reading",
+    ),
+    "root:keydown:light": (
+        LIST,
+        WHAT_YOU_SEE,
+        "in the Circuit window, Escape letting go of the net lit or the thing chosen, and "
+        "the arrow keys going along its lists of nets, names and places",
+    ),
+    "circuit-names:pointerover:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a name under the pointer rings its mark or box on the drawing",
+    ),
+    "circuit-names:pointerleave:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a name no longer under the pointer takes that ring off",
+    ),
+    "circuit-names:focusin:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a name holding the keys rings its mark or box on the drawing",
+    ),
+    "circuit-names:focusout:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a name no longer holding the keys takes that ring off",
+    ),
+    "circuit-probes:pointerover:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check under the pointer rings its mark or box on the drawing",
+    ),
+    "circuit-probes:pointerleave:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check no longer under the pointer takes that ring off",
+    ),
+    "circuit-probes:focusin:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check holding the keys rings its mark or box on the drawing",
+    ),
+    "circuit-probes:focusout:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check no longer holding the keys takes that ring off",
     ),
     # the page reacting to itself
     "window:resize:onResize": (AUTOMATIC, NOTHING, "the window changed size on its own"),

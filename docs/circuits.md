@@ -116,16 +116,26 @@ written down.
 A piece whose part has a circuit has **Circuit** under its ring's Part › View. It opens
 the **Circuit** window, one of the Part's, on the part's board.
 
+- **The circuit** drop-down, over all of it, holds every part a circuit is kept
+  beside. One chosen is shown, so a cable, which stands nowhere in the world, has its
+  circuit here.
 - **What to do** comes first: how many failures remain, then the power the next check
   is taken in on a line of its own, then the check. The power is a badge: outlined for
   **POWER OFF**, filled for **POWER ON**, with what that power is beside it.
+- **A row of pips** under it is the failures the record names, one each: filled while
+  it remains, hollow and struck once a reading has ruled it out.
 - **Probe at** has a button for each of the check's two places, A and B. Pressed, the
-  place is chosen on the drawing.
+  place is chosen on the drawing. Under the pointer it rings its mark or box.
+- **Copy the command**, under those, puts the command that files the check's reading on
+  the clipboard, VALUE left to type over.
 - **Map** and **Schematic** choose the drawing, and **KiCad file** saves the sheet as a
-  KiCad schematic.
+  KiCad schematic. A circuit with no place kept for anything, as a cable's has none, is
+  its schematic alone, and Map is not offered.
 - **The nets** are a button each over the drawing. One pressed is lit on the drawing
   shown and said: its pins on the schematic, the marks on it on the map. Pressed again,
-  it is let go.
+  it is let go. A net lit is joined: on the map by the shortest lines that reach every
+  mark on it, which are no trace of the board, and on the schematic by a trunk beside
+  its names.
 - **The map** is the board from above, drawn from the record's places. Each connector,
   component and test point is a numbered mark, coloured by the side of the board its
   nets are on. A test point is round.
@@ -140,11 +150,15 @@ the **Circuit** window, one of the Part's, on the part's board.
   something out, and none where they reach every mark alike.
 - **The schematic** is the circuit as one sheet: a box for each thing with its reference
   and the map's number, each pin with its net's name. A net's name pressed is that net's
-  button pressed. A box wears the same halo and the same A and B as its mark, and is
-  chosen by a click as its mark is. Its three columns stand side by side where the
+  button pressed. A box wears the same halo as its mark, and is chosen by a click as its
+  mark is. A and B stand at the pin each is, the pin's line ringed. Its three columns stand side by side where the
   window is wide enough to read them, and one under another where it is not.
 - **The names** under the drawing list every mark by its number, a button each. A name
-  pressed, or its mark clicked, chooses the thing. Pressed again, it is let go.
+  pressed, or its mark clicked, chooses the thing. Pressed again, it is let go. A name
+  under the pointer rings its mark.
+- **By the keys**, the arrows go from one button to the next in the lists of nets,
+  names and places, and Home and End to the ends. Escape lets go of the net lit, then
+  of the thing chosen.
 - **A thing chosen** says, right under the names, what it is, its pins or nets, where
   each fact came from, the checks taken there with what each read, and the failures
   that reach it.
@@ -297,6 +311,10 @@ tells a device it may draw more than an A port gives.
 
 A Micro-B or C plug's contacts are too fine for a meter's probes. A breakout board with
 the matching socket brings them out.
+
+A cable has no drawn part and stands nowhere in the world. The Circuit window's
+**circuit** drop-down shows it all the same, as its schematic
+([On the page](#on-the-page)).
 
 A cable is not drawn and stands on no site, so it is read and diagnosed at the command
 line and has no Circuit window.

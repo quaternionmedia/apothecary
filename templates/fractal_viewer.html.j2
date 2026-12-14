@@ -2067,6 +2067,9 @@
                             this.circuit = mountCircuit(sections.circuit, {
                                 base: BASE_URL,
                                 say: (t, kind) => this.setStatus(t, kind === 'error' ? 'error' : 'success'),
+                                // Another part's circuit chosen in the window itself: its
+                                // room is its own again where it had none to show.
+                                onShown: () => this.showPartSections(),
                             });
                             window.apothecaryCircuit = this.circuit;
                             return {

@@ -228,10 +228,13 @@ def test_schematic_shows_the_circuit_as_one_sheet_and_a_net_s_name_lights_its_pi
     sheet.locator(".net[data-net='24V']").first.click()
     expect(sheet.locator(".net.lit")).to_have_count(4)
     expect(sheet.locator(".pin.lit")).to_have_count(4)
+    # Its four names are joined, one to the next, so the eye finds them.
+    expect(sheet.locator(".net-line")).to_have_count(3)
     said_net = window.locator("#circuit-net-said")
     expect(said_net).to_contain_text("24V, 24 V, motor side: A-CLM DC; ")
     sheet.locator(".net[data-net='24V']").first.click()
     expect(sheet.locator(".net.lit")).to_have_count(0)
+    expect(sheet.locator(".net-line")).to_have_count(0)
     expect(said_net).to_be_hidden()
     # By the keyboard: a net's button under the drawing, which says it is pressed.
     ground = window.locator(".circuit-net[data-net='GND']")
@@ -263,6 +266,14 @@ def test_schematic_shows_the_circuit_as_one_sheet_and_a_net_s_name_lights_its_pi
     expect(window.locator("#circuit-map")).to_be_visible()
     assert "on-net" in window.locator("#circuit-map [data-thing='DC24V-']").get_attribute("class")
     assert "on-net" not in window.locator("#circuit-map [data-thing='USB']").get_attribute("class")
+    # The marks on it are joined by one line, and the key says it is no trace.
+    expect(window.locator("#circuit-map .net-line")).to_have_count(1)
+    expect(window.locator("#circuit-key")).to_contain_text("the marks on GND joined")
+    # Escape lets go of the net, with the keys in the window.
+    ground.focus()
+    page.keyboard.press("Escape")
+    expect(ground).to_have_attribute("aria-pressed", "false")
+    expect(window.locator("#circuit-map .net-line")).to_have_count(0)
     # A place of the next check pressed over the drawing chooses it.
     window.locator(".circuit-probe").first.click()
     assert "chosen" in window.locator("#circuit-map [data-thing='header 5V']").get_attribute(
@@ -300,3 +311,70 @@ def test_a_common_board_s_ring_shows_its_circuit_and_names_the_pins_to_probe(pag
     mark = window.locator("#circuit-map [data-thing='J8'] .mark").bounding_box()
     board = window.locator("#circuit-map .outline").bounding_box()
     assert mark["width"] < board["width"]
+    # On the schematic each letter stands at its own pin of the header, the pin ringed.
+    window.locator("#circuit-view-schematic").click()
+    header = window.locator("#circuit-sheet .box[data-thing='J8']")
+    expect(header.locator(".probe text")).to_have_text(["A", "B"])
+    expect(header.locator(".pin.probed-pin")).to_have_count(2)
+    heights = header.locator(".probe circle").evaluate_all(
+        "(all) => all.map((c) => Number(c.getAttribute('cy')))"
+    )
+    assert heights[0] < heights[1], heights
+
+
+@pytest.mark.e2e
+def test_the_circuit_drop_down_shows_a_cable_as_its_schematic(page: Page, url: str):
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    open_garage(page, url)
+    rings.on_row(page, "raspberry_pi_4", "Part", "View", "Circuit", "Circuit")
+    said(page, "raspberry_pi_4's board in Part › Circuit")
+    window = _circuit(page)
+    # Every circuit kept is in the drop-down, the one shown chosen.
+    chooser = window.locator("#circuit-part")
+    expect(chooser).to_have_value("raspberry_pi_4")
+    assert chooser.locator("option").count() == len(record.parts())
+    chooser.select_option("usb_a_to_b")
+    said(page, "Circuit: usb_a_to_b's circuit, USB-A to USB-B cable")
+    expect(window.locator("#circuit-title")).to_have_text(
+        "Circuit: usb_a_to_b, USB-A to USB-B cable"
+    )
+    # A cable has no place kept for anything: it is its schematic, and Map is not offered.
+    expect(window.locator("#circuit-sheet")).to_be_visible()
+    expect(window.locator("#circuit-map")).to_be_hidden()
+    expect(window.locator("#circuit-view-map")).to_be_disabled()
+    expect(window.locator("#circuit-placed")).to_be_hidden()
+    # A pip for each failure its record names, every one remaining.
+    cable = record.of("usb_a_to_b")
+    expect(window.locator("#circuit-tally .pip")).to_have_count(len(cable.modes))
+    expect(window.locator("#circuit-tally .pip.remains")).to_have_count(len(cable.modes))
+    # The first check's two places are two pins of one plug, a letter at each.
+    expect(window.locator(".circuit-probe")).to_have_text(
+        ["A A plug, pin 1 VBUS", "B A plug, pin 4 GND"]
+    )
+    plug = window.locator("#circuit-sheet .box[data-thing='A plug']")
+    expect(plug.locator(".probe text")).to_have_text(["A", "B"])
+    # A place under the pointer rings its box, with nothing chosen.
+    window.locator(".circuit-probe").first.hover()
+    assert "pointed" in plug.get_attribute("class")
+    assert "chosen" not in plug.get_attribute("class")
+    # The arrow keys go along the nets, and Escape lets go of one lit.
+    first = window.locator(".circuit-net").first
+    first.focus()
+    page.keyboard.press("ArrowRight")
+    second = window.locator(".circuit-net").nth(1)
+    expect(second).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(second).to_have_attribute("aria-pressed", "true")
+    page.keyboard.press("Escape")
+    expect(window.locator(".circuit-net[aria-pressed='true']")).to_have_count(0)
+    # The command that files the first reading, copied.
+    command = "apothecary circuit read bench power-short VALUE --part usb_a_to_b"
+    expect(window.locator("#circuit-next code")).to_have_text(command)
+    window.locator("#circuit-copy").click()
+    expect(window.locator("#circuit-copy-said")).to_have_text(
+        "Copied. Type the reading over VALUE."
+    )
+    assert page.evaluate("navigator.clipboard.readText()") == command
+    # The ring's Map says why it is not shown.
+    window_verb = page.evaluate("window.apothecaryCircuit.verb('circuit:map')")
+    assert "it is drawn as its schematic" in window_verb["refused"]

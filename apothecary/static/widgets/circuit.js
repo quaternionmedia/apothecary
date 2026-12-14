@@ -44,7 +44,25 @@
  *
  * Readings are filed at the bench, `apothecary circuit read`, under a board's name. The
  * board drop-down holds the boards filed for this part; Read again asks for them anew.
- * Nothing here files a reading or touches a machine.
+ * Copy the command, under the check's places, puts the command that files its reading
+ * on the clipboard, VALUE left to type over. Nothing here files a reading or touches a machine.
+ *
+ * The circuit drop-down, over all of it, holds every part a circuit is kept beside: one
+ * chosen is shown, so a cable, which stands nowhere in the world, has its circuit here.
+ * A circuit with no place kept for anything, as a cable's has none, is its schematic
+ * alone, and Map is not offered.
+ *
+ * A row of pips under the count is the failures the record names, one each: filled
+ * while it remains, hollow and struck once a reading has ruled it out.
+ *
+ * A net lit is joined: on the map by lines through the marks on it,
+ * the shortest that reach them all and no trace of the board; on the schematic by a trunk beside its names down a
+ * column and a dashed line from one column to the next. On the schematic the next
+ * check's A and B stand at the pin each is, its line ringed.
+ *
+ * A name or a place under the pointer, or holding the keys, rings its mark or box. In
+ * the lists of nets, names and places the arrow keys go from one button to the next and
+ * Home and End to the ends. Escape lets go of the net lit, then of the thing chosen.
  *
  * mountCircuit(root, { base, say }) -> handle
  *   show(part, { board })   this part's circuit, the board named (or its first) chosen:
@@ -58,7 +76,8 @@
  *   has(part)               whether the part has a circuit kept, asked of the server once
  *   redraw()                its readings again, as the window comes to the front
  *   pairs()                 each control by the ring verb it is, for the addresses
- * `say(text, kind)` is the page's status line, "error" for a refusal.
+ * `say(text, kind)` is the page's status line, "error" for a refusal. `onShown(part)`
+ * is told when the circuit drop-down has shown another part's.
  */
 
 import { esc } from "/static/board_text.js";
@@ -82,23 +101,31 @@ const NS = "http://www.w3.org/2000/svg";
 // A source in words: how the fact is known, then what that source says.
 const from = (s) => (s ? `${s.how}: ${s.said}` : "");
 
-export function mountCircuit(root, { base = "", say = null } = {}) {
+export function mountCircuit(root, { base = "", say = null, onShown = null } = {}) {
     // part: shown; circuit: its record with its map; boards: those filed for the part;
     // board: the one chosen, or null; read: that board's readings and diagnosis;
     // chosen: the name of the thing chosen on the map.
     // view: "map" or "schematic"; sheet: the circuit as a sheet; net: the net lit on it.
-    const st = { part: null, circuit: null, boards: [], board: null, read: null, chosen: null, known: null, asking: 0, view: "map", sheet: null, net: null };
+    const st = { part: null, circuit: null, boards: [], board: null, read: null, chosen: null, known: null, asking: 0, view: "map", sheet: null, net: null, command: "" };
 
     root.innerHTML = `<div class="cards circuit"><div class="card wide" id="circuit-card">
         <div class="k"><span id="circuit-title">Circuit</span></div>
         <p class="s" id="circuit-empty"></p>
+        <div class="row" id="circuit-part-row" hidden><label for="circuit-part">circuit</label>
+            <select id="circuit-part" title="Every part a circuit is kept beside, a cable among them. The one chosen is shown here"></select>
+        </div>
         <div class="row" id="circuit-board-row" hidden><label for="circuit-board">board</label>
             <select id="circuit-board" title="The boards readings are filed under for this part, by the name given each at the bench. Its readings and what they say are shown"></select>
             <button type="button" id="circuit-again" title="Ask for the board's readings again: one filed at the bench since is read">Read again</button>
             <span class="s" id="circuit-board-said"></span>
         </div>
         <div class="circuit-said" id="circuit-said" aria-live="polite" hidden></div>
+        <div class="circuit-tally" id="circuit-tally" role="img" hidden></div>
         <div class="circuit-probes" id="circuit-probes" hidden></div>
+        <div class="row" id="circuit-copy-row" hidden>
+            <button type="button" id="circuit-copy" title="Copy the command that files the next check's reading, VALUE left to type over">Copy the command</button>
+            <span class="s" id="circuit-copy-said" aria-live="polite"></span>
+        </div>
         <div class="row" id="circuit-view-row" hidden>
             <button type="button" id="circuit-view-map" aria-pressed="true" title="The board from above, each thing where it stands">Map</button>
             <button type="button" id="circuit-view-schematic" aria-pressed="false" title="The circuit as one schematic sheet: each thing a box, each pin with its net's name">Schematic</button>
@@ -136,7 +163,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
 
     // The parts with a circuit and the boards filed, asked once and again by Read again.
     async function known(again = false) {
-        if (!st.known || again) st.known = await api("/circuits").catch(() => ({ parts: [], boards: [] }));
+        if (!st.known || again) { st.known = await api("/circuits").catch(() => ({ parts: [], boards: [] })); drawParts(); }
         return st.known;
     }
 
@@ -152,11 +179,12 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const point = c.points.find((x) => x.name === name);
         return point ? { kind: "point", ...point } : null;
     };
-    // The mark a place is drawn at: a test point's own, a pin's its connector's.
+    // The thing a place is at: a test point's or a component's own, a pin's its
+    // connector's. It is a mark on the map where it has a place, and a box on the sheet.
     const markOf = (place) => {
-        if (drawn(place)) return place;
+        if (thing(place)) return place;
         const socket = st.circuit.connectors.find((s) => place.startsWith(`${s.name}.`));
-        return socket && drawn(socket.name) ? socket.name : null;
+        return socket ? socket.name : null;
     };
     // Whether a failure reaches a mark: it names the thing, a pin of it, or a net it is on.
     const reaches = (mode, t) => mode.affects.some((n) => n === t.name || markOf(n) === t.name || t.nets.includes(n));
@@ -187,6 +215,23 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         return check.between.map(markOf).filter(Boolean);
     }
 
+    // The next check's places with the pin each is, where it is a connector's: the mark's
+    // name, the pin's number or null, and the letter.
+    function probePins() {
+        const d = diagnosis();
+        if (!d || !d.next) return [];
+        const check = st.circuit.checks.find((k) => k.name === d.next.check);
+        return check.between.filter(markOf).map((place, i) => {
+            const mark = markOf(place);
+            const socket = st.circuit.connectors.find((k) => k.name === mark);
+            const which = socket && place.startsWith(`${mark}.`) ? place.slice(mark.length + 1) : null;
+            const pin = which === null ? null : socket.pins.find((p) => String(p.number) === which || p.name.toLowerCase() === which.toLowerCase());
+            return { mark, pin: pin ? String(pin.number) : null, letter: "AB"[i] };
+        });
+    }
+    // Whether the circuit has a board to draw from above: a thing with a place on it.
+    const placed = () => !!(st.circuit && st.circuit.map.length);
+
     function drawMap() {
         const c = st.circuit;
         const svg = $("circuit-map");
@@ -199,7 +244,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         // Room about the board: enough for an edge's word, and more on an edge a letter
         // of the next check stands outside, the letter between the board and the word.
         const nearest = (t) => [[t.at.x, "left"], [wide - t.at.x, "right"], [y(t.at.y), "top"], [deep - y(t.at.y), "bottom"]].sort((a, b) => a[0] - b[0])[0][1];
-        const lettered = new Set(probes().map(drawn).map(nearest));
+        const lettered = new Set(probes().map(drawn).filter(Boolean).map(nearest));
         const room = (edge) => (lettered.has(edge) ? 18 : 7) * k;
         const pad = { left: room("left"), right: room("right"), top: room("top"), bottom: room("bottom") };
         svg.setAttribute("viewBox", `${-pad.left} ${-pad.top} ${wide + pad.left + pad.right} ${deep + pad.top + pad.bottom}`);
@@ -216,12 +261,26 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         if (!lettered.has("bottom")) parts.push(`<g class="scale"><line x1="${wide - 10}" y1="${deep + 3 * k}" x2="${wide}" y2="${deep + 3 * k}"/><text x="${wide - 5}" y="${deep + 6.5 * k}">10 mm</text></g>`);
         const weigh = weights();
         const at = probes();
+        // The lit net's marks joined by the shortest lines that reach them all, under
+        // the marks: where one net runs, as near as places say. It is no trace of the board.
+        const on = st.net ? c.map.filter((t) => t.nets.includes(st.net)) : [];
+        if (on.length > 1) {
+            const far = (a, b) => Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y);
+            const reached = [on[0]], rest = on.slice(1), lines = [];
+            while (rest.length) {
+                let best = null;
+                for (const a of reached) for (const b of rest) if (!best || far(a, b) < best[2]) best = [a, b, far(a, b)];
+                lines.push(`M${best[0].at.x} ${y(best[0].at.y)}L${best[1].at.x} ${y(best[1].at.y)}`);
+                reached.push(best[1]); rest.splice(rest.indexOf(best[1]), 1);
+            }
+            parts.push(`<path class="net-line" d="${lines.join("")}"><title>${esc(st.net)}: the marks on it joined, not a trace of the board</title></path>`);
+        }
         // A connector is as long as its pins at their pitch, a row of them; anything else
         // is a square.
         const size = (t) => (t.kind === "connector" ? Math.max(7 * k, Math.min(wide * 0.8, (t.pins / (t.rows || 1)) * 2.54)) : 7 * k);
         for (const t of c.map) {
             const x = t.at.x, yy = y(t.at.y), w = size(t), h = 7 * k;
-            const cls = `thing ${t.kind} side-${t.side}${st.chosen === t.name ? " chosen" : ""}${at.includes(t.name) ? " probed" : ""}${st.net && t.nets.includes(st.net) ? " on-net" : ""}`;
+            const cls = `thing ${t.kind} side-${t.side}${st.chosen === t.name ? " chosen" : ""}${at.includes(t.name) ? " probed" : ""}${on.length > 1 && on.includes(t) ? " joined" : ""}${st.net && t.nets.includes(st.net) ? " on-net" : ""}`;
             const halo = weigh[t.name]
                 ? (t.kind === "point"
                     ? `<circle class="halo" cx="${x}" cy="${yy}" r="${5.2 * k}"/>`
@@ -239,7 +298,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const badges = [];
         const seen = new Set();
         spots.forEach((t, i) => {
-            if (seen.has(t.name)) return;
+            if (!t || seen.has(t.name)) return;
             seen.add(t.name);
             const letter = spots.length === 2 && spots[0] === spots[1] ? "A B" : "AB"[i];
             const x = t.at.x, yy = y(t.at.y);
@@ -299,7 +358,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         if (stacked) { wide = Math.max(...cols.map((k) => k.right - k.x)) + 11; deep = down; }
         svg.setAttribute("viewBox", `${left} ${top} ${wide} ${deep}`);
         svg.style.width = `min(100%, ${Math.round(wide * SHEET_MOST)}px)`;
-        const weigh = weights(), at = probes();
+        const weigh = weights(), at = probes(), pinned = probePins();
         const side = (net) => (c.nets.find((n) => n.name === net) || {}).side || "unknown";
         // A column with nothing in it has no title, and takes no room when stacked.
         cols.forEach((k) => { if (k.any) k.parts.push(`<text class="column" x="${k.x}" y="${TITLE}">${esc(k.title)}</text>`); });
@@ -313,12 +372,32 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             const n = drawn(y.name);
             const cls = `box ${y.kind} side-${y.side}${st.chosen === y.name ? " chosen" : ""}${at.includes(y.name) ? " probed" : ""}`;
             const halo = weigh[y.name] ? `<rect class="halo" x="${y.x - 1}" y="${y.y - 1}" width="${y.wide + 2}" height="${y.deep + 2}" rx="1.4"/>` : "";
-            const letters = at.map((name, i) => (name === y.name ? "AB"[i] : "")).join(" ").trim();
-            const pins = y.pins.map((p) => `<line class="pin${st.net && p.net === st.net ? " lit" : ""}" x1="${y.x + y.wide}" y1="${p.y}" x2="${p.x}" y2="${p.y}"/><text class="pin-name" x="${y.x + y.wide - 0.8}" y="${p.y + 0.9}">${esc(p.name)}</text><text class="pin-number" x="${y.x + y.wide + 0.5}" y="${p.y - 0.5}">${esc(p.number)}</text>`).join("");
+            // A letter stands left of the box at its pin's height, the pin's own line
+            // ringed; a place that is no pin has its letter at the box's first.
+            const mine = pinned.filter((q) => q.mark === y.name);
+            const height = (q) => { const p = q.pin === null ? y.pins[0] : y.pins.find((x) => x.number === q.pin); return p ? p.y : y.y + 2.6; };
+            // Two at pins too near for both letters stand side by side.
+            const aside = (i) => (mine.length > 1 && Math.abs(height(mine[0]) - height(mine[1])) < 5 ? (mine.length - 1 - i) * 5.2 : 0);
+            const letters = mine.map((q, i) => `<g class="probe"><circle cx="${y.x - 3.6 - aside(i)}" cy="${height(q)}" r="2.4"/><text x="${y.x - 3.6 - aside(i)}" y="${height(q) + 1}">${q.letter}</text></g>`).join("");
+            const probedPin = (p) => mine.some((q) => q.pin === p.number);
+            const pins = y.pins.map((p) => `<line class="pin${st.net && p.net === st.net ? " lit" : ""}${probedPin(p) ? " probed-pin" : ""}" x1="${y.x + y.wide}" y1="${p.y}" x2="${p.x}" y2="${p.y}"/><text class="pin-name" x="${y.x + y.wide - 0.8}" y="${p.y + 0.9}">${esc(p.name)}</text><text class="pin-number" x="${y.x + y.wide + 0.5}" y="${p.y - 0.5}">${esc(p.number)}</text>`).join("");
             const none = y.pins.length ? "" : `<text class="no-pins" x="${y.x + y.wide / 2}" y="${y.y + y.deep / 2 + 0.8}">no nets kept</text>`;
-            cols[col(y.x)].parts.push(`<g class="${cls}" data-thing="${esc(y.name)}">${halo}<rect class="mark" x="${y.x}" y="${y.y}" width="${y.wide}" height="${y.deep}" rx="0.6"/><text class="ref" x="${y.x}" y="${y.y - 5}">${esc(y.ref)}${n ? ` · map ${n.number}` : ""}</text><text class="name" x="${y.x}" y="${y.y - 2}">${esc(y.name)}</text>${pins}${none}${letters ? `<g class="probe"><circle cx="${y.x - 3.6}" cy="${y.y + 2.6}" r="${letters.length > 1 ? 3.4 : 2.4}"/><text x="${y.x - 3.6}" y="${y.y + 3.6}">${letters}</text></g>` : ""}<title>${esc(y.ref)} ${esc(y.name)}: a ${KINDS[y.kind]}, ${esc(SIDES[y.side])}</title></g>`);
+            cols[col(y.x)].parts.push(`<g class="${cls}" data-thing="${esc(y.name)}">${halo}<rect class="mark" x="${y.x}" y="${y.y}" width="${y.wide}" height="${y.deep}" rx="0.6"/><text class="ref" x="${y.x}" y="${y.y - 5}">${esc(y.ref)}${n ? ` · map ${n.number}` : ""}</text><text class="name" x="${y.x}" y="${y.y - 2}">${esc(y.name)}</text>${pins}${none}${letters}<title>${esc(y.ref)} ${esc(y.name)}: a ${KINDS[y.kind]}, ${esc(SIDES[y.side])}</title></g>`);
         }
-        svg.innerHTML = cols.map((k) => `<g class="col" transform="translate(${k.dx} ${k.dy})">${k.parts.join("")}</g>`).join("");
+        // The lit net's labels joined: down a column by a trunk to the right of its
+        // names, and from one column to the next by a dashed line. Its pins are one net
+        // by their name; the line is there to find them by.
+        let trunk = "";
+        if (st.net) {
+            const ends = s.labels.filter((l) => l.net === st.net).map((l) => { const k = col(l.x - 6); return { k, x: l.x + cols[k].dx + 3 + 1.6 * l.net.length, y: l.y + cols[k].dy }; }).sort((a, b) => a.k - b.k || a.y - b.y);
+            ends.forEach((e, i) => {
+                const b = ends[i + 1];
+                if (!b) return;
+                if (b.k === e.k) { const out = Math.max(e.x, b.x) + 2; trunk += `<path class="net-line" d="M${e.x} ${e.y}H${out}V${b.y}H${b.x}"/>`; }
+                else trunk += `<line class="net-line across" x1="${e.x}" y1="${e.y}" x2="${b.x}" y2="${b.y}"/>`;
+            });
+        }
+        svg.innerHTML = cols.map((k) => `<g class="col" transform="translate(${k.dx} ${k.dy})">${k.parts.join("")}</g>`).join("") + trunk;
         $("circuit-sheet-said").textContent = `Laid out by rule from the record, not the maker's schematic${stacked ? "; its columns stand one under another in a window this narrow" : ""}. A component's pins are its nets: which leg is which is not kept.`;
     }
 
@@ -349,8 +428,11 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
 
     function drawView() {
         const c = st.circuit;
-        const sheet = st.view === "schematic";
+        const sheet = st.view === "schematic" || !placed();
         $("circuit-view-row").hidden = !c;
+        $("circuit-view-map").disabled = !!c && !placed();
+        $("circuit-view-map").title = c && !placed() ? "Nothing of this circuit has a place kept: it is drawn as its schematic" : "The board from above, each thing where it stands";
+        $("circuit-names").hidden = !!c && !placed();
         $("circuit-sheet-row").hidden = !c || !sheet;
         $("circuit-map-scroll").hidden = sheet;
         $("circuit-placed").hidden = sheet;
@@ -363,13 +445,14 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
     function drawKey() {
         const c = st.circuit;
         const placed = c.board.placed || c.board.source;
-        $("circuit-placed").textContent = `${c.board.name}, ${c.board.wide} by ${c.board.deep} mm. Places are ${from(placed)}.`;
-        const sheet = st.view === "schematic";
+        $("circuit-placed").textContent = c.board.wide ? `${c.board.name}, ${c.board.wide} by ${c.board.deep} mm. Places are ${from(placed)}.` : `${c.board.name}. No places are kept.`;
+        const sheet = st.view === "schematic" || !c.map.length;
         const sides = [...new Set(c.map.map((t) => t.side))];
         const rows = sides.map((s) => `<li><span class="swatch side-${s}"></span>${esc(SIDES[s])}</li>`);
         if (!sheet) rows.push('<li><span class="swatch round"></span>round: a test point</li>');
         if (!sheet && (c.board.landmarks || []).length) rows.push('<li><span class="swatch landmark"></span>dark: a landmark, not in the circuit kept</li>');
         if (sheet) rows.push('<li><span class="swatch cross">×</span>a pin on no net</li>');
+        if (st.net && !sheet) rows.push(`<li><span class="swatch joined"></span>line: the marks on ${esc(st.net)} joined, no trace of the board</li>`);
         if (probes().length) rows.push('<li><span class="swatch probe">A</span>A and B: the next check\'s two places</li>');
         if (Object.keys(weights()).length) rows.push('<li><span class="swatch halo"></span>halo: where the most of the failures that remain reach</li>');
         if (st.net) rows.push(`<li><span class="swatch lit"></span>lit: on ${esc(st.net)}</li>`);
@@ -419,7 +502,8 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             }).join("")}</ul>`);
         }
         const d = diagnosis();
-        const modes = n ? c.modes.filter((m) => reaches(m, n)) : [];
+        const nets = t.kind === "connector" ? t.pins.map((p) => p.net).filter(Boolean) : t.kind === "component" ? t.nets : t.net ? [t.net] : [];
+        const modes = c.modes.filter((m) => reaches(m, n || { name: t.name, nets }));
         if (modes.length && d) {
             lines.push(`<p class="sub">Failures that reach it</p><ul class="reach">${modes.map((m) => `<li class="${d.remain.includes(m.name) ? "remains" : "ruled"}">${esc(m.title)}: ${d.remain.includes(m.name) ? "remains" : "ruled out"}</li>`).join("")}</ul>`);
         }
@@ -442,8 +526,14 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const said = $("circuit-said"), where = $("circuit-probes"), next = $("circuit-next");
         const heads = { modes: $("circuit-modes-head"), ruled: $("circuit-ruled-head"), readings: $("circuit-readings-head") };
         const modes = $("circuit-modes"), ruledList = $("circuit-ruled"), list = $("circuit-readings");
-        for (const el of [said, where, next, modes, ruledList, list, ...Object.values(heads)]) el.hidden = !d;
+        const tally = $("circuit-tally"), copy = $("circuit-copy-row");
+        for (const el of [said, where, next, modes, ruledList, list, tally, copy, ...Object.values(heads)]) el.hidden = !d;
         if (!d) return;
+        // A pip for each failure the record names, in its order: filled while it
+        // remains, struck through once a reading has ruled it out.
+        const gone = new Set(d.ruled.map((r) => r.mode));
+        tally.innerHTML = c.modes.map((m) => `<span class="pip ${gone.has(m.name) ? "ruled" : "remains"}" title="${esc(m.title)}: ${gone.has(m.name) ? "ruled out" : "remains"}"></span>`).join("");
+        tally.setAttribute("aria-label", `${c.modes.length - gone.size} of ${c.modes.length} failures remain`);
         const board = st.board || "bench";
         const check = d.next ? c.checks.find((k) => k.name === d.next.check) : null;
         // The count, then the power the next check is taken in on a line of its own, then
@@ -462,20 +552,24 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const at = check ? probes() : [];
         where.hidden = !at.length;
         where.innerHTML = at.length
-            ? `<span class="s">Probe at</span> ${at.map((name, i) => `<button type="button" class="circuit-probe" data-thing="${esc(name)}" title="Choose ${esc(name)} on the drawing"><span class="at">${"AB"[i]}</span> <b>${drawn(name).number}</b> ${esc(name)}${esc(pinSaid(check.between.filter((ref) => markOf(ref))[i], name))}</button>`).join(" ")}`
+            ? `<span class="s">Probe at</span> ${at.map((name, i) => `<button type="button" class="circuit-probe" data-thing="${esc(name)}" title="Choose ${esc(name)} on the drawing"><span class="at">${"AB"[i]}</span> ${drawn(name) ? `<b>${drawn(name).number}</b> ` : ""}${esc(name)}${esc(pinSaid(check.between.filter((ref) => markOf(ref))[i], name))}</button>`).join(" ")}`
             : "";
         const held = d.held.map((h) => `<p class="s held">Later: ${esc(h.words)}</p>`).join("");
         if (check) {
             const unit = check.kind === "voltage" ? "volts" : check.kind === "resistance" ? "ohms" : "one of the words above";
             const number = check.kind === "voltage" || check.kind === "resistance";
+            st.command = `apothecary circuit read ${board} ${check.name} VALUE${st.board ? "" : ` --part ${st.part}`}`;
             next.innerHTML = `<p class="circuit-head">What it may show</p><ul>${check.outcomes.map((o) => {
                 const out = d.next.would[o.name];
                 return `<li><b>${esc(o.name)}</b> ${esc(o.words)}${out && out.length ? `. Rules out: ${out.map((m) => esc(title(m))).join("; ")}` : ""}</li>`;
-            }).join("")}</ul><p class="s">Filed at the bench, VALUE ${number ? `the meter's ${esc(unit)}` : esc(unit)}:</p><p><code>apothecary circuit read ${esc(board)} ${esc(check.name)} VALUE${st.board ? "" : ` --part ${esc(st.part)}`}</code></p>${held}`;
+            }).join("")}</ul><p class="s">Filed at the bench, VALUE ${number ? `the meter's ${esc(unit)}` : esc(unit)}:</p><p><code>${esc(st.command)}</code></p>${held}`;
         } else {
+            st.command = "";
             next.innerHTML = held;
         }
         next.hidden = !next.innerHTML;
+        copy.hidden = !st.command;
+        $("circuit-copy-said").textContent = "";
         // What remains, each with its fix; then what is ruled out, each with the reading
         // that did it; then the readings.
         const ruled = Object.fromEntries(d.ruled.map((r) => [r.mode, r]));
@@ -492,14 +586,23 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         list.innerHTML = read.map((r) => `<li>${esc(r.said)}</li>`).join("");
     }
 
+    // Every circuit kept, a drop-down: the part shown chosen, or none while nothing is.
+    function drawParts() {
+        const parts = st.known ? st.known.parts.filter((p) => !p.refused) : [];
+        $("circuit-part-row").hidden = parts.length < 2;
+        const none = st.circuit ? "" : '<option value="" selected>choose one</option>';
+        $("circuit-part").innerHTML = none + parts.map((p) => `<option value="${esc(p.part)}"${st.circuit && p.part === st.part ? " selected" : ""}>${esc(p.part)}: ${esc(p.board)}</option>`).join("");
+    }
+
     function draw() {
         const c = st.circuit;
         $("circuit-title").textContent = c ? `Circuit: ${st.part}, ${c.board.name}` : "Circuit";
         $("circuit-empty").hidden = !!c;
+        drawParts();
         $("circuit-board-row").hidden = $("circuit-map-row").hidden = !c;
         if (!c) {
             $("circuit-empty").textContent = st.part ? `${st.part} has no circuit kept.` : "A piece's ring, Part › View › Circuit, shows its part's board here.";
-            for (const id of ["circuit-chosen", "circuit-said", "circuit-probes", "circuit-next", "circuit-modes-head", "circuit-modes", "circuit-ruled-head", "circuit-ruled", "circuit-readings-head", "circuit-readings", "circuit-view-row", "circuit-sheet-row"]) $(id).hidden = true;
+            for (const id of ["circuit-chosen", "circuit-said", "circuit-probes", "circuit-next", "circuit-modes-head", "circuit-modes", "circuit-ruled-head", "circuit-ruled", "circuit-readings-head", "circuit-readings", "circuit-view-row", "circuit-sheet-row", "circuit-tally", "circuit-copy-row"]) $(id).hidden = true;
             return;
         }
         const select = $("circuit-board");
@@ -560,6 +663,46 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
     }
 
     $("circuit-board").addEventListener("change", (e) => { load({ board: e.target.value || null }); });
+    $("circuit-part").addEventListener("change", (e) => {
+        if (!e.target.value) return;
+        show(e.target.value).then((shown) => { if (say) say(shown ? `Circuit: ${shown}'s circuit, ${st.circuit.board.name}` : `Circuit: ${e.target.value} has no circuit kept`, shown ? undefined : "error"); if (onShown) onShown(shown); });
+    });
+    $("circuit-copy").addEventListener("click", () => { copyCommand(); });
+    // Escape lets go of the net lit, then of the thing chosen. In the lists of nets and
+    // of names the arrow keys move from one button to the next, Home and End to the ends.
+    root.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && st.circuit && (st.net || st.chosen)) {
+            if (st.net) light(st.net); else choose(st.chosen);
+            e.stopPropagation();
+            return;
+        }
+        const group = e.target.closest ? e.target.closest("#circuit-nets, #circuit-names, #circuit-probes") : null;
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (!group || (!step && e.key !== "Home" && e.key !== "End")) return;
+        const all = [...group.querySelectorAll("button")];
+        const i = all.indexOf(e.target.closest("button"));
+        if (i < 0) return;
+        const to = e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : (i + step + all.length) % all.length;
+        e.preventDefault();
+        all[to].focus();
+    });
+    // A name or a place under the pointer, or holding the keys, rings its mark or box on
+    // the drawing shown, with nothing chosen: a look at where it is.
+    const ring = (name) => {
+        for (const g of root.querySelectorAll("#circuit-map .pointed, #circuit-sheet .pointed")) g.classList.remove("pointed");
+        if (!name) return;
+        for (const g of root.querySelectorAll(`#circuit-map [data-thing="${CSS.escape(name)}"], #circuit-sheet [data-thing="${CSS.escape(name)}"]`)) g.classList.add("pointed");
+    };
+    const point = (e) => { ring(e.target.closest("[data-thing]")?.dataset.thing); };
+    const unpoint = () => { ring(null); };
+    $("circuit-names").addEventListener("pointerover", point);
+    $("circuit-names").addEventListener("pointerleave", unpoint);
+    $("circuit-names").addEventListener("focusin", point);
+    $("circuit-names").addEventListener("focusout", unpoint);
+    $("circuit-probes").addEventListener("pointerover", point);
+    $("circuit-probes").addEventListener("pointerleave", unpoint);
+    $("circuit-probes").addEventListener("focusin", point);
+    $("circuit-probes").addEventListener("focusout", unpoint);
     $("circuit-again").addEventListener("click", () => { verb("circuit:again"); });
     $("circuit-map").addEventListener("click", (e) => {
         const g = e.target.closest("[data-thing]");
@@ -603,11 +746,30 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         root.querySelector(`.circuit-name[data-thing="${CSS.escape(b.dataset.thing)}"]`)?.focus();
     });
 
+    // The command that files the next check's reading, to the clipboard.
+    async function copyCommand() {
+        const said = $("circuit-copy-said");
+        if (!st.command) return { refused: "no check is next" };
+        try {
+            await navigator.clipboard.writeText(st.command);
+            said.textContent = "Copied. Type the reading over VALUE.";
+            return { said: "copied" };
+        } catch {
+            said.textContent = "This browser kept the clipboard to itself: select the command above.";
+            return { refused: "the clipboard was not written" };
+        }
+    }
+
     async function verb(action) {
         if (!VERBS.includes(action)) return { refused: `${action} is no act of the Circuit window` };
         const what = { "circuit:again": "Read again", "circuit:map": "Map", "circuit:schematic": "Schematic" }[action];
         if (!st.circuit) {
             const refused = "no circuit is shown";
+            if (say) say(`${what}: ${refused}`, "error");
+            return { refused };
+        }
+        if (action === "circuit:map" && !placed()) {
+            const refused = `nothing of ${st.part}'s circuit has a place kept: it is drawn as its schematic`;
             if (say) say(`${what}: ${refused}`, "error");
             return { refused };
         }
@@ -628,6 +790,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
     }
 
     draw();
+    known().catch(() => {});
     return {
         show,
         verb,

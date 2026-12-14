@@ -10,8 +10,8 @@ here: run `apothecary problems`.
   among what `apothecary check` lists ([docs/circuits.md](docs/circuits.md#as-a-schematic-and-in-kicad)).
 - The Uno's and the Pi's circuits are from their makers' documents, with nothing read
   from a board on the bench, and what is past the Pi's header is from what people who
-  mend them report. A cable has no drawn part: it is diagnosed at the command line and
-  has no Circuit window ([docs/circuits.md](docs/circuits.md#cables)).
+  mend them report. A cable has no drawn part: its circuit is reached from the
+  Circuit window of a part that has one, by the window's drop-down ([docs/circuits.md](docs/circuits.md#cables)).
 - A board's circuit is written out for codecarto and nothing there reads it: the
   reader of the seam, its routes and its panel are codecarto's own change
   ([docs/circuits.md](docs/circuits.md#written-out-for-codecarto)).
