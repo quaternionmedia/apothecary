@@ -1303,6 +1303,94 @@ def test_a_window_the_page_did_not_name_is_closed_by_a_reload_and_registering_it
     assert _js(wm, "() => P.isOpen('u')") is False
 
 
+def _drag(page: Page, splitter: str, dx: int = 0, dy: int = 0) -> None:
+    box = page.locator(splitter).first.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx, y + dy, steps=6)
+    page.mouse.up()
+    page.wait_for_timeout(50)
+
+
+def _what_a_stack_borrowed_is_not_remembered_as_its_size(page):
+    before = _heights(page)
+    _js(page, "() => H.tall('sel', 600)")
+    assert _heights(page)[1] > before[1] + 200
+    _reload(page)
+    # Its windows hold little again: every stack is at the size it had of its own.
+    _js(page, "() => P.fit()")
+    assert _heights(page) == pytest.approx(before, abs=2)
+
+
+def _a_held_stack_is_remembered_at_the_size_it_is_held_at(page):
+    _js(page, "() => { H.tall('sel', 600); P.hold('sel'); }")
+    grown = _heights(page)
+    _reload(page)
+    _js(page, "() => P.fit()")
+    assert _held(page, "sel") and _heights(page) == pytest.approx(grown, abs=3)
+
+
+def _a_column_sized_by_hand_is_as_sized_after_a_reload(page):
+    _js(page, "() => H.tall('sel', 600)")
+    _drag(page, ".lm_column > .lm_splitter", dy=120)
+    dragged = _heights(page)
+    _reload(page)
+    # Its windows are filling, and hold less than when it was sized: it stands.
+    _js(page, "() => { H.tall('a', 500); P.fit(); }")
+    assert _heights(page) == pytest.approx(dragged, abs=2)
+    # They hold what they held when it was sized, and it stands as one sized just now.
+    _js(page, "() => { H.tall('a', 10); H.tall('sel', 600); }")
+    assert _heights(page) == pytest.approx(dragged, abs=2)
+    _reload(page)
+    _js(page, "() => H.tall('sel', 600)")
+    assert _heights(page) == pytest.approx(dragged, abs=2)
+    # Then they hold something else, and the column follows them again.
+    _js(page, "() => { H.tall('sel', 10); H.tall('a', 500); }")
+    assert _heights(page)[0] > dragged[0] + 50
+
+
+def _a_person_working_in_it_has_it_follow_them_at_once(page):
+    _js(page, "() => H.tall('sel', 600)")
+    _drag(page, ".lm_column > .lm_splitter", dy=120)
+    dragged = _heights(page)
+    _reload(page)
+    _js(page, "() => H.tall('a', 500)")
+    assert _heights(page) == pytest.approx(dragged, abs=2)
+    page.locator(".panel[data-panel='a'] .body").click(position={"x": 5, "y": 5})
+    _js(page, "() => P.fit()")
+    assert _heights(page)[0] > dragged[0] + 50
+
+
+def _a_row_sized_by_hand_is_as_sized_after_a_reload(page):
+    _js(page, "() => H.wide('sel', 520)")
+    _drag(page, ".lm_row > .lm_splitter", dx=100)
+    dragged = _js(page, "() => H.world()")[0]
+    _reload(page)
+    # Following what sel holds now, the world would be at its floor.
+    _js(page, "() => H.wide('sel', 700)")
+    assert _js(page, "() => H.world()")[0] == pytest.approx(dragged, abs=4)
+    assert dragged > 600
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    "case",
+    [
+        _what_a_stack_borrowed_is_not_remembered_as_its_size,
+        _a_held_stack_is_remembered_at_the_size_it_is_held_at,
+        _a_column_sized_by_hand_is_as_sized_after_a_reload,
+        _a_person_working_in_it_has_it_follow_them_at_once,
+        _a_row_sized_by_hand_is_as_sized_after_a_reload,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_sizes_are_remembered_as_a_person_left_them(wm: Page, case):
+    """A reload opens each stack at its own size, without what it had borrowed for the
+    moment, and a column or row sized by hand as it was dragged."""
+    case(wm)
+
+
 CHOSEN = ["gone", "y", "z", "w"]
 
 
