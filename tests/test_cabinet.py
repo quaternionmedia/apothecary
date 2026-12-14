@@ -695,3 +695,44 @@ def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
     assert out.output.splitlines()[1].startswith(f"against {one.id}: ")
     out = CliRunner().invoke(cli, ["cabinet", CUBE, three.id, "--against", "20261120T000000.000"])
     assert out.exit_code != 0 and "has no drawer 20261120T000000.000" in out.output
+
+
+def test_a_first_layer_that_does_not_hold_asks_for_the_offset_then_slows_the_first_layer(
+    fake_orcaslicer, built
+):
+    """With no first-layer offset kept for the printer, a look that sees the first layer
+    not hold changes no setting and says to find the offset. With one kept, it slows the
+    first layer, and the slice that takes it has its infill at the same speed."""
+    from apothecary import print_faults as pf
+    from apothecary.slicer import first_layer_offset
+    from apothecary.slicer.profiles import load_profile
+
+    first = _slice()
+    r = client.post(f"/slicer/slices/{first['file_id']}/seen", json={"seen": {"first_layer": 3}})
+    assert r.status_code == 200, r.text
+    assert "proposed: nothing; " + pf.OFFSET_FIRST in r.json()["said"]
+    took = client.post("/slicer/tuning/apply", json={**WHERE, **_applies(first)})
+    assert took.status_code == 422 and "proposes no change" in str(took.json()["detail"])
+
+    # The offset kept, 0 where the square shows the height is right: the levers are open.
+    # Another part's piece, so another file: the tuning is the printer's, whatever it makes.
+    first_layer_offset.keep(load_profile("ender3"), "garage", "printer_1", 0.0)
+    second = _slice("first_layer_square")
+    z = {x["name"]: x for x in second["settings"]}["z_offset"]
+    assert (z["value"], z["origin"]) == ("0", "measured")
+    r = client.post(f"/slicer/slices/{second['file_id']}/seen", json={"seen": {"first_layer": 3}})
+    assert "proposed: initial_layer_speed 30 mm/s -> 25 mm/s" in r.json().get("said", ""), r.json()
+    assert client.post("/slicer/tuning/apply", json={**WHERE, **_applies(second)}).status_code == 200
+    third = {s["name"]: s for s in _slice("first_layer_square")["settings"]}
+    assert (third["initial_layer_speed"]["value"], third["initial_layer_speed"]["origin"]) == (
+        "25",
+        "measured",
+    )
+    infill = third["initial_layer_infill_speed"]
+    assert (infill["value"], infill["origin"]) == ("25", "measured")
+    assert infill["source"].endswith("the first layer's infill at the speed of its walls")
+
+
+def _applies(record: dict) -> dict:
+    named = {s["name"]: s["value"] for s in record["settings"]}
+    return {"filament": named["filament profile"], "process": named["process profile"]}

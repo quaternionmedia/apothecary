@@ -317,7 +317,7 @@ its limits. They are `print_faults.FAULTS` (`GET /slicer/faults`):
 | Fault | Levers, in order | When none governs it |
 |---|---|---|
 | Stringing | `filament_retraction_length` +0.5 mm (the machine's `retraction_length` where the filament says nil); `nozzle_temperature` -5 °C; `travel_speed` +20 mm/s | dry the spool |
-| First layer does not hold | `cool_plate_temp_initial_layer` +5 °C; `nozzle_temperature_initial_layer` +5 °C | the Z offset on the printer's screen, a clean bed |
+| First layer does not hold | `initial_layer_speed` -5 mm/s; `first_layer_flow_ratio` +0.05; `cool_plate_temp_initial_layer` +5 °C; `nozzle_temperature_initial_layer` +5 °C | the Z offset on the printer's screen, a clean bed |
 | Corners lift | `cool_plate_temp` +5 °C; `brim_width` +3 mm; `close_fan_the_first_x_layers` +1 | a draught, a cold room |
 | Too little plastic | `filament_flow_ratio` +0.02; `nozzle_temperature` +5 °C; `filament_max_volumetric_speed` -2 mm³/s | a clog, the extruder, the e-steps |
 | Too much plastic | `filament_flow_ratio` -0.02; `nozzle_temperature` -5 °C | the e-steps, the filament's diameter |
@@ -330,6 +330,20 @@ The bed's keys are the cool plate's. The Ender 3's profiles name no bed type, an
 OrcaSlicer's own is the cool plate (`curr_bed_type = Cool Plate` in the G-code's
 configuration). A temperature stays inside the filament's own printable range
 (`nozzle_temperature_range_low` .. `_high`) where the slice recorded it.
+
+**The first layer's own settings come before the bed's.** A slower and a fuller first
+layer act on the first layer alone. A warmer bed also lengthens the wait for it and
+softens the layers above. Two of them are written with a second setting, since
+OrcaSlicer needs it for the first to act (`tuning.WITH`): a first layer's flow is read
+only with `set_other_flow_ratios` on, and a first layer's speed moves its walls alone,
+so `initial_layer_infill_speed` is set to the same. Both were found by slicing a box
+each way with OrcaSlicer 2.4.2.
+
+**The nozzle's height comes before any of them.** Where the worst fault is a first
+layer that does not hold and the slice took no first-layer offset kept for its printer,
+the look changes no setting. It says to print `first_layer_square` and keep the offset
+it shows in the Print window's first layer row, 0 where the height is right
+([slicer.md](slicer.md)). A slice made after that is looked at with the levers open.
 
 A look proposes **one** setting's change, for the worst fault it saw, with ties in the
 table's order (`print_faults.next_step`):

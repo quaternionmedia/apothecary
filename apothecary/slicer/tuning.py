@@ -49,7 +49,7 @@ import re
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Literal, Mapping, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Literal, Mapping, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -1168,7 +1168,11 @@ def add_look(
             )
             for lk in doc.looks
         ]
-        decided = pf.next_step(dict(seen), used, past)
+        # Whether the slice took a first-layer offset kept for its printer
+        # (slicer/first_layer_offset.py marks one it applied as measured).
+        z = next((x for x in record.settings if x.name == "z_offset"), None)
+        offset_kept = None if z is None else z.origin == "measured"
+        decided = pf.next_step(dict(seen), used, past, offset_kept)
         look = Look(
             id=look_id,
             at=datetime.now(timezone.utc),
@@ -1349,6 +1353,29 @@ def _carry_over(site: str, printer: str, applies: AppliesTo, part: str) -> None:
 
 # ---- the next slices --------------------------------------------------------------------------
 
+# What OrcaSlicer needs beside a held setting for it to act, written with it into every
+# slice that takes it: each the other setting, its value from the held one, and why.
+# Found by slicing a box both ways with OrcaSlicer 2.4.2: a first layer's flow ratio
+# changes the plastic laid only with "set other flow ratios" on, and a first layer's
+# speed moves its walls alone, where its infill is most of the layer.
+WITH: Dict[str, Tuple[Tuple[str, Callable[[float], str], str], ...]] = {
+    "first_layer_flow_ratio": (
+        (
+            "set_other_flow_ratios",
+            lambda v: "1",
+            "the slicer reads a first layer's flow only with this on",
+        ),
+    ),
+    "initial_layer_speed": (
+        (
+            "initial_layer_infill_speed",
+            lambda v: f"{v:g}",
+            "the first layer's infill at the speed of its walls",
+        ),
+    ),
+}
+
+
 
 def applied(
     profile: PrinterProfile, site: Optional[str], printer: Optional[str], module: str
@@ -1369,6 +1396,18 @@ def applied(
     section = json.loads(json.dumps(section))
     for key, held in doc.settings.items():
         entry = doc.entry(held.source)
+        how = "seen on" if isinstance(entry, Look) else "read from"
+        source = (
+            f"{site}'s {printer}, tuned: {entry.id} of its {applies.filament} "
+            f"tuning, {how} {entry.slice.part} ({entry.at:%Y-%m-%d})"
+        )
+        # A setting the slicer reads only beside another: written with it.
+        for other, value, why in WITH.get(key, ()):
+            section.setdefault("set", {}).setdefault(held.kind, {})[other] = {
+                "value": value(held.value),
+                "source": f"{source}: {why}",
+                "origin": "measured",
+            }
         # OrcaSlicer writes a percentage with its sign only for the shrinkages.
         written = key in TUNED and TUNED[key].unit == "%"
         value = f"{held.value:g}" + ("%" if written else "")

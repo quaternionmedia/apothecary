@@ -97,7 +97,9 @@ FAKE_ORCASLICER = textwrap.dedent(r"""
         lines.append(f"; {key} = {value[0] if isinstance(value, list) else value}")
     # What a look at the piece steps (apothecary/print_faults.py), as the profiles set it.
     for config, keys in ((machine, ("retraction_length",)),
-                         (process, ("travel_speed", "brim_width", "outer_wall_speed")),
+                         (process, ("travel_speed", "brim_width", "outer_wall_speed",
+                                    "initial_layer_speed", "initial_layer_infill_speed",
+                                    "first_layer_flow_ratio", "set_other_flow_ratios")),
                          (filament, ("filament_retraction_length", "nozzle_temperature",
                                      "nozzle_temperature_initial_layer", "cool_plate_temp",
                                      "cool_plate_temp_initial_layer", "filament_flow_ratio",
@@ -172,6 +174,9 @@ CREALITY = {
             "travel_speed": "150",
             "brim_width": "0",
             "outer_wall_speed": "40",
+            "initial_layer_speed": "30",
+            "initial_layer_infill_speed": "35",
+            "first_layer_flow_ratio": "1",
         },
         "0.20mm Standard @Creality Ender3": {
             "type": "process",
