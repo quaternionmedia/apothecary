@@ -225,8 +225,9 @@ printer's values. A word declaring print settings (`Word.print_settings`, a
 | `skirt_loops` | The process's `skirt_loops`: that many loops round the pieces, or none at 0; not declared, the printer's own |
 | `levelling` | Not a process setting: the start's levelling piece (`home`, `stored-mesh`, `probe-each-print`), chosen as the Print window's levelling row chooses one, where the slice asks none; the start's `source` says the part asked |
 
-Every slice's answer lists each value with its `origin` (`declared` or `printer`) and
-its `source`.
+Every slice's answer lists each value with its `origin` and its `source`. The origin is
+`declared`, `printer`, or `measured` for a value measured for the printer: its tuning's, its
+first-layer offset, its plate.
 
 ## Slicing
 
@@ -306,9 +307,13 @@ Slice is a step of the loop from a picture to a print
   apothecary by its name. Once a part is chosen there, **Slice** slices it for this
   printer, as the cell does. While it runs the card shows the slicer's log with
   **Cancel**. When it ends, the G-code it kept is chosen in the card's files, so
-  ▶ Print follows. The card says what the slice used:
-  each value with `declared` (the part's own, in bold) or `printer` beside it and its
-  source on hover, the slicer's estimate, and its errors and warnings by line. A kept
+  ▶ Print follows. The card says what the slice took
+  of what is measured for the printer, each with its value and its source: a turn or a look
+  of its tuning, its first-layer offset, its plate. It says so when it took none of those.
+  The printer's parking and the filament loaded on it are chosen, not measured, and are
+  in the list under it. The status line names what was taken too. Under that is what the slice used:
+  each value with `declared` (the part's own, in bold), `printer` or `measured` beside
+  it and its source on hover, the slicer's estimate, and its errors and warnings by line. A kept
   file a slice made says, in the card's files, what it was sliced from and for which
   printer. Choosing it says that slice again under **makes**.
 - **Measured, fed back, elsewhere.** What the piece measures and shows is filed in the

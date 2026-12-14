@@ -458,6 +458,8 @@ def test_the_filament_loaded_and_a_fault_seen_tune_the_printers_next_slices(page
     expect(page.locator("#status")).to_contain_text("Creality Generic PLA loaded", timeout=10000)
     windows.in_machine(page, "#print-slice").click()
     expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=SLICED_MS)
+    took = windows.in_machine(page, "#print-slice-said .slice-took")
+    expect(took).to_contain_text("It took nothing measured for printer_1")
 
     rings.on_row(page, "footpedal", "Part", "View", "Feedback", "Feedback")
     feedback = windows.panel(page, "part-feedback")
@@ -480,6 +482,14 @@ def test_the_filament_loaded_and_a_fault_seen_tune_the_printers_next_slices(page
     expect(history).to_contain_text(
         "stringing: clear at look-1 (then filament_retraction_length 4.5)"
     )
+    # The next slice says what it took: the setting, its value, and the look it is from.
+    windows.in_machine(page, "#print-slice").click()
+    expect(page.locator("#status")).to_contain_text(
+        "It took filament_retraction_length, measured for printer_1.", timeout=SLICED_MS
+    )
+    expect(took).to_contain_text("It took what is measured for printer_1:")
+    expect(took).to_contain_text(re.compile(r"filament_retraction_length\s*4\.5\s.*look-1"))
+    expect(took).to_contain_text("seen on footpedal")
     feedback.locator("#feedback-tune-undo").click()
     expect(page.locator("#status")).to_contain_text("look-1 undone", timeout=10000)
     assert errors == []

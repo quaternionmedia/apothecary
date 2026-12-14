@@ -2349,7 +2349,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             await loadPrintFiles(r.file_id);
             $("print-slice-task").hidden = true;
             $("print-slice-said").innerHTML = sliceSaid(r);
-            tell(`${r.name} is kept and chosen. It is sliced from ${r.made.name}${r.made.variant ? ` as the variant drawn (${r.made.variant.slice(0, 8)})` : ""} for ${r.printer.name}${estimateWords(r.estimate) ? `: ${estimateWords(r.estimate)}` : ""}. ▶ Print prints it.`);
+            tell(`${r.name} is kept and chosen. It is sliced from ${r.made.name}${r.made.variant ? ` as the variant drawn (${r.made.variant.slice(0, 8)})` : ""} for ${r.printer.name}${estimateWords(r.estimate) ? `: ${estimateWords(r.estimate)}` : ""}. ${took(r).length ? `It took ${took(r).map((s) => s.name).join(", ")}, measured for ${r.printer.name}. ` : ""}▶ Print prints it.`);
             emit("apothecary:sliced", { port: state.port, file_id: r.file_id });
         } else if (task && task.status === "cancelled") {
             $("print-slice-said").innerHTML = '<div class="meta">The slice was cancelled; nothing was kept.</div>';
@@ -2372,7 +2372,17 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         const head = `<div class="slice-head">${esc(r.made.name)}${r.made.variant ? ` (the variant ${esc(r.made.variant.slice(0, 8))})` : ""} sliced for ${esc(r.printer.name)} by ${esc(r.slicer_label || r.slicer)} ${esc(r.slicer_version || "")}${est ? ` · ${esc(est)}` : ""}</div>`;
         const value = (v) => esc(Array.isArray(v) ? v.join(", ") : v == null ? "–" : String(v));
         const rows = r.settings.map((s) => `<div class="${s.origin === "declared" ? "declared" : ""}" title="${esc(s.source + (s.note ? " — " + s.note : ""))}"><span>${esc(s.name)}</span> <span>${value(s.value)}</span> <span class="meta">${esc(s.origin)}</span></div>`).join("");
-        return head + `<div class="slice-settings">${rows}</div>` + messagesSaid(r.messages || []);
+        return head + tookSaid(r, value) + `<div class="slice-settings">${rows}</div>` + messagesSaid(r.messages || []);
+    }
+    // What a slice took of what is measured for its printer (origin "measured"): a turn
+    // or a look of its tuning, its first-layer offset, its plate. Each with its source.
+    // Its parking and the filament loaded on it are chosen, not measured, and not here.
+    function took(r) { return (r.settings || []).filter((s) => s.origin === "measured"); }
+    function tookSaid(r, value) {
+        const kept = took(r);
+        if (!kept.length) return `<div class="slice-took meta">It took nothing measured for ${esc(r.printer.name)}: no turn or look of its tuning, no first-layer offset, no plate.</div>`;
+        const rows = kept.map((s) => `<div><span>${esc(s.name)}</span> <span>${value(s.value)}</span> <span class="meta">${esc(s.source + (s.note ? " — " + s.note : ""))}</span></div>`).join("");
+        return `<div class="slice-took"><div class="slice-took-head">It took what is measured for ${esc(r.printer.name)}:</div>${rows}</div>`;
     }
     function messagesSaid(messages) {
         return messages.map((m) => `<div class="${m.level === "error" ? "bad" : "warn"}">${m.line ? `line ${m.line}: ` : ""}${esc(m.text)}</div>`).join("");
