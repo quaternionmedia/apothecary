@@ -353,7 +353,11 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         const lines = b.findings.map((f) => `<li title="read from ${esc(f.basis)}">${esc(f.said)} <span class="meta">${esc(f.basis)}</span></li>`).join("");
         const lost = b.not_kept.length ? `<li class="lost">Not kept, so not said: ${esc(b.not_kept.join("; "))}.</li>` : "";
         const list = $("feedback-between");
-        if (list.dataset.drawn !== lines + lost) { list.innerHTML = lines + lost; list.dataset.drawn = lines + lost; }
+        if (list.dataset.drawn !== lines + lost) {
+            list.innerHTML = lines + lost; list.dataset.drawn = lines + lost;
+            // Drawn anew, the row must be seen: its window makes room for it (panels.js, a window's ask).
+            $("feedback-between-row").dispatchEvent(new CustomEvent("panels:ask", { bubbles: true }));
+        }
     }
     function renderStopped(d) {
         const job = stoppedOf(d);

@@ -99,6 +99,26 @@ const H = {
     // A window's body made `px` tall, and the columns sized to it at once.
     tall(id, px) { document.querySelector(`.body[data-of="${id}"]`).style.height = `${px}px`; P.fit(); return H.height(id); },
     height(id) { const ci = H.item(id); return ci ? ci.parentItem.element.getBoundingClientRect().height : null; },
+    // A thing `px` tall in a window's body, `above` pixels of the body over it and
+    // `below` under it.
+    thing(id, above, px, below = 0) {
+        const body = document.querySelector(`.body[data-of="${id}"]`);
+        body.style.height = '';
+        body.querySelector('.things')?.remove();
+        const things = document.createElement('div');
+        things.className = 'things';
+        things.innerHTML = `<div style="height:${above}px"></div><div class="thing" style="height:${px}px"></div><div style="height:${below}px"></div>`;
+        body.append(things);
+        return things.querySelector('.thing');
+    },
+    // How much of a window's thing can be seen in its body, pixels.
+    seen(id) {
+        const el = document.querySelector(`.body[data-of="${id}"] .thing`);
+        const slot = el?.closest('.panel-body-slot');
+        if (!el || !slot || !slot.clientHeight) return 0;
+        const a = el.getBoundingClientRect(), b = slot.getBoundingClientRect();
+        return Math.max(0, Math.round(Math.min(a.bottom, b.top + slot.clientHeight) - Math.max(a.top, b.top)));
+    },
 };
 window.H = H;
 window.__wm = { mountPanels, mountSystems, knownWindows, transientWindows, openFor };
@@ -663,6 +683,126 @@ def _a_column_sized_by_hand_stands_until_what_it_holds_changes(page):
 def test_a_window_follows_what_it_holds(wm: Page, case):
     """In a column, a stack whose front window holds more than it shows borrows height
     from those that show more than they hold, the one in use first, and gives it back."""
+    case(wm)
+
+
+# --- a window asks for room ------------------------------------------------------------
+
+
+def _what_must_be_seen_is_given_room_and_scrolled_to(page):
+    _js(page, "() => { H.thing('sel', 900, 300, 400); P.fit(); }")
+    # Following what it holds, sel has what the column can give; the thing is far
+    # under its fold all the same.
+    assert _js(page, "() => H.seen('sel')") == 0
+    assert _js(page, "() => P.ask(document.querySelector('.thing'))") is True
+    _js(page, "() => P.fit()")
+    assert _js(page, "() => H.seen('sel')") == 300
+    assert _js(page, "() => P.state('sel').asking") is True
+
+
+def _it_is_served_before_the_window_in_use(page):
+    _js(page, "() => { H.tall('a', 700); H.tall('t1', 700); }")
+    page.locator(".panel[data-panel='a'] .body").click(position={"x": 5, "y": 5})
+    _js(page, "() => P.fit()")
+    a, sel, t1 = _heights(page)
+    assert sel < 300
+    _js(page, "() => { P.ask(H.thing('sel', 40, 420, 40)); P.fit(); }")
+    after = _heights(page)
+    # The window in use gave, and each that gave keeps its tabs and a little.
+    assert after[0] < a and after[1] >= 420 and min(after) >= 90
+    assert _js(page, "() => H.seen('sel')") == 420
+
+
+def _where_a_little_each_is_not_enough_the_others_go_down_to_their_tabs(page):
+    _js(page, "() => { H.tall('a', 700); H.tall('t1', 700); P.ask(H.thing('sel', 0, 640)); P.fit(); }")
+    a, sel, t1 = _heights(page)
+    assert sel >= 640 and 40 <= a < 90 and 40 <= t1 < 90
+    assert _js(page, "() => H.seen('sel')") == 640
+
+
+def _it_ends_when_the_thing_is_hidden(page):
+    _js(page, "() => { H.tall('a', 700); H.tall('t1', 700); }")
+    before = _heights(page)
+    _js(page, "() => { P.ask(H.thing('sel', 0, 420)); P.fit(); }")
+    assert _heights(page)[1] >= 420
+    _js(page, "() => { document.querySelector('.thing').hidden = true; P.fit(); }")
+    assert _js(page, "() => P.state('sel').asking") is False
+    assert _heights(page) == pytest.approx(before, abs=2)
+
+
+def _an_element_says_it_by_an_event_and_says_when_it_is_over(page):
+    _js(page, "() => { H.tall('a', 700); H.tall('t1', 700); }")
+    said = "(detail) => { document.querySelector('.thing').dispatchEvent(new CustomEvent('panels:ask', { bubbles: true, detail })); P.fit(); }"
+    _js(page, "() => { H.thing('sel', 600, 420, 300); }")
+    _js(page, said, None)
+    assert _js(page, "() => H.seen('sel')") == 420
+    _js(page, said, {"over": True})
+    assert _js(page, "() => P.state('sel').asking") is False
+    # What it holds is followed as any window's is, three that each hold more than
+    # there is: the room it had for the ask alone is given back.
+    assert _heights(page) == pytest.approx([264, 264, 264], abs=6)
+
+
+def _behind_a_tab_it_waits_for_its_window_to_be_in_front(page):
+    _js(page, "() => { H.tall('sel', 700); H.tall('t1', 700); }")
+    before = _heights(page)
+    _js(page, "() => { P.ask(H.thing('b', 500, 420, 100)); P.fit(); }")
+    assert _where(page, "a")["front"] == "a" and _heights(page) == before
+    _js(page, "() => { P.open('b'); P.fit(); }")
+    assert _js(page, "() => H.seen('b')") == 420 and _heights(page)[0] >= 420
+
+
+def _the_body_is_scrolled_once_and_then_left_to_the_person(page):
+    _js(page, "() => { P.ask(H.thing('sel', 900, 300, 900)); P.fit(); }")
+    assert _js(page, "() => H.seen('sel')") == 300
+    _js(page, "() => { document.querySelector('.panel[data-panel=sel] .panel-body-slot').scrollTop = 0; P.fit(); }")
+    assert _js(page, "() => H.seen('sel')") == 0 and _heights(page)[1] >= 300
+
+
+def _a_column_sized_by_hand_ends_it(page):
+    _js(page, "() => { H.tall('a', 700); H.tall('t1', 700); P.ask(H.thing('sel', 0, 420)); P.fit(); }")
+    box = page.locator(".lm_column > .lm_splitter").first.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y + 60, steps=4)
+    page.mouse.up()
+    page.wait_for_timeout(50)
+    assert _js(page, "() => P.state('sel').asking") is False
+
+
+def _in_a_stack_maximised_it_is_scrolled_to_and_nothing_is_sized(page):
+    _js(page, "() => { H.thing('sel', 1500, 300, 900); P.maximise('sel'); }")
+    full = _js(page, "() => H.height('sel')")
+    _js(page, "() => { P.ask(document.querySelector('.thing')); P.fit(); }")
+    assert _js(page, "() => H.seen('sel')") == 300 and _js(page, "() => H.height('sel')") == full
+
+
+def _an_element_outside_every_window_asks_nothing(page):
+    assert _js(page, "() => P.ask(document.getElementById('world'))") is False
+    assert _js(page, "() => P.ask(null)") is False
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    "case",
+    [
+        _what_must_be_seen_is_given_room_and_scrolled_to,
+        _it_is_served_before_the_window_in_use,
+        _where_a_little_each_is_not_enough_the_others_go_down_to_their_tabs,
+        _it_ends_when_the_thing_is_hidden,
+        _an_element_says_it_by_an_event_and_says_when_it_is_over,
+        _behind_a_tab_it_waits_for_its_window_to_be_in_front,
+        _the_body_is_scrolled_once_and_then_left_to_the_person,
+        _a_column_sized_by_hand_ends_it,
+        _in_a_stack_maximised_it_is_scrolled_to_and_nothing_is_sized,
+        _an_element_outside_every_window_asks_nothing,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_a_window_asks_for_room(wm: Page, case):
+    """ask: what a window says must be seen is given room before any other window of
+    its column is served, and its body is scrolled to it, once."""
     case(wm)
 
 

@@ -69,6 +69,12 @@ the moment, never remembered, is named in `transient`. Both are in the page's ca
 **Emptiness.** `this.panels.setEmpty(id, empty)` says the window has nothing to show,
 or has again. Its stack gives its room away while every window in it is empty.
 
+**Room for what must be seen.** A widget says an element of its window must be seen
+with `el.dispatchEvent(new CustomEvent("panels:ask", { bubbles: true }))`: the window's
+stack makes room for the element and its body is scrolled to it
+([viewer.md](viewer.md#the-windows)). A detail of `{ over: true }` takes the ask back.
+A widget names no window and imports nothing for it.
+
 **A view** is windows laid out together: `defineView(id, { title, layout, requires,
 hint })`, with its layout written in window ids. A focused system's view is defined
 from the registry, so a page defines none by hand. Choosing a view in ⚙ View is the
