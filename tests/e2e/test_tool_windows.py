@@ -17,9 +17,12 @@ import re
 
 import pytest
 import windows
+from doc_capture import moments
 from playwright.sync_api import Page, expect
 
 DRAWN_MS = 60000
+# The Record's lines and the rack's thumbnails are dated: their moments are blanked.
+CHANGING = tuple(moments(".panel", "#status"))
 VIEWER = "window.fractalViewer"
 # A one-pixel PNG: a photograph is any picture the browser hands over.
 PNG = base64.b64decode(
@@ -51,7 +54,41 @@ def _line(page: Page, label: str):
 
 
 @pytest.mark.e2e
-def test_a_routers_end_mill_is_described_racked_staged_and_kept(page: Page, url: str):
+def test_a_routers_end_mill_is_described_racked_staged_and_kept(page: Page, url: str, walkthrough):
+    """Walkthrough page 64, the tour's Change a tool a stage at a time."""
+    story = walkthrough(
+        ordinal="64",
+        slug="a-tool-changed",
+        title="A tool changed",
+        intro=(
+            "The garage's router has its 6 mm end mill changed for a 3 mm, as the tour's "
+            "*Change a tool* goes. The Tool window draws the one fitted. A 3 mm is "
+            "described, and What follows says what a toolpath would take from it before "
+            "anything is kept. It is kept on the rack with a photograph, staged on the "
+            "router, and kept with Keep here. [docs/tool.md](../docs/tool.md) is the "
+            "reference. [Page 56](56-a-router-calibrated-by-a-face.md) finds the "
+            "allowance of the tool now fitted."
+        ),
+        runtime=(
+            "It drives a real browser against a real server of its own, with a state "
+            "folder of its own. The router has no board and nothing is cut. The "
+            "photograph is a one-pixel picture the test hands the chooser. Nothing opens "
+            "a real port."
+        ),
+        does_not_show=[
+            "**A nozzle.** A printer's tool is its nozzle, in the same windows. "
+            "`tests/e2e/test_tool_windows.py` opens them on printer_1, and "
+            "[docs/slicer.md](../docs/slicer.md#the-nozzle-fitted) says what a slice "
+            "takes from it.",
+            "**A photograph taken.** On a phone the chooser opens the camera. Here it is "
+            "handed a file.",
+            "**The allowance found again.** The router's allowance is kept for the width "
+            "it was measured with. [Page 56](56-a-router-calibrated-by-a-face.md) cuts "
+            "the 😮 and measures it.",
+            "**What changes on every run.** Moments are blanked in the pictures.",
+        ],
+        browser_suite_only=True,
+    )
     errors = _open(page, url, "cnc_router")
     tool = windows.panel(page, "tool")
     expect(tool.locator(".tool-machine")).to_have_text("cnc_router", timeout=15000)
@@ -71,6 +108,14 @@ def test_a_routers_end_mill_is_described_racked_staged_and_kept(page: Page, url:
     )
     expect(tool.locator(".tool-stage")).to_be_disabled()
     expect(tool.locator(".tool-keep")).to_be_disabled()
+    story.shows(
+        "The Tool window draws the end mill fitted to cnc_router",
+        "Choose cnc_router in Site, then ⚙ View › Tool view. The Tool window draws the "
+        "end mill fitted to the router: 6 mm across, two flutes, cutting 20 mm deep, as "
+        "its part ships it. What follows says what a toolpath takes from it. The Rack is "
+        "empty, and Stage and Keep here are greyed, since nothing is described.",
+        blank=CHANGING,
+    )
 
     # A 3 mm described with the Parameters window's own control: drawn, and what would
     # follow said, with the 6 still fitted.
@@ -86,6 +131,14 @@ def test_a_routers_end_mill_is_described_racked_staged_and_kept(page: Page, url:
     expect(tool.locator(".tool-drawing .tool-ghost")).to_have_count(1)
     expect(tool.locator(".tool-fitted-said")).to_contain_text("6 mm")
     expect(tool.locator(".tool-stage")).to_be_enabled()
+    story.shows(
+        "A 3 mm described, and what would follow from it",
+        "Type 3 for the diameter in the Tool window. The drawing shows the 3 mm over a "
+        "dashed outline of the 6 mm fitted. What follows is headed with the tool "
+        "described and says it is not kept: a pass no deeper than 1.5 mm, and half the "
+        "feeds. The router still has its 6 mm.",
+        blank=CHANGING,
+    )
 
     # Kept on the rack under a name, and photographed from its row.
     rack = windows.panel(page, "tool-rack")
@@ -99,6 +152,14 @@ def test_a_routers_end_mill_is_described_racked_staged_and_kept(page: Page, url:
     chooser.value.set_files({"name": "three.png", "mimeType": "image/png", "buffer": PNG})
     expect(row.locator("img.tool-thumb")).to_be_visible(timeout=15000)
     assert page.request.get(f"{url}/sites/garage/rack/three-single-use/photo").body() == PNG
+    story.shows(
+        "The 3 mm kept on the rack, with its photograph",
+        "Type a name in the Rack window and press To rack. The tool described is kept on "
+        "the garage's rack. Press Photo on its row and choose a picture: the row shows "
+        "it. The rack keeps the tools not fitted, so this one is chosen again with Use "
+        "and not described again.",
+        blank=CHANGING,
+    )
 
     # Staged as Parameters stages a number, then kept with Keep here.
     tool.locator(".tool-stage").click()
@@ -108,6 +169,13 @@ def test_a_routers_end_mill_is_described_racked_staged_and_kept(page: Page, url:
     kept = page.request.get(f"{url}/sites/garage/nodes/cnc_router/tool").json()
     assert kept["filled"]["diameter"] == 6.0  # staged is not kept
     expect(tool.locator(".tool-keep")).to_be_enabled()
+    story.shows(
+        "Stage puts the 3 mm on the router as Parameters stages a number",
+        "Press Stage in the Tool window. The router's tool_diameter is staged at 3 in "
+        "Parameters, and the Tool window says what is staged and not kept. The server "
+        "still says 6 mm. ⇩ Keep here is offered now.",
+        blank=CHANGING,
+    )
     tool.locator(".tool-keep").click()
     expect(page.locator("#status")).to_contain_text(
         "cnc_router is kept as it is built, in garage", timeout=DRAWN_MS
@@ -121,6 +189,14 @@ def test_a_routers_end_mill_is_described_racked_staged_and_kept(page: Page, url:
     windows.show(page, "tool-record")
     expect(windows.panel(page, "tool-record").locator(".tool-record li").first).to_contain_text(
         "6 mm two-flute end mill, cuts 20 mm deep → 3 mm two-flute end mill, cuts 20 mm deep"
+    )
+    story.shows(
+        "Keep here keeps it: fitted, marked on the rack, and in the Record",
+        "Press ⇩ Keep here. The Tool window says the 3 mm is fitted and kept here, its "
+        "rack row is marked fitted, and the Record has the change with its date. What "
+        "follows is the 3 mm's now. The allowance is none: it is kept for the width it "
+        "was measured with, so the router is calibrated again with this tool.",
+        blank=CHANGING,
     )
     assert errors == [], errors
 

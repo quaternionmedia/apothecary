@@ -87,6 +87,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [61 — A query sent to qmcp](../walkthrough/61-a-query-sent-to-qmcp.md) | What Ctrl+Enter in the ring sends: nothing without a qmcp; with one, the words recorded for apothecary as a page's; with a runtime and a clone, acted on once after consent on qmcp's queue, waiting there, approved and done, or held; against the simulated qmcp |
 | [62 — The universe from its middle](../walkthrough/62-the-universe-from-its-middle.md) | The universe as it opens, facing the garage's continent; a part chosen coming to the viewer; the part let go; the sphere pulled round by a drag; and a chosen part's line drawn bright |
 | [63 — A piece against the one before it](../walkthrough/63-a-piece-against-the-one-before.md) | Two kept files set against each other with their comments left out: the same, or what differs by kind; and what a start's order holds hot while it waits |
+| [64 — A tool changed](../walkthrough/64-a-tool-changed.md) | The garage's router has its 6 mm end mill changed for a 3 mm: the Tool window, what would follow, the rack and a photograph, Stage, Keep here and the Record |
 
 ## The checklists
 
