@@ -107,6 +107,7 @@
 #print-history .job-row[role=button] { cursor: pointer; }
 #print-history .job-row[role=button]:hover, #print-history .job-row[role=button]:focus { color: var(--ink); }
 /* The step a person is at, first in the window. */
+#print-card .print-last { margin: 0 0 0.3rem; padding: 0.25rem 0.45rem; font-size: 0.76rem; color: var(--warn); border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
 #print-card .print-next { margin: 0.2rem 0 0.3rem; font-size: 0.76rem; color: var(--ink-2); }
 /* Slicing, in Print from here: the slice's task log while it runs, then what it used.
    Quiet: small, scrolled, one line a value, the part's own in bold. */

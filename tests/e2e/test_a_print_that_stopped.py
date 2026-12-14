@@ -212,6 +212,15 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
 
     # A fault seen, filed on the layer it stopped on.
     feedback.locator("select.seen-read[data-fault='first_layer']").select_option("3")
+    # The Print window says the last print stopped with nothing filed about it, and that
+    # no first-layer offset is kept, before anything is printed again.
+    last = machine.locator("#print-last")
+    expect(last).to_contain_text(
+        "The last print here, of bed_shims, was cancelled on layer 1 of 4, and nothing is "
+        "filed about it.",
+        timeout=10000,
+    )
+    expect(last).to_contain_text("No first-layer offset is kept for this printer")
     # The piece against the one before it: the first of bed_shims on this printer, and
     # nothing filed about it yet.
     against = feedback.locator("#feedback-between")
@@ -223,6 +232,8 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     expect(against).to_contain_text("Not kept, so not said:")
     feedback.locator("#feedback-keep").click()
     expect(feedback.locator("#feedback-filed")).to_contain_text("look", timeout=10000)
+    # Filed, the Print window's word is gone, and the comparison is asked for again.
+    expect(last).to_have_text("", timeout=10000)
     # Filed, it is asked for again: the look is the piece's word.
     expect(against).not_to_contain_text("Nothing is filed about this piece", timeout=10000)
     whole = http.get(f"/cabinet/bed_shims/drawers/{drawer['id']}").json()

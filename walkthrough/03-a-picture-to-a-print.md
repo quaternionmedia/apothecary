@@ -91,7 +91,7 @@ Choose Device › Control › Arm on printer_1's ring. A print needs this latch.
 
 ```
 Print disc_1.gcode on /dev/ttyFAKE1, making disc_1?
-171 lines will stream from here; the printer will heat and move.
+173 lines will stream from here; the printer will heat and move.
 
 started disc_1.gcode on /dev/ttyFAKE1, making disc_1: its Print window follows it to its end, and Site's Jobs lists it
 ```
@@ -101,8 +101,8 @@ started disc_1.gcode on /dev/ttyFAKE1, making disc_1: its Print window follows i
 The status line says the print ended and how. The Machine's progress reads done, with every line sent. Its history keeps the job with the piece it made, and Site's Jobs lists it under printer_1. The job's record keeps the picture and the camera the piece came from, and its row does not show them. The pad's 🔒 Disarm lets the latch go, and the pad with it, while the next piece is made.
 
 ```
-disc_1.gcode on /dev/ttyFAKE1, making disc_1, ended: done, 171/171 lines
-disc_1.gcode · done · 171/171 lines (100.0%)
+disc_1.gcode on /dev/ttyFAKE1, making disc_1, ended: done, 173/173 lines
+disc_1.gcode · done · 173/173 lines (100.0%)
 printer_1 · print · disc_1.gcode → disc_1 · done
 ```
 
@@ -144,7 +144,7 @@ Device › Control › Arm on printer_1's ring opens the pad's loud window besid
 ![Send file prints the second, and both jobs name their pieces](screenshots/03-13-send-file-prints-the-second-and-both-jobs-name-the.png)
 
 ```
-plate_1.gcode on /dev/ttyFAKE1, making plate_1, ended: done, 171/171 lines
+plate_1.gcode on /dev/ttyFAKE1, making plate_1, ended: done, 173/173 lines
 printer_1 · print · plate_1.gcode → plate_1 · done
 printer_1 · print · disc_1.gcode → disc_1 · done
 ```
