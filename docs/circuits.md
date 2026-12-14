@@ -110,6 +110,33 @@ in its place.
 One mode left says its fix. None left says so: what is wrong is then nothing that was
 written down.
 
+## On the page
+
+A piece whose part has a circuit has **Circuit** under its ring's Part › View. It opens
+the **Circuit** window, one of the Part's, on the part's board.
+
+- **The map** is the board from above, drawn from the record's places. Each connector,
+  component and test point is coloured by the side of the board its nets are on, and
+  dashed where it is inferred. A thing that a failure mode still remaining affects is
+  ringed.
+- **A thing chosen**, by a click or Enter on it, says what it is, its pins or nets, where
+  each fact came from, the checks taken there and what each read.
+- **The board** drop-down holds the boards readings are filed under for the part.
+- **Under the map** are the diagnosis's words, the next check with what each outcome
+  would rule out and the command that files it, the checks held back, every failure mode
+  as remaining or ruled out, and the readings that count.
+- **Read again** asks for the readings anew, after one is filed at the bench. It is also
+  the ring's Circuit › Read again.
+
+The page files nothing. `/circuits` serves what it draws:
+
+| | |
+|---|---|
+| `GET /circuits` | The parts with a circuit, and the boards read |
+| `GET /circuits/{part}` | The circuit, its `map`, and `unread`: the diagnosis of a board nothing is read on |
+| `GET /circuits/{part}/boards/{board}` | The board's readings that count, and the diagnosis |
+| `GET /circuits/{part}/boards/{board}/seam` | The seam, as `circuit export` writes it |
+
 ## Written out for codecarto
 
 ```bash

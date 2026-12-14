@@ -881,6 +881,19 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
     "print-pause": (WIDGET, WHAT_IS_THERE, "a button that stops feeding the print from here"),
     "print-resume": (WIDGET, WHAT_IS_THERE, "a button that feeds the print from here again"),
     "print-cancel": (WIDGET, WHAT_IS_THERE, "a button that ends the print from here, heaters off"),
+    # ---- Part › Circuit, apothecary/static/widgets/circuit.js -----------------
+    # A part's board drawn from its circuit, and what the readings filed at the bench say.
+    # Readings are filed at the command line: nothing here files one.
+    "circuit-board": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a drop-down of the boards readings are filed under for the part",
+    ),
+    "circuit-again": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that asks for the board's readings again",
+    ),
     # ---- Part › Feedback, apothecary/static/widgets/feedback.js ---------------
     # A part's cabinet: a drawer for each piece made of it, and what is said of a piece
     # filed there. Its acts are the cells of a part's piece's Feedback (RING_BACKED).
@@ -1462,6 +1475,8 @@ RING_BACKED: Dict[str, str] = {
     # A part's piece's Feedback › Measure is Keep: what is typed and chosen under measured,
     # seen and note filed, or a person taken to the first field when nothing is. Note files
     # the note alone, or takes a person to its field; Take turn and Undo turn are the buttons'.
+    "circuit-again": "circuit:again",
+    "circuit-again:click:verb": "circuit:again",
     "feedback-measure": "feedback:measure",
     "measure-read": "feedback:measure",
     "feedback-keep": "feedback:measure",
@@ -2238,6 +2253,27 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_IS_THERE,
         "filing what is typed and chosen in a piece's drawer, by Enter in one of its fields",
+    ),
+    "circuit-board:change:load": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "showing the readings filed under the board chosen, and what they say",
+    ),
+    "circuit-again:click:verb": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "asking for the board's readings again",
+    ),
+    "circuit-map:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a connector, component or test point chosen on the board's map: what it is, where "
+        "that came from and what was read there",
+    ),
+    "circuit-map:keydown:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "the same, by Enter or Space on it",
     ),
     # the page reacting to itself
     "window:resize:onResize": (AUTOMATIC, NOTHING, "the window changed size on its own"),

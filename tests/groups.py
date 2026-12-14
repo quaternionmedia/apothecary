@@ -70,6 +70,8 @@ GROUPS = {
             # A board's circuit, the readings taken on it, and what they say is wrong.
             "apothecary/circuits/*",
             "apothecary/cli/circuit.py",
+            "apothecary/routes/circuits.py",
+            "apothecary/static/widgets/circuit.*",
             "parts/*/circuit.json",
             "apothecary/firmware/*",
             "apothecary/control_loops.py",
@@ -106,6 +108,7 @@ GROUPS = {
             "test_circuits.py",
             "test_circuit_router_board.py",
             "test_circuit_cli.py",
+            "test_circuit_routes.py",
             "test_board_by_part.py",
             "test_rotary_module.py",
             "test_firmware_rotary.py",

@@ -139,6 +139,7 @@ from .routes.airgap import router as airgap_router
 from .routes.bed import router as bed_router
 from .routes.cabinet import router as cabinet_router
 from .routes.cameras import router as cameras_router
+from .routes.circuits import router as circuits_router
 from .routes.evidence import router as evidence_router
 from .routes.family_plugins import router as family_plugins_router
 from .routes.instructions import router as instructions_router
@@ -269,7 +270,8 @@ app = FastAPI(
         "from them, the cameras that take them and the shapes found in them; firmware "
         "for the boards and printers, with their control and prints; the slicer, and cam, "
         "the router's toolpath; jobs; each part's cabinet, a drawer for each piece made of "
-        "it and what is said of it; a site's machines and the plan each keeps before its board is connected; "
+        "it and what is said of it; circuits, a part's controller board with the readings "
+        "taken on it and what they rule out; a site's machines and the plan each keeps before its board is connected; "
         "a machine's projector, calibrated to its bed; the surfaces, each thing a page shows "
         "read one way with its changes streamed, and what the family's members found; "
         "the evidence a site's printers and cameras leave, as one view of it; "
@@ -336,6 +338,8 @@ app.include_router(cameras_router)
 app.include_router(jobs_router)
 # The cabinet: a drawer for each piece made of a part, and what is filed about it.
 app.include_router(cabinet_router)
+# A board's circuit, the readings taken on it and what they say (docs/circuits.md).
+app.include_router(circuits_router)
 # The slicer: its status and install, and a part or a made piece sliced for a printer.
 app.include_router(slicer_router)
 app.include_router(cam_router)

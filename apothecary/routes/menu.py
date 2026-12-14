@@ -29,6 +29,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from .. import layer_settings, sites
+from ..circuits import record as circuit_record
 from ..hierarchy import find_node_by_path
 from ..menu import (
     FLOOR_MARK,
@@ -237,6 +238,7 @@ def _part_seen(site: str, path: str) -> Optional[PartSeen]:
         motion=part.has_motion,
         deck="streamdeck" in part.tags,
         badge="badge" in part.tags,
+        circuit=part.name in circuit_record.parts(),
     )
 
 

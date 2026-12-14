@@ -1,0 +1,43 @@
+/* Part › Circuit (widgets/circuit.js): a board's map and what its readings say, on the
+ * page's palette (static/tokens.css), its card as the Machine's are (widgets/machine.css). */
+.circuit { padding: 0.6rem 0.75rem; color: var(--ink); font-size: 14px; }
+#circuit-card .row { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; margin: 0.3rem 0; font-size: 0.78rem; color: var(--ink-2); }
+#circuit-card label { color: var(--ink-3); }
+#circuit-card button { font: inherit; font-size: 0.75rem; background: #232823; color: var(--ink); border: 1px solid #3a443a; border-radius: 4px; padding: 0.2rem 0.5rem; cursor: pointer; }
+#circuit-card button:hover { background: #2f382f; }
+#circuit-card select { font: inherit; font-size: 0.75rem; background: #1a1e1a; color: var(--ink); border: 1px solid #3a443a; border-radius: 4px; padding: 0.15rem 0.3rem; max-width: 100%; }
+#circuit-card [hidden] { display: none !important; }
+#circuit-map { display: block; width: 100%; max-height: 16rem; background: #141814; border: 1px solid #2b332b; border-radius: 4px; }
+#circuit-map .outline { fill: #18301f; stroke: #3d6b4a; stroke-width: 0.5; }
+#circuit-map .thing { cursor: pointer; outline: none; }
+#circuit-map .thing rect, #circuit-map .thing circle { stroke-width: 0.45; fill-opacity: 0.55; }
+#circuit-map .thing text { font-size: 3px; fill: var(--ink-2); text-anchor: middle; pointer-events: none; }
+#circuit-map .side-motor rect, #circuit-map .side-motor circle { fill: #b0622a; stroke: #e39a5d; }
+#circuit-map .side-logic rect, #circuit-map .side-logic circle { fill: #2a6fb0; stroke: #6fb1ea; }
+#circuit-map .side-both rect, #circuit-map .side-both circle { fill: #7a5aa8; stroke: #b79be0; }
+#circuit-map .side-mains rect, #circuit-map .side-mains circle { fill: #a83a3a; stroke: #e07a7a; }
+#circuit-map .side-unknown rect, #circuit-map .side-unknown circle { fill: #4a514a; stroke: #8a938a; }
+#circuit-map .how-inferred rect, #circuit-map .how-inferred circle { stroke-dasharray: 1.2 0.8; }
+#circuit-map .suspect rect, #circuit-map .suspect circle { stroke: var(--bad, #e5534b); stroke-width: 0.9; }
+#circuit-map .chosen rect, #circuit-map .chosen circle { fill-opacity: 1; stroke: var(--ink); stroke-width: 0.9; }
+#circuit-map .thing:focus-visible rect, #circuit-map .thing:focus-visible circle { stroke: var(--ink); stroke-width: 1.1; }
+#circuit-key { margin: 0.25rem 0; font-size: 0.72rem; color: var(--ink-3); }
+#circuit-key .key { margin-right: 0.6rem; padding-left: 0.9rem; position: relative; }
+#circuit-key .key::before { content: ""; position: absolute; left: 0; top: 0.2rem; width: 0.6rem; height: 0.6rem; border-radius: 2px; border: 1px solid #8a938a; background: #4a514a; }
+#circuit-key .side-motor::before { background: #b0622a; border-color: #e39a5d; }
+#circuit-key .side-logic::before { background: #2a6fb0; border-color: #6fb1ea; }
+#circuit-key .side-both::before { background: #7a5aa8; border-color: #b79be0; }
+#circuit-key .how-inferred::before { background: none; border-style: dashed; }
+#circuit-key .suspect::before { background: none; border-color: var(--bad, #e5534b); border-width: 2px; }
+.circuit-chosen, .circuit-said, .circuit-next { font-size: 0.78rem; color: var(--ink-2); margin: 0.35rem 0; }
+.circuit-chosen p, .circuit-said p, .circuit-next p { margin: 0.2rem 0; }
+.circuit-chosen { border-left: 2px solid #3a443a; padding-left: 0.5rem; }
+.circuit-chosen .src { color: var(--ink-3); }
+.circuit-chosen .measured { color: var(--ok); }
+.circuit-chosen ol.pins, .circuit-chosen ul.checks, .circuit-next ul { margin: 0.2rem 0; padding-left: 1.4rem; }
+.circuit-said p:first-child { color: var(--ink); }
+.circuit-next code { background: #1a1e1a; border: 1px solid #2b332b; border-radius: 3px; padding: 0.05rem 0.3rem; user-select: all; }
+.circuit-next .held { color: var(--ink-3); }
+.circuit-modes, .circuit-readings { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.76rem; color: var(--ink-2); }
+.circuit-modes li.ruled { text-decoration: line-through; color: var(--ink-3); }
+.circuit-modes li.remains b { color: var(--ink); }

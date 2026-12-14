@@ -241,6 +241,9 @@ class PartSeen(BaseModel):
     # Whether it is composed in the Badge window (tagged ``badge``): Part › View › Badge
     # is offered, its faces and the word the window's buttons.
     badge: bool = False
+    # Whether a circuit is kept beside it (``parts/<part>/circuit.json``): Part › View ›
+    # Circuit is offered, its board's map and what the readings taken on it say.
+    circuit: bool = False
 
 
 class PictureContext(BaseModel):
@@ -2179,6 +2182,20 @@ def _feedback() -> Option:
     )
 
 
+def _circuit() -> Option:
+    """Part › View › Circuit: the part's board in Part › Circuit, drawn from its
+    circuit's places, with what the readings filed at the bench say (widgets/circuit.js),
+    and Read again, which asks for them anew. Readings are filed at the command line."""
+    return Option(
+        id="circuit",
+        label="Circuit",
+        children=[
+            Option(id="circuit:open", label="Circuit", action="circuit:open"),
+            Option(id="circuit:again", label="Read again", action="circuit:again"),
+        ],
+    )
+
+
 def _bench(show: Option) -> Option:
     """The Bench's cell under Panels: the panel itself first, then its verbs.
 
@@ -2887,6 +2904,10 @@ def _node_ring(
         # Feedback, so no cell of View moves.
         if seen is not None and seen.badge:
             view.append(_badge())
+        # The part's board, Part › Circuit, on a part a circuit is kept beside. After
+        # Badge, so no cell of View moves.
+        if seen is not None and seen.circuit:
+            view.append(_circuit())
         verbs.append(Option(id="part:view", label="View", children=view))
         verbs.append(
             Option(
@@ -3579,6 +3600,9 @@ CARRIED_BY: Dict[str, Carries] = {
     # Feedback on a part's piece: the page opens Part › Feedback on the part's cabinet and
     # files what is read, seen or noted through /cabinet; nothing is sent to a machine.
     "feedback": Carries.VIEWER,
+    # Circuit on a part's piece: the page opens Part › Circuit on the part's board and
+    # reads what is filed of it through /circuits; nothing is filed or sent from the page.
+    "circuit": Carries.VIEWER,
     # Slice, on a made piece or a part: the page opens the printer's Machine with it
     # chosen under makes and starts the slice there (POST /slicer/slice), a task the
     # card follows; nothing is sent to the printer.

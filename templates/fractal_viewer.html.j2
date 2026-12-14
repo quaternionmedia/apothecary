@@ -929,6 +929,7 @@
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/loops.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/bed_shims.css">
     <link rel="stylesheet" href="{{ base_url }}/static/widgets/feedback.css">
+    <link rel="stylesheet" href="{{ base_url }}/static/widgets/circuit.css">
     <script type="importmap">
     {
         "imports": {
@@ -1003,6 +1004,7 @@
         import { mountMotion } from '/static/widgets/motion.js';
         import { mountBadge } from '/static/widgets/badge.js';
         import { mountFeedback } from '/static/widgets/feedback.js';
+        import { mountCircuit } from '/static/widgets/circuit.js';
         import { knownWindows, transientWindows, mountSystems, defineJourneyViews, openFor } from '/static/systems.js';
         import { mountScadEditor, variantChoices, historyRows, trashRows, madeOf, madeApart } from '/static/widgets/scad_editor.js';
         import { buildParamControl, captionsFollowFocus, described, sameValue, shown, focusedControl, refocus } from '/static/widgets/part_controls.js';
@@ -2060,6 +2062,13 @@
                                 retry: (drawer, how) => this.sliceAgain(drawer, how),
                             });
                             window.apothecaryFeedback = this.feedback;
+                            // Circuit is the part's board, filled by its own widget
+                            // (widgets/circuit.js) on the part asked for (openCircuit).
+                            this.circuit = mountCircuit(sections.circuit, {
+                                base: BASE_URL,
+                                say: (t, kind) => this.setStatus(t, kind === 'error' ? 'error' : 'success'),
+                            });
+                            window.apothecaryCircuit = this.circuit;
                             return {
                                 redraw: () => {
                                     this.scadEditor?.measure(); this.focusEditor();
@@ -2069,6 +2078,12 @@
                                     const selected = this.selectedName && this.selectedName !== FLOOR_KEY ? this.nodeByPath(this.selectedName) : null;
                                     const part = selected?.part_ref;
                                     if (this.feedback && !this.feedback.part() && part && this.panels.isShown('part-feedback')) this.feedback.show(part).then(() => this.showPartSections());
+                                    // Circuit the same: the selected piece's part where
+                                    // nothing is shown, and the board shown read again.
+                                    if (this.circuit && this.panels.isShown('part-circuit')) {
+                                        if (this.circuit.part()) this.circuit.redraw();
+                                        else if (part) this.circuit.show(part).then(() => this.showPartSections());
+                                    }
                                 },
                             };
                         },
@@ -6479,6 +6494,8 @@
                     // Feedback is filled by its own widget, on the part it was asked for: it has
                     // nothing to show, and its stack gives its room away, until a part is shown.
                     if (id === 'feedback') { part.setEmpty(id, !this.feedback?.part()); continue; }
+                    // Circuit the same: empty until a part with a board is shown.
+                    if (id === 'circuit') { part.setEmpty(id, !this.circuit?.part()); continue; }
                     // The piece's own: its block lifted here as Selected was drawn, or none.
                     const lifted = PIECE_SECTIONS.find(([own]) => own === id);
                     if (lifted) {
@@ -10024,6 +10041,21 @@
                 } catch { /* the cabinet did not answer: the print's end is said all the same */ }
             }
 
+            // Part › Circuit in front on a part's board -- a part's name, or a piece's path
+            // read as the part it is built from -- with the board of that name, where
+            // readings are filed under it, chosen. { said } or { refused }.
+            async openCircuit(part, { board = undefined } = {}) {
+                const node = this.nodeByPath(part);
+                const name = node ? node.part_ref : part;
+                if (!name) return { refused: `${part} is built from no part: a circuit is kept beside a part` };
+                this.systems.part.widget();
+                if (!(await this.circuit.has(name))) return { refused: `${name} has no circuit kept` };
+                this.panels.open('part-circuit');
+                await this.circuit.show(name, { board });
+                this.showPartSections();
+                return { said: `${name}'s board in Part › Circuit` };
+            }
+
             // A dimension's label clicked in the world (measure_world.js): Part › Feedback in
             // front on the part's cabinet, the piece whose dimensions were marked chosen, and
             // the dimension's row given the caret, said on the status line.
@@ -13282,6 +13314,20 @@
                     viewer.setStatus(`${viewer.workingSpace.step(action === 'working:earlier' ? -1 : 1)}${tail}`, 'success');
                     return;
                 }
+                // Part › View › Circuit on a part's piece: the part's board in Part ›
+                // Circuit, and Read again on the board shown there.
+                if (action.startsWith('circuit:')) {
+                    const part = viewer.nodeByPath(path)?.part_ref;
+                    if (!part) { refuse(`${path} is built from no part: a circuit is kept beside a part`); return; }
+                    if (action === 'circuit:open' || !viewer.circuit || viewer.circuit.part() !== part || !viewer.panels.isOpen('part-circuit')) {
+                        const opened = await viewer.openCircuit(part);
+                        if (opened.refused) { refuse(opened.refused); return; }
+                        if (action === 'circuit:open') { viewer.setStatus(`${intent.label}: ${opened.said}${tail}`, 'success'); return; }
+                    }
+                    // The widget says what it did, or why not.
+                    await viewer.circuit.verb(action);
+                    return;
+                }
                 // Part › View › Feedback on a part's piece: the part's cabinet in Part ›
                 // Feedback, and the window's acts on the piece chosen there. Its first cell
                 // shows it on this piece's part; the others show it first when another
@@ -13774,6 +13820,7 @@
             for (const el of document.querySelectorAll('#part-saved .trash-empty')) pairs.push([el, 'part:trash:empty']);
             // Part › Feedback's controls are the cells of the piece's Feedback.
             if (viewer.feedback) pairs.push(...viewer.feedback.pairs());
+            if (viewer.circuit) pairs.push(...viewer.circuit.pairs());
             // The Motion window's controls are the cells of Part › View › Motion.
             viewer.motionTaught = addresses(ring);
             // The Badge window's faces and word are the cells of Part › View › Badge.
