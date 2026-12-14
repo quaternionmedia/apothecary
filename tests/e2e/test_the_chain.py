@@ -323,7 +323,8 @@ STANDS = {
     ("board", "pin"): lambda page: (
         _on(DEVKIT)(page),
         _selected("esp32_blink")(page),
-        _says(page, "selected", DEVKIT),
+        # Its board's port is said in the piece's Device window, which this stage keeps.
+        _says(page, "part-device", DEVKIT),
     ),
     ("board", "bench"): lambda page: _says(page, "bench", "esp32_blink"),
     ("board", "flash"): lambda page: _shown(page, "machine-flashing"),

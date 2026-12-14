@@ -121,7 +121,7 @@ def test_the_yes_makes_the_one_camera_its_device_and_a_picture_follows(
     )
     expect(page.locator("#ring-overlay")).to_have_count(0)
     assert _device(page, base_url, name) == {"id": mine["id"], "label": mine["label"]}
-    expect(page.locator("#selected-body .camera-section [data-facts='device']")).to_have_text(
+    expect(page.locator(".camera-section [data-facts='device']")).to_have_text(
         mine["label"]
     )
 

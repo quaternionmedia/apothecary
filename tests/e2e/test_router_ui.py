@@ -104,7 +104,7 @@ WORLD = "#viewer-canvas"
 # ... and the line and bar of its progress, which name the line it was at.
 LIVE = (WORLD, "#print-progress-row", "#print-bar")
 CHANGING = (
-    *moments(windows.MACHINE_WINDOWS, "#status", ".world-badge", "#selected-body .device-section"),
+    *moments(windows.MACHINE_WINDOWS, "#status", ".world-badge", ".device-section"),
     *(
         (where, STREAMED)
         for where in (
@@ -174,7 +174,7 @@ def test_a_cut_from_the_card_as_a_person_goes_round_it(
     open_garage(page, url, settle=False)
     wears(page, "cnc_router")
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router", by_hand=True)
     machine = windows.machine(page)
     card = machine.locator("#print-card")
@@ -421,7 +421,7 @@ def test_the_router_calibrated_by_its_face_from_makes_to_the_allowance_kept(
     open_garage(page, url, settle=False)
     wears(page, "cnc_router")
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router", by_hand=True)
     machine = windows.machine(page)
     card = machine.locator("#print-card")
@@ -572,7 +572,7 @@ def test_the_router_s_machine_has_a_router_s_cards_and_pad(page: Page, url: str)
     expect(badge).to_contain_text("🪚")
     expect(badge).to_contain_text("idle", timeout=WITHIN_A_POLL)
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     machine = windows.machine(page)
     expect(machine.locator("#ident")).to_contain_text("Grbl 1.3a")
@@ -674,7 +674,7 @@ def test_each_axis_of_the_router_homes_alone_and_only_while_armed(page: Page, ur
     open_garage(page, url, settle=False)
     wears(page, "cnc_router")
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     machine = windows.machine(page)
     expect(page.locator("#control")).to_be_hidden()
@@ -737,7 +737,7 @@ def test_a_cut_from_here_streams_pauses_and_is_a_job(page: Page, url: str):
     open_garage(page, url, settle=False)
     wears(page, "cnc_router")
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     machine = windows.machine(page)
     machine.locator("#ctl").check()
@@ -793,7 +793,7 @@ def test_toolpath_writes_the_coupon_s_cut_and_the_cut_names_its_operation(page: 
     assert "Toolpath" in _labels(page)
     page.keyboard.press("Escape")
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     machine = windows.machine(page)
     expect(machine.locator("#print-slice")).to_have_text("Toolpath")
@@ -875,7 +875,7 @@ def test_a_part_changed_in_its_editor_gets_its_toolpath_from_the_variant_drawn(
     with page.expect_response(lambda r: "/draft/render" in r.url and r.ok, timeout=60000):
         apply.click()
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     machine = windows.machine(page)
     machine.locator("#print-part").select_option("router_coupon")
@@ -906,7 +906,7 @@ def test_the_page_says_a_router_in_a_router_s_words(page: Page, url: str):
     facts = page.locator("#selected-body .prop-readonly:not(.picture-facts)")
     expect(facts).to_contain_text("Working area: 400 × 600 × 80 mm")
     expect(facts).not_to_contain_text("Build volume")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     machine = windows.machine(page)
     windows.from_the_windows_menu(page, "machine-print")
@@ -994,7 +994,7 @@ def test_the_router_is_drawn_as_its_pieces_and_they_ride_its_axes_as_it_moves(pa
     assert pieces == ["piece:table", "piece:x", "piece:z"], pieces
     # Its Machine open, polling: the world follows a machine through the page's polls.
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     httpx.post(
         f"{url}/firmware/printers/control", json={"port": ROUTER, "armed": True}, timeout=15.0
@@ -1161,7 +1161,7 @@ def test_the_emoji_cut_and_measured_is_fed_back_into_the_router_s_toolpaths(page
     open_garage(page, url, settle=False)
     wears(page, "cnc_router")
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router")
     machine = windows.machine(page)
     machine.locator("#print-part").select_option("router_emoji")

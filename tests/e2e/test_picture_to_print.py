@@ -158,7 +158,7 @@ CHANGING = (
     *moments(
         ".world-badge.place-mark .badge-words",
         "#selected-body .picture-facts[data-facts='made']",
-        "#selected-body .view-row",
+        ".view-row",
         "#part-params .cand .src",
         f"{windows.MACHINE_WINDOWS} #print-progress",
         f"{windows.MACHINE_WINDOWS} #print-history",
@@ -172,7 +172,7 @@ CHANGING = (
     "#control .ttl",
     # The badge over the printer: its time left, its temperatures, as each poll leaves them.
     ".world-badge",
-    ("#selected-body .device-section", TEMPERATURE),
+    (".device-section", TEMPERATURE),
 )
 
 
@@ -255,7 +255,7 @@ def test_a_picture_to_a_print_twice(page, url, walkthrough, shots):
     page.wait_for_function("() => /^camera_/.test(window.fractalViewer.selectedName || '')")
     camera = page.evaluate("() => window.fractalViewer.selectedName")
     expect(_row(page, camera)).to_be_visible()
-    section = page.locator("#selected-body .camera-section")
+    section = page.locator(".camera-section")
     expect(section.locator("[data-facts='lands']")).to_have_text("lands on workbench")
     settled(page)
     story.shows(

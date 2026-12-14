@@ -819,10 +819,10 @@ is not a board: a devkit is flashed, never printed.
 Last come **Device**, when a board is pinned to the piece, **Parent**, the piece it is
 inside, and **Deck**, on the Stream Deck + piece.
 
-**A printer's Pin**, in its Device section, pins the board inside the printer. For
+**A printer's Pin**, in its Device window, pins the board inside the printer. For
 printer_1 that is its mainboard. Pin asks the board once what it is (M115), and only
 when nothing is known to be printing on that port: no print from here, no running job,
-no poll that said so. A piece made from a picture has no Device section.
+no poll that said so. A piece made from a picture has no Device.
 
 A board's **Device** holds Open (its Machine), Poll, Flash, Query, Unpin, Rescan, Link
 (Reconnect, Reboot, Release) and, on a printer, Control
@@ -984,7 +984,7 @@ tests all read.
 
 | System | Main window | Sections |
 |---|---|---|
-| Part | Selected: the piece, its part, what it is drawn from, its envelope, and the staged changes' bar | Parameters, Variants, History, Readiness, Feedback, and the SCAD editor |
+| Part | Selected: the piece, its place and facts, its part, what it is drawn from, its envelope, and the staged changes' bar | Parameters, Variants, History, Readiness, Feedback, and the SCAD editor; Device, Camera and Picture views, the piece's own |
 | Machine | The board's head (its link verbs, the control latch, ⏹ E-STOP), what it is and its state | Status, Temperature, Print, Bed level (a printer's); Status, Cut, Table map (a router's); Sketch, Flashing (a devkit's); Log |
 | Airgap | The machine drawn at its angle, its scrub and its verbs | Metrics, the field, gap map, inductance, torque, harmonics, run-up, orbit, vibration, Rig, Sweep ([airgap.md](airgap.md#the-window)) |
 | Family | The Procedure: the site's steps and GO | Members and Deliveries ([family.md](family.md#a-procedure)); joe and alfred, each the member driven from here ([family.md](family.md#a-members-window)) |
@@ -997,7 +997,7 @@ named as its cell of Panels › Windows is.
 | View | |
 |---|---|
 | Reset layout | The page's own layout |
-| Part view | The world, Selected, the part's sections, and Site, Problems and SCAD |
+| Part view | The world, Selected, the piece's own windows, the part's sections, and Site, Problems and SCAD |
 | Machine view | The world, the board's Machine and its kind's sections, Selected, and Site with Jobs and Pinned. The path of the file its Print or Cut has chosen is drawn in the world, and framed ([toolpath-preview.md](toolpath-preview.md#in-the-page)) |
 | Airgap view | The Airgap and each of its sections in a window, the world among them |
 | Family view | The world, the Procedure, Members with joe and alfred, Deliveries, Jobs with the Workspace and Site, and Selected: *Run a site*'s windows ([below](#journeys)) |
@@ -1009,6 +1009,30 @@ greyed, and says why. Asked for all the same, it leaves the layout as it was.
 A window that a view leaves out is closed, and comes back by a + or ⊞ Windows. A
 journey's windows are laid out by the [tour](tour.md), and ⚙ View lists none of them
 ([below](#journeys)).
+
+### The piece's own windows
+
+**Selected holds what a piece is**: its name, its status, its place and its facts, and
+its part with the bar of what is staged. What else a piece has is in three windows of
+the Part group, each closed until a piece has it:
+
+| Window | Holds | A piece that has it |
+|---|---|---|
+| Device | The board that is the piece: Open, Pin from the ports that answer or by a typed identity, Query, Unpin, Rescan, and Flash for the sketch it names | A board, a printer, a piece that names a sketch, and anything a board is pinned to |
+| Camera | What a camera is and sees: its device, where its picture lands, Take picture, its preview and the pictures it took | A camera |
+| Picture views | The pictures the piece or the floor is seen in: a row a view, which draws it, the shape chosen on its mat, and the picture's width | A piece or the floor with a picture pinned |
+
+A piece newly selected that has one has its window opened under Selected, where the
+column has room for it: a tab beside a window of the Part's that is open under Selected
+already, or a stack of its own where the column holds fewer than four and can give it
+the block's height without taking any from the window in use. While its window
+is open, the block is in that window and Selected holds what the piece is. While the
+window is closed, with no room for it or closed by its ✕, the block stands in Selected
+as it did, so what a piece has is never out of reach. A window a person closes stays
+closed until another piece is selected. With a piece that has none, the window says so,
+and gives its room away as any window with nothing to show does. A stage of the tour
+that keeps Selected keeps these three with it. A piece made from a picture says where it
+came from in Selected itself.
 
 ### Two windows of the Part group
 

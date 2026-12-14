@@ -153,7 +153,7 @@ def test_a_camera_added_at_the_bench_takes_pictures_where_it_looks(
         ".some((c) => c.camera === n && c.pyramid && c.pyramid.visible)",
         arg=name,
     )
-    section = page.locator("#selected-body .camera-section")
+    section = page.locator(".camera-section")
     expect(section.locator("[data-facts='device']")).to_contain_text("none yet")
     expect(section.locator("[data-facts='lands']")).to_have_text("lands on workbench")
     assert _camera(page, base_url, name)["lands"]["host"] == "workbench"
@@ -610,7 +610,7 @@ def test_a_cameras_ring_and_arc_turn_and_tilt_it_and_its_picture_lies_as_the_ser
 
     # A picture taken tilted: the page lays its corners where the server does.
     _choose_device(page, name)
-    page.locator("#selected-body .camera-section .cam-take").click()
+    page.locator(".camera-section .cam-take").click()
     page.wait_for_function(
         "(n) => window.apothecaryPictures.viewsBy(n).length === 1", arg=name, timeout=10000
     )
@@ -654,7 +654,7 @@ def test_a_device_is_one_cameras_at_a_time(
         "no device yet"
     )
     _select(page, first)
-    expect(page.locator("#selected-body .camera-section [data-facts='device']")).to_contain_text(
+    expect(page.locator(".camera-section [data-facts='device']")).to_contain_text(
         "none yet"
     )
 
@@ -685,7 +685,7 @@ def test_a_cameras_pyramid_shows_while_it_is_selected_or_live(
         arg=name,
         timeout=8000,
     )
-    expect(page.locator("#selected-body .camera-section video.camera-preview")).to_be_visible()
+    expect(page.locator(".camera-section video.camera-preview")).to_be_visible()
     _select(page, "workbench")
     assert _pyramid(page, name) is True  # live, so shown
     _ring_on(page, name)
@@ -714,7 +714,7 @@ def test_part_edit_on_a_camera_opens_its_numbers_in_selected(
     fields = params.locator(".param").evaluate_all("(ps) => ps.map((p) => p.dataset.field)")
     assert sorted(fields) == ["fov", "tilt", "turn", "x", "y", "z"]
     expect(page.locator("#part-scad")).to_have_count(0)
-    section = page.locator("#selected-body .camera-section")
+    section = page.locator(".camera-section")
     assert section.evaluate(
         "(el) => !!(el.compareDocumentPosition(document.getElementById('part-params')) & Node.DOCUMENT_POSITION_FOLLOWING)"
     )
@@ -746,7 +746,7 @@ def test_pictures_are_grouped_by_the_camera_that_took_them(
         _open_garage(page, base_url)
         _choose_device(page, name)
         _select(page, name)
-        page.locator("#selected-body .camera-section .cam-take").click()
+        page.locator(".camera-section .cam-take").click()
         page.wait_for_function(
             "(n) => window.apothecaryPictures.viewsBy(n).length === 1", arg=name, timeout=10000
         )

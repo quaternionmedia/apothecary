@@ -709,7 +709,7 @@ def test_the_device_section_stands_only_where_a_board_belongs(page: Page, url):
     """Selected's Device section is on a board, a printer, a piece that names a sketch
     (footpedal) and anything a board is pinned to already, so its Unpin stays in reach;
     a plain printed part, a bin or a structure has none."""
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
 
     def chosen(path: str) -> None:
         page.locator(f"#contents-list .contents-item[data-path='{path}']").click()

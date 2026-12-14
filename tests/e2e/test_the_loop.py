@@ -202,7 +202,7 @@ def test_the_loop_at_the_bench_from_the_ring(page, base_url: str, leaves_garage_
     _press(page, "Picture")
     assert {"Make", "Views", "Size", "Unpin", "Forget"} <= set(_labels(page))
     _press(page, "Size")
-    box = page.locator("#selected-body .view-width")
+    box = page.locator(".view-width")
     expect(box).to_be_focused(timeout=3000)
     box.fill("800")
     box.press("Tab")
@@ -310,7 +310,7 @@ def test_the_floor_from_the_canvas_ring(page, base_url: str, leaves_garage_as_fo
     )
     assert page.evaluate("() => window.fractalViewer.selectedName") == "@floor"
     # A camera's picture is sized as it is taken: the width is the camera's.
-    box = page.locator("#selected-body .view-width")
+    box = page.locator(".view-width")
     assert float(box.input_value()) > 0
     box.fill("400")
     box.press("Tab")

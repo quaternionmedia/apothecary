@@ -27,7 +27,7 @@ The chain starts at a part. The footpedal is chosen among the garage's pieces. I
 1 Choose: footpedal chosen; footpedal framed in the world, as f does; Design a part entered, its windows laid out
     Design a part › 1 Choose (the tour): Choose the part in Site. Selected shows what it is drawn from and its footprint.
 2 Numbers: footpedal's editor opened, as Part › Edit does
-    Design a part › 2 Numbers (the tour): Change its numbers in Parameters. Changes are staged and checked. Apply in Selected applies them.
+    Design a part › 2 Numbers (the tour): Change its numbers in Parameters. Changes are staged and checked. Apply, over them, applies them.
 3 Text: footpedal's SCAD opened in its window, as Part › SCAD does
     Design a part › 3 Text (the tour): Edit its SCAD in the editor. The text is checked when typing stops and rendered once it reads.
 4 Kept: nothing more to do
@@ -103,7 +103,7 @@ A machine runs on a board, and a board runs on firmware. The simulated devkit st
 
 ```
 1 Pin: /dev/ttyFAKE2 pinned to esp32_blink, as Pin in its Device section does; esp32_blink's Machine opened; esp32_blink framed in the world, as f does; Flash a board entered, its windows laid out
-    Flash a board › 1 Pin (the tour): Pin the board on its port to its piece, in Selected. That says which device is which.
+    Flash a board › 1 Pin (the tour): Pin the board on its port to its piece, in its Device window. That says which device is which.
 2 Bench: the Bench opened on esp32_blink@arduino, as esp32_blink's Device › Flash sketch does
     Flash a board › 2 Bench (the tour): Open the part's sketch on the Bench. Each build is listed with its toolchain, and Compile builds it.
 3 Flash: nothing more to do
@@ -225,7 +225,7 @@ A machine standing in a site for the first time is set up. cnc_router is chosen,
 1 Stand: cnc_router's Machine opened; cnc_router framed in the world, as f does; Set up a machine entered, its windows laid out
     Set up a machine › 1 Stand (the tour): Choose the machine in Site. Selected says the part it is built from, its working area and where that figure comes from.
 2 Pin: nothing more to do
-    Set up a machine › 2 Pin (the tour): Plug its board in and pin it to the machine in Selected's Device section. Pinned lists every pin. A board that was never flashed is flashed first.
+    Set up a machine › 2 Pin (the tour): Plug its board in and pin it to the machine in its Device window. Pinned lists every pin. A board that was never flashed is flashed first.
 3 Ask: nothing more to do
     Set up a machine › 3 Ask (the tour): Its Machine says what the board answered: its firmware and its state. Selected says how far it travels. Until a board answers, the Machine opens as the site plans it.
 4 Measure: cnc_router's editor opened, as Part › Edit does

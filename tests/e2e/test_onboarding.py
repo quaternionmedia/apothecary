@@ -109,7 +109,7 @@ def test_a_printers_pin_pins_its_mainboard_where_device_machine_and_slice_find_i
     # Nothing pinned: Slice plans it, in printer_1's Machine, not connected.
     _sliced_as_planned(page)
     _row(page, "printer_1").click()
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     pick = section.locator(".dev-pick")
     expect(pick.locator(f"option[value='{PRINTER}']")).to_be_attached(timeout=15000)
     pick.select_option(PRINTER)
@@ -353,14 +353,14 @@ def test_with_no_arduino_cli_a_printer_says_why_and_the_bench_asks_for_nothing_m
     )
     _open(page, bare_url)
     _row(page, "printer_1").click()
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     expect(section).to_contain_text(
         "arduino-cli finds the boards on this machine, and it is not installed", timeout=15000
     )
     expect(section).to_contain_text("A printer needs it only to be found")
     # A structure holds no board, and has no Device section to say it in.
     _row(page, "workbench").click()
-    expect(page.locator("#selected-body .device-section")).to_have_count(0)
+    expect(page.locator(".device-section")).to_have_count(0)
     page.evaluate("() => window.apothecaryPanels.open('bench')")
     bench = page.locator(".panel[data-panel='bench']")
     expect(bench.locator(".tc-status")).to_contain_text("not installed", timeout=15000)
@@ -413,7 +413,7 @@ def _m115s(page: Page, url: str) -> int:
 
 def _pin_printer_1(page: Page) -> None:
     _row(page, "printer_1").click()
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     pick = section.locator(".dev-pick")
     expect(pick.locator(f"option[value='{PRINTER}']")).to_be_attached(timeout=15000)
     pick.select_option(PRINTER)
@@ -437,7 +437,7 @@ def test_a_printers_pin_asks_an_idle_board_once_what_it_is(page: Page, url: str)
         "(simulated) · Simulated Ender",
     )
     assert _m115s(page, url) == before + 1
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     expect(section.locator(".dev-open")).to_be_visible(timeout=10000)
     section.locator(".dev-open").click()
     machine = windows.machine(page)
@@ -467,7 +467,7 @@ def test_a_printers_pin_never_asks_a_board_known_to_be_printing(page: Page, prin
     )
     assert _m115s(page, url) == before
     assert list(_pins(page, url)) == [BOARD]
-    page.locator("#selected-body .device-section .dev-unpin").click()
+    page.locator(".device-section .dev-unpin").click()
     _said(page, f"printer_1's board {BOARD}: device unpinned")
 
 
@@ -501,7 +501,7 @@ def test_a_piece_made_from_a_picture_has_no_device_section(
         page.locator("#contents-list .contents-item").first.click()
         expect(page.locator("#selected-body .prop-row", has_text="Name")).to_be_visible()
         settled(page)
-        expect(page.locator("#selected-body .device-section")).to_have_count(0)
+        expect(page.locator(".device-section")).to_have_count(0)
     finally:
         page.request.delete(f"{base_url}/photos/onb_words")
 
@@ -514,14 +514,14 @@ def test_a_piece_made_from_a_picture_has_no_device_section(
     expect(page.locator("#selected-body .picture-facts[data-facts='made']")).to_be_visible(
         timeout=10000
     )
-    expect(page.locator("#selected-body .device-section")).to_have_count(0)
+    expect(page.locator(".device-section")).to_have_count(0)
     # Only where a board belongs: not the workbench it was made on,
     # a structure; a printer, yes.
     _row(page, "workbench").click()
     expect(page.locator("#selected-body .prop-row", has_text="workbench")).to_be_visible()
-    expect(page.locator("#selected-body .device-section")).to_have_count(0)
+    expect(page.locator(".device-section")).to_have_count(0)
     _row(page, "printer_1").click()
-    expect(page.locator("#selected-body .device-section")).to_be_visible(timeout=10000)
+    expect(page.locator(".device-section")).to_be_visible(timeout=10000)
 
 
 @pytest.mark.e2e
@@ -545,7 +545,7 @@ def test_a_query_the_board_refuses_shows_the_servers_words(page: Page, url: str)
     )
     _open(page, url)
     _row(page, "printer_1").click()
-    section = page.locator("#selected-body .device-section")
+    section = page.locator(".device-section")
     pick = section.locator(".dev-pick")
     expect(pick.locator(f"option[value='{PRINTER}']")).to_be_attached(timeout=15000)
     pick.select_option(PRINTER)

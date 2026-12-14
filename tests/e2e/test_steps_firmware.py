@@ -231,7 +231,7 @@ def listen(w: Walk) -> None:
     expect(log).to_contain_text("apothecary esp32_blink: hello", timeout=10000)
     expect(log).to_contain_text("chip: ESP32-D0WD-V3")
     expect(log).to_contain_text("blink 1")
-    expect(w.page.locator("#selected-body .device-section")).to_contain_text(f"runs {RUST} ✓")
+    expect(w.page.locator(".device-section")).to_contain_text(f"runs {RUST} ✓")
     w.machine.locator("#release").click()
     log.scroll_into_view_if_needed()
     w.page.wait_for_function(

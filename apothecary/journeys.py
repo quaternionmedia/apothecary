@@ -177,9 +177,12 @@ class Journey:
     example: str = ""
 
 
-def _machine_view(*beside_the_machine: str, active: str) -> Layout:
+def _machine_view(*beside_the_machine: str, active: str, piece: tuple = ()) -> Layout:
     """A view of the world beside a column of Site, Selected and Parameters. The chosen
-    machine's windows share one stack at the column's foot."""
+    machine's windows share one stack at the column's foot. `piece` names windows of the
+    piece selected (its Device, Camera or Picture views) laid out under Selected, with
+    the height they take from Parameters."""
+    own = [{"stack": list(piece), "size": 14}] if piece else []
     return {
         "row": [
             {"world": True, "size": 62},
@@ -191,7 +194,8 @@ def _machine_view(*beside_the_machine: str, active: str) -> Layout:
                         "active": "site",
                     },
                     {"stack": ["selected"], "size": 18},
-                    {"stack": ["part-parameters"], "size": 36},
+                    *own,
+                    {"stack": ["part-parameters"], "size": 22 if piece else 36},
                     {"stack": ["machine", *beside_the_machine], "size": 30, "active": active},
                 ],
                 "size": 38,
@@ -225,7 +229,7 @@ DESIGN = Journey(
         Step(
             "numbers",
             "Numbers",
-            "Change its numbers in Parameters. Changes are staged and checked. Apply in Selected "
+            "Change its numbers in Parameters. Changes are staged and checked. Apply, over them, "
             "applies them.",
             forward=("part-parameters", "selected"),
             owns=("selected", "part-parameters"),
@@ -558,8 +562,9 @@ BOARD = Journey(
             },
             {
                 "column": [
-                    {"stack": ["bench"], "size": 62},
-                    {"stack": ["selected", "site"], "size": 38, "active": "selected"},
+                    {"stack": ["bench"], "size": 54},
+                    {"stack": ["selected", "site"], "size": 26, "active": "selected"},
+                    {"stack": ["part-device"], "size": 20},
                 ],
                 "size": 32,
             },
@@ -571,9 +576,10 @@ BOARD = Journey(
         Step(
             "pin",
             "Pin",
-            "Pin the board on its port to its piece, in Selected. That says which device is which.",
-            forward=("selected", "site"),
-            owns=("selected", "site"),
+            "Pin the board on its port to its piece, in its Device window. That says which "
+            "device is which.",
+            forward=("part-device", "selected", "site"),
+            owns=("part-device", "selected", "site"),
             puts=(("fit", "esp32_blink"),),
         ),
         Step(
@@ -1249,7 +1255,7 @@ SETUP = Journey(
     group="Machine",
     requires="machine",
     opened_by="a machine's badge or its row in Site",
-    view=_machine_view("machine-print", active="machine"),
+    view=_machine_view("machine-print", active="machine", piece=("part-device",)),
     name="Set up a machine",
     staged_on=(("machine", "cnc_router"),),
     steps=(
@@ -1265,9 +1271,9 @@ SETUP = Journey(
         Step(
             "pin",
             "Pin",
-            "Plug its board in and pin it to the machine in Selected's Device section. Pinned "
-            "lists every pin. A board that was never flashed is flashed first.",
-            forward=("pinned", "selected"),
+            "Plug its board in and pin it to the machine in its Device window. Pinned lists "
+            "every pin. A board that was never flashed is flashed first.",
+            forward=("pinned", "part-device", "selected"),
             owns=("pinned",),
             hands_to=(("board", "pin"),),
         ),

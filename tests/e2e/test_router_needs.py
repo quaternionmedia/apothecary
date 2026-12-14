@@ -33,7 +33,7 @@ WITHIN_A_POLL = 6000
 # What changes on every run whatever the page does: a moment, the time an armed latch
 # has left, the tool's position, and the log.
 CHANGING = (
-    *moments(windows.MACHINE_WINDOWS, "#status", ".world-badge", "#selected-body .device-section"),
+    *moments(windows.MACHINE_WINDOWS, "#status", ".world-badge", ".device-section"),
     *(
         (where, TIME_LEFT)
         for where in (
@@ -41,7 +41,7 @@ CHANGING = (
             "#control",
             ".world-badge",
             "#contents-list",
-            "#selected-body .device-section",
+            ".device-section",
         )
     ),
     *((f"{windows.MACHINE_WINDOWS} {part}", r"-?\d+\.\d+") for part in ("#c-pos", "#c-pos-s")),
@@ -107,7 +107,7 @@ def test_the_machine_says_what_it_needs_and_what_did_not_go(page: Page, url: str
     open_garage(page, url, settle=False)
     wears(page, "cnc_router")
     _select(page, "cnc_router")
-    page.locator("#selected-body .device-section .dev-open").click()
+    page.locator(".device-section .dev-open").click()
     windows.machine_ready(page, "router", by_hand=True)
     machine = windows.machine(page)
     needs = machine.locator("#c-needs-card")

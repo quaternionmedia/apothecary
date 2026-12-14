@@ -461,7 +461,9 @@ armed (its tab wears 🔓) and follows its job. With three kept, the oldest clos
 **The Flashing card** is the Bench's form and task log for this one port. After an
 upload it listens for the hello and never asks `M115`. A printer has no Flashing card.
 
-**Selected's Device section** has **Open** and **Unpin** for a pinned board. For a piece
+**The piece's Device window**, opened under Selected when a piece that holds a board is
+selected ([viewer.md](viewer.md#the-pieces-own-windows)), has **Open** and **Unpin** for
+a pinned board. For a piece
 with nothing pinned it has the detected ports to pin, a box to pin by typed identity,
 and Query, which asks what a port's board is without pinning it: a printer's `M115`,
 then a router's `$I`.

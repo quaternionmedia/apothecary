@@ -380,7 +380,7 @@ def test_every_way_into_a_machine_shows_it_as_a_tab_beside_pictures(page: Page, 
 
     page.evaluate("() => window.fractalViewer.closeMachine()")
     _select(page, "footpedal")
-    page.locator("#selected-body .dev-open").click()
+    page.locator(".dev-open").click()
     machine = _tabbed_machine(page)
     expect(machine.locator("#c-board")).to_contain_text("Arduino Uno", timeout=10000)
 

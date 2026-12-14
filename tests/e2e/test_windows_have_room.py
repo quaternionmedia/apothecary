@@ -25,7 +25,9 @@ from apothecary.journeys import manifest
 
 # The controls buried across every stage, at the page's ordinary size. A change that
 # buries more says so here; one that buries fewer brings the number down with it.
-BURIED_CEILING = 318
+BURIED_CEILING = 226
+
+PIECE_WINDOWS = ("part-device", "part-camera", "part-pictures")
 
 MEASURE = """async ([journey, step, ids]) => {
     const v = window.fractalViewer;
@@ -99,6 +101,11 @@ def test_the_controls_a_stage_leaves_under_a_fold_are_counted(page: Page, url: s
     for journey in manifest():
         for step in journey["steps"]:
             ids = list(dict.fromkeys([*step["forward"], *(step.get("owns") or [])]))
+            # Selected's piece has its board, its camera and its pictures in windows of
+            # their own: counted with Selected wherever a stage has it, so a control
+            # moved out of Selected is still asked whether it can be seen.
+            if "selected" in ids:
+                ids += [w for w in PIECE_WINDOWS if w not in ids]
             got = page.evaluate(MEASURE, [journey["id"], step["id"], ids])
             for w in got["windows"]:
                 total += len(w["buried"])

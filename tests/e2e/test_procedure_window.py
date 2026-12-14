@@ -95,7 +95,7 @@ def url(start_server):
 # What changes from run to run whatever the page does: moments, how long a member took
 # to answer, the devkit's log and the flash's output, and the printer's temperatures.
 CHANGING = (
-    *moments(windows.MACHINE_WINDOWS, "#status", ".world-badge", "#selected-body .device-section"),
+    *moments(windows.MACHINE_WINDOWS, "#status", ".world-badge", ".device-section"),
     (".procedure-ui", r"\d+ ms"),
     (".family-delivery", r" in \d+ ms.*"),
     "#log",

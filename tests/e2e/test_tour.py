@@ -602,7 +602,7 @@ def test_a_stage_keeps_its_windows_and_puts_the_other_stacks_aside(page, url):
     _taken_to(page, "numbers")
     listed = """() => window.apothecaryPanels.list()
         .filter((w) => w.open && w.id !== 'world')
-        .map((w) => ({ id: w.id, stack: w.stack, aside: w.aside, low: w.minimised, loud: w.loud }))"""
+        .map((w) => ({ id: w.id, stack: w.stack, aside: w.aside, low: w.minimised, loud: w.loud, empty: w.empty }))"""
     stage = {"part-parameters", "selected", "tour"}
     now = page.evaluate(listed)
     aside = [w["id"] for w in now if w["aside"]]
@@ -620,4 +620,7 @@ def test_a_stage_keeps_its_windows_and_puts_the_other_stacks_aside(page, url):
     # The box closed: the journey is left, and nothing is aside.
     box.locator(".tour-pop-close").click()
     expect(box).to_be_hidden()
-    assert [w["id"] for w in page.evaluate(listed) if w["aside"] or w["low"]] == []
+    # A window with nothing to show is low for that, as it is outside a tour: the
+    # piece's own windows, for a piece that has none of them.
+    after = page.evaluate(listed)
+    assert [w["id"] for w in after if w["aside"] or (w["low"] and not w["empty"])] == []
