@@ -27,7 +27,7 @@ from ..hierarchy import find_node_by_path
 from ..projects.parts.skeleton import ROOT
 from ..projects.registry import part_names
 from . import measured, service
-from .models import CutFor, CutRecord
+from .models import CutFor, CutRecord, FacesOf
 
 router = APIRouter(prefix="/cam", tags=["cam"])
 
@@ -41,6 +41,8 @@ class CutRequest(BaseModel):
     site: Optional[str] = Field(None, pattern=NODE_PATH)
     router: Optional[str] = Field(None, pattern=NODE_PATH)  # the router's node in the site
     variant: Optional[str] = Field(None, pattern=VARIANT_KEY)
+    # A flat part's own cuts made on faces of round stock on the rotary.
+    faces: Optional[FacesOf] = None
 
 
 class MeasuredRequest(BaseModel):
@@ -80,7 +82,9 @@ def write_cut(body: CutRequest):
         name=name.split(".")[0], site=body.site, path=body.router, port=body.port or None
     )
     try:
-        return service.cut_into(_part_named(body.site, body.part), where, variant=body.variant)
+        return service.cut_into(
+            _part_named(body.site, body.part), where, variant=body.variant, faces=body.faces
+        )
     except service.CamError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:  # a part that does not load names itself in the detail

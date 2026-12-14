@@ -93,6 +93,9 @@ class _Writer:
         self.time_s = 0.0
         self.low: Optional[List[float]] = None
         self.high: Optional[List[float]] = None
+        # Where the cuts' own zero stands in the file's coordinates: none for a flat part;
+        # on the rotary, a face's front-left top corner (``rotary.py``).
+        self.origin: Tuple[float, float, float] = (0.0, 0.0, 0.0)
 
     def comment(self, text: str) -> None:
         self.lines.append(f"({text.replace('(', '[').replace(')', ']')})")
@@ -106,12 +109,13 @@ class _Writer:
         if (nx, ny, nz) == self.at:
             return  # already there: no line for a move that moves nothing
         words = [code]
+        ox, oy, oz = self.origin
         if x is not None:
-            words.append(f"X{fmt(x)}")
+            words.append(f"X{fmt(x + ox)}")
         if y is not None:
-            words.append(f"Y{fmt(y)}")
+            words.append(f"Y{fmt(y + oy)}")
         if z is not None:
-            words.append(f"Z{fmt(z)}")
+            words.append(f"Z{fmt(z + oz)}")
         if feed is not None:
             words.append(f"F{fmt(feed)}")
         self.lines.append(" ".join(words))
@@ -291,6 +295,17 @@ def _groove(w: _Writer, op: Groove, label: str, messages: List[str]) -> Tuple[in
             w.feed(x=px, y=py)
     w.up()
     return len(zs), True
+
+
+# The writer and each flat cut's own, as the rotary makes them on a face (``rotary.py``).
+Writer = _Writer
+FLAT_CUTS = {
+    "pocket": _pocket,
+    "hole": _hole,
+    "outline": _outline,
+    "disc": _disc,
+    "groove": _groove,
+}
 
 
 def feature(w: _Writer, op: Operation) -> Optional[Feature]:

@@ -13,8 +13,8 @@ from typing import Dict, List, Optional
 from ..firmware import devices
 from ..slicer.profiles import load_part
 from ..state_folder import state_dir
-from . import measured, toolpath
-from .models import CutFor, CutRecord
+from . import measured, rotary, toolpath
+from .models import CutFor, CutRecord, FacesOf, RotaryCuts
 
 
 class CamError(Exception):
@@ -94,12 +94,23 @@ def fitted_to(cuts, router: CutFor):
             f"{router.name} has no trim router fitted, and cuts nothing: fit one "
             "(Upgrade a machine), then Toolpath"
         )
+    if isinstance(cuts, RotaryCuts):
+        rotary = as_built.fitted(ref, numbers, "rotary")
+        if rotary is None or not rotary["fitted"]:
+            raise CamError(
+                f"it is cut on the rotary, and {router.name} has no rotary axis fitted: fit "
+                "it (Upgrade a machine), then Toolpath"
+            )
     tool = as_built.fitted(ref, numbers, "tool")
     if tool is None:
         return cuts
     width, flutes = float(tool["diameter"]), int(tool["flutes"])
     reach = tool.get("length")
-    deepest = max((op.depth for op in cuts.operations), default=0.0)
+    deepest = (
+        cuts.deepest()
+        if isinstance(cuts, RotaryCuts)
+        else max((op.depth for op in cuts.operations), default=0.0)
+    )
     if reach is not None and deepest > float(reach) + 1e-6:
         raise CamError(
             f"it is cut {deepest:g} mm deep, and the end mill fitted to {router.name} cuts "
@@ -137,11 +148,24 @@ def fitted_to(cuts, router: CutFor):
 _FLUTES = {1: "single-flute", 2: "two-flute", 3: "three-flute", 4: "four-flute"}
 
 
-def cut_into(name: str, router: CutFor, variant: Optional[str] = None) -> CutRecord:
+def cut_into(
+    name: str,
+    router: CutFor,
+    variant: Optional[str] = None,
+    faces: Optional[FacesOf] = None,
+) -> CutRecord:
     """Write the part's toolpath for ``router``, with the end mill fitted to it and the
     allowance kept for it and that tool where one is, keep it as a cut file and record
-    it."""
+    it. With ``faces``, a flat part's own cuts are made on faces of round stock on the
+    rotary (``rotary.on_faces_of``)."""
     part, params, cuts = part_cuts(name, variant)
+    if faces is not None:
+        if isinstance(cuts, RotaryCuts):
+            raise CamError(f"{name} is cut on the rotary already: its own cuts say where")
+        try:
+            cuts = rotary.on_faces_of(cuts, faces)
+        except ValueError as exc:
+            raise CamError(f"{name}: {exc}") from exc
     try:
         cuts = fitted_to(cuts, router)
     except CamError as exc:
@@ -149,7 +173,11 @@ def cut_into(name: str, router: CutFor, variant: Optional[str] = None) -> CutRec
     allowance, unapplied = measured.applied(
         router.site, router.path, cuts.tool.diameter, cuts.tool.flutes
     )
-    written = toolpath.write(cuts, name, allowance=allowance.value if allowance else 0.0)
+    writer = rotary.write if isinstance(cuts, RotaryCuts) else toolpath.write
+    try:
+        written = writer(cuts, name, allowance=allowance.value if allowance else 0.0)
+    except ValueError as exc:  # the rotary refuses a stock it cannot hold, saying why
+        raise CamError(f"{name}: {exc}") from exc
     if unapplied:
         written.messages.append(unapplied)
     kept = devices.save_print_file(

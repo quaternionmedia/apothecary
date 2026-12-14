@@ -184,6 +184,43 @@ toolpath cut. `GET /cam/corrections?site=&router=` reads what a router keeps.
 [Walkthrough page 20](../walkthrough/20-a-part-through-the-router.md#measured-by-hand-fed-back)
 cuts the 😮 and feeds it back.
 
+## On the rotary
+
+With the router's rotary fitted ([docs/cnc.md](cnc.md#the-rotary-axis)), a part may be cut
+from round stock turned as A (`apothecary/cam/rotary.py`). Its cuts are `RotaryCuts`:
+the stock is `RoundStock`, its diameter and length, held between the chuck and the
+tailstock. The work zero is on the rotary's axis, Y 0 and Z 0, with X 0 where the stock
+begins at its tailstock end, as the kit's manual has a person set it, so Z is a distance
+from the axis and the stock's top is its radius.
+
+The work is **indexed**: the rotary is turned to each face in turn and a flat cut is made
+there. It turns only with the tool at the stock's radius and `clearance` over it, never
+lower. Each face is said before its cuts, `(face 2/4 at A 90)`, and each operation is
+named as a flat toolpath's is.
+
+- **Flats** (`Flats`): flats round the stock, each the same distance from the axis,
+  `across` twice that. Each is cut a pass at a time, a raster along X across the chord the
+  stock has at that depth. The tool goes down beside the stock, never into it.
+- **On faces** (`OnFaces`): a part's own flat cuts made on each face, by the flat
+  toolpath, the part's zero at the face's front-left top corner. A cut that is not on the
+  face, past its edges, past the stock's end, or too near the axis, is left out and said.
+- **Any part's cuts on faces**: `POST /cam/cut` with `faces` (`FacesOf`: how many, across,
+  the stock's diameter and length, where the part's zero stands along it) writes a flat
+  part's own cuts on faces of round stock, the flats that make the faces cut first.
+
+A rotary toolpath is written only for a router with its rotary fitted, and the end mill's
+cutting length is held to the deepest cut from the stock's round surface. Stock wider than
+the chuck holds, 67 mm with its jaws reversed, or longer than 260 mm, is refused. The file
+turns A, so it is cut only where a rotary is fitted, and its preview is drawn wrapped onto
+the stock ([docs/toolpath-preview.md](toolpath-preview.md#a-file-that-turns-the-rotary)).
+
+**The rotary coupon** (`parts/rotary_coupon`) is the rotary's first piece: four flats
+round a bar 30 mm round, and a hole in each. Measured across two opposite flats with
+calipers, it says how the rotary was set up. More than designed says the work zero's Z stood
+above the axis. A pair unequal says its Y stood off the axis. Flats not square to each other
+say the rotary turns more or less than it is told, its `$103`. Nothing of that is kept as an
+allowance: it is the set-up's, not the tool's.
+
 ## Previewing it
 
 The Cut card's preview slider draws a kept toolpath in the world before it is cut
@@ -196,6 +233,10 @@ with the router chosen or its Machine open.
   second tool. Arcs: a circle is written as its segments.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
+- On the rotary: a pattern wrapped round the stock, A turning while it cuts, and a
+  turned profile. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
+- Any part's cuts on faces from the page: it is the route's alone (`faces` on
+  `POST /cam/cut`).
 - The real machine. The toolpath has run on the simulated controller alone. Section I
   of [docs/bench-checklist.md](bench-checklist.md) is the bench.
 - The scale a measured piece tells. It is said and recorded, never written to the
