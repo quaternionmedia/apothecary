@@ -60,6 +60,17 @@
  * (pinnedSlot) above a body that scrolls. The element outlives its component:
  * closed and opened again, the same element, with what it holds, is shown.
  *
+ * Windows take room from the world, down to WORLD_LEAST pixels of it each way, and give
+ * it back. Height: in the world's own column the world is a stack that holds nothing
+ * and gives all it has above that floor, so a window docked under it follows what it
+ * holds as one in any column does. Width: in the world's row, a stack or a column whose
+ * front windows hold a control that their width cuts off -- a button at the end of a
+ * row that does not wrap, a box in a wide table -- borrows what shows it from the world,
+ * and gives it back when they hold none. Words and pictures wider than the window borrow
+ * nothing: a log's long line is scrolled to, and the world is not narrowed for it. Only
+ * the world gives width. A row sized by hand stands until what its windows hold
+ * changes.
+ *
  * A window may ask for room (ask, or a `panels:ask` event from an element in it): the
  * element must be seen. While that window is the front of its stack, its stack is given
  * the height of its tabs, its pinned bar and that element before any other window of the
@@ -601,7 +612,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // narrows it whole.
     function layAside(parent) {
         const children = parent.contentItems;
-        if (parent.isColumn) unlend(parent);
+        unlend(parent);
         const low = children.filter((c) => allAside(c) && !minimised.has(c));
         const moved = children.some((c) => asideBase.has(c));
         if (!low.length && !moved) return;
@@ -719,19 +730,90 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         }
         scheduleFit();
     }
+    // A column or row whose loans no longer come to nothing -- a stack that had lent or
+    // borrowed is gone from it -- stands as it is: every size in it is its own.
+    function whole(parent) {
+        const sum = parent.contentItems.reduce((a, c) => a + (lent.get(c) || 0), 0);
+        if (Math.abs(sum) > 0.05) for (const c of parent.contentItems) lent.delete(c);
+    }
+    // The width a stack wants, pixels, were it `own` pixels wide: that, and how far the
+    // controls of its front window's body reach beyond it. Null where none is cut off.
+    const WIDE_LEAST = 12;  // pixels a control reaches beyond the width before any is borrowed
+    const CONTROLS = "button, select, input, textarea, a[href], summary";
+    function wantsWide(stack, own) {
+        const slot = records.get(stack.getActiveComponentItem()?.id)?.slot;
+        if (!slot || !slot.isConnected || !slot.clientWidth || !slot.clientHeight) return null;
+        const pad = stack.element.getBoundingClientRect().width - slot.offsetWidth;
+        const width = slot.style.width, at = slot.scrollLeft;
+        slot.style.width = `${Math.max(40, own - pad)}px`;
+        let over = 0;
+        if (slot.scrollWidth - slot.clientWidth >= WIDE_LEAST) {
+            const edge = slot.getBoundingClientRect().left + slot.clientLeft + slot.clientWidth;
+            for (const c of slot.querySelectorAll(CONTROLS)) {
+                const b = c.getBoundingClientRect();
+                if (b.width && b.height) over = Math.max(over, b.right + 8 - edge);
+            }
+        }
+        slot.style.width = width;
+        if (slot.scrollLeft !== at) slot.scrollLeft = at;
+        return over >= WIDE_LEAST ? 8 * Math.ceil((own + over) / 8) : null;
+    }
+    // The world's row: what stands beside the world in it, each with the width it has of
+    // its own and the width its windows want, per cent of the row. Null where the world
+    // is not in this row.
+    function besideTheWorld(row) {
+        const ws = worldSpot();
+        if (!ws || ws.parent !== row) return null;
+        const span = row.element.getBoundingClientRect().width - LAYOUT_SETTINGS.dimensions.borderWidth * (row.contentItems.length - 1);
+        if (span <= 0) return null;
+        const pc = (px) => (100 * px) / span;
+        const takers = row.contentItems.filter((c) => c !== ws).map((c) => {
+            const base = c.size - (lent.get(c) || 0), own = (base * span) / 100;
+            const stacks = (c.isStack ? [c] : c.isColumn ? c.contentItems : []).filter(takesPart);
+            const px = stacks.reduce((a, st) => Math.max(a, wantsWide(st, own) || 0), 0);
+            return { c, base, short: px ? Math.max(0, pc(px) - base) : 0, front: stacks.map((st) => st.getActiveComponentItem()?.id).join(",") };
+        });
+        return { ws, pc, takers, said: takers.map((t) => `${t.front}:${Math.round((t.short * span) / 1600)}`).join("|") };
+    }
+    function fitRow(row) {
+        whole(row);
+        const there = besideTheWorld(row);
+        if (!there) return false;
+        const { ws, pc, takers } = there;
+        if (quiet.has(row)) { if (quiet.get(row) === there.said) return false; quiet.delete(row); }
+        const base = ws.size - (lent.get(ws) || 0);
+        const short = takers.reduce((a, t) => a + t.short, 0);
+        const given = Math.min(short, Math.max(0, base - pc(WORLD_LEAST)));
+        let changed = false;
+        const set = (c, own, loan) => {
+            if (Math.abs(own + loan - c.size) > 0.15) changed = true;
+            c.size = own + loan;
+            if (Math.abs(loan) > 0.01) lent.set(c, loan); else lent.delete(c);
+        };
+        for (const t of takers) set(t.c, t.base, short ? given * (t.short / short) : 0);
+        set(ws, base, -given);
+        return changed;
+    }
     function fitColumn(column) {
-        const stacks = column.contentItems.filter(takesPart);
+        const theWorld = worldStack();
+        const stacks = column.contentItems.filter((c) => takesPart(c) || c === theWorld);
+        whole(column);
         for (const c of column.contentItems) if (!stacks.includes(c) && !held.has(c) && lent.has(c)) { c.size -= lent.get(c); lent.delete(c); }
         if (stacks.length < 2) { for (const c of stacks) lent.delete(c); return false; }
         const span = column.element.getBoundingClientRect().height - LAYOUT_SETTINGS.dimensions.borderWidth * (column.contentItems.length - 1);
         if (span <= 0) return false;
         const pc = (px) => (100 * px) / span;
         const rows = stacks.map((c) => {
-            const base = c.size - (lent.get(c) || 0), px = wants(c), must = asked(c);
+            const base = c.size - (lent.get(c) || 0);
+            // The world holds nothing and wants its floor: all it has above that is
+            // spare, and under it the world is the one that is short. It keeps that
+            // floor whatever is asked.
+            if (c === theWorld) { const floor = pc(WORLD_LEAST); return { c, base, own: base, need: floor, must: 0, floor, tabs: floor }; }
+            const px = wants(c), must = asked(c);
             // What must be seen is wanted whatever else the window holds.
             const mustPc = must ? pc(must.px) : 0;
             const need = Math.max(px === null ? base : pc(px), mustPc);
-            return { c, base, own: base, need, must: Math.max(0, mustPc - base) };
+            return { c, base, own: base, need, must: Math.max(0, mustPc - base), floor: pc(GIVER_LEAST), tabs: pc(LOWEST) };
         });
         if (quiet.has(column)) { if (quiet.get(column) === holds(column)) return false; quiet.delete(column); }
         // What the held stacks of the column keep of what they had borrowed (or had
@@ -740,9 +822,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         // to them in their shares.
         const debt = column.contentItems.reduce((a, c) => a + (held.has(c) ? lent.get(c) || 0 : 0), 0);
         if (Math.abs(debt) > 0.01) {
-            const low = pc(GIVER_LEAST);
             let owed = debt;
-            for (const room of [(r) => r.own - Math.max(r.need, low), (r) => r.own - low, (r) => r.own - pc(LOWEST)]) {
+            for (const room of [(r) => r.own - Math.max(r.need, r.floor), (r) => r.own - r.floor, (r) => r.own - r.tabs]) {
                 if (owed <= 0.01) break;
                 const rooms = new Map(rows.map((r) => [r, Math.max(0, room(r))]));
                 const all = [...rooms.values()].reduce((a, b) => a + b, 0), part = Math.min(owed, all);
@@ -755,7 +836,6 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         // for the thing that must be seen, from the stacks that show more than they
         // hold, then from every other stack -- the window in use too -- each keeping
         // the least a giver keeps, then each down to its tabs. From here on a stack's own size is what that left it.
-        const least = pc(GIVER_LEAST);
         const mustSum = rows.reduce((a, r) => a + r.must, 0);
         if (mustSum > 0.01) {
             const give = (room) => {
@@ -768,16 +848,16 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                     else r.own -= part * (rooms.get(r) / all);
                 }
             };
-            give((r) => r.own - Math.max(r.need, least));
-            give((r) => r.own - least);
+            give((r) => r.own - Math.max(r.need, r.floor));
+            give((r) => r.own - r.floor);
             // And where that is still short, down to their tabs: what must be seen is.
-            give((r) => r.own - pc(LOWEST));
+            give((r) => r.own - r.tabs);
         }
         // The window in use gives nothing more: what a person is reading or pressing
         // stays where it is. Nor does one that asked.
         for (const r of rows) {
             r.short = Math.max(0, r.need - r.own);
-            r.spare = r.c === inUse || r.must > 0 ? 0 : Math.max(0, r.own - Math.max(r.need, least));
+            r.spare = r.c === inUse || r.must > 0 ? 0 : Math.max(0, r.own - Math.max(r.need, r.floor));
         }
         const spare = rows.reduce((a, r) => a + r.spare, 0);
         const delta = new Map(rows.map((r) => [r.c, 0]));
@@ -799,7 +879,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         for (const r of rows) if (r.spare > 0 && spare) delta.set(r.c, delta.get(r.c) - fromSpare * (r.spare / spare));
         const owed = taken - fromSpare;
         if (owed > 0.01) {
-            const room = (r) => (r === using || r.must > 0 ? 0 : Math.max(0, r.own + delta.get(r.c) - least));
+            const room = (r) => (r === using || r.must > 0 ? 0 : Math.max(0, r.own + delta.get(r.c) - r.floor));
             const all = rows.reduce((a, r) => a + room(r), 0), part = Math.min(owed, all);
             const rooms = new Map(rows.map((r) => [r, room(r)]));
             for (const r of rows) if (all) delta.set(r.c, delta.get(r.c) - part * (rooms.get(r) / all));
@@ -844,11 +924,15 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         for (const c of [...lent.keys()]) if (!c.parent) lent.delete(c);
         for (const c of [...quiet.keys()]) if (!c.parent) quiet.delete(c);
         for (const c of [...held]) if (!c.parent) held.delete(c);
-        const columns = [];
-        const walk = (it) => { if (it.isColumn) columns.push(it); if (!it.isStack) it.contentItems.forEach(walk); };
+        const columns = [], rows = [];
+        const walk = (it) => { if (it.isColumn) columns.push(it); if (it.isRow) rows.push(it); if (!it.isStack) it.contentItems.forEach(walk); };
         walk(layout.rootItem);
         fitting = true;
-        try { for (const column of columns) if (fitColumn(column) || fitDirty) column.updateSize(false); }
+        try {
+            // Widths first: a window made wider holds less height.
+            for (const row of rows) if (fitRow(row) || fitDirty) row.updateSize(false);
+            for (const column of columns) if (fitColumn(column) || fitDirty) column.updateSize(false);
+        }
         finally { fitting = false; fitDirty = false; }
         scrollToAsked();
     }
@@ -879,6 +963,12 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 }
                 quiet.delete(it);
                 quiet.set(it, holds(it));
+            }
+            if (it.isRow) {
+                for (const c of it.contentItems) lent.delete(c);
+                quiet.delete(it);
+                const there = besideTheWorld(it);
+                if (there) quiet.set(it, there.said);
             }
             if (!it.isStack) it.contentItems.forEach(walk);
         };

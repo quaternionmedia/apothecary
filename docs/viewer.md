@@ -901,6 +901,16 @@ not move under the pointer. A column sized by hand stands as it was dragged
 until what its windows hold changes. A window laid out to fill its stack, such as the
 SCAD editor, asks for nothing. Stacks minimised or put aside take no part.
 
+**Windows take room from the world, down to its floor.** The world keeps 400 pixels
+each way and gives the rest. A window docked under the world follows what it holds as
+one in any column does, and the world's height is what it borrows. Beside the world, a
+stack or a column whose front windows hold a control that their width cuts off, such as
+a button at the end of a row that does not wrap, borrows what shows it from the world's
+width, and gives it back when they hold none. Words and pictures wider than the window
+borrow nothing: a log's long line is scrolled to, and the world is not narrowed for it.
+Only the world gives width, and a control a few pixels beyond the width borrows nothing. A splitter dragged beside the world stands until what the windows
+there hold changes. A window kept by a stage of the tour takes from the world as any does.
+
 **A window asks for room when a thing in it must be seen.** Its stack is given the
 height of that thing before any other window of the column is served, and its body is
 scrolled to it, once. The room comes from the stacks that show more than they hold, then
