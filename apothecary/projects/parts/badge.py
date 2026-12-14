@@ -18,6 +18,12 @@ offers.
 
 Its SCAD places every hole and stroke as ``eyes_at``, ``mouth_at`` and ``strokes`` here
 do, as shares of the face's radius, so what is cut is what is drawn.
+
+An emoji is the third kind: any one emoji of Noto Emoji, on a face's round plate
+(``apothecary/emoji_outline.py``). Its shapes are read from the font here and handed to
+the SCAD as points, so it is printed as the emoji's shape engraved. The router cuts it as
+the emoji's edges, the tool following each closed line of it, then the plate cut around.
+The lines are the tool's width, so a tool that is wide for the emoji closes its detail.
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ from typing import Dict, List, Literal, Mapping, Optional, Tuple
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from apothecary import emoji_outline
 from apothecary.models import BoundingBox3D, Color, PrintSettings, Vector3D
 
 from .base import BasePart, Preset
@@ -86,6 +93,8 @@ WORD_MARGIN_SHARE = 6
 # clear of a face's eyes.
 HANG_EDGE = 1.0
 HANG_CLEAR = 0.2
+# An emoji, across, as a share of its plate's diameter.
+EMOJI = 0.62
 # The end mills a face is sized for, widest first, and the faces the Badge window offers
 # by name, each its diameter.
 TOOLS = (6.0, 3.0, 2.0, 1.0)
@@ -179,8 +188,13 @@ def strokes(radius: float, face: str) -> List[List[Tuple[float, float]]]:
 class Params(BaseModel):
     """The badge, each field the SCAD's variable of the same name."""
 
-    kind: Literal["face", "word"] = Field("face", description="A face, or a word")
+    kind: Literal["face", "word", "emoji"] = Field(
+        "face", description="A face, a word, or an emoji"
+    )
     face: Face = Field("smile", description="The face, drawn after its emoji")
+    emoji: str = Field(
+        "🤖", min_length=1, max_length=4, description="The emoji, on an emoji's round plate"
+    )
     text: str = Field(
         "HELLO", min_length=1, max_length=24, description="The word, on a word's plate"
     )
@@ -256,6 +270,12 @@ class Params(BaseModel):
             )
         return text
 
+    @field_validator("emoji")
+    @classmethod
+    def _one_emoji_the_font_draws(cls, emoji: str) -> str:
+        emoji_outline.one(emoji)  # NoSuchEmoji, a ValueError, says why
+        return emoji
+
     @model_validator(mode="after")
     def _engraved_not_through(self) -> "Params":
         if self.depth >= self.thickness:
@@ -275,7 +295,14 @@ class Params(BaseModel):
         hole = self.hang_hole
         if not hole:
             return self
-        if self.kind == "face":
+        if self.kind == "emoji":
+            r = self.diameter / 2
+            if hang_at(r, hole)[1] - hole / 2 < EMOJI * r + HANG_CLEAR:
+                raise ValueError(
+                    f"a {hole:g} mm hanging hole reaches the emoji on a {self.diameter:g} mm "
+                    "plate: a smaller hole, or a wider plate"
+                )
+        elif self.kind == "face":
             r = self.diameter / 2
             low = hang_at(r, hole)[1] - hole / 2
             eyes = (EYE_UP + EYE / 2) * r + HANG_CLEAR
@@ -319,7 +346,7 @@ class BadgePart(BasePart):
 
     def get_bounds(self, params: Optional[Dict] = None) -> BoundingBox3D:
         p = Params(**(params or {}))
-        x, y = (p.diameter, p.diameter) if p.kind == "face" else (p.width, p.height)
+        x, y = (p.width, p.height) if p.kind == "word" else (p.diameter, p.diameter)
         return BoundingBox3D(
             min_point=Vector3D(x=0.0, y=0.0, z=0.0),
             max_point=Vector3D(x=x, y=y, z=p.thickness),
@@ -343,6 +370,8 @@ class BadgePart(BasePart):
                 "router's one end mill cannot follow -- choose a face to cut, or make the word "
                 "on a printer"
             )
+        if p.kind == "emoji":
+            return self._emoji_cuts(p, tool)
         if abs(p.stroke - tool.diameter) > 1e-6:
             raise Refused(
                 f"a face's strokes are {p.stroke:g} mm wide and the router cuts them its "
@@ -402,6 +431,66 @@ class BadgePart(BasePart):
             operations=operations,
             step_down=min(2.0, tool.diameter / 2),
         )
+
+    def _emoji_cuts(self, p: "Params", tool):
+        """An emoji from its stock: each closed line of it a groove the tool follows, a
+        hanging hole bored through, then the plate cut around, as a face is."""
+        from apothecary.cam.models import Cuts, Disc, Feeds, Groove, Hole, Stock
+
+        r = p.diameter / 2
+        cx = cy = p.stock_margin + r
+        operations: list = [
+            Groove(points=[(round(cx + x, 3), round(cy + y, 3)) for x, y in line], depth=p.depth)
+            for line in emoji_lines(p)
+        ]
+        if p.hang_hole:
+            if p.hang_hole < tool.diameter - 1e-6:
+                raise Refused(
+                    f"the hanging hole is {p.hang_hole:g} mm across, narrower than the "
+                    f"{tool.diameter:g} mm tool: a hole of {tool.diameter:g} mm or more, or a "
+                    "smaller tool"
+                )
+            hx, hy = hang_at(r, p.hang_hole)
+            operations.append(
+                Hole(
+                    x=round(cx + hx, 3),
+                    y=round(cy + hy, 3),
+                    diameter=p.hang_hole,
+                    depth=p.thickness + 0.5,
+                )
+            )
+        around = p.thickness - p.skin if p.skin else p.thickness + 0.5
+        operations.append(Disc(x=cx, y=cy, diameter=p.diameter, depth=around))
+        side = p.diameter + 2 * p.stock_margin
+        share = min(1.0, tool.diameter / 6.0)
+        return Cuts(
+            stock=Stock(x=side, y=side, thickness=p.thickness),
+            tool=tool,
+            feeds=Feeds(
+                cut=round(800.0 * max(share, 0.25)), plunge=round(300.0 * max(share, 0.25))
+            ),
+            operations=operations,
+            step_down=min(2.0, tool.diameter / 2),
+        )
+
+    def scad_overrides(self, params: Mapping[str, object]) -> Dict[str, object]:
+        """The params, and for an emoji its shapes as the SCAD draws them, about the
+        plate's centre: its lines by the way round each is drawn, and the layers that
+        say what is ink (``emoji_outline.Filled``)."""
+        out = dict(params)
+        p = Params(**params)
+        if p.kind == "emoji":
+            filled = emoji_outline.Filled(p.emoji, EMOJI * p.diameter)
+            out["emoji_one_way"] = [[list(pt) for pt in line] for line in filled.one_way]
+            out["emoji_other_way"] = [[list(pt) for pt in line] for line in filled.other_way]
+            out["emoji_layers"] = [[a, b] for a, b in filled.layers]
+        return out
+
+
+def emoji_lines(p: Params) -> List[List[Tuple[float, float]]]:
+    """The emoji's closed lines on its plate, about the plate's centre: the emoji
+    ``EMOJI`` of the plate's diameter across."""
+    return emoji_outline.contours(p.emoji, EMOJI * p.diameter)
 
 
 def create(root: Path) -> BasePart:

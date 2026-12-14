@@ -211,4 +211,6 @@ that. `apothecary parts generate-stl --all` builds them all.
 ## License
 
 MIT. See [LICENSE](LICENSE). Each file's licence is recorded for
-[REUSE](https://reuse.software/) (`REUSE.toml`, `LICENSES/`).
+[REUSE](https://reuse.software/) (`REUSE.toml`, `LICENSES/`). One file is another's under
+another licence: the Noto Emoji font a badge's emoji is drawn from, Google's, under the SIL
+Open Font License 1.1 (`apothecary/fonts/noto-emoji`).

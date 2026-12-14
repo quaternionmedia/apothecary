@@ -34,5 +34,24 @@ Badge window offers four of them: tiny, small, medium and large.
 A word is printed alone: its letters are a font's outlines, which the
 router's one end mill cannot follow, and its toolpath is refused, saying so.
 
+An emoji is the third kind: `kind` emoji and `emoji` any one emoji, on a
+face's round plate `diameter` across. Its shapes are read from Noto Emoji, a
+monochrome font copied into `apothecary/fonts/noto-emoji` under the SIL Open
+Font License, by `apothecary/emoji_outline.py`. The wrapper hands them to
+`badge.scad` as points, with what is ink said as the font's own rule has it,
+so the emoji is drawn the same on every machine. A line of an emoji that
+crosses itself is filled as OpenSCAD fills one, which in a few emoji differs
+from the font by a sliver.
+OpenSCAD's own `text()` draws no emoji where a colour emoji font is
+installed. Printed, the emoji's shape is engraved `depth` into the plate. On
+the router the tool follows each closed line of the emoji, its edges, then
+cuts the plate around. The lines are the tool's width, so a small tool keeps
+an emoji's detail and a wide one closes it. One emoji is one character: a
+flag, a family or another joined from several is refused, saying so.
+
+A grid of emoji badges is the Cut window's tiles row
+([docs/cam.md](../../docs/cam.md#tiles)): `kind=emoji; emoji: 😀, 🤖, 🚀` is
+three badges in one file, an emoji each.
+
 [Walkthrough page 57](../../walkthrough/57-a-badge-composed.md) composes one at
 the command line; the tour's *Compose a badge* in the page.

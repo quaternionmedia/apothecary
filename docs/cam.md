@@ -48,6 +48,8 @@ Among the parts that declare cuts:
   it. Its pocket, its holes and its plate are named.
 - `parts/router_emoji` is the piece made for calibrating the router: a 😮, its face a
   disc and its eyes and mouth holes bored through it, each a circle measured across.
+- `parts/badge` engraves an emoji as its edges, read from a font, the tool following
+  each closed line of it.
 - `parts/badge` engraves a face: its eyes bored, its smile or frown a groove
   ([walkthrough page 57](../walkthrough/57-a-badge-composed.md)).
 
@@ -279,6 +281,8 @@ widest and rows as deep as their deepest.
 
 What every tile is cut at, over the part's own numbers, is written in the same box with
 equals signs: `diameter=12, tool=1, stroke=1` is a 12 mm badge on every tile.
+`kind=emoji; emoji: 😀, 🤖, 🚀` is a grid of emoji badges, an emoji a column
+([parts/badge](../parts/badge/README.md)).
 
 The tiles are lettered in the order they are cut, a on, the front row first and left to
 right. The toolpath says under its stock how it was tiled and what each tile was cut at,

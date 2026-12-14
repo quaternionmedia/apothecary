@@ -198,6 +198,7 @@ GROUPS = {
             "test_cam_letters.py",
             "test_cam_measured.py",
             "test_badge_part.py",
+            "test_emoji_outline.py",
             "test_preview.py",
             "test_print_tuning.py",
             "test_print_faults.py",

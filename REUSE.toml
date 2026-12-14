@@ -4,7 +4,9 @@ SPDX-PackageSupplier = "Quaternion Media <peter.kagstrom@gmail.com>"
 SPDX-PackageDownloadLocation = "https://github.com/quaternionmedia/apothecary"
 
 # MIT throughout, as README.md and LICENSE state: people read that claim and
-# rely on it, so nothing here declares another licence. The adoption-scope
+# rely on it, so nothing of the project's own declares another licence. What is
+# copied in from elsewhere has a block of its own below, under its maker's
+# licence: MIT for each but the emoji font, which is OFL-1.1. The adoption-scope
 # record (governance/qm/adr/DRAFT-constitution-adoption-scope.md, §2) has the
 # reasoning.
 #
@@ -45,3 +47,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "Copyright (c) 2016 deepstream.io"
 SPDX-License-Identifier = "MIT"
 
+# Noto Emoji, the monochrome font a badge's emoji is drawn from, copied in unmodified
+# so a badge draws the same with no network (apothecary/fonts/noto-emoji/README.md says
+# where from). It is Google's, under the SIL Open Font License 1.1, which lets it be
+# bundled with any software while its copyright notice and licence go with it: OFL.txt
+# beside it. The project's own work stays MIT.
+[[annotations]]
+path = ["apothecary/fonts/noto-emoji/*.ttf", "apothecary/fonts/noto-emoji/OFL.txt"]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright 2013 Google LLC"
+SPDX-License-Identifier = "OFL-1.1"
