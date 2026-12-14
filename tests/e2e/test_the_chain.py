@@ -190,6 +190,17 @@ PICTURED = {
         "is its Cut window, where Calibrate a router goes on. The picture is Numbers. "
         "The tour types no number and keeps none.",
     ),
+    "retool": (
+        "describe",
+        "Change a tool: the one fitted, what follows from another, the rack and the record",
+        "A machine's tool is changed. cnc_router is chosen, and the Tool window draws the "
+        "end mill fitted to it. Describe is What follows, which says what a toolpath takes "
+        "from the tool fitted, and from another once its numbers are set in the Tool "
+        "window. Rack holds the tools not fitted. Keep opens the router's numbers in "
+        "Parameters, where a tool staged is seen, and ⇩ Keep here keeps it. Again is the "
+        "Record, and hands on to Calibrate a router, since an allowance is its bit's own. "
+        "The picture is Describe. The tour describes no tool and keeps none.",
+    ),
     "compose": (
         "pick",
         "Compose a badge: a face or a word, in the Badge window",
@@ -404,6 +415,18 @@ STANDS = {
     ("upgrade", "keep"): lambda page: expect(page.locator("#part-own-btn")).to_be_visible(),
     ("upgrade", "stale"): _on(ROUTER),
     ("upgrade", "prove"): lambda page: _shown(page, "machine-print"),
+    # The router's end mill as its part ships it, in the Tool's windows.
+    ("retool", "fitted"): lambda page: (
+        _selected("cnc_router")(page),
+        _says(page, "tool", "6 mm two-flute end mill, cuts 20 mm deep"),
+    ),
+    ("retool", "describe"): lambda page: _says(page, "tool-follows", "no deeper than 3 mm a pass"),
+    ("retool", "rack"): lambda page: _says(page, "tool-rack", "To rack"),
+    ("retool", "keep"): lambda page: (
+        _says(page, "part-parameters", "tool_diameter"),
+        expect(page.locator("#keep-here-btn")).to_be_visible(),
+    ),
+    ("retool", "again"): lambda page: _says(page, "tool-record", "has not been changed here"),
     ("compose", "pick"): lambda page: (
         _selected("badge")(page),
         _says(page, "badge", "printed, or cut on the router"),
@@ -473,6 +496,8 @@ DID = {
         "cnc_router's editor opened, as Part › Edit does",
     ],
     "upgrade": ["cnc_router framed in the world, as f does"],
+    # The router is chosen and its editor open already, from Upgrade a machine before it.
+    "retool": ["Machines closed: Change a tool has no machine in it"],
     "compose": [
         "apothecary opened, where Design a part, a badge stands (garage was open)",
         "badge's editor opened, as Part › Edit does",
@@ -511,7 +536,7 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
             "printer. A photographed drawing is read into shapes, which stand up as "
             "parts to design. A printer's bed is levelled by shims computed from its "
             "readings. A machine is set up as it is built, its numbers kept for it, and "
-            "upgraded when it changes. Design a part has two worked examples, shown inside "
+            "upgraded when it changes. Its end mill or its nozzle is changed. Design a part has two worked examples, shown inside "
             "it in the Tour box: a badge composed in a window, as a face or a word, and a "
             "hose, two ends joined by an adapter the server derives between them. Each "
             "journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said "

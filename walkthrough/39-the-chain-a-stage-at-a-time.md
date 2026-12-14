@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A machine is set up as it is built, its numbers kept for it, and upgraded when it changes. Design a part has two worked examples, shown inside it in the Tour box: a badge composed in a window, as a face or a word, and a hose, two ends joined by an adapter the server derives between them. Each journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
+The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A machine is set up as it is built, its numbers kept for it, and upgraded when it changes. Its end mill or its nozzle is changed. Design a part has two worked examples, shown inside it in the Tour box: a badge composed in a window, as a face or a word, and a hose, two ends joined by an adapter the server derives between them. Each journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
 
 **Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as the reader starts it. The server has a simulated printer, router, devkit and Stream Deck, the scripted firmware tools, and a script that answers as OrcaSlicer's command line does. Every Python process of that server refuses a real serial port.
 
@@ -255,11 +255,30 @@ A machine already set up has changed. cnc_router is chosen, and Selected says wh
     Upgrade a machine › 5 Prove (the tour): The machine as it is now is proved by a piece it makes. Calibrate a router cuts a face and keeps the tool's allowance. Level a bed probes a printer's bed again.
 ```
 
-## 13. Compose a badge: a face or a word, in the Badge window
+## 13. Change a tool: the one fitted, what follows from another, the rack and the record
+
+A machine's tool is changed. cnc_router is chosen, and the Tool window draws the end mill fitted to it. Describe is What follows, which says what a toolpath takes from the tool fitted, and from another once its numbers are set in the Tool window. Rack holds the tools not fitted. Keep opens the router's numbers in Parameters, where a tool staged is seen, and ⇩ Keep here keeps it. Again is the Record, and hands on to Calibrate a router, since an allowance is its bit's own. The picture is Describe. The tour describes no tool and keeps none.
+
+![Change a tool: the one fitted, what follows from another, the rack and the record](screenshots/39-13-change-a-tool-the-one-fitted-what-follows-from-ano.png)
+
+```
+1 Fitted: cnc_router's and printer_1's Machines closed: Change a tool has no machine in it; Change a tool entered, its windows laid out
+    Change a tool › 1 Fitted (the tour): Choose the machine whose tool is changed. The Tool window draws the end mill or the nozzle fitted to it now, to its numbers, and says whether that is kept here or as its part ships it.
+2 Describe: nothing more to do
+    Change a tool › 2 Describe (the tour): Set the numbers of the tool going on: an end mill's width, flutes and cutting length, or a nozzle's bore and what it is made of. What follows says what a toolpath or a slice would take from it, and what it would refuse, before anything is kept.
+3 Rack: nothing more to do
+    Change a tool › 3 Rack (the tour): The Rack holds the tools not fitted. To rack keeps the one described under a name, and Use on a row puts that tool in the controls. A photograph of the tool coming off or going on may be chosen in the Tool window, or from a row's Photo. It is optional.
+4 Keep: nothing more to do
+    Change a tool › 4 Keep (the tour): Press Stage in the Tool window. The numbers are staged on the machine, as Parameters shows. ⇩ Keep here keeps them, in the Tool window or in Selected, and the machine has the new tool for everyone. The part's own lets it go.
+5 Again: nothing more to do
+    Change a tool › 5 Again (the tour): The Record has the change, dated. What was found with the old tool is not the new one's. A router's allowance is kept for the width it was measured with: Calibrate a router cuts a face with the new one. A printer's first-layer offset is kept for each bore: print a one-layer square and keep what it shows.
+```
+
+## 14. Compose a badge: a face or a word, in the Badge window
 
 A part is composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened as Part › Edit opens it. Pick is the Badge window, which holds six faces, each drawn after its emoji, and the word. Each is staged in the badge's editor and drawn. Shape is the badge's word and font, or its face's size, there, with its other numbers in Parameters. Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick. Choosing a face is left to the reader.
 
-![Compose a badge: a face or a word, in the Badge window](screenshots/39-13-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
+![Compose a badge: a face or a word, in the Badge window](screenshots/39-14-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
 
 ```
 1 Pick: apothecary opened, where Design a part, a badge stands (garage was open); badge's editor opened, as Part › Edit does; Design a part, a badge entered, its windows laid out
@@ -270,11 +289,11 @@ A part is composed in a window of its own. The universe opens, where every part 
     Design a part, a badge › 3 Make (the tour): At the foot of the Badge window, ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
 ```
 
-## 14. Join a hose: two ends, each one part at its numbers, and the adapter between them
+## 15. Join a hose: two ends, each one part at its numbers, and the adapter between them
 
 A part can be made between two others. In the universe, where every part stands, the dust port is chosen and its editor opened. Its presets stand above its numbers in Parameters: a hose's end, a port, a tool's stub. Each is typed over with what calipers read. ⇄ Adapter in Selected keeps one end. At the other end's numbers it asks the server for the adapter between them. Adapter is the adapter's editor, which says each end's fit. Ready is whether the adapter can be printed, and ⚒ Make takes it on. The picture is Ends. Keeping an end and measuring the numbers are left to the reader.
 
-![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-14-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
+![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-15-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
 
 ```
 1 Ends: apothecary opened, where Design a part, a hose stands (garage was open); dust_port's editor opened, as Part › Edit does; Design a part, a hose entered, its windows laid out
