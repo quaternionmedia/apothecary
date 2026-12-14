@@ -8,18 +8,28 @@ The page draws that shape the same way for a printer and for a router.
 A long file is drawn to within a distance rather than in full: consecutive short moves
 of one kind in one group become one, the distance doubling until the file fits. What it
 adds up to is read before that, so the sums are always the file's own.
+
+A router's file that turns its rotary (A) is drawn wrapped: each point is turned back by
+the A it is cut at, about the X axis through the file's Y 0, Z 0, which is where the
+rotary's work zero stands (on its axis). So the path is drawn on the stock as the stock
+stands at A 0, and a move that turns is drawn as chords of ``TURN_STEP_DEG`` at most.
+What a move is, its group and the sums are read from the file's own coordinates, as the
+controller counts them.
 """
 
 from __future__ import annotations
 
 import math
 from array import array
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from pydantic import BaseModel
 
-from .moves import Comment, Dwell, Move, Reader, read
+from .moves import Comment, Dwell, Move, Point, Reader, read
 from .process import Process
+
+# A turning move is drawn as chords this many degrees apart at most.
+TURN_STEP_DEG = 5.0
 
 # What the page is given at most: enough for a part's every wall at a viewer's scale.
 MAX_SEGMENTS = 100_000
@@ -76,10 +86,12 @@ class _Sums:
 
     def add(self, move: Move, kind: str) -> None:
         dist = math.dist(move.start, move.end)
+        # Grbl plans a rotary's degrees as it plans millimetres: a turn takes its time.
+        timed = math.hypot(dist, move.turn[1] - move.turn[0])
         self.length[kind] = self.length.get(kind, 0.0) + dist
         feed = self.process.rapid if move.rapid and self.process.rapid else move.feed
         if feed:
-            self.time_s += dist / feed * 60.0
+            self.time_s += timed / feed * 60.0
         low = self.low.setdefault(kind, list(move.start))
         high = self.high.setdefault(kind, list(move.start))
         for point in (move.start, move.end):
@@ -95,6 +107,33 @@ class _Sums:
             )
             for kind in self.low
         }
+
+
+def wrapped(point: Point, a: float) -> Point:
+    """``point`` on the stock as it stands at A 0: turned back by ``a`` degrees about the X
+    axis through Y 0, Z 0."""
+    x, y, z = point
+    rad = math.radians(a)
+    c, s = math.cos(rad), math.sin(rad)
+    return (x, y * c + z * s, -y * s + z * c)
+
+
+def drawn(move: Move) -> List[Tuple[Point, Point]]:
+    """The segments ``move`` is drawn as: itself where A stands at 0, else wrapped onto
+    the stock, a turn in chords of ``TURN_STEP_DEG`` at most."""
+    a0, a1 = move.turn
+    if a0 == 0.0 and a1 == 0.0:
+        return [(move.start, move.end)]
+    steps = max(1, math.ceil(round(abs(a1 - a0) / TURN_STEP_DEG, 9)))
+    out: List[Tuple[Point, Point]] = []
+    before = wrapped(move.start, a0)
+    for k in range(1, steps + 1):
+        t = k / steps
+        at = tuple(s + (e - s) * t for s, e in zip(move.start, move.end, strict=True))
+        after = wrapped(at, a0 + (a1 - a0) * t)  # type: ignore[arg-type]
+        out.append((before, after))
+        before = after
+    return out
 
 
 def reach(lines: Iterable[str], process: Process, kind: Optional[str] = None) -> Optional[Box]:
@@ -158,6 +197,7 @@ def of(lines: Iterable[str], process: Process, max_segments: int = MAX_SEGMENTS)
     groups: List[dict] = []
     ends: List[int] = []
     reader = Reader(lines)
+    held = 0  # the file's moves: a turn is drawn as several segments
     for event in reader:
         if isinstance(event, Comment):
             rule.comment(event.text)
@@ -165,6 +205,7 @@ def of(lines: Iterable[str], process: Process, max_segments: int = MAX_SEGMENTS)
             sums.time_s += process.dwell(event.p, event.s)
         else:
             kind = process.classify(event)
+            held += 1
             sums.add(event, kind)
             started = rule.move(event, kind)
             if started is None and not groups:
@@ -173,11 +214,12 @@ def of(lines: Iterable[str], process: Process, max_segments: int = MAX_SEGMENTS)
                 if groups:
                     ends.append(len(kinds))
                 groups.append({"label": started[0], "z": started[1], "sent": event.sent})
-            points.extend(event.start + event.end)
-            kinds.append(kind_index[kind])
+            for start, end in drawn(event):
+                points.extend(start + end)
+                kinds.append(kind_index[kind])
     if groups:
         ends.append(len(kinds))
-    moves = len(kinds)
+    moves = held
     within = 0.0
     step = FIRST_WITHIN_MM
     drawn_points, drawn_kinds, drawn_ends = points, kinds, ends

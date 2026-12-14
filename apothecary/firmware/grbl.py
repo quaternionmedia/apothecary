@@ -504,6 +504,17 @@ def rotary_settings(link: GcodeLink) -> List[str]:
     return said
 
 
+_TURN_WORD = re.compile(r"A\s*[-+]?(?:\d|\.\d)")
+
+
+def file_turns(lines) -> bool:
+    """Whether a file's lines turn the rotary: an A word in any line's command, its
+    comments left out, as the preview reads them (``preview.moves.split_comments``)."""
+    from ..preview.moves import split_comments
+
+    return any(_TURN_WORD.search(split_comments(raw)[0]) for raw in lines)
+
+
 def rotary_set(settings: Optional[Dict[int, float]]) -> Optional[Dict[str, Any]]:
     """Whether ``settings`` (``$$`` as read) are the kit's: each of ``$103``, ``$113`` and
     ``$123`` as it reads and as the kit's manual has it. None without settings read."""

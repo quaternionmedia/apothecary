@@ -1894,6 +1894,13 @@ def save_print_file(name: str, data: bytes, machine: str) -> PrintFile:
     return meta
 
 
+@lru_cache(maxsize=32)
+def file_turns(file_id: str) -> bool:
+    """Whether the kept file ``file_id`` turns a rotary (``grbl.file_turns``)."""
+    with open(_print_file_path(file_id), encoding="utf-8", errors="replace") as handle:
+        return grbl.file_turns(handle)
+
+
 @lru_cache(maxsize=4)
 def _preview_of_file(file_id: str, machine: str) -> Preview:
     with open(_print_file_path(file_id), encoding="utf-8", errors="replace") as handle:
@@ -2765,6 +2772,7 @@ def _start_print(
     can.raise_for(can.card_printing(port, _LAST_STATUS.get(port)), "held")
     cached = state.cached_device(port)
     _file_fits(file, port, machine_kind(cached))
+    can.raise_for(can.turns_unfitted(file, port), "file")
     if machine_kind(cached) == grbl.MACHINE:
         unplaced = grbl.not_placed(link)
         if unplaced:

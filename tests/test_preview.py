@@ -428,3 +428,48 @@ def test_the_route_refuses_what_it_cannot_preview(tmp_path, monkeypatch):
     assert c.get(f"/firmware/printers/prints/{kept.id}/preview").status_code == 200
     devices.delete_print_file(kept.id)
     assert c.get(f"/firmware/printers/prints/{kept.id}/preview").status_code == 404
+
+
+def test_a_file_that_turns_the_rotary_is_drawn_wrapped_onto_its_stock():
+    """A router's A turns the stock about X through the file's Y 0, Z 0, where the
+    rotary's zero stands. A cut at Z 9 while A turns once round is drawn as a circle of
+    radius 9 round that axis, in chords of five degrees; what it is and its time are the
+    file's own, as the controller counts them, degrees as millimetres."""
+    import math
+
+    from apothecary.preview.core import TURN_STEP_DEG, wrapped
+
+    text = "G21 G90\nG0 X0 Y0 Z12\nG1 Z9 F200\nG1 A360 F1000\nG1 X10 A450\nG0 Z12\n"
+    drawn = of(text.splitlines(), SUBTRACTIVE)
+    assert drawn.moves == 5  # moves, not the chords they are drawn as
+    segments = [drawn.points[k : k + 6] for k in range(0, len(drawn.points), 6)]
+    # After the rapid up and the plunge to Z 9, the whole turn: every chord on radius 9.
+    turning = segments[2 : 2 + int(360 / TURN_STEP_DEG)]
+    assert len(turning) == 360 / TURN_STEP_DEG
+    for seg in turning:
+        assert seg[0] == seg[3] == 0.0
+        for y, z in ((seg[1], seg[2]), (seg[4], seg[5])):
+            assert math.hypot(y, z) == pytest.approx(9.0, abs=0.01)
+    assert turning[-1][4:] == pytest.approx([0.0, 9.0], abs=1e-3)  # once round, back on top
+    # The quarter turn after it, X 0 to 10: a helix's quarter on the same radius, its end
+    # at A 450, a quarter round from where it began.
+    assert segments[-2][3:] == pytest.approx(
+        [10.0, *wrapped((10.0, 0.0, 9.0), 450.0)[1:]], abs=1e-3
+    )
+    assert drawn.kinds[drawn.kind_of[len(segments) - 2]] == "cut"
+    # A whole turn at F1000 takes 360/1000 of a minute: degrees counted as Grbl plans them.
+    assert drawn.time_s >= 360 / 1000 * 60
+    # A file that does not turn is drawn as it was.
+    flat = of("G21 G90\nG1 X5 Y5 Z-1 F100\n".splitlines(), SUBTRACTIVE)
+    assert flat.points == [0.0, 0.0, 0.0, 5.0, 5.0, -1.0]
+
+
+def test_a_turn_is_read_by_the_file_s_modes():
+    """A is absolute or relative as X, Y and Z are, set by G92, and never scaled by
+    inches: a degree is a degree in G20."""
+    moves = [
+        e
+        for e in read("G91\nG1 A90 F100\nG1 A90\nG90\nG92 A0\nG1 A45\nG20\nG1 A10\n".splitlines())
+        if isinstance(e, Move)
+    ]
+    assert [m.turn for m in moves] == [(0.0, 90.0), (90.0, 180.0), (180.0, 225.0), (225.0, 190.0)]
