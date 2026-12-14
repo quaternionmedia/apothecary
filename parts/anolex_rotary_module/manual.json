@@ -1,0 +1,87 @@
+{
+  "about": "What the maker's user manual for the 4th axis rotary module says, as a profile: its figures, the settings and commands it prints, and its steps in this repository's own words with the page they are on. The manual itself is the maker's and is not kept here; this file cites it. A figure or a command is the manual's own; a step is a summary of it, not its text.",
+  "source": {
+    "title": "User Manual, CNC 4th Axis Rotary Module kit for 4030/4060-Evo Ultra2",
+    "publisher": "AnoleX",
+    "website": "www.anolexcnc.com",
+    "file": "User Manual for 4030/4060-Evo Ultra2.pdf",
+    "bytes_listed": "15 MB, as the maker's folder lists it",
+    "pages": 20,
+    "where": "the maker's downloads page, 4th Axis Rotary, For 4030/4060-Evo Ultra2, Make Your First Cut",
+    "read": "2026-12-13, every page, as pictures in the folder's own viewer: the file was not downloaded, so no SHA-256 is recorded. The product page (4th Axis Rotary Module, the maker's shop) was read the same day for what it adds.",
+    "page_numbers": "The manual numbers its pages 01 to 13 from the package list; the cover, the attention page and the contents come before. A page cited here is the manual's own number.",
+    "checked_at_the_machine": false,
+    "left_out": [
+      "the shared folder's link and its QR code: a shared link is not kept in this repository",
+      "the sample job 1001.nc, which the folder offers only as a download"
+    ]
+  },
+  "applies_to": {
+    "manual_is_for": "4030/4060-Evo Ultra2",
+    "this_router": "anolex_4060_evo_ultra_2",
+    "note": "The kit is the one the maker sells for this router. Its settings are typed at the router's controller, which counts A in what $103 makes it: in degrees, at 444.444 steps a degree."
+  },
+  "attention": {
+    "page": "before 01",
+    "clamped_mm": {"forward": [2, 37], "reverse": [20, 67]},
+    "length_mm": {"with_tailstock": [20, 195], "without_tailstock": [20, 260]},
+    "tailstock": "five holes 20 mm apart, adjusting it over 100 mm",
+    "ejector_pin_mm": [0, 30],
+    "reducer": "an industrial harmonic reducer, 50:1",
+    "gcode": "the manual does not say how to make 4-axis G-code; its test file was made in Fusion"
+  },
+  "product_page": {
+    "chuck": "four jaws, turned in steps as fine as 0.1 degree",
+    "drive": "a stepper driver built in: no other wiring, plug and play",
+    "base": "a plate machined flat, to align it on the table"
+  },
+  "package": {"page": "01", "items": ["the rotary module", "chuck locking wrench x2", "hex wrench", "screw x8"]},
+  "dimensions": {
+    "page": "03",
+    "overall_mm": 446,
+    "base_mm": {"long": 410, "wide": 125},
+    "housing_mm": {"wide": 105, "high": 100},
+    "axis_height_mm": 60,
+    "holes_mm": [135, 45, 135],
+    "chuck_most_forward_mm": 37,
+    "longest_clamped_mm": 195,
+    "tailstock_holes_from_first_mm": 120
+  },
+  "steps": [
+    {"page": "04", "name": "installation", "said": "the module stands on the router's table, its holes over the table's, fixed with the screws; the picture lays its axis along the router's X, the chuck to the right"},
+    {"page": "05", "name": "wiring", "said": "its cable into the controller's A-Motor socket, on the old box and the new"},
+    {"page": "06", "name": "material", "said": "open the chuck with a wrench, put the stock in and close it; bring the tailstock up, tighten its thumb screw, push the ejector pin's centre into the stock and fix it; hold one wrench and turn the other to clamp it hard"},
+    {"page": "07", "name": "software", "said": "Universal Gcode Sender, 2.1.17 in the pictures"},
+    {"page": "08", "name": "connect and set", "said": "GRBL, the port, 115200 baud; type $103=444.444 at the console, skipped where it reads so already"},
+    {"page": "09", "name": "rate", "said": "$113 reads 1000.000 as shipped; type $113=3000.000, then $$ to see both are kept"},
+    {"page": "10", "name": "to the zero", "said": "jog the bit to the top of the tailstock centre's point: the A axis's centre line, 60 mm over the table, and the Y axis's"},
+    {"page": "11", "name": "zero", "said": "Zero X, Zero Y, Zero Z and Zero A"},
+    {"page": "12", "name": "clear the stock", "said": "Z up to the stock's top, 20 mm in the example, without zeroing it again; X to where the stock begins, 10 mm in the example, and the ejector pin tightened again"},
+    {"page": "13", "name": "X at the stock", "said": "Zero X there"},
+    {"page": "14", "name": "the file", "said": "open the test file, 1001.nc"},
+    {"page": "15", "name": "the cut", "said": "send it and wait; at its end the console reads A 89010.001"}
+  ],
+  "settings_shown": {
+    "pages": ["10", "11"],
+    "note": "UGS's console after $$, as pictured; read from the picture.",
+    "values": {"$101": 800, "$102": 800, "$103": 444.444, "$104": 100, "$105": 100, "$110": 3000, "$111": 3000, "$112": 3000, "$113": 3000, "$114": 1000, "$115": 1000, "$120": 300, "$121": 300, "$122": 300, "$123": 200, "$124": 200, "$125": 200, "$130": 400, "$131": 600, "$132": 130, "$133": 300, "$134": 300, "$135": 300}
+  },
+  "commands": [
+    {"line": "$103=444.444", "page": "08", "does": "steps per degree of A"},
+    {"line": "$113=3000.000", "page": "09", "does": "A's most degrees a minute"},
+    {"line": "$J=G21G91A100F5000", "page": "10", "does": "jogs A 100 degrees, relative, as the console shows the A+ button send it"},
+    {"line": "G10 P0 L20 A0", "page": "11", "does": "Zero A: the work zero's A is here"},
+    {"line": "G10 P0 L20 X0 Y0 Z0", "page": "11", "does": "Zero X, Y and Z"}
+  ],
+  "sample": {
+    "file": "1001.nc",
+    "page": "14",
+    "parameters": "pine or beech, 18 mm across and 100 long; a ball-nose bit 2 mm across; 2000 and 3000 mm/min; 10000 rpm; 48 minutes (Engraving parameters.txt, in the same folder)",
+    "ends_at": {"page": "15", "x": 61.588, "y": 0.0, "z": 12.025, "a": 89010.001}
+  },
+  "against_this_machine": [
+    {"what": "the A axis", "manual": "plugged into A-Motor, turned as A", "controller": "the bench's Grbl_ESP32 reports four coordinates (MPos:168.074,-127.100,-68.765,0.000)", "here": "the fourth is read as A"},
+    {"what": "a home for A", "manual": "none: no switch, and the sample ends at 89010 degrees", "controller": "$133=300 as pictured, a travel that matters only to soft limits", "here": "A is never homed and never held to a travel"},
+    {"what": "the work zero", "manual": "on the tailstock centre's point, then X at the stock", "controller": "G10 L20 for each axis", "here": "Upgrade a machine's Axis stage zeroes A; Y and Z on the axis are the person's jog"}
+  ]
+}

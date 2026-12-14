@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from apothecary.models import BoundingBox3D, Color, Vector3D
 
+from . import anolex_rotary_module as rotary
 from .base import BasePart, Slot
 from .skeleton import ROOT
 
@@ -118,6 +119,18 @@ class Params(BaseModel):
     )
     touch_plate: bool = Field(True, description="A touch plate, which Probe Z touches off on")
     with_router: bool = Field(True, description="The trim router in its clamp")
+    with_rotary: bool = Field(
+        False, description="The rotary axis, the maker's 4th axis module, bolted on the table"
+    )
+    rotary_x: float = Field(
+        250.0, ge=0, le=1500, description="Where the rotary's chuck stands along X (mm)"
+    )
+    rotary_y: float = Field(
+        300.0,
+        ge=0,
+        le=1500,
+        description="Where the line the rotary turns about stands along Y (mm)",
+    )
     piece: Literal["all", "fixed", "table", "x", "z"] = Field(
         "all",
         description="The whole machine, or one piece of it: what stands still, the table "
@@ -144,6 +157,12 @@ class Params(BaseModel):
                 f"a base {self.frame_w:g} mm wide does not hold a table {self.table_x:g} mm "
                 f"wide between its two {BEAM.x:g} mm beams: a base of "
                 f"{self.table_x + 2 * BEAM.x:g} mm or more"
+            )
+        if self.with_rotary and (self.rotary_x > self.work_x or self.rotary_y > self.work_y):
+            raise ValueError(
+                f"a rotary at X {self.rotary_x:g}, Y {self.rotary_y:g} stands past the working "
+                f"area {self.work_x:g} by {self.work_y:g}: its chuck and its axis stand "
+                "where the tool reaches"
             )
         if self.frame_d < self.table_y:
             raise ValueError(
@@ -223,6 +242,17 @@ SLOTS = (
         "its Machine.",
         fitted="touch_plate",
         needs=("probe-z",),
+    ),
+    Slot(
+        id="rotary",
+        name="Rotary axis",
+        feeds=f"Turns the stock as {rotary.AXIS}, in degrees, about a line along X "
+        f"{rotary.AXIS_HEIGHT:g} mm over the table, at the Y it is bolted at. A jog of "
+        f"{rotary.AXIS}, a file that turns it and a rotary toolpath need it fitted. The "
+        "controller is set for it in Upgrade a machine.",
+        params={"chuck_x": "rotary_x", "axis_y": "rotary_y"},
+        fitted="with_rotary",
+        part="anolex_rotary_module",
     ),
     Slot(
         id="controller",

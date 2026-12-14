@@ -90,6 +90,7 @@ GROUPS = {
             "parts/boards/*",
             "parts/ender3/*",
             "parts/anolex_4060_evo_ultra_2/*",
+            "parts/anolex_rotary_module/*",
             "tests/firmware_helpers.py",
             "apothecary/static/can.js",
             "apothecary/static/format.js",
@@ -99,6 +100,7 @@ GROUPS = {
         ),
         "tests": (
             "test_board_by_part.py",
+            "test_rotary_module.py",
             "test_can_js.py",
             "test_can_now.py",
             "test_control_loops.py",
