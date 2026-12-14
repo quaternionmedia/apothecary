@@ -415,6 +415,49 @@ last box.
       `$101`), which nothing here changes. The tour's *Calibrate a router* is the same
       by stages.
 
+### The rotary axis
+
+Nothing of the rotary has been tried on the machine. Its figures are the kit's manual's
+(`parts/anolex_rotary_module/manual.json`), and everything here ran on the simulated router.
+[docs/cnc.md](cnc.md#the-rotary-axis) says what is assumed. The rotary turns without end and
+has no switch: keep fingers, sleeves and leads clear of the chuck whenever control is armed.
+
+- [ ] With the power off, bolt the rotary across the table, its axis along X, and plug its
+      cable into **A-Motor**. Measure where its chuck's jaws and its axis stand in work
+      coordinates, and the stock it holds. Note any figure on the manual's Dimension page
+      that differs (base 410 × 125 mm, axis 60 mm over the table).
+- [ ] Power on and read `$$` from a terminal: note `$103`, `$113`, `$123` and `$133` before
+      anything is written. Note whether `MPos` has four numbers with the rotary plugged in, as
+      it had without (`MPos:168.074,-127.100,-68.765,0.000`).
+- [ ] **Upgrade a machine**, on `cnc_router`. At Numbers, tick `with_rotary`, type
+      `rotary_x`, `rotary_y`, `rotary_stock` and `rotary_stock_length`, and **⇩ Keep here**.
+      The rotary is drawn on the table where it stands, and rides Y with it.
+- [ ] At **Axis**, arm the Machine. The pad has **Rotary**, saying the controller is not
+      set for it. Press **Set for the rotary**. The log shows `$103=444.444`,
+      `$113=3000.000`, `$123=200.000` and `$$`, and the line says *the controller is set for
+      it*. Read `$$` from a terminal: the three are kept after a power cycle.
+- [ ] Choose **+90** and press **Turn A**. Put a mark on the chuck first: it turns a
+      quarter, and the Machine says `A90.0°`. Turn **−90** back. Turn **+90** four times:
+      the mark is where it began, to the eye. Note which way +A turns, seen from the
+      tailstock.
+- [ ] Turn **Turn A** with the rotary **not** fitted (untick `with_rotary` and keep): it is
+      refused before the port, saying so. Tick it again.
+- [ ] On the deck's Jog screen, knob 4 turns A, 10° a step at step 1 mm. On Cut it turns
+      the spindle.
+- [ ] Clamp a 30 mm round bar and bring the tailstock up. Jog the bit's tip onto the
+      tailstock centre's point and press **XYZ zero here** and **A zero here**. Then jog X
+      to where the bar begins and zero X alone with `G10 L20 P1 X0` from a terminal: the
+      pad has no X zero of its own. Note whether it should.
+- [ ] With no tool and the spindle off, choose `rotary_coupon` under makes and press
+      **Toolpath**. Run it 10 mm above the bar (zero Z 10 mm high). The tool lifts to Z 20
+      before every turn and never turns A lower.
+- [ ] Cut the rotary coupon in wood with a 6 mm end mill. Measure across each pair of
+      opposite flats with calipers (22 mm designed) and the angle between neighbouring
+      flats with a square. Note both. More than 22 says Z's zero stood above the axis; the
+      pairs unequal say Y's stood off it; flats not square say `$103`.
+- [ ] Engrave `rotary_text` with a 1.5 mm end mill fitted (Tool), 0.8 mm deep. The word
+      reads along the bar, its letters standing round it.
+
 ## J. The Stream Deck +
 
 Plug the deck in and close Elgato's own software, which holds the device. Nothing here
