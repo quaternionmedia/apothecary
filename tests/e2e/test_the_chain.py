@@ -502,7 +502,10 @@ STANDS = {
         _selected("cnc_router")(page),
         _says(page, "part-circuit", "Circuit: anolex_4060_evo_ultra_2, A-X5.8.6"),
     ),
-    ("diagnose", "off"): lambda page: _says(page, "part-circuit", "Next, power off: supply-short"),
+    ("diagnose", "off"): lambda page: (
+        _says(page, "part-circuit", "POWER OFF"),
+        _says(page, "part-circuit", "(supply-short)"),
+    ),
     ("diagnose", "on"): lambda page: _says(page, "part-circuit", "apothecary circuit read bench"),
     ("diagnose", "cable"): lambda page: _says(page, "part-circuit", "usb waits for rail-5v"),
     ("diagnose", "fix"): lambda page: _says(page, "part-circuit", "7 of 7 remain."),
