@@ -193,3 +193,56 @@ def test_the_end_mill_s_cutting_length_holds_for_round_stock_too():
     cuts = COUPON.cuts({"diameter": 50, "across": 8, "length": 80})
     assert cuts.deepest() == pytest.approx(25 - 4 + 1.5)
     assert Hole  # the coupon's holes are flat cuts made on a face
+
+
+def test_a_ring_and_a_helix_are_cut_wrapped_round_the_stock_at_their_depth():
+    """X and A move together on one line each, the tool let down into the surface where
+    each begins; drawn onto the stock by the preview, every point fed through stands the
+    depth under its surface, the ring at its X and the helix wound along its length."""
+    from apothecary.cam.models import Helix, Ring
+
+    cuts = RotaryCuts(
+        stock=RoundStock(diameter=30, length=80),
+        operations=[Ring(x=10, depth=1), Helix(x=20, length=40, pitch=10, depth=1)],
+    )
+    tp = rotary.write(cuts, "grooves")
+    assert tp.messages == [] and [o.cut for o in tp.operations] == [True, True]
+    assert any(re.match(r"^G1 A360 F\d", line) for line in tp.lines)
+    assert any(re.match(r"^G1 X60 A1800 F\d", line) for line in tp.lines)
+    drawn = of(tp.lines, SUBTRACTIVE)
+    cut = drawn.kinds.index("cut")
+    tips = [
+        drawn.points[k * 6 + j : k * 6 + j + 3]
+        for k, kind in enumerate(drawn.kind_of)
+        if kind == cut
+        for j in (0, 3)
+    ]
+    assert len(tips) > 2 * 360 / 5  # the ring and five turns, in chords
+    for x, y, z in tips:
+        assert math.hypot(y, z) == pytest.approx(14.0, abs=1e-3)
+        assert x == pytest.approx(10.0) or 20.0 - 1e-6 <= x <= 60.0 + 1e-6
+    # A groove past the stock, or deeper than its radius, is said and not cut.
+    past = rotary.write(
+        RotaryCuts(stock=RoundStock(diameter=30, length=80), operations=[Ring(x=90, depth=1)])
+    )
+    assert past.operations[0].cut is False and "not on the stock" in past.messages[0]
+
+
+@pytest.mark.parametrize(
+    "dx, da, radius, surface_speed",
+    [(0.0, 360.0, 20.0, 300.0), (40.0, 720.0, 14.0, 800.0), (50.0, 0.0, 14.0, 800.0)],
+)
+def test_a_wrapped_move_cuts_along_the_surface_at_the_feed_and_turns_within_the_kit(
+    dx, da, radius, surface_speed
+):
+    """Grbl moves by the length of (X, A) as though degrees were millimetres: the F
+    written gives the surface the cut feed, unless the turn would go faster than the
+    kit's rate, which holds it."""
+    f = rotary.wrapped_feed(dx, da, radius, surface_speed)
+    minutes = math.hypot(dx, da) / f
+    surface = math.hypot(dx, math.radians(da) * radius)
+    turning = abs(da) / minutes
+    assert turning <= rotary.kit.RATE_MOST + 1e-6
+    assert surface / minutes == pytest.approx(surface_speed) or turning == pytest.approx(
+        rotary.kit.RATE_MOST
+    )

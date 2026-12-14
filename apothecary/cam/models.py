@@ -156,7 +156,29 @@ class OnFaces(BaseModel):
     name: Optional[str] = Field(None, pattern=FEATURE_NAME)
 
 
-RotaryOperation = Union[Flats, OnFaces]
+class Ring(BaseModel):
+    """A groove round the stock at X ``x``, ``depth`` into its round surface: the rotary
+    turns once round while the tool stands still along X (wrapped)."""
+
+    kind: Literal["ring"] = "ring"
+    x: float = Field(..., ge=0)
+    depth: float = Field(..., gt=0)
+    name: Optional[str] = Field(None, pattern=FEATURE_NAME)
+
+
+class Helix(BaseModel):
+    """A groove wound round the stock from X ``x`` for ``length``, ``pitch`` along X each
+    turn, ``depth`` into its round surface: X and A move together (wrapped)."""
+
+    kind: Literal["helix"] = "helix"
+    x: float = Field(..., ge=0)
+    length: float = Field(..., gt=0)
+    pitch: float = Field(..., gt=0)
+    depth: float = Field(..., gt=0)
+    name: Optional[str] = Field(None, pattern=FEATURE_NAME)
+
+
+RotaryOperation = Union[Flats, OnFaces, Ring, Helix]
 
 
 class RotaryCuts(BaseModel):
@@ -180,6 +202,8 @@ class RotaryCuts(BaseModel):
         for op in self.operations:
             if isinstance(op, Flats):
                 out = max(out, r - op.across / 2)
+            elif isinstance(op, (Ring, Helix)):
+                out = max(out, op.depth)
             else:
                 face = max((o.depth for o in op.operations), default=0.0)
                 out = max(out, r - op.across / 2 + face)
