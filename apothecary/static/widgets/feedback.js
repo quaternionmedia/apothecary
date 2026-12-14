@@ -616,6 +616,9 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
     window.addEventListener("apothecary:sliced", again);
     window.addEventListener("apothecary:jobs-changed", again);
     render();
+    // Opened with no part named (⊞ Windows › Feedback, nothing selected): every part's
+    // pieces are listed all the same, so a piece is a choice away.
+    load();
 
     return {
         async show(part, { drawer = null, job = null } = {}) {

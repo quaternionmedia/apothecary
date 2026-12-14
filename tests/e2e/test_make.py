@@ -473,6 +473,11 @@ def test_the_filament_loaded_and_a_fault_seen_tune_the_printers_next_slices(page
         timeout=10000,
     )
     expect(seen).to_have_value("0")
+    # The Print window says the change is proposed and not taken, under the slice shown.
+    unread = windows.in_machine(page, "#print-waiting")
+    expect(unread).to_contain_text(
+        "look-1 proposes filament_retraction_length 4 → 4.5, and it is not taken", timeout=10000
+    )
     history = feedback.locator("#feedback-tune-history")
     expect(history).to_contain_text("look-1, footpedal, seen: stringing clear")
     feedback.locator("#feedback-tune-apply").click()
@@ -482,6 +487,7 @@ def test_the_filament_loaded_and_a_fault_seen_tune_the_printers_next_slices(page
     expect(history).to_contain_text(
         "stringing: clear at look-1 (then filament_retraction_length 4.5)"
     )
+    expect(unread).to_have_text("", timeout=10000)
     # The next slice says what it took: the setting, its value, and the look it is from.
     windows.in_machine(page, "#print-slice").click()
     expect(page.locator("#status")).to_contain_text(

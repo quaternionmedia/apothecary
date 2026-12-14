@@ -660,7 +660,9 @@ def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
     assert got["files"]["same"] is True and got["settings"] == [] and got["applied"] == []
     assert got["waiting"].startswith("look-1 proposed initial_layer_speed 30 to 25")
     said = [f["said"] for f in got["findings"]]
-    assert said[0].startswith("The two files are the same, their comments apart")
+    # What can be acted on leads: the change waiting, then that nothing is filed.
+    assert "it was not taken when this piece was sliced" in said[0]
+    assert any(s.startswith("The two files are the same, their comments apart") for s in said)
     assert any("it was not taken when this piece was sliced" in s for s in said)
     assert any(s.startswith("Nothing is filed about this piece") for s in said)
     assert not any(s.startswith("Nothing is filed about the piece before") for s in said)

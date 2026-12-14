@@ -371,6 +371,23 @@ def files_between(after: _Read, before: _Read) -> Files:
         ),
         ("plastic", f"{before.plastic:g} mm of filament", f"{after.plastic:g} mm of filament"),
     ]
+    # The same commands in another order: said by the first place the two part.
+    if not files.differ:
+        at = next(
+            i
+            for i, (x, y) in enumerate(zip(before.commands, after.commands, strict=True))
+            if x != y
+        )
+        files.kinds.append(
+            FileKind(
+                kind="the order of the start"
+                if at < len(after.start)
+                else "the order of its lines",
+                before="; ".join(before.commands[at : at + 3]),
+                after="; ".join(after.commands[at : at + 3]),
+            )
+        )
+        return files
     for kind, a, b in pairs:
         if a == b:
             continue
@@ -384,6 +401,19 @@ def files_between(after: _Read, before: _Read) -> Files:
                 list((a_lines - b_lines).elements()),
                 list((b_lines - a_lines).elements()),
             )
+            if not only_a and not only_b:
+                # The same lines in another order: said where the two first part.
+                sep = "\n" if kind == "the start" else "; "
+                was, now = a.split(sep), b.split(sep)
+                at = next(i for i, (x, y) in enumerate(zip(was, now, strict=True)) if x != y)
+                files.kinds.append(
+                    FileKind(
+                        kind=f"the order of {kind}",
+                        before="; ".join(was[at : at + 3]),
+                        after="; ".join(now[at : at + 3]),
+                    )
+                )
+                continue
             a = "; ".join(only_a[:4]) or "nothing of its own"
             b = "; ".join(only_b[:4]) or "nothing of its own"
         files.kinds.append(FileKind(kind=kind, before=a, after=b))
@@ -584,6 +614,13 @@ def _findings(b: Between, after: Drawer, before: Optional[Drawer]) -> List[Findi
             "the material's or the room's.",
             "the files",
         )
+    elif b.files is not None and not b.files.differ:
+        k = b.files.kinds[0]
+        say(
+            f"The files hold the same commands in another order. Where they part, "
+            f"{k.kind} was {k.before}, and is {k.after}.",
+            "the files",
+        )
     elif b.files is not None:
         kinds = "; ".join(f"{k.kind}: {k.before} before, {k.after} now" for k in b.files.kinds)
         say(
@@ -683,7 +720,16 @@ def _findings(b: Between, after: Drawer, before: Optional[Drawer]) -> List[Findi
                 "is not kept: a look or a reading in Part › Feedback keeps it.",
                 "the drawers",
             )
-    return out
+    # What a person can act on first: a change waiting, the nozzle's height never set,
+    # nothing filed. Then what is so of the two, in the order it was read.
+    first = (
+        "No piece of this part was made before it",
+        "it was not taken when this piece was sliced",
+        "No first-layer offset is kept",
+        "Nothing is filed about this piece",
+    )
+    lead = [f for mark in first for f in out if mark in f.said]
+    return lead + [f for f in out if f not in lead]
 
 
 NOT_KEPT = (

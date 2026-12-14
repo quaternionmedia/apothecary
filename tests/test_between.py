@@ -77,3 +77,17 @@ def test_a_start_that_heats_the_nozzle_before_it_waits_is_said_and_one_that_does
     # With no probe, the bed's wait alone.
     alone = [c for c in between.read_file(_file()).start if not c.startswith("G29")]
     assert between.hot_wait(alone).through == ["the bed's wait"]
+
+
+def test_a_start_whose_lines_are_in_another_order_is_said_by_where_they_part():
+    """The nozzle's heat moved from before the bed's wait to after the probe: the same
+    temperature lines, in another order. That is said as an order, with the lines where
+    the two files first part, and never as each having nothing of its own."""
+    was = between.read_file(_file(early=True))
+    now = between.read_file(_file(early=False))
+    files = between.files_between(now, was)
+    assert not files.same and files.differ == 0
+    (kind,) = files.kinds
+    assert kind.kind == "the order of the start"
+    assert kind.before == "M104 S220; M190 S60; G29 V3"
+    assert kind.after == "M190 S60; G29 V3; M104 S220"
