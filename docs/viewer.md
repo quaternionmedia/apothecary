@@ -890,7 +890,9 @@ window is a tab next to the world instead, never over the Machine.
 scrolls.
 
 **A window with nothing to show gives its room away.** A stack of nothing but such
-windows is minimised to its tabs.
+windows is minimised to its tabs. Given something to show, it takes its height back from
+the others of its column, never from the window in use or a held stack while another
+can give.
 
 **A window follows what it holds.** In a column, a stack whose front window holds more
 than it shows borrows height from the stacks that show more than they hold, and gives

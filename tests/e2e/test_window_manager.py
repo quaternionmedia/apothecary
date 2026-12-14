@@ -475,6 +475,16 @@ def _a_stack_is_minimised_once_all_of_it_is_empty(page):
     assert _minimised(page, "a")
 
 
+def _its_height_back_is_not_taken_from_the_window_in_use(page):
+    _js(page, "() => { P.setEmpty('t1'); P.setEmpty('t2'); }")
+    assert _minimised(page, "t1")
+    page.locator(".panel[data-panel='a'] .body").click(position={"x": 5, "y": 5})
+    a = _js(page, "() => H.height('a')")
+    _js(page, "() => P.setEmpty('t1', false)")
+    assert not _minimised(page, "t1")
+    assert _js(page, "() => H.height('a')") == pytest.approx(a, abs=1)
+
+
 def _opened_it_has_its_height_back(page):
     _js(page, "() => P.setEmpty('sel')")
     _js(page, "() => P.open('sel')")
@@ -509,6 +519,7 @@ def _remembered_at_the_height_it_had(page):
         _in_front_of_one_with_something_it_gives_that_one_the_front,
         _a_stack_is_minimised_once_all_of_it_is_empty,
         _emptied_one_by_one_it_keeps_the_window_it_had_in_front,
+        _its_height_back_is_not_taken_from_the_window_in_use,
         _opened_it_has_its_height_back,
         _its_tab_pressed_it_has_its_height_back,
         _a_view_lays_it_out_minimised_again,
