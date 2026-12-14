@@ -11,7 +11,7 @@ from __future__ import annotations
 import rings
 from playwright.sync_api import Page, expect
 
-from apothecary.systems import AIRGAP, PART, by_id
+from apothecary.systems import AIRGAP, PART, TOOL, by_id
 
 WORLD = ".viewer-panel"
 # The world's stack's header: the world's window has no tab, so this is never shown.
@@ -23,6 +23,8 @@ AIRGAP_SECTIONS = tuple(section.id for section in AIRGAP.sections)
 # The Part's sections, each a window ``part-<section>``, registered at start and
 # closed until asked for: Part › Edit opens Parameters, Part › View › SCAD editor the SCAD editor.
 PART_SECTIONS = tuple(section.id for section in PART.sections)
+# The Tool's sections, each a window ``tool-<section>``, closed until asked for.
+TOOL_SECTIONS = tuple(section.id for section in TOOL.sections)
 
 
 def open_window(page: Page, pid: str) -> None:
