@@ -158,6 +158,7 @@ Each open plan says what is decided and what is not built.
 | Page | |
 |---|---|
 | [The viewer as a way to explore](plans/viewer-review-2026-11-19.md) | The page reviewed for five aims: what the review found, the order, and the groupings decided with their slices |
+| [Windows that make room](plans/reactive-windows-2026-12-12.md) | A window keeps the room it opened with while what it holds grows: what the window manager does now, four ways a window could make room with the cost of each, the questions that choose between them, and the slices |
 | [A whiteboard to a model, and round again](plans/whiteboard-loop-2026-11-09.md) | A drawing in marker as a way in, the fifth loop: every slice built ([walkthrough 30](../walkthrough/30-a-whiteboard-round-twice-through-the-page.md)), and what it leaves |
 | [The family's journeys through the viewer](plans/family-journeys-2026-11-07.md) | The page shaped round the paths through the family's work, in four slices |
 | [The Stream Deck + at the bench](plans/stream-deck-2026-11-07.md) | A Stream Deck + three ways: a part on the workbench, a device programmed from here, and a controller whose knobs jog a machine |
