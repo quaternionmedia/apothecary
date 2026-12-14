@@ -1927,9 +1927,30 @@ def delete_print_file(file_id: str) -> bool:
 
 
 # What is sent when a print stops short, in this order, each on its own and
-# none of them fatal: the heaters off, the fan off, the motors free. No move
-# -- a nozzle parked blind is worse than one left where it stopped.
+# none of them fatal: the heaters off, the fan off, the motors free. No move in the
+# plane -- a nozzle parked blind is worse than one left over where it stopped.
 PRINT_SAFE_OFF = ("M104 S0", "M140 S0", "M107", "M84")
+# A print stopped or held while it lays plastic first draws the plastic back and raises
+# the nozzle off the part, straight up from where it is: a hot nozzle left touching the
+# part melts into it, and the next homing starts from inside it. The moves are relative
+# and the file's absolute mode is put back after, whatever the lines between answered.
+# The plastic is drawn back only where the file has said its E is relative (M83): under
+# an absolute E the same line would be a move to a place.
+PRINT_LIFT_MM = 5
+PRINT_RETRACT_MM = 2
+
+
+def lift_lines(retract: bool) -> Tuple[str, ...]:
+    """What raises the nozzle off the part where a print stops or is held."""
+    drawn = (f"G1 E-{PRINT_RETRACT_MM} F1800",) if retract else ()
+    return ("G91", *drawn, f"G1 Z{PRINT_LIFT_MM} F600", "G90")
+
+
+def lower_lines(retract: bool) -> Tuple[str, ...]:
+    """What puts the nozzle back on the part where a held print goes on: the lift undone,
+    then the plastic it drew back."""
+    pushed = (f"G1 E{PRINT_RETRACT_MM} F1800",) if retract else ()
+    return ("G91", f"G1 Z-{PRINT_LIFT_MM} F600", *pushed, "G90")
 PRINT_PROGRESS_EVERY = 20  # lines between announcements on the link
 # What a printer is doing while a line is in flight, said as the job's stage: a wait for
 # heat (M109, M190), homing (G28), probing the bed (G29); then, by the layers the slicer
@@ -2056,6 +2077,13 @@ class PrintJob:
         self._go.set()
         self._stop = threading.Event()
         self._quiet = False
+        # Whether the print is laying plastic (past its start, not parked for the
+        # camera), whether its file has said its E is relative, and whether the nozzle
+        # stands lifted off the part by a hold (lift_lines).
+        self._laying = False
+        self._e_relative: Optional[bool] = None
+        self._lifted = False
+        self._lift_said: List[str] = []
         self.thread = threading.Thread(target=self._run, daemon=True, name=f"{kind}-{port}")
 
     @property
@@ -2152,6 +2180,30 @@ class PrintJob:
     def _timeout(self, cmd: str) -> float:
         return self.dialect.line_timeout(cmd)
 
+    def _aside(self, link: gcode.GcodeLink, lines: Tuple[str, ...]) -> None:
+        """``lines`` sent each on its own, none of them fatal, and what was said kept for
+        the job's log: the mode put back is tried whatever the move before it answered."""
+        for cmd in lines:
+            try:
+                said = link.command(cmd, timeout=20.0, origin=self.op.kind, quiet=True)
+                self._lift_said += [f"> {cmd}", *said]
+            except ToolchainError as exc:
+                self._lift_said.append(f"({cmd} not answered: {exc})")
+
+    def _lift(self, link: gcode.GcodeLink) -> None:
+        """The nozzle raised off the part, once, where a printer is laying plastic."""
+        if self.grbl or not self._laying or self._lifted:
+            return
+        self._lifted = True
+        self._aside(link, lift_lines(bool(self._e_relative)))
+
+    def _lower(self, link: gcode.GcodeLink) -> None:
+        """A lift undone, as a held print goes on."""
+        if not self._lifted:
+            return
+        self._lifted = False
+        self._aside(link, lower_lines(bool(self._e_relative)))
+
     def _interrupted(self) -> bool:
         """Whether the job was paused or stopped: what a wait on the controller watches."""
         return self._stop.is_set() or not self._go.is_set()
@@ -2166,8 +2218,11 @@ class PrintJob:
             while not self._go.wait(0.2):
                 if self._stop.is_set():
                     return False
+                # Held while it lays plastic: the nozzle off the part until it goes on.
+                self._lift(link)
             if self._stop.is_set():
                 return False
+            self._lower(link)
             pauses = self._pauses
             if self._room is None or self._room.wait(link, cmd, self._interrupted):
                 return True
@@ -2297,10 +2352,14 @@ class PrintJob:
                 cmd = gcode.strip_gcode(raw)
                 if not cmd:
                     continue
+                self._laying = not self.grbl and layers >= 1 and not parked
                 if not self._turn_for(link, cmd):
                     outcome = "cancelled"
                     break
                 if not self.grbl:
+                    word = cmd.split(None, 1)[0].upper()
+                    if word in ("M82", "M83"):
+                        self._e_relative = word == "M83"
                     now = PARKED if parked else print_phase(cmd)
                     if now is None and not (marked and layers == 0):
                         now = FIRST_LAYER if layers == 1 else self.running_stage
@@ -2372,7 +2431,9 @@ class PrintJob:
                 self.error = str(exc)
                 self.stage = "failed"
         if outcome != "done" and not self._quiet:
-            tail = (tail + safe_off(link, self.op.machine, kind))[-200:]
+            # Stopped while it lays plastic: the nozzle off the part before the heat goes.
+            self._lift(link)
+            tail = (tail + self._lift_said + safe_off(link, self.op.machine, kind))[-200:]
         ended = self._end(outcome, tail, None if self.grbl else levelled_by(start)).finished_at
         link.log.add(
             "sys",
