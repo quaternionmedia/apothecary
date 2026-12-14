@@ -236,6 +236,26 @@ def test_with_no_first_layer_offset_kept_a_first_layer_fault_moves_no_setting():
     assert m.fault == "stringing"
 
 
+def test_a_piece_sliced_before_an_undo_is_still_read_for_what_it_shows():
+    """A look undone put its lever back. A piece sliced while the lever was still
+    stepped is read all the same: nothing is waiting to be judged by it, the lever is
+    ruled out, and with no offset kept the nozzle's height is said first."""
+    undone = pf.Past(
+        "look-1",
+        {"first_layer": 3},
+        [_stepped("look-1", "first_layer", "cool_plate_temp_initial_layer", 65, 60, 3, back=True)],
+    )
+    sliced_at_65 = {**USED, "cool_plate_temp_initial_layer": 65.0}
+    d = pf.next_step({"first_layer": 3, "under_extrusion": 3}, sliced_at_65, [undone], False)
+    assert d.moves == [] and d.said == [pf.OFFSET_FIRST]
+    (m,) = pf.next_step({"first_layer": 3}, sliced_at_65, [undone], offset_kept=True).moves
+    assert m.key == "initial_layer_speed"
+    # The offset comes first even where a step is waiting to be read.
+    stepped = pf.Past("look-1", {"first_layer": 3}, [_stepped("look-1", "first_layer", "initial_layer_speed", 30, 25, 3)])
+    d = pf.next_step({"first_layer": 3}, USED, [stepped], offset_kept=False)
+    assert d.said == [pf.OFFSET_FIRST]
+
+
 @pytest.mark.parametrize("fault_id", [f.id for f in pf.FAULTS])
 def test_each_fault_seen_bad_on_a_fresh_slice_steps_its_first_lever(fault_id):
     d = pf.next_step({fault_id: 3}, USED, [])
