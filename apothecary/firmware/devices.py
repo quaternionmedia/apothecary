@@ -1032,6 +1032,40 @@ def stable_identity(identity: str, state: Optional[FirmwareState] = None) -> str
 # returns the nodes it touched; they ride along on ``PrinterStatus.synced``.
 StatusListener = Callable[[gcode.PrinterStatus], List[dict]]
 STATUS_LISTENERS: List[StatusListener] = []
+# What the machine the board on a port drives is fitted with, by slot: api.py registers
+# it, as it does the site sync. ``(port, slot)`` to what fills the slot (``fitted`` among
+# it), or None where the port is pinned to no machine or its part has no such slot.
+FittedOnPort = Callable[[str, str], Optional[dict]]
+FITTED_ON_PORT: List[FittedOnPort] = []
+
+
+def fitted_on_port(port: str, slot: str) -> Optional[dict]:
+    """What fills ``slot`` of the machine on ``port``, as the site says (``FITTED_ON_PORT``);
+    None where nothing says."""
+    for answer in FITTED_ON_PORT:
+        filled = answer(port, slot)
+        if filled is not None:
+            return filled
+    return None
+
+
+def check_rotary(port: str) -> None:
+    """``ValueError`` unless the machine on ``port`` has its rotary fitted: a line that turns
+    A, zeroes it, or sets the controller for it goes to a machine a site says has one. A
+    board pinned to no machine has nothing said of it, and is refused the same."""
+    filled = fitted_on_port(port, "rotary")
+    if filled is None:
+        raise ValueError(
+            f"{port}: no machine this board drives says it has a rotary axis: pin the board "
+            "to its machine, and fit the rotary in Upgrade a machine"
+        )
+    if not filled.get("fitted"):
+        raise ValueError(
+            f"{port}: the machine has no rotary axis fitted: fit it in Upgrade a machine "
+            "(Parameters, with_rotary) before A is turned"
+        )
+
+
 _LAST_STATUS: Dict[str, gcode.PrinterStatus] = {}
 
 
@@ -1312,6 +1346,10 @@ def _control(
         if stop
         else normalise_control(port, command, state)
     )
+    # The rotary is turned, zeroed or set only on a machine a site says has one: asked
+    # in any dialect, and of a port nothing has identified yet, since a printer has none.
+    if not stop and grbl.turns(cmd):
+        check_rotary(port)
     # What only turns something off or stops it goes with the latch down, as the
     # stop does: a latch that lapsed is never between a person and the off switch.
     off = not stop and turns_off(port, cmd, state)
@@ -1402,8 +1440,9 @@ def printer_jog(
     state = state or get_state()
     links = links or gcode.get_printer_links()
     axis = axis.strip().upper()
-    if axis not in ("X", "Y", "Z"):
-        raise ValueError(f"a jog moves X, Y or Z, not {axis!r}")
+    turning = axis == "A" and dialect_of(port, state) == grbl.DIALECT
+    if axis not in ("X", "Y", "Z") and not turning:
+        raise ValueError(f"a jog moves X, Y or Z, or a router's rotary A, not {axis!r}")
     distance = f"{round(float(mm), 2):g}"
     if dialect_of(port, state) == grbl.DIALECT:
         return printer_control(port, f"$J=G91 G21 {axis}{distance} F{int(feed)}", state, links)

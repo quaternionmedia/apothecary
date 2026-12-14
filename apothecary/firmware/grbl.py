@@ -28,8 +28,9 @@ import re
 import threading
 import time
 from datetime import datetime, timezone
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from ..projects.parts import anolex_rotary_module as rotary
 from . import gcode
 from .gcode import GcodeLink, LinkBusy, OutOfBounds, mesh_stats
 from .models import GRBL, MACHINE_OF, BedReading, PrinterInfo, PrinterStatus, Spindle, TableGrid
@@ -381,7 +382,8 @@ def normalise_query(command: str) -> str:
 # Bounded here, for the garage's router: a jog or a move no longer than the
 # longest axis, a feed no faster than the maker's figure for X and Y, a spindle no
 # faster than the trim router turns, a probe no deeper than the Z travel. Operator
-# controls only: no settings writes, no startup lines, no firmware configuration.
+# controls only: no startup lines, no firmware configuration, and no settings writes but
+# the rotary's three, whose figures are the code's (``ROTARY_SETTINGS``).
 # A job streams a whole file past this list; what it may not carry is checked once,
 # before the first line, by check_gcode below. Extend deliberately.
 JOG_MAX_MM = 600
@@ -395,11 +397,21 @@ PROBE_FEED_MAX = 500
 PLATE_NOMINAL_MM = 19.0
 PLATE_MAX_MM = 50.0
 PLATE_RETRACT_MM = 5.0
+# The rotary: a jog of A no more than a turn, no faster than the kit's rate, and its
+# settings written only as its manual has them (``ROTARY-SETTINGS``). What turns A needs
+# a rotary fitted to the machine on the port, which the server says (``turns``).
+TURN_MAX_DEG = 360
+TURN_FEED_MAX = int(rotary.RATE_MOST)
+ROTARY_SETTINGS = "ROTARY-SETTINGS"
 _AXES = r"(?: [XYZ]-?\d{1,3}(?:\.\d{1,3})?)"
 CONTROL_CODES: List[tuple] = [
     (re.compile(r"^\$H(?:[XYZ])?$"), "home all, or one axis"),
     (re.compile(r"^\$X$"), "unlock after an alarm"),
     (re.compile(rf"^\$J=G91 G21{_AXES}{{1,3}} F\d{{1,5}}$"), "jog, relative, in mm"),
+    (
+        re.compile(r"^\$J=G91 G21 A-?\d{1,3}(?:\.\d{1,3})? F\d{1,5}$"),
+        "turn the rotary, relative, in degrees",
+    ),
     (re.compile(r"^G90$"), "absolute positioning"),
     (re.compile(r"^G91$"), "relative positioning"),
     (re.compile(r"^G21$"), "millimetres"),
@@ -410,7 +422,11 @@ CONTROL_CODES: List[tuple] = [
     ),
     (re.compile(r"^M3 S\d{1,5}$"), "spindle on, clockwise, at a speed"),
     (re.compile(r"^M5$"), "spindle off"),
-    (re.compile(r"^G10 L20 P1(?: [XYZ]0){1,3}$"), "work zero here, for the named axes"),
+    (re.compile(r"^G10 L20 P1(?: [XYZA]0){1,4}$"), "work zero here, for the named axes"),
+    (
+        re.compile(rf"^{ROTARY_SETTINGS}$"),
+        "the controller set for the rotary: $103, $113 and $123, as the kit's manual has them",
+    ),
     (re.compile(r"^G38\.2 Z-\d{1,3}(?:\.\d{1,2})? F\d{1,4}$"), "probe down to the plate"),
     (
         re.compile(r"^PROBE-PLATE Z\d{1,2}(?:\.\d{1,2})? D\d{1,2} F\d{1,3}$"),
@@ -441,12 +457,63 @@ def normalise_control(command: str) -> str:
                 raise OutOfBounds(f"probe feed above {PROBE_FEED_MAX}: {command!r}")
         elif feed and int(feed.group(1)) > FEED_MAX:
             raise OutOfBounds(f"feedrate above {FEED_MAX}: {command!r}")
+        turn = re.search(r" A(-?\d+(?:\.\d+)?)", cmd)
+        if turn and cmd.startswith("$J=") and abs(float(turn.group(1))) > TURN_MAX_DEG:
+            raise OutOfBounds(f"a turn of more than {TURN_MAX_DEG} degrees: {command!r}")
+        if turn and cmd.startswith("$J=") and feed and int(feed.group(1)) > TURN_FEED_MAX:
+            raise OutOfBounds(f"a turn faster than {TURN_FEED_MAX} degrees a minute: {command!r}")
         if cmd.startswith("M3"):
             rpm = int(cmd.split("S")[1])
             if rpm > SPINDLE_MAX_RPM:
                 raise OutOfBounds(f"spindle above {SPINDLE_MAX_RPM} rpm: {command!r}")
         return cmd
     raise ValueError(f"not an allowed GRBL control: {command!r}")
+
+
+def turns(cmd: str) -> bool:
+    """Whether a normalised control line turns the rotary, zeroes it, or sets the
+    controller for it: what needs a rotary fitted to the machine on the port."""
+    return cmd == ROTARY_SETTINGS or bool(re.search(r" A-?\d", cmd))
+
+
+def rotary_settings(link: GcodeLink) -> List[str]:
+    """The controller set for the maker's rotary: ``$103``, ``$113`` and ``$123``, each to
+    the kit's figure (``anolex_rotary_module.SETTINGS``) and no other line, only while the
+    controller says it is idle; then ``$$`` read back, and each held to what was written.
+    The figures are the code's, never a caller's: the one settings write this dialect
+    makes, and its lines are the answer."""
+    status, _lines = report(link)
+    if status.get("machine_state") != "Idle":
+        raise ToolchainError(
+            f"{link.port}: the controller is {status.get('machine_state')}: settings are "
+            "written to an idle controller"
+        )
+    said: List[str] = []
+    for number, value in rotary.SETTINGS.items():
+        line = f"${number}={value:.3f}"
+        said += [line, *link.command(line, timeout=10.0, origin="control")]
+    read = parse_settings(link.command("$$", timeout=15.0, origin="control"))
+    proof_of(link).settings = read
+    wrong = [
+        f"${n} reads {read.get(n)}, not {v:.3f}"
+        for n, v in rotary.SETTINGS.items()
+        if read.get(n) is None or abs(read[n] - v) > 0.0005
+    ]
+    if wrong:
+        raise ToolchainError(f"{link.port}: written, but " + "; ".join(wrong))
+    return said
+
+
+def rotary_set(settings: Optional[Dict[int, float]]) -> Optional[Dict[str, Any]]:
+    """Whether ``settings`` (``$$`` as read) are the kit's: each of ``$103``, ``$113`` and
+    ``$123`` as it reads and as the kit's manual has it. None without settings read."""
+    if not settings:
+        return None
+    rows = [
+        {"setting": f"${n}", "reads": settings.get(n), "kit": v} for n, v in rotary.SETTINGS.items()
+    ]
+    ok = all(r["reads"] is not None and abs(r["reads"] - r["kit"]) <= 0.0005 for r in rows)
+    return {"set": ok, "rows": rows}
 
 
 # What only turns something off or stops it, and so goes with the latch down: the
@@ -1418,6 +1485,8 @@ def control_router(link: GcodeLink, command: str, timeout: float = 60.0) -> List
         )
     if cmd.startswith("$H"):
         check_home(link, cmd)
+    if cmd == ROTARY_SETTINGS:
+        return rotary_settings(link)
     if cmd.startswith("PROBE-PLATE"):
         thickness, depth, feed = (float(word[1:]) for word in cmd.split()[1:])
         answer = probe_plate(link, thickness, depth, int(feed))

@@ -2892,6 +2892,23 @@ def _record_printer_poll(status) -> List[Dict[str, object]]:
 firmware_devices.STATUS_LISTENERS.append(_record_printer_poll)
 
 
+def _fitted_on_port(port: str, slot: str) -> Optional[dict]:
+    """What fills ``slot`` of the machine the board on ``port`` drives, as its site keeps
+    it (``as_built.fitted``); None where the board is pinned to no machine, or the
+    machine's part has no such slot. Registered on ``firmware.devices.FITTED_ON_PORT``."""
+    pinned = _pinned_at(port)
+    if pinned is None:
+        return None
+    _name, site, path = pinned
+    node = find_node_by_path(site, status_bearer_for(site, path) or path)
+    if node is None or not node.part_ref:
+        return None
+    return as_built.fitted(node.part_ref, node.params, slot)
+
+
+firmware_devices.FITTED_ON_PORT.append(_fitted_on_port)
+
+
 def _sync_job_status(job: jobs.Job) -> None:
     """A job running on a machine marks the node its port is pinned to -- or the
     nearest above it that carries a status -- busy (its kind's ``busy``, "printing"
