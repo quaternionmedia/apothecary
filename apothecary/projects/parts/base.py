@@ -364,6 +364,15 @@ class BasePart(BaseModel):
         """Whether this part says how it is cut: its wrapper defines ``cuts``."""
         return type(self).cuts is not BasePart.cuts
 
+    def for_nozzle(self, bore: float, layer: Optional[float] = None):
+        """This part as it is drawn and sliced for a nozzle of ``bore`` mm laying a first
+        layer ``layer`` mm high: the numbers it is built at and the print settings it
+        declares for that nozzle, as ``(params, PrintSettings)``. None for a part that is
+        one thing whatever nozzle prints it, which is most of them: such a part that
+        declares a nozzle is sliced only where that is the one fitted. A part made to
+        show what a nozzle lays, as the first-layer square is, follows the nozzle."""
+        return None
+
     def measures(self, params: Optional[Mapping[str, Any]] = None):
         """What a person reads of this part printed, for ``params`` as ``Params`` reads
         them (``apothecary.models.measures.MeasurePlan``): a part made to be measured

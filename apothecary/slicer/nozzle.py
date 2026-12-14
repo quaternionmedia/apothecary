@@ -157,6 +157,40 @@ def applied(
     return profile.model_copy(update={"sections": {**profile.sections, MODULE: section}})
 
 
+def first_layer(
+    profile: PrinterProfile,
+    site: Optional[str],
+    printer: Optional[str],
+    resources: Optional[Path] = None,
+) -> dict:
+    """The first layer ``printer`` lays with the nozzle fitted to it, as its slicer
+    draws it: the ``bore``, the first layer's height (``layer``) and its line's width
+    (``width``), mm, read from the process a slice takes for that bore
+    (``initial_layer_print_height``, ``initial_layer_line_width``). What is drawn for a
+    first layer, a square or a ladder's strips, is drawn to these. ``layer`` and
+    ``width`` are None where the process states none."""
+    from .modules.orcaslicer import flatten, vendor_index
+
+    took = applied(profile, site, printer, MODULE, resources).sections.get(MODULE) or {}
+    index = vendor_index(_resources(resources), took.get("vendor"))
+    flat, _chain = flatten(index, str(took.get("process")), "process")
+
+    def number(key: str) -> Optional[float]:
+        value = flat.get(key)
+        value = value[0] if isinstance(value, list) and value else value
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    return {
+        "bore": bore(profile, site, printer),
+        "layer": number("initial_layer_print_height"),
+        "width": number("initial_layer_line_width"),
+        "process": took.get("process"),
+    }
+
+
 def answer(
     profile: PrinterProfile,
     site: Optional[str],
