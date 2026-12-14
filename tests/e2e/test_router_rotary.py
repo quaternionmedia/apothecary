@@ -175,3 +175,67 @@ def test_the_cut_window_cuts_a_part_on_faces_or_wrapped_where_the_rotary_is_fitt
         expect(machine.locator("#print-rotary")).to_have_value("6", timeout=5000)
     finally:
         _fit(url, False)
+
+
+@pytest.mark.e2e
+def test_the_cut_window_tiles_a_badge_flat_and_round_the_rotary(page: Page, url: str):
+    """The Cut window's tiles row lays what makes names several times in one file. A badge
+    is cut as two faces side by side, flat; then, with the rotary fitted, as two faces one
+    after the other round the stock it holds. What each tile was cut at is said under the
+    toolpath and kept with it, and the ring's Tiles steps the row."""
+    _fit(url, False)
+    machine, _pad = _open_armed(page, url)
+    machine.locator("#print-part").select_option("badge")
+    row = machine.locator("#print-tile-row")
+    expect(row).to_be_visible(timeout=5000)
+    expect(machine.locator("#print-tile-said")).to_have_text("one, as the part says it")
+    # A value a column typed is that many columns.
+    machine.locator("#print-tile-vary").fill("face: smile, wink")
+    machine.locator("#print-tile-vary").press("Tab")
+    expect(machine.locator("#print-tile-columns")).to_have_value("2")
+    expect(machine.locator("#print-tile-said")).to_contain_text("2 tiles in one file")
+    machine.locator("#print-slice").click()
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=10000)
+    expect(machine.locator("#print-slice-said")).to_contain_text(
+        "tiled 2 by 1, 4 mm apart: a face smile; b face wink"
+    )
+    record = httpx.get(f"{url}/cam/cuts", timeout=15.0).json()[0]
+    assert record["part"] == "badge" and record["stock"]["x"] == 204
+    assert [t["varied"] for t in record["tiled"]["tiles"]] == [{"face": "smile"}, {"face": "wink"}]
+    # A parameter no part of the badge is refused in the part's words.
+    machine.locator("#print-tile-vary").fill("deep: 1, 2")
+    machine.locator("#print-tile-vary").press("Tab")
+    machine.locator("#print-slice").click()
+    expect(page.locator("#status")).to_contain_text("deep is no parameter of badge")
+    # The ring's Tiles › Rows steps the row.
+    address = machine.locator("#print-tile-rows").get_attribute("data-address")
+    assert address, "the tiles row has a ring address"
+    page.locator("#control").click(
+        button="right", modifiers=["Control"], position={"x": 10, "y": 10}
+    )
+    expect(page.locator("#ring-overlay")).to_be_visible(timeout=5000)
+    for digit in address:
+        page.keyboard.press(digit)
+    expect(machine.locator("#print-tile-rows")).to_have_value("2", timeout=5000)
+
+    _fit(url, True)
+    try:
+        machine, _pad = _open_armed(page, url)
+        machine.locator("#print-part").select_option("badge")
+        # Round stock 40 mm across holds two 40 mm faces round it, one column of them.
+        machine.locator("#print-tile-vary").fill("diameter: 40; face: smile, wink")
+        machine.locator("#print-tile-vary").press("Tab")
+        expect(machine.locator("#print-tile-columns")).to_have_value("1")
+        expect(machine.locator("#print-tile-rows")).to_have_value("2")
+        machine.locator("#print-rotary").select_option("wrap")
+        machine.locator("#print-rotary-size").fill("0.5")
+        machine.locator("#print-slice").click()
+        expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=10000)
+        record = httpx.get(f"{url}/cam/cuts", timeout=15.0).json()[0]
+        assert record["stock"]["kind"] == "round"
+        assert [o["kind"] for o in record["operations"]] == ["wrapped"]
+        assert record["tiled"]["words"] == (
+            "tiled 1 by 2, 4 mm apart: a diameter 40, face smile; b diameter 40, face wink"
+        )
+    finally:
+        _fit(url, False)

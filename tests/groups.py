@@ -194,6 +194,7 @@ GROUPS = {
             "test_slicer_installer.py",
             "test_cam.py",
             "test_cam_rotary.py",
+            "test_cam_tiles.py",
             "test_cam_letters.py",
             "test_cam_measured.py",
             "test_badge_part.py",

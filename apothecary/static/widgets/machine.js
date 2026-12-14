@@ -204,6 +204,13 @@ const CARDS = `
             <input type="number" id="print-rotary-size" min="0.2" max="66" step="0.5" value="30" title="On faces: across two opposite faces (mm). Wrapped: how deep the lines are engraved (mm)">
             <span class="s" id="print-rotary-said"></span>
         </div>
+        <div class="row" id="print-tile-row" hidden><label for="print-tile-columns">tiles</label>
+            <input type="number" id="print-tile-columns" min="1" max="24" step="1" value="1" title="How many tiles of what makes names Toolpath lays along X, on one piece of stock that holds them all. On the rotary the columns lie along the stock">
+            <span class="s">by</span>
+            <input type="number" id="print-tile-rows" min="1" max="24" step="1" value="1" title="How many rows of tiles along Y. Wrapped on the rotary the rows go round the stock">
+            <input id="print-tile-vary" size="28" spellcheck="false" placeholder="depth: 0.5, 1, 1.5; face: smile, open" title="What differs between tiles: one of the part's parameters and a value for each column, then after a semicolon another and a value for each row. Left empty the tiles are alike">
+            <span class="s" id="print-tile-said"></span>
+        </div>
         <div class="row" id="print-filament-row" hidden><label for="print-filament">filament</label>
             <select id="print-filament" title="The filament loaded on this printer: its next slices are made with it, and take its own tuning"></select>
             <span class="s" id="print-filament-said"></span>
@@ -1961,6 +1968,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("print-offset-row").hidden = !words().slice || !(prt.offset && prt.offset.named);
         $("print-parking-row").hidden = !words().slice || !part || !(prt.parking && prt.parking.named);
         renderRotaryRow();
+        renderTileRow();
         // With no part named the printer's own rows are asked for the ladder, its own part.
         if (words().slice) sayTheOwn(part || "first_layer_ladder");
         // A router with no trim router fitted writes no toolpath (its part's spindle slot).
@@ -2526,6 +2534,46 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             : `mm across the faces, of round stock ${held.stock} mm across and ${held.stock_length} long`;
     }
     $("print-rotary").onchange = () => renderRotaryRow();
+    // The Cut window's tiles row: what makes names laid several times across one piece
+    // of stock, each tile able to differ (cam/tiles.py). "depth: 0.5, 1, 1.5; face:
+    // smile, open" varies depth by column and face by row, and sets the row's counts.
+    // Asked of POST /cam/cut as `tile`; one tile alike is not asked.
+    function tileVaries() {
+        return $("print-tile-vary").value.split(";").map((part) => {
+            const at = part.indexOf(":");
+            if (at < 0) return null;
+            const values = part.slice(at + 1).split(",").map((v) => v.trim()).filter(Boolean)
+                .map((v) => (v === "true" ? true : v === "false" ? false : !Number.isNaN(Number(v)) ? Number(v) : v));
+            return values.length ? { param: part.slice(0, at).trim(), values } : null;
+        });
+    }
+    function tileAsked() {
+        const columns = Number($("print-tile-columns").value) || 1, rows = Number($("print-tile-rows").value) || 1;
+        const [across, up] = tileVaries();
+        if (columns * rows === 1 && !across && !up) return {};
+        return { tile: { columns, rows, ...(across ? { across } : {}), ...(up ? { up } : {}) } };
+    }
+    function renderTileRow(typed) {
+        $("print-tile-row").hidden = !!words().slice || !$("print-part").value;
+        // A value a column typed is that many columns, and a value a row that many rows.
+        if (typed) {
+            const [across, up] = tileVaries();
+            if (across) $("print-tile-columns").value = String(across.values.length);
+            if (up) $("print-tile-rows").value = String(up.values.length);
+        }
+        const columns = Number($("print-tile-columns").value) || 1, rows = Number($("print-tile-rows").value) || 1;
+        $("print-tile-said").textContent = columns * rows === 1 ? "one, as the part says it" : `${columns * rows} tiles in one file, lettered a on, front row first`;
+    }
+    function stepTiles(id, along) {
+        const el = $(id);
+        el.value = String((Number(el.value) || 1) % 4 + 1);
+        renderTileRow();
+        tell(`Toolpath lays ${el.value} ${along}${el.value === "1" ? "" : "s"} of tiles`);
+        return true;
+    }
+    $("print-tile-columns").onchange = () => renderTileRow();
+    $("print-tile-rows").onchange = () => renderTileRow();
+    $("print-tile-vary").onchange = () => renderTileRow(true);
     // Toolpath: what makes names, its cuts written for this router (POST /cam/cut),
     // the file kept and chosen, what it holds said under makes, its path drawn. True
     // when it was kept.
@@ -2536,7 +2584,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (variant === undefined) variant = variantFor ? variantFor(part) : null;
         const site = prt.choices && prt.choices.site, at = prt.choices && prt.choices.machine && prt.choices.machine.path;
         let r;
-        try { r = await post("/cam/cut", { port: state.port || undefined, part, site: site || undefined, router: at || undefined, variant: variant || undefined, ...rotaryAsked() }); }
+        try { r = await post("/cam/cut", { port: state.port || undefined, part, site: site || undefined, router: at || undefined, variant: variant || undefined, ...rotaryAsked(), ...tileAsked() }); }
         catch (e) { refuse(`toolpath: ${e.message}`); return false; }
         await loadPrintFiles(r.file_id);
         $("print-slice-box").hidden = false;
@@ -2563,6 +2611,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             ["tool", `${r.tool.label}`], ["stock", `${r.stock.x} x ${r.stock.y} x ${r.stock.thickness} mm, zero at its front-left top corner`],
             ["feeds", `cut ${r.feeds.cut}, plunge ${r.feeds.plunge} mm/min, ${r.feeds.rpm} rpm`],
             ...r.operations.map((o) => [`op ${o.index}`, `${o.words}${o.cut ? ` · ${o.passes} pass${o.passes === 1 ? "" : "es"}` : " · not cut"}`]),
+            // How it was tiled, and what each tile was cut at.
+            ...(r.tiled ? [["tiles", r.tiled.words]] : []),
             // What a person measures of the piece, as designed: Part › Feedback's measured.
             ...((r.features || []).length ? [["measure", r.features.map((f) => f.words).join("; ")]] : []),
         ].map(([k, v]) => `<div class="declared"><span>${esc(k)}</span> <span>${esc(v)}</span> <span class="meta">part</span></div>`).join("")
@@ -2836,6 +2886,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             tell(`Toolpath cuts it ${el.selectedOptions[0].textContent}`);
             return true;
         }
+        if (action === "print:tile-columns") return stepTiles("print-tile-columns", "column");
+        if (action === "print:tile-rows") return stepTiles("print-tile-rows", "row");
         if (action === "print:adhesion") { stepRow("print-adhesion", "adhesion"); return true; }
         if (action === "print:offset") return stepOffset();
         if (action === "print:ladder") return ladder();
@@ -2898,6 +2950,8 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         out.push([$("print-plan"), "print:plan"]);
         out.push([$("print-level"), "print:level"]);
         out.push([$("print-rotary"), "print:rotary"]);
+        out.push([$("print-tile-columns"), "print:tile-columns"]);
+        out.push([$("print-tile-rows"), "print:tile-rows"]);
         out.push([$("print-adhesion"), "print:adhesion"]);
         out.push([$("print-offset"), "print:offset"]);
         out.push([$("print-parking"), "print:parking"]);

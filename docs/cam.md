@@ -256,6 +256,44 @@ above the axis. A pair unequal says its Y stood off the axis. Flats not square t
 say the rotary turns more or less than it is told, its `$103`. Nothing of that is kept as an
 allowance: it is the set-up's, not the tool's.
 
+## Tiles
+
+A part's cuts are laid several times across one piece of stock, in one file
+(`apothecary/cam/tiles.py`). The Cut window's **tiles** row, under *makes*, takes how many
+columns along X and how many rows along Y. The stock is the one that holds them all, 4 mm
+between tiles, its front-left top corner the work zero as for one.
+
+The tiles may differ. The row's third box names one of the part's parameters and a value
+for each column, then after a semicolon another and a value for each row:
+
+```
+depth: 0.5, 1, 1.5; face: smile, open
+```
+
+is three columns by two rows of a badge, a smile in the front row and an open mouth in the
+back, each cut 0.5, 1 and 1.5 mm deep. Typing the values sets the counts. Each tile is
+what the part says at its own numbers, so a tile the part refuses is refused by its
+letter, in the part's words. Tiles of different sizes stand in columns as wide as their
+widest and rows as deep as their deepest.
+
+The tiles are lettered in the order they are cut, a on, the front row first and left to
+right. The toolpath says under its stock how it was tiled and what each tile was cut at,
+and its record keeps that (`tiled`). A named cut keeps its name with its tile's letter,
+`plate a` and `plate b`, so each tile is measured by itself. The whole file is cut with
+the gentlest of the tiles' feeds and steps.
+
+Every tile is cut with one tool from one thickness of stock: a parameter that changes
+either is refused, saying which tile differs. A file holds 24 tiles at most.
+
+On the rotary the tiles are taken as one part's cuts are. On faces the columns lie along
+the stock, and every face has them. Wrapped, the columns lie along it and the rows go
+round it. A part cut on the rotary by its own cuts is not tiled. `POST /cam/cut` takes
+`tile`: `columns`, `rows`, `gap`, and `across` and `up`, each a `param` and its `values`.
+The ring's Cut › Tiles steps the columns and the rows.
+
+A piece larger than the table cut as several files is not this, and is not built:
+[the plan](plans/split-cuts-2026-12-13.md).
+
 ## Previewing it
 
 The Cut card's preview slider draws a kept toolpath in the world before it is cut
@@ -266,6 +304,8 @@ with the router chosen or its Machine open.
 
 - Tabs on an outline, so a cut-out part is held. A climb or conventional choice. A
   second tool. Arcs: a circle is written as its segments.
+- A piece larger than the router's table, split into files cut one after another:
+  [the plan](plans/split-cuts-2026-12-13.md). Tiles drawn in the world before Toolpath.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
 - On the rotary: a turned profile. A word on flat stock: the alphabet would cut one, and

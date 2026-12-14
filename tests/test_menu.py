@@ -956,6 +956,8 @@ def test_a_router_s_control_ring_is_its_own():
         "print:preview",
         "print:plan",
         "print:rotary",
+        "print:tile-columns",
+        "print:tile-rows",
         "control:estop",
         "control:arm",
     }
