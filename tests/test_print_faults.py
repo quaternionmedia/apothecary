@@ -236,6 +236,26 @@ def test_with_no_first_layer_offset_kept_a_first_layer_fault_moves_no_setting():
     assert m.fault == "stringing"
 
 
+def test_a_look_at_a_print_that_stopped_on_its_first_layer_steps_the_first_layer_s_own():
+    """Too little plastic seen on layer 1 steps nothing: its levers act on every layer,
+    and are left for a piece that got past it. A first layer that does not hold steps
+    its own. On a whole piece every lever is open, as before."""
+    d = pf.next_step({"under_extrusion": 3}, USED, [], first_layer_only=True)
+    assert d.moves == []
+    assert "filament_flow_ratio, nozzle_temperature, filament_max_volumetric_speed" in d.said[0]
+    assert "are left for a piece that got past it" in d.said[0]
+    d = pf.next_step({"first_layer": 3, "under_extrusion": 3}, USED, [], True, True)
+    assert [m.key for m in d.moves] == ["initial_layer_speed"]
+    (m,) = pf.next_step({"under_extrusion": 3}, USED, []).moves
+    assert m.key == "filament_flow_ratio"
+    assert [lv.key for f in pf.FAULTS for lv in f.levers if lv.first_layer] == [
+        "initial_layer_speed",
+        "first_layer_flow_ratio",
+        "cool_plate_temp_initial_layer",
+        "nozzle_temperature_initial_layer",
+    ]
+
+
 def test_a_piece_sliced_before_an_undo_is_still_read_for_what_it_shows():
     """A look undone put its lever back. A piece sliced while the lever was still
     stepped is read all the same: nothing is waiting to be judged by it, the lever is

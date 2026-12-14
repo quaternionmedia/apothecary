@@ -634,7 +634,12 @@ def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
     what the tuning moved, the setting that differs, how the bed's wait grew, how far
     the mesh moved, and that nothing is filed of the later piece."""
     from apothecary import between
+    from apothecary.slicer import first_layer_offset
+    from apothecary.slicer.profiles import load_profile
 
+    # The prints stop on their first layer, so a look steps the first layer's own, and
+    # only with a first-layer offset kept.
+    first_layer_offset.keep(load_profile("ender3"), "garage", "printer_1", 0.0)
     day = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
     first = _slice()
     _ended(first, day, 500, 5)
@@ -643,7 +648,7 @@ def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
     assert alone.before is None
     assert alone.findings[0].said == "No piece of this part was made before it on this machine."
 
-    r = client.post(f"/cabinet/{CUBE}/drawers/{one.id}/seen", json={"seen": {"stringing": 2}})
+    r = client.post(f"/cabinet/{CUBE}/drawers/{one.id}/seen", json={"seen": {"first_layer": 2}})
     assert r.status_code == 200, r.text
     # Printed again without the change taken: the same file, and the look waiting.
     again = _slice()
@@ -653,7 +658,7 @@ def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
     assert got["schema"] == "part/between/1"
     assert (got["before"]["id"], got["after"]["id"]) == (one.id, two.id)
     assert got["files"]["same"] is True and got["settings"] == [] and got["applied"] == []
-    assert got["waiting"].startswith("look-1 proposed filament_retraction_length 4 to 4.5")
+    assert got["waiting"].startswith("look-1 proposed initial_layer_speed 30 to 25")
     said = [f["said"] for f in got["findings"]]
     assert said[0].startswith("The two files are the same, their comments apart")
     assert any("it was not taken when this piece was sliced" in s for s in said)
@@ -669,10 +674,12 @@ def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
     b = between.between(three)
     assert b.before.id == two.id and b.waiting is None
     assert [(a.setting, a.before, a.after, a.source) for a in b.applied] == [
-        ("filament_retraction_length", 4.0, 4.5, "look-1")
+        ("initial_layer_speed", 30.0, 25.0, "look-1")
     ]
-    assert [(d.name, d.origin_after) for d in b.settings] == [
-        ("filament_retraction_length", "measured")
+    # The setting the look moved, and the one a slice writes with it.
+    assert sorted((d.name, d.origin_after) for d in b.settings) == [
+        ("initial_layer_infill_speed", "measured"),
+        ("initial_layer_speed", "measured"),
     ]
     by = {f.said.split(":")[0].split(" took")[0]: f for f in b.findings}
     assert by["heating"].said == "heating took 720 s, 220 s longer than before."
@@ -690,7 +697,8 @@ def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
     assert out.exit_code == 0, out.output
     lines = out.output.splitlines()
     assert lines[1].startswith(f"against {two.id}: ")
-    assert "- look-1 moved filament_retraction_length from 4 to 4.5 mm between the two slices. [the tuning]" in lines
+    moved = "- look-1 moved initial_layer_speed from 30 to 25 mm/s between the two slices."
+    assert f"{moved} [the tuning]" in lines
     out = CliRunner().invoke(cli, ["cabinet", CUBE, three.id, "--against", one.id])
     assert out.output.splitlines()[1].startswith(f"against {one.id}: ")
     out = CliRunner().invoke(cli, ["cabinet", CUBE, three.id, "--against", "20261120T000000.000"])
