@@ -199,6 +199,13 @@
             width: 18px; height: 18px; padding: 0; cursor: pointer; opacity: 1; text-align: center;
         }
         .lm_header .lm_controls .lm_spawn:hover, .lm_header .lm_controls .lm_spawn:focus-visible { color: #fff; }
+        /* A stack's hold: it keeps its size while the others make room (panels.js). */
+        .lm_header .lm_controls .lm_hold {
+            background: none; border: 0; color: #5d626b; font: 12px/18px system-ui, sans-serif;
+            width: 18px; height: 18px; padding: 0; cursor: pointer; opacity: 1; text-align: center;
+        }
+        .lm_header .lm_controls .lm_hold:hover, .lm_header .lm_controls .lm_hold:focus-visible { color: #fff; }
+        .lm_header .lm_controls .lm_hold[aria-pressed="true"] { color: #f0b429; }
         .spawn-list {
             position: fixed; z-index: 1000; min-width: 13rem; max-height: 60vh; overflow-y: auto; overflow-x: hidden; scrollbar-color: #3a3f48 #1f2228;
             background: #1f2228; border: 1px solid #3a3f48; border-radius: 6px;

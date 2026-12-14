@@ -806,6 +806,99 @@ def test_a_window_asks_for_room(wm: Page, case):
     case(wm)
 
 
+# --- a stack held --------------------------------------------------------------------
+
+
+def _held(page: Page, pid: str) -> bool:
+    return _js(page, "(id) => P.state(id).held", pid)
+
+
+def _it_keeps_its_size_while_the_others_make_room(page):
+    before = _heights(page)
+    assert _js(page, "() => P.hold('t1')") is True
+    _js(page, "() => H.tall('sel', 600)")
+    a, sel, t1 = _heights(page)
+    assert t1 == before[2] and sel > before[1] + 100 and a < before[0]
+
+
+def _what_it_had_borrowed_is_its_own(page):
+    _js(page, "() => H.tall('sel', 500)")
+    grown = _heights(page)
+    assert grown[1] >= 500
+    _js(page, "() => { P.hold('sel'); H.tall('sel', 10); }")
+    assert _heights(page) == pytest.approx(grown, abs=2)
+    # Let go, it follows what it holds again, and the others have their room back.
+    assert _js(page, "() => P.hold('sel', false)") is False
+    _js(page, "() => P.fit()")
+    assert _heights(page)[1] < 300
+
+
+def _it_gives_nothing_to_a_window_s_ask(page):
+    _js(page, "() => { P.hold('a'); P.hold('t1'); }")
+    before = _heights(page)
+    _js(page, "() => { P.ask(H.thing('sel', 900, 200, 400)); P.fit(); }")
+    assert _heights(page) == before
+    # The ask's window is scrolled to the thing all the same.
+    assert _js(page, "() => H.seen('sel')") == 200
+
+
+def _it_is_not_minimised_for_being_empty(page):
+    before = _heights(page)
+    _js(page, "() => { P.hold('t1'); P.setEmpty('t1'); P.setEmpty('t2'); }")
+    assert not _minimised(page, "t1") and _heights(page) == before
+
+
+def _it_is_not_put_aside(page):
+    _js(page, "() => P.hold('t1')")
+    assert set(_js(page, "() => P.setAside(['sel'])")) == {"a", "b"}
+    assert not _aside(page, "t1") and _aside(page, "a")
+
+
+def _the_mark_in_its_header_holds_it_and_lets_it_go(page):
+    expect(page.locator(".lm_stack:has(#world) .lm_hold")).to_have_count(0)
+    mark = page.locator(".lm_stack:has(.lm_tab[data-panel='sel']) .lm_hold")
+    expect(mark).to_have_attribute("aria-pressed", "false")
+    mark.click()
+    expect(mark).to_have_attribute("aria-pressed", "true")
+    assert _held(page, "sel") and not _held(page, "a")
+    expect(page.locator(".lm_stack.held")).to_have_count(1)
+    mark.click()
+    expect(mark).to_have_attribute("aria-pressed", "false")
+    assert not _held(page, "sel")
+
+
+def _it_is_remembered_with_the_layout_and_a_reset_lets_it_go(page):
+    _js(page, "() => P.hold('t2')")
+    page.wait_for_function("() => P.remembered()")
+    _reload(page)
+    assert _held(page, "t1") and _held(page, "t2") and not _held(page, "sel")
+    expect(page.locator(".lm_stack:has(.lm_tab[data-panel='t1']) .lm_hold")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    _js(page, "() => P.reset()")
+    assert not _held(page, "t1")
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    "case",
+    [
+        _it_keeps_its_size_while_the_others_make_room,
+        _what_it_had_borrowed_is_its_own,
+        _it_gives_nothing_to_a_window_s_ask,
+        _it_is_not_minimised_for_being_empty,
+        _it_is_not_put_aside,
+        _the_mark_in_its_header_holds_it_and_lets_it_go,
+        _it_is_remembered_with_the_layout_and_a_reset_lets_it_go,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_a_stack_held_keeps_its_size(wm: Page, case):
+    """hold: a stack a person holds neither borrows nor gives while the others react,
+    and is held again when the layout is opened as it was left."""
+    case(wm)
+
+
 @pytest.mark.e2e
 @pytest.mark.parametrize("reloaded", [False, True], ids=["at-once", "after-a-reload"])
 def test_with_the_world_alone_on_the_root_a_window_opens_beside_it(wm: Page, reloaded: bool):

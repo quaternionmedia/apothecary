@@ -913,6 +913,15 @@ Caution card at a machine's first arming, what a slice took in the Print window,
 the **before** row of Part › Feedback when it is drawn anew. An element asks by a
 `panels:ask` event that bubbles, and `ask` in `panels.js` does the same.
 
+**A stack can be held.** Every stack but the world's wears an anchor in its header,
+beside its +. Pressed, the stack keeps the size it has while the others make room: it
+neither borrows nor gives as windows follow what they hold, gives nothing to a window's
+ask, is not minimised when its windows have nothing to show, and is not put aside by a
+stage of the tour. What it had borrowed when it was held it keeps while it is held. Its
+splitter still sizes it. Pressed again, it follows what its windows hold and gives back
+what it holds no more. Held stacks
+are remembered with the layout, and Reset layout lets every one go.
+
 **A stage of the tour puts the other stacks aside.** Every stack that holds none of the
 stage's windows is minimised to its tabs, whatever it holds. A column that holds none is
 narrowed to its tabs' width, and its room goes to the world and the columns beside it.
