@@ -894,6 +894,12 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "a button that asks for the board's readings again",
     ),
+    "circuit-name": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per thing on the board's map that chooses it by its number and name, "
+        "and lets it go",
+    ),
     # ---- Part › Feedback, apothecary/static/widgets/feedback.js ---------------
     # A part's cabinet: a drawer for each piece made of it, and what is said of a piece
     # filed there. Its acts are the cells of a part's piece's Feedback (RING_BACKED).
@@ -2270,10 +2276,10 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         "a connector, component or test point chosen on the board's map: what it is, where "
         "that came from and what was read there",
     ),
-    "circuit-map:keydown:closest": (
+    "circuit-names:click:closest": (
         LIST,
         WHAT_YOU_SEE,
-        "the same, by Enter or Space on it",
+        "the same, by its button in the list of names under the map; again lets it go",
     ),
     # the page reacting to itself
     "window:resize:onResize": (AUTOMATIC, NOTHING, "the window changed size on its own"),

@@ -1,6 +1,6 @@
 {
   "part": "anolex_4060_evo_ultra_2",
-  "about": "The router's controller board, as far as its maker's photograph, its documents and a community page say. The photograph is the maker's, of a board marked ID:A-X5.8.6, on its shop's listing of the replacement control board: it is not the board on the bench, and a reading confirms what is taken from it. The maker publishes no schematic, so most of what joins what is inferred and says so. Every place is scaled from the photograph by a socket's pin pitch taken as 2.5 mm. The board has more on it than is kept here: the limit, probe, spindle and coolant sockets are left out.",
+  "about": "The router's controller board, as far as its maker's photograph, its documents and a community page say. The photograph is the maker's, of a board marked ID:A-X5.8.6, on its shop's listing of the replacement control board: it is not the board on the bench, and a reading confirms what is taken from it. The maker publishes no schematic, so most of what joins what is inferred and says so. The board has more on it than is kept here: the limit, probe, spindle and coolant sockets are left out.",
   "board": {
     "name": "A-X5.8.6",
     "words": "The control board of the 4030 and 4060 Evo Ultra 2: an ESP32 running Grbl, a USB serial chip, five stepper drivers and a socket beside each for a closed-loop motor.",
@@ -9,7 +9,144 @@
     "source": {
       "how": "inferred",
       "said": "its marking is printed beside the maker's name; its size is scaled from a socket's pin pitch taken as 2.5 mm, on the maker's photograph"
-    }
+    },
+    "placed": {
+      "how": "inferred",
+      "said": "scaled from the maker's photograph of a board of this marking by a socket's pin pitch taken as 2.5 mm: near enough to find a thing by, not to measure from"
+    },
+    "edges": {
+      "left": "USB end",
+      "bottom": "motor sockets",
+      "right": "supply and spindle"
+    },
+    "landmarks": [
+      {
+        "name": "X-CLM",
+        "at": {
+          "x": 23.7,
+          "y": 4.5
+        },
+        "wide": 14,
+        "deep": 6
+      },
+      {
+        "name": "X-Motor",
+        "at": {
+          "x": 37.9,
+          "y": 4.5
+        },
+        "wide": 11.5,
+        "deep": 6
+      },
+      {
+        "name": "Y1-CLM",
+        "at": {
+          "x": 52.3,
+          "y": 4.5
+        },
+        "wide": 14,
+        "deep": 6
+      },
+      {
+        "name": "Y1-Motor",
+        "at": {
+          "x": 66.5,
+          "y": 4.5
+        },
+        "wide": 11.5,
+        "deep": 6
+      },
+      {
+        "name": "Y2-CLM",
+        "at": {
+          "x": 80.7,
+          "y": 4.5
+        },
+        "wide": 14,
+        "deep": 6
+      },
+      {
+        "name": "Y2-Motor",
+        "at": {
+          "x": 95.1,
+          "y": 4.5
+        },
+        "wide": 11.5,
+        "deep": 6
+      },
+      {
+        "name": "Z-CLM",
+        "at": {
+          "x": 109.3,
+          "y": 4.5
+        },
+        "wide": 14,
+        "deep": 6
+      },
+      {
+        "name": "Z-Motor",
+        "at": {
+          "x": 123.5,
+          "y": 4.5
+        },
+        "wide": 11.5,
+        "deep": 6
+      },
+      {
+        "name": "memory card",
+        "at": {
+          "x": 7.2,
+          "y": 37.8
+        },
+        "wide": 15,
+        "deep": 17
+      },
+      {
+        "name": "DC input",
+        "at": {
+          "x": 5.6,
+          "y": 14.8
+        },
+        "wide": 14,
+        "deep": 11
+      },
+      {
+        "name": "offline header",
+        "at": {
+          "x": 7.9,
+          "y": 49.5
+        },
+        "wide": 15,
+        "deep": 9
+      },
+      {
+        "name": "relay",
+        "at": {
+          "x": 148.7,
+          "y": 69.3
+        },
+        "wide": 17,
+        "deep": 21
+      },
+      {
+        "name": "limit sockets",
+        "at": {
+          "x": 63.1,
+          "y": 76.6
+        },
+        "wide": 46,
+        "deep": 11
+      },
+      {
+        "name": "spindle terminals",
+        "at": {
+          "x": 161.8,
+          "y": 38.9
+        },
+        "wide": 10,
+        "deep": 40
+      }
+    ]
   },
   "nets": [
     {
@@ -342,8 +479,8 @@
         "A-STP"
       ],
       "at": {
-        "x": 133.9,
-        "y": 10.0
+        "x": 131.5,
+        "y": 13.0
       },
       "words": "Taken to drive A-CLM's three signals. Its marking is not read.",
       "source": {
@@ -415,7 +552,7 @@
       "net": "LGND",
       "at": {
         "x": 5.6,
-        "y": 66.0
+        "y": 73.0
       },
       "words": "The metal shell of the USB socket.",
       "source": {

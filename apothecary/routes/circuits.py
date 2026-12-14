@@ -49,7 +49,16 @@ def _side(circuit: Circuit, nets: List[Optional[str]]) -> str:
 
 
 def drawn(circuit: Circuit) -> List[Dict[str, Any]]:
-    """What the map draws: each thing with a place, in the record's order."""
+    """What the map draws: each thing with a place, in the record's order, numbered
+    from 1 as the map and the list under it number them. A thing's ``nets`` are those
+    it is on, so a failure of a net reaches it."""
+    out = _drawn(circuit)
+    for number, thing in enumerate(out, start=1):
+        thing["number"] = number
+    return out
+
+
+def _drawn(circuit: Circuit) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for socket in circuit.connectors:
         if socket.at is not None:
@@ -59,6 +68,7 @@ def drawn(circuit: Circuit) -> List[Dict[str, Any]]:
                     "name": socket.name,
                     "at": socket.at.model_dump(),
                     "side": _side(circuit, [p.net for p in socket.pins]),
+                    "nets": sorted({p.net for p in socket.pins if p.net}),
                     "pins": len(socket.pins),
                     "how": socket.source.how,
                 }
@@ -71,6 +81,7 @@ def drawn(circuit: Circuit) -> List[Dict[str, Any]]:
                     "name": part.name,
                     "at": part.at.model_dump(),
                     "side": _side(circuit, list(part.nets)),
+                    "nets": sorted(part.nets),
                     "how": part.source.how,
                 }
             )
@@ -82,6 +93,7 @@ def drawn(circuit: Circuit) -> List[Dict[str, Any]]:
                     "name": point.name,
                     "at": point.at.model_dump(),
                     "side": _side(circuit, [point.net]),
+                    "nets": [point.net] if point.net else [],
                     "how": point.source.how,
                 }
             )

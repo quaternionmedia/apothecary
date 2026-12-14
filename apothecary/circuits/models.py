@@ -65,14 +65,32 @@ class At(BaseModel):
     y: float
 
 
+class Landmark(BaseModel):
+    """Something on the board a person finds their way by, and nothing more is said of:
+    a socket the record leaves out, a relay, a card slot. Its place is its middle."""
+
+    name: str = Field(..., pattern=NAME)
+    at: At
+    wide: float = Field(..., gt=0)
+    deep: float = Field(..., gt=0)
+
+
+Edge = Literal["left", "right", "top", "bottom"]
+
+
 class Board(BaseModel):
-    """The board itself: what it is marked, and how large."""
+    """The board itself: what it is marked, how large, and what a person turns it by:
+    a word for an edge, and the landmarks. ``placed`` says where the places of
+    everything on it came from, which is one source for the whole board."""
 
     name: str = Field(..., pattern=NAME)
     words: str = ""
     wide: Optional[float] = Field(None, gt=0)
     deep: Optional[float] = Field(None, gt=0)
     source: From
+    placed: Optional[From] = None
+    edges: Dict[Edge, str] = Field(default_factory=dict)
+    landmarks: List[Landmark] = Field(default_factory=list)
 
 
 class Net(BaseModel):

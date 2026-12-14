@@ -1,26 +1,38 @@
-/* Part › Circuit: a part's board drawn from its circuit's places, and what the readings
- * taken on it say is wrong (apothecary/circuits, /circuits; docs/circuits.md).
+/* Part › Circuit: what to check next on a part's board, the board drawn from its
+ * circuit's places, and what the readings taken on it say (apothecary/circuits,
+ * /circuits; docs/circuits.md).
  *
  * The part is the one a piece's ring's Part › View › Circuit opened it on, or ⊞ Windows ›
- * Circuit with a piece selected whose part has a circuit. The map is the board from
- * above, its lower-left corner at the lower left: each connector, component and test
- * point that has a place, coloured by the side of the board its nets are on, dashed
- * where its place or what it is was inferred and not read. A thing a failure mode that
- * remains affects is ringed. One chosen, by a click or Enter on it, says what it is, its
- * pins or nets, where each fact came from and what was read there. A pin says how it is
- * known in a word, and what that source says as its tip.
+ * Circuit with a piece selected whose part has a circuit.
+ *
+ * First, what to do: how many failures remain, the check to take next with the power it
+ * is taken in, what each thing it may show would rule out, and the command that files it
+ * at the bench. Then the map: the board from above, its lower-left corner at the lower
+ * left, with the words for its edges, its landmarks in grey and a 10 mm bar. Each
+ * connector, component and test point that has a place is a numbered mark, coloured by
+ * the side of the board its nets are on; a test point is round. The two places the next
+ * check is taken between are marked A and B and joined. A mark has a halo once a reading
+ * has ruled something out, stronger the more of the failures that remain reach it, by
+ * the thing itself or a net it is on. Where the places came from is said under the map:
+ * they are one source for the whole board, and its outline is dashed where that is an
+ * inference.
+ *
+ * Under the map every mark is listed by its number and name, a button each: pressed, or
+ * its mark clicked, it is chosen, and pressed again it is let go. One chosen says what
+ * it is, its pins or nets, where each fact came from, and the checks taken there with
+ * what each read. Then every failure, remaining with its fix or ruled out with the
+ * reading that did it, and the readings that count.
  *
  * Readings are filed at the bench, `apothecary circuit read`, under a board's name. The
  * board drop-down holds the boards filed for this part; Read again asks for them anew.
- * Under the map: what remains and what is ruled out, the check to take next with what
- * each of its outcomes would rule out and the command that files it, and what is held
- * back. Nothing here files a reading or touches a machine.
+ * Nothing here files a reading or touches a machine.
  *
  * mountCircuit(root, { base, say }) -> handle
  *   show(part, { board })   this part's circuit, the board named (or its first) chosen:
  *                           the part shown, or null where it has no circuit
  *   verb(action)            circuit:again (Read again): { said } or { refused }
- *   choose(name)            the thing of that name chosen on the map: { said } or { refused }
+ *   choose(name)            the thing of that name chosen, or let go where it is chosen
+ *                           already: { said } or { refused }
  *   part()                  the part shown, or null
  *   has(part)               whether the part has a circuit kept, asked of the server once
  *   redraw()                its readings again, as the window comes to the front
@@ -33,6 +45,7 @@ import { esc } from "/static/board_text.js";
 export const VERBS = ["circuit:again"];
 const POWER = { off: "power off", on: "power on", cabled: "a cable plugged in" };
 const SIDES = { motor: "motor side", logic: "logic side", mains: "mains", both: "across both sides", unknown: "side not known" };
+const KINDS = { connector: "connector", component: "component", point: "test point" };
 const NS = "http://www.w3.org/2000/svg";
 
 // A source in words: how the fact is known, then what that source says.
@@ -52,13 +65,15 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             <button type="button" id="circuit-again" title="Ask for the board's readings again: one filed at the bench since is read">Read again</button>
             <span class="s" id="circuit-board-said"></span>
         </div>
+        <div class="circuit-said" id="circuit-said" aria-live="polite" hidden></div>
+        <div class="circuit-next" id="circuit-next" hidden></div>
         <div id="circuit-map-row" hidden>
-            <svg id="circuit-map" xmlns="${NS}" role="group" aria-label="The board from above"></svg>
-            <p class="s" id="circuit-key"><span class="key side-motor">motor side</span> <span class="key side-logic">logic side</span> <span class="key side-both">across both</span> <span class="key how-inferred">dashed: inferred</span> <span class="key suspect">ringed: a failure that remains affects it</span></p>
+            <svg id="circuit-map" xmlns="${NS}" role="img" aria-label="The board from above: each numbered mark is listed under it"></svg>
+            <p class="s" id="circuit-placed"></p>
+            <ul class="circuit-key" id="circuit-key"></ul>
+            <div class="circuit-names" id="circuit-names" role="group" aria-label="The things on the map"></div>
         </div>
         <div class="circuit-chosen" id="circuit-chosen" hidden></div>
-        <div class="circuit-said" id="circuit-said" hidden></div>
-        <div class="circuit-next" id="circuit-next" hidden></div>
         <ul class="circuit-modes" id="circuit-modes" hidden></ul>
         <ol class="circuit-readings" id="circuit-readings" hidden></ol>
     </div></div>`;
@@ -78,6 +93,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
     }
 
     const diagnosis = () => (st.read ? st.read.diagnosis : st.circuit ? st.circuit.unread : null);
+    const drawn = (name) => (st.circuit ? st.circuit.map.find((t) => t.name === name) : null);
     const thing = (name) => {
         const c = st.circuit;
         if (!c) return null;
@@ -88,36 +104,110 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const point = c.points.find((x) => x.name === name);
         return point ? { kind: "point", ...point } : null;
     };
-    // The names a mode's `affects` reaches on the map: a pin is its connector's.
-    const reached = (names) => new Set(names.map((n) => (st.circuit.connectors.some((s) => n.startsWith(`${s.name}.`)) ? n.slice(0, n.lastIndexOf(".")) : n)));
-    function suspects() {
-        const d = diagnosis();
-        const out = new Set();
-        if (!d) return out;
-        for (const mode of st.circuit.modes) {
-            if (d.remain.includes(mode.name)) for (const n of reached(mode.affects)) out.add(n);
+    // The mark a place is drawn at: a test point's own, a pin's its connector's.
+    const markOf = (place) => {
+        if (drawn(place)) return place;
+        const socket = st.circuit.connectors.find((s) => place.startsWith(`${s.name}.`));
+        return socket && drawn(socket.name) ? socket.name : null;
+    };
+    // Whether a failure reaches a mark: it names the thing, a pin of it, or a net it is on.
+    const reaches = (mode, t) => mode.affects.some((n) => n === t.name || markOf(n) === t.name || t.nets.includes(n));
+    // How much of what remains reaches each mark, 0 to 1; nothing until a reading has
+    // ruled something out, since with every failure remaining it says nothing.
+    function weights() {
+        const d = diagnosis(), c = st.circuit;
+        const out = {};
+        if (!d || !d.ruled.length || !d.remain.length) return out;
+        const remain = c.modes.filter((m) => d.remain.includes(m.name));
+        for (const t of c.map) {
+            const n = remain.filter((m) => reaches(m, t)).length;
+            if (n) out[t.name] = n / remain.length;
         }
         return out;
+    }
+    // The marks the next check is taken at, in the order it names them.
+    function probes() {
+        const d = diagnosis();
+        if (!d || !d.next) return [];
+        const check = st.circuit.checks.find((k) => k.name === d.next.check);
+        return check.between.map(markOf).filter(Boolean);
     }
 
     function drawMap() {
         const c = st.circuit;
         const svg = $("circuit-map");
         const wide = c.board.wide || 100, deep = c.board.deep || 60;
-        svg.setAttribute("viewBox", `-4 -4 ${wide + 8} ${deep + 8}`);
-        const marked = suspects();
-        const parts = [`<rect class="outline" x="0" y="0" width="${wide}" height="${deep}" rx="2"><title>${esc(c.board.name)}: ${wide} by ${deep} mm (${esc(from(c.board.source))})</title></rect>`];
-        for (const t of c.map) {
-            const x = t.at.x, y = deep - t.at.y;
-            const cls = `thing ${t.kind} side-${t.side} how-${t.how}${marked.has(t.name) ? " suspect" : ""}${st.chosen === t.name ? " chosen" : ""}`;
-            const w = t.kind === "connector" ? Math.max(6, t.pins * 2.5 + 2) : 7;
-            const shape = t.kind === "point"
-                ? `<circle cx="${x}" cy="${y}" r="2.2"/>`
-                : `<rect x="${x - w / 2}" y="${y - 3}" width="${w}" height="6" rx="${t.kind === "component" ? 0.6 : 1.4}"/>`;
-            parts.push(`<g class="${cls}" data-thing="${esc(t.name)}" tabindex="0" role="button" aria-label="${esc(t.name)}, ${esc(SIDES[t.side])}">${shape}<text x="${x}" y="${y + (y < 10 ? 7.5 : -4.2)}">${esc(t.name)}</text><title>${esc(t.name)}: a ${t.kind === "point" ? "test point" : t.kind}, ${esc(SIDES[t.side])}${t.how === "inferred" ? ", inferred" : ""}</title></g>`);
+        const pad = 9;
+        svg.setAttribute("viewBox", `${-pad} ${-pad} ${wide + 2 * pad} ${deep + 2 * pad}`);
+        const y = (v) => deep - v;
+        const approx = !c.board.placed || c.board.placed.how === "inferred";
+        const parts = [`<rect class="outline${approx ? " approx" : ""}" x="0" y="0" width="${wide}" height="${deep}" rx="2"/>`];
+        for (const l of c.board.landmarks || []) {
+            parts.push(`<g class="landmark"><rect x="${l.at.x - l.wide / 2}" y="${y(l.at.y) - l.deep / 2}" width="${l.wide}" height="${l.deep}" rx="1"/><title>${esc(l.name)}: a landmark, not part of the circuit kept here</title></g>`);
         }
+        const edges = c.board.edges || {};
+        if (edges.left) parts.push(`<text class="edge" transform="translate(${-pad / 2 + 1} ${deep / 2}) rotate(-90)">${esc(edges.left)}</text>`);
+        if (edges.right) parts.push(`<text class="edge" transform="translate(${wide + pad / 2 - 1} ${deep / 2}) rotate(90)">${esc(edges.right)}</text>`);
+        if (edges.top) parts.push(`<text class="edge" x="${wide / 2}" y="${-pad / 2 + 1}">${esc(edges.top)}</text>`);
+        if (edges.bottom) parts.push(`<text class="edge" x="${wide / 2}" y="${deep + pad / 2 + 1}">${esc(edges.bottom)}</text>`);
+        parts.push(`<g class="scale"><line x1="${wide - 10}" y1="${deep + 3}" x2="${wide}" y2="${deep + 3}"/><text x="${wide - 5}" y="${deep + 7}">10 mm</text></g>`);
+        const weigh = weights();
+        const at = probes();
+        const size = (t) => (t.kind === "connector" ? Math.max(7, t.pins * 2.5 + 2) : 7);
+        for (const t of c.map) {
+            const x = t.at.x, yy = y(t.at.y), w = size(t);
+            const cls = `thing ${t.kind} side-${t.side}${st.chosen === t.name ? " chosen" : ""}`;
+            const halo = weigh[t.name]
+                ? (t.kind === "point"
+                    ? `<circle class="halo" cx="${x}" cy="${yy}" r="5.2" opacity="${(0.25 + 0.75 * weigh[t.name]).toFixed(2)}"/>`
+                    : `<rect class="halo" x="${x - w / 2 - 1.6}" y="${yy - 5.1}" width="${w + 3.2}" height="10.2" rx="2.4" opacity="${(0.25 + 0.75 * weigh[t.name]).toFixed(2)}"/>`)
+                : "";
+            const shape = t.kind === "point"
+                ? `<circle class="mark" cx="${x}" cy="${yy}" r="3.4"/>`
+                : `<rect class="mark" x="${x - w / 2}" y="${yy - 3.5}" width="${w}" height="7" rx="${t.kind === "component" ? 0.6 : 1.8}"/>`;
+            parts.push(`<g class="${cls}" data-thing="${esc(t.name)}">${halo}${shape}<text x="${x}" y="${yy + 1.6}">${t.number}</text><title>${t.number} ${esc(t.name)}: a ${KINDS[t.kind]}, ${esc(SIDES[t.side])}</title></g>`);
+        }
+        // The next check's two places, lettered and joined, over everything else.
+        const spots = at.map(drawn);
+        if (spots.length === 2 && spots[0] !== spots[1]) {
+            parts.push(`<line class="probe-line" x1="${spots[0].at.x}" y1="${y(spots[0].at.y)}" x2="${spots[1].at.x}" y2="${y(spots[1].at.y)}"/>`);
+        }
+        const seen = new Set();
+        spots.forEach((t, i) => {
+            if (seen.has(t.name)) return;
+            seen.add(t.name);
+            const letter = spots.length === 2 && spots[0] === spots[1] ? "A B" : "AB"[i];
+            const up = y(t.at.y) > 12 ? -7.4 : 9.6;
+            parts.push(`<g class="probe"><circle cx="${t.at.x}" cy="${y(t.at.y) + up}" r="${letter.length > 1 ? 4.6 : 3.2}"/><text x="${t.at.x}" y="${y(t.at.y) + up + 1.5}">${letter}</text></g>`);
+        });
         svg.innerHTML = parts.join("");
     }
+
+    function drawKey() {
+        const c = st.circuit;
+        const placed = c.board.placed || c.board.source;
+        $("circuit-placed").textContent = `${c.board.name}, ${c.board.wide} by ${c.board.deep} mm. Places are ${from(placed)}.`;
+        const sides = [...new Set(c.map.map((t) => t.side))];
+        const rows = sides.map((s) => `<li><span class="swatch side-${s}"></span>${esc(SIDES[s])}</li>`);
+        rows.push('<li><span class="swatch round"></span>round: a test point</li>');
+        if ((c.board.landmarks || []).length) rows.push('<li><span class="swatch landmark"></span>grey: a landmark, not in the circuit kept</li>');
+        if (probes().length) rows.push('<li><span class="swatch probe">A</span>A and B: where the next check is taken</li>');
+        if (Object.keys(weights()).length) rows.push('<li><span class="swatch halo"></span>halo: a failure that remains reaches it, stronger the more that do</li>');
+        $("circuit-key").innerHTML = rows.join("");
+        const at = probes();
+        $("circuit-names").innerHTML = c.map.map((t) => {
+            const letters = at.map((name, i) => (name === t.name ? "AB"[i] : "")).join("");
+            return `<button type="button" class="circuit-name side-${t.side}${st.chosen === t.name ? " chosen" : ""}" data-thing="${esc(t.name)}" aria-pressed="${st.chosen === t.name}" title="A ${KINDS[t.kind]}, ${esc(SIDES[t.side])}${letters ? `: the next check's ${letters.split("").join(" and ")}` : ""}"><b>${t.number}</b> ${esc(t.name)}${letters ? ` <span class="at">${letters}</span>` : ""}</button>`;
+        }).join("");
+    }
+
+    const confirmed = (place) => !!(diagnosis() && diagnosis().confirmed.includes(place));
+    const netSaid = (name) => {
+        const net = st.circuit.nets.find((n) => n.name === name);
+        if (!net) return esc(name);
+        const volts = net.volts != null ? `${net.volts} V` : "no voltage named";
+        return `<span title="${esc(`${net.words || ""} ${from(net.source)}`.trim())}">${esc(name)} (${esc(volts)})</span>`;
+    };
 
     function drawChosen() {
         const box = $("circuit-chosen");
@@ -125,30 +215,36 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         box.hidden = !t;
         if (!t) return;
         const c = st.circuit;
-        const lines = [];
+        const n = drawn(t.name);
+        const head = `<p class="head"><b>${n ? `${n.number} ` : ""}${esc(t.name)}</b> <span class="kind">${KINDS[t.kind]}${n ? `, ${esc(SIDES[n.side])}` : ""}</span></p>`;
+        const lines = [head];
         if (t.kind === "connector") {
-            lines.push(`<p><b>${esc(t.name)}</b> ${esc(t.words || "")}${t.first ? ` Pin 1 is ${esc(t.first)}.` : ""} <span class="src">${esc(from(t.source))}</span></p>`);
-            lines.push(`<ol class="pins">${t.pins.map((p) => `<li value="${p.number}"><b>${esc(p.name)}</b> ${p.net ? `on ${esc(p.net)}` : "no net named"}${confirmed(`${t.name}.${p.number}`) ? ' <span class="measured">confirmed by a reading</span>' : ` <span class="src" title="${esc(p.source.said)}">${esc(p.source.how)}</span>`}</li>`).join("")}</ol>`);
+            lines.push(`<p>${esc(t.words || "")}${t.first ? ` Pin 1 is ${esc(t.first)}.` : ""}</p>`);
+            lines.push(`<ol class="pins">${t.pins.map((p) => `<li value="${p.number}"><b>${esc(p.name)}</b> ${p.net ? `on ${netSaid(p.net)}` : "no net named"}${confirmed(`${t.name}.${p.number}`) ? ' <span class="measured">confirmed by a reading</span>' : ` <span class="src" title="${esc(p.source.said)}">${esc(p.source.how)}</span>`}</li>`).join("")}</ol>`);
         } else if (t.kind === "component") {
-            lines.push(`<p><b>${esc(t.name)}</b> ${esc(t.what)}${t.marking ? `, marked ${esc(t.marking)}` : ""}${t.nets.length ? `, across ${esc(t.nets.join(", "))}` : ""}. ${esc(t.words || "")} <span class="src">${esc(from(t.source))}</span></p>`);
+            lines.push(`<p>${esc(t.what)}${t.marking ? `, marked ${esc(t.marking)}` : ""}. ${esc(t.words || "")}</p>`);
+            if (t.nets.length) lines.push(`<p>Across ${t.nets.map(netSaid).join(", ")}.</p>`);
         } else {
-            lines.push(`<p><b>${esc(t.name)}</b> ${t.net ? `on ${esc(t.net)}` : "no net named"}. ${esc(t.words || "")} <span class="src">${esc(from(t.source))}</span></p>`);
+            lines.push(`<p>${esc(t.words || "")}</p>`);
+            lines.push(`<p>${t.net ? `On ${netSaid(t.net)}.` : "No net named."}</p>`);
         }
+        lines.push(`<p class="src">Known by ${esc(from(t.source))}</p>`);
         const here = (ref) => ref === t.name || (t.kind === "connector" && ref.startsWith(`${t.name}.`));
         const read = st.read ? st.read.readings : [];
         const checks = c.checks.filter((k) => k.between.some(here));
         if (checks.length) {
-            lines.push(`<ul class="checks">${checks.map((k) => {
+            lines.push(`<p class="sub">Checks taken here</p><ul class="checks">${checks.map((k) => {
                 const got = read.find((r) => r.check === k.name);
                 return `<li><b>${esc(k.name)}</b>, ${POWER[k.power]}: ${got ? `<span class="measured">read ${esc(got.said.slice(k.name.length + 2))}</span>` : "not read"}. ${esc(k.words)}</li>`;
             }).join("")}</ul>`);
         }
         const d = diagnosis();
-        const modes = c.modes.filter((m) => reached(m.affects).has(t.name));
-        if (modes.length && d) lines.push(`<p class="s">${modes.map((m) => `${esc(m.title)}: ${d.remain.includes(m.name) ? "remains" : "ruled out"}`).join("; ")}.</p>`);
+        const modes = n ? c.modes.filter((m) => reaches(m, n)) : [];
+        if (modes.length && d) {
+            lines.push(`<p class="sub">Failures that reach it</p><ul class="reach">${modes.map((m) => `<li class="${d.remain.includes(m.name) ? "remains" : "ruled"}">${esc(m.title)}: ${d.remain.includes(m.name) ? "remains" : "ruled out"}</li>`).join("")}</ul>`);
+        }
         box.innerHTML = lines.join("");
     }
-    const confirmed = (place) => !!(diagnosis() && diagnosis().confirmed.includes(place));
 
     function drawSaid() {
         const c = st.circuit, d = diagnosis();
@@ -157,21 +253,25 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         if (!d) return;
         said.innerHTML = d.words.map((w) => `<p>${esc(w)}</p>`).join("");
         const board = st.board || "bench";
+        const held = d.held.map((h) => `<p class="s held">Held back: ${esc(h.words)}</p>`).join("");
         if (d.next) {
             const check = c.checks.find((k) => k.name === d.next.check);
-            const unit = check.kind === "voltage" ? "volts" : check.kind === "resistance" ? "ohms" : "one of these";
-            next.innerHTML = `<p class="s">It may show:</p><ul>${check.outcomes.map((o) => {
+            const unit = check.kind === "voltage" ? "volts" : check.kind === "resistance" ? "ohms" : "one of these words";
+            const at = probes().map((name, i) => `${"AB"[i]} ${drawn(name).number} ${esc(name)}`).join(", ");
+            next.innerHTML = `${at ? `<p class="s">On the map: ${at}.</p>` : ""}<p class="s">It may show:</p><ul>${check.outcomes.map((o) => {
                 const out = d.next.would[o.name];
                 return `<li><b>${esc(o.name)}</b> ${esc(o.words)}${out ? `: rules out ${esc(out.join(", "))}` : ""}</li>`;
-            }).join("")}</ul><p class="s">Filed at the bench, as ${esc(unit)}: <code>apothecary circuit read ${esc(board)} ${esc(check.name)} VALUE${st.board ? "" : ` --part ${esc(st.part)}`}</code></p>${d.held.map((h) => `<p class="s held">Held back: ${esc(h.words)}</p>`).join("")}`;
+            }).join("")}</ul><p class="s">Filed at the bench, as ${esc(unit)}:</p><p><code>apothecary circuit read ${esc(board)} ${esc(check.name)} VALUE${st.board ? "" : ` --part ${esc(st.part)}`}</code></p>${held}`;
         } else {
-            next.innerHTML = d.held.map((h) => `<p class="s held">Held back: ${esc(h.words)}</p>`).join("");
+            next.innerHTML = held;
         }
         next.hidden = !next.innerHTML;
         const ruled = Object.fromEntries(d.ruled.map((r) => [r.mode, r]));
         modes.innerHTML = c.modes.map((m) => {
             const out = ruled[m.name];
-            return `<li class="${out ? "ruled" : "remains"}" title="${esc(m.words)} Fix: ${esc(m.fix)}"><b>${esc(m.title)}</b> ${out ? `ruled out: ${esc(out.check)} read ${esc(out.outcome)}` : "remains"}</li>`;
+            return out
+                ? `<li class="ruled"><b>${esc(m.title)}</b> ruled out: ${esc(out.check)} read ${esc(out.outcome)}</li>`
+                : `<li class="remains"><b>${esc(m.title)}</b> remains. <span class="why">${esc(m.words)}</span> <span class="fix">Fix: ${esc(m.fix)}</span></li>`;
         }).join("");
         const read = st.read ? st.read.readings : [];
         list.hidden = !read.length;
@@ -194,8 +294,8 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             : '<option value="">none read yet</option>';
         select.disabled = !st.boards.length;
         const n = st.read ? st.read.readings.length : 0;
-        $("circuit-board-said").textContent = st.board ? `${n} reading${n === 1 ? "" : "s"} that count${n === 1 ? "s" : ""}` : "no board of this part has a reading filed";
-        drawMap(); drawChosen(); drawSaid();
+        $("circuit-board-said").textContent = st.board ? `${n} reading${n === 1 ? "" : "s"} filed` : "nothing is read on a board of this part yet";
+        drawSaid(); drawMap(); drawKey(); drawChosen();
     }
 
     // The part's boards and the one chosen's readings, asked for; drawn when this is
@@ -235,11 +335,12 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
 
     function choose(name) {
         if (!st.circuit) return { refused: "no circuit is shown" };
-        if (!thing(name)) return { refused: `${name} is nothing on this board's map` };
-        st.chosen = name;
-        drawMap(); drawChosen();
         const t = thing(name);
-        return { said: `${name}: ${t.kind === "point" ? "a test point" : `a ${t.kind}`}, chosen on the map` };
+        if (!t) return { refused: `${name} is nothing on this board's map` };
+        const let_go = st.chosen === name;
+        st.chosen = let_go ? null : name;
+        drawMap(); drawKey(); drawChosen();
+        return { said: let_go ? `${name} let go` : `${name}: a ${KINDS[t.kind]}, chosen on the map` };
     }
 
     $("circuit-board").addEventListener("change", (e) => { load({ board: e.target.value || null }); });
@@ -248,12 +349,11 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const g = e.target.closest("[data-thing]");
         if (g) choose(g.dataset.thing);
     });
-    $("circuit-map").addEventListener("keydown", (e) => {
-        const g = e.target.closest("[data-thing]");
-        if (!g || (e.key !== "Enter" && e.key !== " ")) return;
-        e.preventDefault();
-        choose(g.dataset.thing);
-        root.querySelector(`[data-thing="${CSS.escape(g.dataset.thing)}"]`)?.focus();
+    $("circuit-names").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-thing]");
+        if (!b) return;
+        choose(b.dataset.thing);
+        root.querySelector(`.circuit-name[data-thing="${CSS.escape(b.dataset.thing)}"]`)?.focus();
     });
 
     async function verb(action) {

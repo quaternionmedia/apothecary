@@ -19,7 +19,7 @@ that cover one number, a failure mode allowing an outcome its check cannot show.
 
 | | |
 |---|---|
-| `board` | What the board is marked, and its size |
+| `board` | What the board is marked and its size; `placed`, where its places came from; `edges`, a word for an edge; `landmarks`, what a person finds their way by and nothing more is said of |
 | `nets` | A conductor by name, the voltage it should carry, and its side: `motor`, `logic`, `mains` or `unknown` |
 | `connectors` | A socket's pins in order, each with its name and its net. `first` says which end pin 1 is at |
 | `components` | A part on the board: what it is, its marking, the nets it joins |
@@ -115,16 +115,27 @@ written down.
 A piece whose part has a circuit has **Circuit** under its ring's Part › View. It opens
 the **Circuit** window, one of the Part's, on the part's board.
 
+- **What to do** comes first: how many failures remain, the next check with the power
+  it is taken in, what each outcome would rule out, the command that files it, and the
+  checks held back.
 - **The map** is the board from above, drawn from the record's places. Each connector,
-  component and test point is coloured by the side of the board its nets are on, and
-  dashed where it is inferred. A thing that a failure mode still remaining affects is
-  ringed.
-- **A thing chosen**, by a click or Enter on it, says what it is, its pins or nets, where
-  each fact came from, the checks taken there and what each read.
+  component and test point is a numbered mark, coloured by the side of the board its
+  nets are on. A test point is round.
+- **To turn the board by**, the map has a word on an edge, the landmarks the record
+  names in grey, and a 10 mm bar. Under it is where the places came from. They are one
+  source for the whole board (`board.placed`), and the outline is dashed where that is
+  an inference.
+- **The next check's two places** are marked A and B on the map and joined.
+- **A halo** is on a mark that a failure still remaining reaches, by the thing itself or
+  by a net it is on. It is stronger the more of them do. There is none until a reading
+  has ruled something out.
+- **The names** under the map list every mark by its number, a button each. A name
+  pressed, or its mark clicked, chooses the thing. Pressed again, it is let go.
+- **A thing chosen** says what it is, its pins or nets, where each fact came from, the
+  checks taken there with what each read, and the failures that reach it.
 - **The board** drop-down holds the boards readings are filed under for the part.
-- **Under the map** are the diagnosis's words, the next check with what each outcome
-  would rule out and the command that files it, the checks held back, every failure mode
-  as remaining or ruled out, and the readings that count.
+- **Last** are every failure mode, remaining with its fix or ruled out with the reading
+  that did it, and the readings that count.
 - **Read again** asks for the readings anew, after one is filed at the bench. It is also
   the ring's Circuit › Read again.
 

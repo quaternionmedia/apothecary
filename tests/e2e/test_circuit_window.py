@@ -76,15 +76,26 @@ def test_the_ring_shows_a_part_s_board_and_what_its_readings_say(page: Page, url
     window = _circuit(page)
     expect(window.locator("#circuit-title")).to_have_text(f"Circuit: {PART}, A-X5.8.6")
     expect(window.locator("#circuit-board")).to_have_value("bench")
-    expect(window.locator("#circuit-board-said")).to_have_text("2 readings that count")
+    expect(window.locator("#circuit-board-said")).to_have_text("2 readings filed")
     # The map: every thing the record places, by the side of the board it is on.
     names = window.locator("#circuit-map .thing").evaluate_all(
         "(all) => all.map((g) => g.dataset.thing)"
     )
     assert {"A-CLM", "A-Motor", "USB", "ESP32", "USB chip", "DC24V+", "USB shell"} <= set(names)
-    assert "side-motor" in window.locator("[data-thing='A-CLM']").get_attribute("class")
-    assert "side-logic" in window.locator("[data-thing='USB']").get_attribute("class")
-    assert "how-inferred" in window.locator("[data-thing='USB shell']").get_attribute("class")
+    mark = "#circuit-map [data-thing='{}']".format
+    assert "side-motor" in window.locator(mark("A-CLM")).get_attribute("class")
+    assert "side-logic" in window.locator(mark("USB")).get_attribute("class")
+    # Each mark wears its number, and the list under the map names it by the same.
+    expect(window.locator(mark("A-CLM") + " text")).to_have_text("1")
+    expect(window.locator(".circuit-name[data-thing='A-CLM']")).to_have_text("1 A-CLM")
+    expect(window.locator(".circuit-name")).to_have_count(len(names))
+    # What a person turns the board by, and how far its places are to be trusted.
+    expect(window.locator("#circuit-map .edge").first).to_have_text("USB end")
+    assert window.locator("#circuit-map .landmark").count() >= 8
+    assert "approx" in window.locator("#circuit-map .outline").get_attribute("class")
+    expect(window.locator("#circuit-placed")).to_contain_text(
+        "Places are inferred: scaled from the maker's photograph"
+    )
     # What the two readings say: two modes ruled out, each by its reading.
     expect(window.locator("#circuit-said p").first).to_have_text("5 of 7 remain.")
     ruled = window.locator("#circuit-modes li.ruled")
@@ -98,9 +109,18 @@ def test_the_ring_shows_a_part_s_board_and_what_its_readings_say(page: Page, url
     expect(window.locator("#circuit-said p").nth(1)).to_contain_text("Next, power off: ")
     expect(window.locator("#circuit-next code")).to_contain_text("apothecary circuit read bench ")
     expect(window.locator("#circuit-next .held")).to_contain_text("usb waits for rail-5v")
-    # A thing a mode that remains affects is ringed; one only a ruled-out mode affects is not.
-    assert "suspect" in window.locator("[data-thing='USB chip']").get_attribute("class")
-    assert "suspect" not in window.locator("[data-thing='A driver']").get_attribute("class")
+    # The next check's two places are lettered on the map, joined, and said in words.
+    expect(window.locator("#circuit-map .probe text")).to_have_text(["A", "B"])
+    expect(window.locator("#circuit-map .probe-line")).to_have_count(1)
+    expect(window.locator("#circuit-next")).to_contain_text("On the map: A ")
+    expect(window.locator(".circuit-name[data-thing='USB shell'] .at")).to_have_text("B")
+    # A halo is on what a failure that remains reaches -- by a net it is on, too -- and
+    # not on what only a ruled-out one did.
+    expect(window.locator(mark("USB chip") + " .halo")).to_have_count(1)
+    expect(window.locator(mark("header 5V") + " .halo")).to_have_count(1)
+    expect(window.locator(mark("A driver") + " .halo")).to_have_count(0)
+    # A failure that remains says its fix in the open.
+    expect(window.locator("#circuit-modes li.remains .fix").first).to_contain_text("Fix: ")
 
 
 @pytest.mark.e2e
@@ -109,11 +129,10 @@ def test_a_thing_chosen_on_the_map_says_what_it_is_and_what_was_read_there(page:
     window = _circuit(page)
     chosen = window.locator("#circuit-chosen")
     expect(chosen).to_be_hidden()
-    window.locator("[data-thing='A-CLM']").click()
+    window.locator("#circuit-map [data-thing='A-CLM']").click()
     expect(chosen).to_be_visible()
     expect(chosen.locator("ol.pins li")).to_have_count(5)
-    expect(chosen.locator("ol.pins li").nth(3)).to_contain_text("GND on GND")
-    expect(chosen.locator("ol.pins li").nth(3)).to_have_text("GND on GND silkscreen")
+    expect(chosen.locator("ol.pins li").nth(3)).to_have_text("GND on GND (0 V) silkscreen")
     assert "EN at the end beside A-Motor" in (
         chosen.locator("ol.pins li .src").nth(3).get_attribute("title")
     )
@@ -121,13 +140,21 @@ def test_a_thing_chosen_on_the_map_says_what_it_is_and_what_was_read_there(page:
     # The checks taken at it, and what each read.
     expect(chosen.locator("ul.checks")).to_contain_text("browned-pin, power off: read ground")
     expect(chosen.locator("ul.checks")).to_contain_text("pin-order, power off: not read")
-    assert "chosen" in window.locator("[data-thing='A-CLM']").get_attribute("class")
-    # By the keyboard: Enter on another.
-    window.locator("[data-thing='USB chip']").focus()
+    assert "chosen" in window.locator("#circuit-map [data-thing='A-CLM']").get_attribute("class")
+    # By the keyboard: its button in the list under the map, which says it is pressed.
+    name = window.locator(".circuit-name[data-thing='USB chip']")
+    name.focus()
     page.keyboard.press("Enter")
+    expect(name).to_have_attribute("aria-pressed", "true")
     expect(chosen).to_contain_text("the USB serial chip, a CH340")
-    expect(chosen).to_contain_text("measured: ")
-    expect(chosen).to_contain_text("Fault current returned through the USB cable: remains")
+    expect(chosen).to_contain_text("Known by measured: ")
+    expect(chosen.locator("ul.reach li.remains")).to_contain_text(
+        ["Fault current returned through the USB cable: remains"]
+    )
+    # Pressed again, it is let go.
+    page.keyboard.press("Enter")
+    expect(chosen).to_be_hidden()
+    expect(name).to_have_attribute("aria-pressed", "false")
 
 
 @pytest.mark.e2e
@@ -139,7 +166,7 @@ def test_read_again_reads_a_reading_filed_at_the_bench_since(page: Page, url: st
     window.locator("#circuit-again").click()
     said(page, "Read again: bench's readings read again: 5 of 7 remain.")
     expect(window.locator("#circuit-readings li")).to_have_count(3)
-    window.locator("[data-thing='A-CLM']").click()
+    window.locator("#circuit-map [data-thing='A-CLM']").click()
     expect(window.locator("#circuit-chosen ol.pins li").nth(3)).to_contain_text(
         "confirmed by a reading"
     )

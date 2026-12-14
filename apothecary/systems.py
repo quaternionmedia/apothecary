@@ -266,7 +266,8 @@ PART = System(
             "the part's controller board drawn from its circuit's places, each thing by the "
             "side of the board it is on, and what the readings filed at the bench say: the "
             "failures that remain, those ruled out, and the check to take next",
-            home="part-parameters",
+            # Beside the world, as tall as it: a map and what to do next want the room.
+            home="beside",
             verbs=("circuit:",),
         ),
     ),  # fmt: skip
