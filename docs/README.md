@@ -86,6 +86,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [60 — A picture in its cone](../walkthrough/60-a-picture-in-its-cone.md) | A camera's picture standing in its cone over the bench, the cone left where the picture was taken, its layers, and printer_1's kept frames chosen by the Workspace's slider |
 | [61 — A query sent to qmcp](../walkthrough/61-a-query-sent-to-qmcp.md) | What Ctrl+Enter in the ring sends: nothing without a qmcp; with one, the words recorded for apothecary as a page's; with a runtime and a clone, acted on once after consent on qmcp's queue, waiting there, approved and done, or held; against the simulated qmcp |
 | [62 — The universe from its middle](../walkthrough/62-the-universe-from-its-middle.md) | The universe as it opens, facing the garage's continent; a part chosen coming to the viewer; the part let go; the sphere pulled round by a drag; and a chosen part's line drawn bright |
+| [63 — A piece against the one before it](../walkthrough/63-a-piece-against-the-one-before.md) | Two kept files set against each other with their comments left out: the same, or what differs by kind; and what a start's order holds hot while it waits |
 
 ## The checklists
 

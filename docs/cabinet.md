@@ -131,6 +131,7 @@ printer_1's profile holds none.
 | `GET /cabinet/{part}` | Its drawers, the newest first, each with its `line` and without its record |
 | `GET /cabinet/{part}/variants` | Its drawers by the saved variant each piece was made of (`variants`, by name) and those of none (`unsaved`). Each piece says `how` |
 | `GET /cabinet/{part}/drawers/{id}` | One drawer whole, with its machine's `tuning` (a printer's, for the filament and process the piece used) or `allowance` (a router's), its `dimensions`, and what its part declares of its print (`declared`) |
+| `GET /cabinet/{part}/drawers/{id}/between` | The piece against the one made before it on its machine, or the drawer `?before=` names: `part/between/1` ([below](#a-piece-against-the-one-before-it)) |
 | `GET /cabinet/{part}/dimensions` | A piece's dimensions and its tolerance. `?drawer=` gives that drawer's. `?file=` gives the newest drawer of that kept file, or the file's as designed where none holds it. With neither, it gives the part's newest drawer, else its newest kept file |
 | `POST /cabinet/{part}/drawers` | `{file_id}`: the drawer of a kept slice or cut of the part, opened if need be |
 | `POST /cabinet/{part}/drawers/{id}/measured` | `{readings}`: a print's features in mm (repeats as a list), or a cut's sizes (null where not measured). Each is checked against its design. `turn` is null for a check alone |
@@ -142,6 +143,37 @@ A filing answers with the drawer whole and says what it made (`said`). What cann
 filed is a 422 saying why, and nothing is kept. The slicer's
 `POST /slicer/slices/{id}/measured` and `/seen` and the cam's
 `POST /cam/cuts/{id}/measured` file into the piece's drawer too, and say which.
+
+## A piece against the one before it
+
+A part is made, looked at, changed and made again. What the change was is spread over
+the two slices, the two kept files, the two jobs, the meshes their starts probed and the
+machine's tuning. `apothecary/between.py` reads them together, for a piece and the piece
+made before it the same way on the same machine, or a drawer named:
+
+| | |
+|---|---|
+| The pieces | Each one's line, how it ended, where it stopped, and what is filed about it |
+| The settings | Each setting whose value differs, with where each value came from. A cut's are its record's fields |
+| The files | The two kept files with their comments left out: the same, or how many commands differ and what differs by kind: temperatures, the fan, the start's other lines, layers, the first layer's feed rates, the first layer's plastic, all the plastic |
+| The stages | How long each stage of each job took, from the jobs as they are kept |
+| Held hot | What a start's order holds hot while it waits: the nozzle set past standby before the bed's wait or the probe, with the seconds those stages took |
+| The mesh | Each start's probed range, its middle, and how far the point that moved most moved |
+| The tuning | What a turn or a look applied between the two slices, and a change proposed and not taken when the later piece was sliced |
+| Findings | Each a sentence with what it rests on: the files, the settings, the jobs, the tuning or the drawers |
+| Not kept | What cannot be said, as nothing records it: temperatures while the start waited, how long each layer took, the room, the spool |
+
+It says what is so of the two pieces. It does not say which is better: nothing is
+known of a piece until a look or a reading is filed about it, and a piece with nothing
+filed says so. Two files that are the same say that no slice's change is between the
+pieces, so a difference is the machine's, the material's or the room's.
+
+Nothing is stored. It is computed when asked for, from the drawers, the kept files, the
+jobs and the tuning's document. A piece whose file is no longer kept is compared by the
+rest. `apothecary cabinet PART DRAWER --against` says it at the command line, and
+`--against OTHER` against a drawer named.
+[Walkthrough page 63](../walkthrough/63-a-piece-against-the-one-before.md) runs the
+files' part of it.
 
 ## In the page
 

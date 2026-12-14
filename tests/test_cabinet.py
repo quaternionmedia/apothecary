@@ -594,3 +594,104 @@ def test_a_printed_shim_s_thickness_is_a_dimension_of_its_piece(fake_orcaslicer,
     (check,) = r.json()["filed"][0]["checked"]
     assert (check["name"], check["within"]) == ("shim_br", True)
     assert check["deviation"] == pytest.approx(0.06)
+
+
+def _ended(record: dict, started: datetime, heating: float, sent: int) -> jobs.Job:
+    """A print of ``record``'s file, cancelled on its first layer, kept as a job is: its
+    stages with when each began, the bed's wait ``heating`` seconds long."""
+    from datetime import timedelta
+
+    at = [started, started + timedelta(seconds=10), started + timedelta(seconds=10 + heating)]
+    job = _job(record["file_id"], record["name"]).model_copy(
+        update={
+            "id": jobs.new_id(started, "/dev/ttyFAKE0"),
+            "started_at": started,
+            "finished_at": at[2] + timedelta(seconds=100),
+            "outcome": "cancelled",
+            "reason": "cancelled; heaters and fan off, motors free",
+            "detail": {
+                "sent": sent,
+                "total": 9,
+                "stages": [
+                    {"stage": "homing", "from": at[0].isoformat()},
+                    {"stage": "heating", "from": at[1].isoformat()},
+                    {"stage": "probing", "from": at[2].isoformat()},
+                ],
+                "start": {"mesh_range": 0.7, "mesh": [[0.0, 0.1], [0.2, 0.3 + heating / 10000]]},
+            },
+        }
+    )
+    jobs._write(job)
+    # Told as it began, then as it ended, as a job tells its listeners.
+    cabinet.job_told(job.model_copy(update={"outcome": "running", "finished_at": None, "detail": {}}))
+    cabinet.job_told(job)
+    return job
+
+
+def test_a_piece_is_set_against_the_one_before_it(fake_orcaslicer, built):
+    """Two prints of one slice, then a third sliced after a look's change is taken: the
+    comparison says the first two files are the same and the change was waiting, then
+    what the tuning moved, the setting that differs, how the bed's wait grew, how far
+    the mesh moved, and that nothing is filed of the later piece."""
+    from apothecary import between
+
+    day = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
+    first = _slice()
+    _ended(first, day, 500, 5)
+    (one,) = cabinet.drawers(CUBE)
+    alone = between.between(one)
+    assert alone.before is None
+    assert alone.findings[0].said == "No piece of this part was made before it on this machine."
+
+    r = client.post(f"/cabinet/{CUBE}/drawers/{one.id}/seen", json={"seen": {"stringing": 2}})
+    assert r.status_code == 200, r.text
+    # Printed again without the change taken: the same file, and the look waiting.
+    again = _slice()
+    _ended(again, day.replace(hour=13), 500, 4)
+    two = cabinet.drawers(CUBE)[0]
+    got = client.get(f"/cabinet/{CUBE}/drawers/{two.id}/between").json()
+    assert got["schema"] == "part/between/1"
+    assert (got["before"]["id"], got["after"]["id"]) == (one.id, two.id)
+    assert got["files"]["same"] is True and got["settings"] == [] and got["applied"] == []
+    assert got["waiting"].startswith("look-1 proposed filament_retraction_length 4 to 4.5")
+    said = [f["said"] for f in got["findings"]]
+    assert said[0].startswith("The two files are the same, their comments apart")
+    assert any("it was not taken when this piece was sliced" in s for s in said)
+    assert any(s.startswith("Nothing is filed about this piece") for s in said)
+    assert not any(s.startswith("Nothing is filed about the piece before") for s in said)
+    assert any("It stopped after 4 of 9 lines" in s and "after 5" in s for s in said)
+
+    # The change taken, sliced and printed: what moved is said, with what it rests on.
+    assert client.post(f"/cabinet/{CUBE}/drawers/{one.id}/tune/apply").status_code == 200
+    third = _slice()
+    _ended(third, day.replace(hour=14), 720, 3)
+    three = cabinet.drawers(CUBE)[0]
+    b = between.between(three)
+    assert b.before.id == two.id and b.waiting is None
+    assert [(a.setting, a.before, a.after, a.source) for a in b.applied] == [
+        ("filament_retraction_length", 4.0, 4.5, "look-1")
+    ]
+    assert [(d.name, d.origin_after) for d in b.settings] == [
+        ("filament_retraction_length", "measured")
+    ]
+    by = {f.said.split(":")[0].split(" took")[0]: f for f in b.findings}
+    assert by["heating"].said == "heating took 720 s, 220 s longer than before."
+    assert by["heating"].basis == "the jobs"
+    moved = next(f for f in b.findings if f.said.startswith("The mesh the start probed"))
+    assert "is within 0.022 mm" in moved.said
+    stages = {s.stage: (s.before, s.after) for s in b.stages}
+    assert stages["heating"] == (500.0, 720.0)
+    # Against a drawer named, in place of the one before.
+    named = client.get(f"/cabinet/{CUBE}/drawers/{three.id}/between", params={"before": one.id})
+    assert named.json()["before"]["id"] == one.id
+    assert client.get(f"/cabinet/{CUBE}/drawers/{three.id}/between?before=x").status_code == 404
+
+    out = CliRunner().invoke(cli, ["cabinet", CUBE, three.id, "--against"])
+    assert out.exit_code == 0, out.output
+    lines = out.output.splitlines()
+    assert lines[1].startswith(f"against {two.id}: ")
+    assert "- look-1 moved filament_retraction_length from 4 to 4.5 mm between the two slices. [the tuning]" in lines
+    out = CliRunner().invoke(cli, ["cabinet", CUBE, three.id, "--against", one.id])
+    assert out.output.splitlines()[1].startswith(f"against {one.id}: ")
+    out = CliRunner().invoke(cli, ["cabinet", CUBE, three.id, "--against", "20261120T000000.000"])
+    assert out.exit_code != 0 and "has no drawer 20261120T000000.000" in out.output
