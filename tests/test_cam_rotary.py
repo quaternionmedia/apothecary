@@ -299,3 +299,24 @@ def test_a_part_is_engraved_wrapped_through_the_route_only_on_a_rotary(garage):
         json={**body, "faces": {"faces": 4, "across": 30, "diameter": 40, "length": 120}},
     )
     assert both.status_code == 400 and "not both" in both.json()["detail"]
+
+
+def test_a_word_is_cut_only_with_the_end_mill_it_names(garage):
+    """The word's strokes are its tool's width: with the router's 6 mm end mill fitted, it
+    is refused, saying which to fit."""
+    as_built.fit(
+        "garage", garage, sites.store.programmed("garage"), "cnc_router", "rotary", {"fitted": True}
+    )
+    where = CutFor(name="cnc_router", site="garage", path="cnc_router")
+    with pytest.raises(service.CamError, match="drawn for a 1.5 mm end mill"):
+        service.cut_into("rotary_text", where)
+    as_built.fit(
+        "garage",
+        sites.store.get("garage"),
+        sites.store.programmed("garage"),
+        "cnc_router",
+        "tool",
+        {"diameter": 1.5},
+    )
+    record = service.cut_into("rotary_text", where)
+    assert record.tool.diameter == 1.5 and record.operations[0].kind == "wrapped"
