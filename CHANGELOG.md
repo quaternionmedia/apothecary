@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- A window follows what it holds: in a column, a stack whose front window holds more than it shows borrows height from the stacks with room to spare, the window in use first, and gives it back when it holds less. A column sized by hand stands until what its windows hold changes.
 - A stage of the tour keeps its own windows open and puts every other stack aside, minimised to its tabs; a column with none of the stage's windows is narrowed to its tabs' width. A tab pressed brings a stack back, and leaving the tour brings them all back at the size they had.
 - The Print window says what a slice took of what is measured for its printer, above what it used: each setting from a turn or a look of the tuning, the first-layer offset and the plate, with its value and where it is from, or that it took nothing. The status line after a slice names them.
 - A machine's first arming from the page shows the caution in its Machine in place of arming. *I have read this. Arm control* keeps that it was read and arms, and *Not now* leaves control disarmed. The server keeps it with the board, so a machine asks once, and a simulated machine asks too. The latch is not held by it: the deck and the control route arm as before. `APOTHECARY_CAUTION=read` takes it as read, for the browser tests' servers ([firmware.md](docs/firmware.md#the-caution-before-a-machines-first-arming)).

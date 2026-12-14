@@ -579,6 +579,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // narrows it whole.
     function layAside(parent) {
         const children = parent.contentItems;
+        if (parent.isColumn) unlend(parent);
         const low = children.filter((c) => allAside(c) && !minimised.has(c));
         const moved = children.some((c) => asideBase.has(c));
         if (!low.length && !moved) return;
@@ -604,6 +605,155 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     function layAsideUp(from) {
         for (let p = from; p; p = p.parent) if (p.isColumn || p.isRow) layAside(p);
     }
+    // ---- a window follows what it holds ---------------------------------------------
+    // In a column, a stack whose front window holds more than it shows borrows height
+    // from the stacks that show more than they hold, and gives it back when it holds
+    // less. `lent` is what each stack has beyond its own size (less, for one that gave):
+    // a stack's own size is what the layout, a view or a person's drag gave it, and is
+    // never lost to a loan. Where the column cannot give all that is asked, the window
+    // in use (`inUse`: the last one pressed, typed in or opened) is served first, and
+    // it gives nothing itself. A
+    // stack minimised or put aside takes no part. After a person drags a splitter the
+    // column is left as dragged until what its windows hold changes.
+    const lent = new Map();   // stack -> per cent
+    const quiet = new Map();  // column -> what its windows held when a person last sized it
+    let inUse = null, fitTimer = null, fitDirty = false, fitting = false;
+    const FIT_SETTLE = 180;   // ms a window's change settles before the column follows it
+    const GIVER_LEAST = 96;   // pixels a stack that gives keeps, tabs included
+    const takesPart = (c) => c.isStack && c !== worldStack() && !minimised.has(c) && !(aside.has(c) && c.element.classList.contains("minimised"));
+    // The height a stack wants, pixels: its tabs and pinned bar, and what its front
+    // window's body holds. Null where that cannot be told: a body laid out to fill its
+    // window has no height of its own.
+    function wants(stack) {
+        const r = records.get(stack.getActiveComponentItem()?.id);
+        const slot = r?.slot;
+        if (!slot || !slot.isConnected || !slot.clientHeight) return null;
+        const st = getComputedStyle(slot);
+        if (st.display !== "block") return null;
+        // What the body holds, asked of it at the height its content alone gives it:
+        // the same answer whether it overflows now or not.
+        const flex = slot.style.flex, height = slot.style.height, at = slot.scrollTop;
+        const chrome = stack.element.getBoundingClientRect().height - slot.clientHeight;
+        slot.style.flex = "none";
+        slot.style.height = "max-content";
+        const body = slot.scrollHeight;
+        slot.style.flex = flex;
+        slot.style.height = height;
+        if (slot.scrollTop !== at) slot.scrollTop = at;
+        if (!body) return null;
+        return 8 * Math.ceil((body + chrome + 4) / 8);
+    }
+    // What a column's windows hold, in a word: which is in front of each stack, what it
+    // wants to the nearest eight pixels, and which is in use.
+    function holds(column) {
+        return column.contentItems.filter(takesPart).map((c) => { const px = wants(c); return `${c.getActiveComponentItem()?.id}:${px === null ? "-" : Math.round(px / 8)}`; }).join("|") + `|${inUse?.getActiveComponentItem?.()?.id || ""}`;
+    }
+    // Every loan of a column taken back, before something else sizes it.
+    function unlend(column) {
+        for (const c of column?.contentItems || []) if (lent.has(c)) { c.size -= lent.get(c); lent.delete(c); fitDirty = true; }
+        scheduleFit();
+    }
+    function fitColumn(column) {
+        const stacks = column.contentItems.filter(takesPart);
+        for (const c of column.contentItems) if (!stacks.includes(c) && lent.has(c)) { c.size -= lent.get(c); lent.delete(c); }
+        if (stacks.length < 2) { for (const c of stacks) lent.delete(c); return false; }
+        const span = column.element.getBoundingClientRect().height - LAYOUT_SETTINGS.dimensions.borderWidth * (column.contentItems.length - 1);
+        if (span <= 0) return false;
+        const pc = (px) => (100 * px) / span;
+        const rows = stacks.map((c) => {
+            const own = c.size - (lent.get(c) || 0), px = wants(c);
+            const need = px === null ? own : pc(px);
+            // The window in use gives nothing: what a person is reading or pressing stays
+            // where it is.
+            return { c, own, need, short: Math.max(0, need - own), spare: c === inUse ? 0 : Math.max(0, own - Math.max(need, pc(GIVER_LEAST))) };
+        });
+        if (quiet.has(column)) { if (quiet.get(column) === holds(column)) return false; quiet.delete(column); }
+        const spare = rows.reduce((a, r) => a + r.spare, 0);
+        const delta = new Map(rows.map((r) => [r.c, 0]));
+        // The window in use first: what it is short of, as far as the spare goes, and
+        // never less than it has borrowed already while it still holds that much -- a
+        // window being read does not move because another came to want more.
+        const using = rows.find((r) => r.c === inUse);
+        const kept = using ? Math.min(Math.max(0, lent.get(using.c) || 0), using.short) : 0;
+        const first = using ? Math.max(kept, Math.min(using.short, spare)) : 0;
+        if (using) delta.set(using.c, first);
+        // Then the others in their shares of what spare is left.
+        const left = Math.max(0, spare - first);
+        const rest = rows.filter((r) => r !== using && r.short > 0), shortSum = rest.reduce((a, r) => a + r.short, 0);
+        const shared = Math.min(shortSum, left);
+        for (const r of rest) delta.set(r.c, shortSum ? shared * (r.short / shortSum) : 0);
+        // Given by those with spare, in their shares; and where the window in use keeps
+        // more than the spare covers, by the others down to the least a giver keeps.
+        const taken = first + shared, fromSpare = Math.min(taken, spare);
+        for (const r of rows) if (r.spare > 0 && spare) delta.set(r.c, delta.get(r.c) - fromSpare * (r.spare / spare));
+        const owed = taken - fromSpare;
+        if (owed > 0.01) {
+            const room = (r) => (r === using ? 0 : Math.max(0, r.own + delta.get(r.c) - pc(GIVER_LEAST)));
+            const all = rows.reduce((a, r) => a + room(r), 0), part = Math.min(owed, all);
+            const rooms = new Map(rows.map((r) => [r, room(r)]));
+            for (const r of rows) if (all) delta.set(r.c, delta.get(r.c) - part * (rooms.get(r) / all));
+            if (using) delta.set(using.c, delta.get(using.c) - (owed - part));
+        }
+        let changed = false;
+        for (const r of rows) {
+            const size = r.own + delta.get(r.c);
+            if (Math.abs(size - r.c.size) > 0.15) changed = true;
+            r.c.size = size;
+            if (Math.abs(delta.get(r.c)) > 0.01) lent.set(r.c, delta.get(r.c)); else lent.delete(r.c);
+        }
+        return changed;
+    }
+    function fitNow() {
+        fitTimer = null;
+        // A stack maximised covers the layout, which is sized again when it is restored.
+        if (!layout.rootItem || host.querySelector(".lm_maximised")) return;
+        for (const c of [...lent.keys()]) if (!c.parent) lent.delete(c);
+        for (const c of [...quiet.keys()]) if (!c.parent) quiet.delete(c);
+        const columns = [];
+        const walk = (it) => { if (it.isColumn) columns.push(it); if (!it.isStack) it.contentItems.forEach(walk); };
+        walk(layout.rootItem);
+        fitting = true;
+        try { for (const column of columns) if (fitColumn(column) || fitDirty) column.updateSize(false); }
+        finally { fitting = false; fitDirty = false; }
+    }
+    function scheduleFit() {
+        if (fitting || fitTimer) return;
+        fitTimer = setTimeout(fitNow, FIT_SETTLE);
+    }
+    // A person's drag of a splitter: the columns stand as dragged, loans and all, until
+    // what their windows hold changes.
+    function sizedByHand() {
+        const walk = (it) => {
+            if (it.isColumn) {
+                for (const c of it.contentItems) lent.delete(c);
+                quiet.delete(it);
+                quiet.set(it, holds(it));
+            }
+            if (!it.isStack) it.contentItems.forEach(walk);
+        };
+        if (layout.rootItem) walk(layout.rootItem);
+    }
+    let handDrag = false, pressedAt = -Infinity;
+    const onFitDown = (e) => {
+        const t = e.target;
+        if (!t?.closest) return;
+        if (t.closest(".lm_splitter")) { handDrag = true; return; }
+        const id = (t.closest(".panel") || t.closest(".lm_tab"))?.dataset.panel;
+        const stack = id && layout.findFirstComponentItemById(id)?.parentItem;
+        if (stack) pressedAt = performance.now();
+        if (stack && stack !== inUse) { inUse = stack; scheduleFit(); }
+    };
+    const onFitUp = () => { if (handDrag) { handDrag = false; setTimeout(sizedByHand, 0); } };
+    host.addEventListener("pointerdown", onFitDown, true);
+    host.addEventListener("focusin", onFitDown, true);
+    // The layout's own element hears the drag end and is watched for its size. The
+    // window is listened to for the tilde and the page going, and nothing else.
+    host.addEventListener("pointerup", onFitUp, true);
+    const fitSized = new ResizeObserver(scheduleFit);
+    fitSized.observe(host);
+    const fitWatch = new MutationObserver(() => { if (!fitting) scheduleFit(); });
+    fitWatch.observe(host, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden", "open", "class"] });
+    layout.on("stateChanged", scheduleFit);
     const isLow = (stack) => minimised.has(stack) || (aside.has(stack) && stack.element.classList.contains("minimised"));
     const isEmpty = (ci) => !!records.get(ci.id)?.empty;
     function setLow(stack, low) {
@@ -614,6 +764,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // Sizes the column's stacks so `stack` has `size`, the others keeping their shares.
     function resize(stack, size) {
         const column = stack.parent;
+        unlend(column);
         const others = column.contentItems.filter((c) => c !== stack);
         const sum = others.reduce((a, c) => a + c.size, 0);
         if (!sum) return;
@@ -658,6 +809,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             if (!r.least || !r.registered) continue;
             const stack = item(r.id)?.parentItem, column = stack?.parent;
             if (!column?.isColumn || minimised.has(stack)) continue;
+            unlend(column);
             const has = stack.element.getBoundingClientRect().height;
             if (!has || has >= r.least - 1) continue;
             const height = column.element.getBoundingClientRect().height - LAYOUT_SETTINGS.dimensions.borderWidth * (column.contentItems.length - 1);
@@ -1027,6 +1179,9 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             const stack = item(id)?.parentItem;
             if (minimised.has(stack)) unminimise(stack);
             if (aside.delete(stack)) layAsideUp(stack?.parent);
+            // Opened in the wake of a press in another window (a row pressed in Site
+            // fills Selected), that window stays the one in use.
+            if (stack) { if (performance.now() - pressedAt > 600) inUse = stack; scheduleFit(); }
             if (shown && r.mount && r.container?.visible) { const mount = r.mount; r.mount = null; mount(r.slot); r.filled = true; }
             return shown;
         },
@@ -1146,7 +1301,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 id, title: r ? r.title : "World", home: r ? r.home : "world", group: r ? r.group : null, loud: !!(r && r.loud),
                 // A window a remembered layout names is known before it is registered.
                 registered: r ? r.registered : true,
-                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)),
+                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)), inUse: !!(stack && stack === inUse), lent: stack ? lent.get(stack) || 0 : 0,
                 open: !!ci, shown: this.isShown(id), where: ci ? "layout" : "closed",
                 stack: stack ? stack.contentItems.map((c) => c.id) : [],
             };
@@ -1193,7 +1348,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 if (wereOpen.has(r.id) && r.registered && !item(r.id)) addAt(r, false);
             }
             for (const r of records.values()) if (r.container?.visible && r.onOpen && r.filled) r.onOpen();
-            minimised.clear(); aside.clear(); asideBase.clear();
+            minimised.clear(); aside.clear(); asideBase.clear(); lent.clear(); quiet.clear();
             gaveFront.clear();
             fitEveryEmpty();
             keepLeast();
@@ -1229,7 +1384,16 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         onChoose(fn) { choosers.push(fn); },
         /* Up, down, Home and End along a list's buttons: a menu's keys. */
         stepFocus,
+        /* The columns sized to what their windows hold, now, without waiting for the
+         * settle: see "a window follows what it holds" above. */
+        fit() { clearTimeout(fitTimer); fitNow(); },
         destroy() {
+            clearTimeout(fitTimer);
+            fitWatch.disconnect();
+            fitSized.disconnect();
+            host.removeEventListener("pointerdown", onFitDown, true);
+            host.removeEventListener("focusin", onFitDown, true);
+            host.removeEventListener("pointerup", onFitUp, true);
             closeSpawn();
             seeThrough(false);
             watcher?.disconnect();

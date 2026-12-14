@@ -61,15 +61,21 @@ CAMERA_AT_REST = """() => new Promise((done) => {
 OCCLUSION_TESTED = 7
 
 
+WINDOWS_FITTED = "() => window.apothecaryPanels?.fit?.()"
+
+
 def settled(page: Page, frames: int = 2) -> None:
     """Wait until the level on screen has its geometry, the camera is at rest, nothing is
     part way through an animation, and `frames` frames have drawn it. On a page that is
     not the viewer (a picture, a JSON answer) only the frames are waited for."""
     page.evaluate("() => window.fractalViewer ? window.fractalViewer.waveDone : null")
+    # The windows at the sizes what they hold gives them, without waiting for the settle.
+    page.evaluate(WINDOWS_FITTED)
     page.evaluate(CAMERA_AT_REST)
     # The badges' occlusion tested where the camera came to rest, and what that faded.
     page.evaluate(FRAMES, OCCLUSION_TESTED)
     page.evaluate(STILL)
+    page.evaluate(WINDOWS_FITTED)
     page.evaluate(FRAMES, frames)
 
 
