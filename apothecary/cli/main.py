@@ -7,6 +7,7 @@ from .airgap import airgap
 from .bed import bed
 from .cabinet import cabinet
 from .census import census
+from .circuit import circuit
 from .docs import docs
 from .evidence import evidence
 from .family import family
@@ -119,6 +120,7 @@ cli.add_command(loop)
 cli.add_command(tuning)
 cli.add_command(bed)
 cli.add_command(cabinet)
+cli.add_command(circuit)
 cli.add_command(rig)
 cli.add_command(evidence)
 cli.add_command(family)

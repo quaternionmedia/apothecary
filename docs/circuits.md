@@ -1,0 +1,162 @@
+# Circuits
+
+A machine's controller is a circuit board. `apothecary/circuits` keeps a board's
+**circuit** beside its part, files the **readings** a person takes on it, and reads them
+against the ways the board fails to say which are ruled out and which check to take
+next. `apothecary circuit` is the command, and it writes the whole of it out as a graph
+for codecarto.
+
+It solves nothing and holds no component's value. A failure nobody wrote down is not
+found. The order it gives checks in is a caution, and a person at the bench decides what
+is safe to touch.
+
+## The circuit
+
+A part's circuit is `parts/<part>/circuit.json`, written by hand and held to
+`apothecary/circuits/models.py` when it is read. A record that does not hold together is
+refused with its file's name: a pin on a net the record has not, two ranges of a check
+that cover one number, a failure mode allowing an outcome its check cannot show.
+
+| | |
+|---|---|
+| `board` | What the board is marked, and its size |
+| `nets` | A conductor by name, the voltage it should carry, and its side: `motor`, `logic`, `mains` or `unknown` |
+| `connectors` | A socket's pins in order, each with its name and its net. `first` says which end pin 1 is at |
+| `components` | A part on the board: what it is, its marking, the nets it joins |
+| `points` | A place a probe goes that is no connector's pin |
+| `checks` | What a person does at the board, and what it may show |
+| `modes` | The ways the board fails |
+
+A place is in millimetres from the board's lower-left corner, X to the right and Y up,
+where one is known.
+
+### Where a fact came from
+
+Every net, pin, component and place carries a `source`: how it is known, and what that
+source says.
+
+| `how` | |
+|---|---|
+| `silkscreen` | Printed on the board |
+| `maker` | The maker's document, or a standard the part is made to |
+| `community` | A page somebody else wrote of the board |
+| `measured` | A reading |
+| `inferred` | Worked out, and not yet confirmed |
+
+`circuit show` says the source beside each fact. A check may **confirm** places: when
+it reads the outcome named, those places are as the record has them, and the seam says
+their source is a reading.
+
+### A place by name
+
+A test point is named as it is called. A connector's pin is the connector and the pin,
+by number or by name: `A-CLM.4` and `A-CLM.GND` are one pin.
+
+## Checks
+
+A check is one thing done at the board.
+
+| `kind` | Read as |
+|---|---|
+| `continuity` | An outcome's name: the meter beeps or it does not |
+| `resistance` | Ohms, or an outcome's name |
+| `voltage` | Volts, or an outcome's name |
+| `look` | An outcome's name |
+| `act` | An outcome's name: a page opened, a cable plugged in |
+
+Each check names the `power` it is taken in: `off`, `on`, or `cabled` where a cable to
+another machine is plugged in. Its `outcomes` are words. For a number, each outcome has
+the range that reads as it, from `least` up to and not reaching `most`.
+
+A check may **need** another to have read something first. The router's cable is not
+plugged in until both logic rails read good and its USB socket reads safe.
+
+## Readings
+
+A reading is one check taken once. It is filed under a **board**: a name a person gives
+the board on their bench, so two boards of one part are read apart.
+
+```bash
+apothecary circuit read bench supply-short 480 --part anolex_4060_evo_ultra_2
+apothecary circuit read bench browned-pin ground --note "counted from A-Motor"
+apothecary circuit undo bench r2
+```
+
+The part is named with the first reading and kept with them. A number is read as the
+outcome whose range holds it, and one no outcome covers is refused. The newest reading
+of a check is the one that counts. One undone is kept and counts for nothing. Readings
+are in the state folder, `circuits/<board>.json`.
+
+## The diagnosis
+
+A **failure mode** says what happened, what it affects, the fix, and what it `allows`:
+for each check it speaks of, the outcomes that fit it. A reading rules out every mode
+that speaks of its check and does not allow what was read. A mode silent about a check
+is left as it was.
+
+```bash
+apothecary circuit diagnose bench
+```
+
+It says each reading that counts, each mode ruled out with the reading that did it, each
+that remains, and the check to take next with what each of its outcomes would rule out.
+
+The next check is one that could rule out something that remains. Every such check with
+the power off comes before any with it on, and a cable goes in last. Among checks of one
+power, the one that rules out the most on average is first. A check that waits on
+another is held back and says what it waits for, and the check it waits for is offered
+in its place.
+
+One mode left says its fix. None left says so: what is wrong is then nothing that was
+written down.
+
+## Written out for codecarto
+
+```bash
+apothecary circuit export bench --out bench.circuit.json
+```
+
+The document is a **seam**: produced here and read by codecarto, with nothing else
+between the two. `apothecary/circuits/seam.py` writes it.
+
+| Field | |
+|---|---|
+| `schema` | `1`. Raised when a field's meaning changes, so a reader that does not know the number declines the document |
+| `kind` | `apothecary.circuit` |
+| `part`, `board`, `subject` | The part, the board's marking, and the board the readings are filed under |
+| `generated_at` | When it was written |
+| `nodes` | Each with an `id`, a `kind` and a `label` |
+| `relations` | Each with a `source`, a `target` and a `kind` |
+| `diagnosis` | What remains, what is ruled out and by which reading, the next check, what is held back |
+
+A node's `kind` is `board`, `net`, `connector`, `pin`, `component`, `point`, `check`,
+`mode` or `reading`. Its `id` is the kind and the name: `pin:A-CLM.4`, `net:24V`,
+`mode:usb-ground`, `reading:r3`.
+
+| Relation | From, to | |
+|---|---|---|
+| `has` | board to what is on it; connector to its pin | |
+| `on` | pin or test point to net | The conductor it is on |
+| `joins` | component to net | A net the part is across |
+| `probes` | check to pin or test point | Where the check is taken |
+| `needs` | check to check | What must have been read first, with the outcomes |
+| `affects` | mode to a thing | What the failure damages |
+| `allows` | mode to check | The outcomes the mode allows |
+| `of` | reading to check | |
+| `rules_out` | reading to mode | |
+| `confirms` | reading to pin or test point | |
+
+A fact's source rides on its node as `source`. A mode's node says `remains` or
+`ruled_out`. A check's node says what it last read. Only the readings that count are
+nodes. What a kind looks like is codecarto's to decide.
+
+## The router's board
+
+`parts/anolex_4060_evo_ultra_2/circuit.json` is the controller's, the board marked
+A-X5.8.6. The maker publishes no schematic. The record is taken from the maker's
+photograph of the board, its documents and a community page, and most of what joins what
+is inferred and says so. Its places are scaled from the photograph.
+
+Its failure modes are the ways a spark at the A-CLM socket could have ended the USB
+link, and the two that are not the board's fault. `apothecary circuit show
+anolex_4060_evo_ultra_2` lists them with its checks.

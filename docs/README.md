@@ -134,6 +134,7 @@ hold everything else.
 | [The tool](tool.md) | A machine's bit or nozzle: the site's rack of those not fitted, what a toolpath or a slice takes from the one fitted, and the Tool's windows |
 | [The Airgap](airgap.md) | The `airgap` part, a rotor and stator pair computed in its SCAD, and the Airgap window that models it |
 | [The cabinet](cabinet.md) | A part's cabinet, with a drawer for each piece made of it: the Feedback window, `/cabinet` and `apothecary cabinet` |
+| [Circuits](circuits.md) | A board's circuit kept beside its part with where each fact came from, the readings taken on it, the diagnosis that says what they rule out and which check is next, `apothecary circuit`, and the graph document written for codecarto |
 | [Bed shims](bed-shims.md) | A bed levelled on its solid mounts: the heated pair probed, the least shims computed, the bow no shim fixes, and `apothecary bed` |
 | [Print tuning](print-tuning.md) | A printer tuned from what its prints measure: the error model, the OrcaSlicer settings each term moves, and the `print/tuning/1` document |
 | [Control loops](control-loops.md) | A heater's loop: identification, the named tuning rules, the `control/loop/1` document, and the experiments run on a printer |

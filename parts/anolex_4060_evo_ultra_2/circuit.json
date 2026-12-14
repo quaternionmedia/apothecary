@@ -1,0 +1,950 @@
+{
+  "part": "anolex_4060_evo_ultra_2",
+  "about": "The router's controller board, as far as its maker's photograph, its documents and a community page say. The photograph is the maker's, of a board marked ID:A-X5.8.6, on its shop's listing of the replacement control board: it is not the board on the bench, and a reading confirms what is taken from it. The maker publishes no schematic, so most of what joins what is inferred and says so. Every place is scaled from the photograph by a socket's pin pitch taken as 2.5 mm. The board has more on it than is kept here: the limit, probe, spindle and coolant sockets are left out.",
+  "board": {
+    "name": "A-X5.8.6",
+    "words": "The control board of the 4030 and 4060 Evo Ultra 2: an ESP32 running Grbl, a USB serial chip, five stepper drivers and a socket beside each for a closed-loop motor.",
+    "wide": 167,
+    "deep": 81,
+    "source": {
+      "how": "inferred",
+      "said": "its marking is printed beside the maker's name; its size is scaled from a socket's pin pitch taken as 2.5 mm, on the maker's photograph"
+    }
+  },
+  "nets": [
+    {
+      "name": "24V",
+      "volts": 24,
+      "side": "motor",
+      "words": "The supply, from the DC input.",
+      "source": {
+        "how": "silkscreen",
+        "said": "input-dc=24v beside the input jack, and +DC24V- beside the white socket, on the maker's photograph"
+      }
+    },
+    {
+      "name": "GND",
+      "volts": 0,
+      "side": "motor",
+      "words": "The supply's return.",
+      "source": {
+        "how": "silkscreen",
+        "said": "GND in the closed-loop sockets' EN/DIR/STP/GND/DC, on the maker's photograph"
+      }
+    },
+    {
+      "name": "5V",
+      "volts": 5,
+      "side": "logic",
+      "words": "Made from 24 V by the converter beside the inductor.",
+      "source": {
+        "how": "silkscreen",
+        "said": "5V in RX/TX/GND/5V beside the header by the USB socket, on the maker's photograph"
+      }
+    },
+    {
+      "name": "3V3",
+      "volts": 3.3,
+      "side": "logic",
+      "words": "The processor's supply.",
+      "source": {
+        "how": "inferred",
+        "said": "an ESP32 runs on 3.3 V, made from 5 V by a small regulator"
+      }
+    },
+    {
+      "name": "LGND",
+      "volts": 0,
+      "side": "logic",
+      "words": "The logic side's ground. Whether it is joined to GND is a check: a line drawn on the board runs between the two sides, with optocouplers along it.",
+      "source": {
+        "how": "inferred",
+        "said": "the line between the two sides and the optocouplers along it, on the maker's photograph"
+      }
+    },
+    {
+      "name": "A-EN",
+      "side": "motor",
+      "words": "Enable, to a closed-loop A motor.",
+      "source": {
+        "how": "silkscreen",
+        "said": "EN in EN/DIR/STP/GND/DC, on the maker's photograph"
+      }
+    },
+    {
+      "name": "A-DIR",
+      "side": "motor",
+      "words": "Direction, to a closed-loop A motor.",
+      "source": {
+        "how": "silkscreen",
+        "said": "DIR in EN/DIR/STP/GND/DC, on the maker's photograph"
+      }
+    },
+    {
+      "name": "A-STP",
+      "side": "motor",
+      "words": "Step, to a closed-loop A motor.",
+      "source": {
+        "how": "silkscreen",
+        "said": "STP in EN/DIR/STP/GND/DC, on the maker's photograph"
+      }
+    },
+    {
+      "name": "VBUS",
+      "volts": 5,
+      "side": "logic",
+      "words": "The computer's 5 V, on the USB cable.",
+      "source": {
+        "how": "maker",
+        "said": "the USB standard: contact 1 of a type B socket"
+      }
+    }
+  ],
+  "connectors": [
+    {
+      "name": "A-CLM",
+      "words": "The closed-loop motor's socket for A: five pins, beside A-Motor at the board's corner.",
+      "first": "at the end beside A-Motor",
+      "at": {
+        "x": 138.3,
+        "y": 4.5
+      },
+      "source": {
+        "how": "silkscreen",
+        "said": "EN/DIR/STP/GND/DC along the socket, on the maker's photograph"
+      },
+      "pins": [
+        {
+          "number": 1,
+          "name": "EN",
+          "net": "A-EN",
+          "source": {
+            "how": "silkscreen",
+            "said": "EN/DIR/STP/GND/DC, EN at the end beside A-Motor, on the maker's photograph"
+          }
+        },
+        {
+          "number": 2,
+          "name": "DIR",
+          "net": "A-DIR",
+          "source": {
+            "how": "silkscreen",
+            "said": "EN/DIR/STP/GND/DC, EN at the end beside A-Motor, on the maker's photograph"
+          }
+        },
+        {
+          "number": 3,
+          "name": "STP",
+          "net": "A-STP",
+          "source": {
+            "how": "silkscreen",
+            "said": "EN/DIR/STP/GND/DC, EN at the end beside A-Motor, on the maker's photograph"
+          }
+        },
+        {
+          "number": 4,
+          "name": "GND",
+          "net": "GND",
+          "source": {
+            "how": "silkscreen",
+            "said": "EN/DIR/STP/GND/DC, EN at the end beside A-Motor, on the maker's photograph"
+          }
+        },
+        {
+          "number": 5,
+          "name": "DC",
+          "net": "24V",
+          "source": {
+            "how": "silkscreen",
+            "said": "EN/DIR/STP/GND/DC, EN at the end beside A-Motor, on the maker's photograph"
+          }
+        }
+      ]
+    },
+    {
+      "name": "A-Motor",
+      "words": "The stepper's socket for A: four pins, a coil on each pair. Which pins are which coil is not known.",
+      "first": "at the end beside A-CLM",
+      "at": {
+        "x": 152.8,
+        "y": 4.5
+      },
+      "source": {
+        "how": "silkscreen",
+        "said": "A axis beside the socket, on the maker's photograph"
+      },
+      "pins": [
+        {
+          "number": 1,
+          "name": "P1",
+          "net": null,
+          "source": {
+            "how": "inferred",
+            "said": "a two-coil stepper has four wires; which pin is which is not read"
+          }
+        },
+        {
+          "number": 2,
+          "name": "P2",
+          "net": null,
+          "source": {
+            "how": "inferred",
+            "said": "a two-coil stepper has four wires; which pin is which is not read"
+          }
+        },
+        {
+          "number": 3,
+          "name": "P3",
+          "net": null,
+          "source": {
+            "how": "inferred",
+            "said": "a two-coil stepper has four wires; which pin is which is not read"
+          }
+        },
+        {
+          "number": 4,
+          "name": "P4",
+          "net": null,
+          "source": {
+            "how": "inferred",
+            "said": "a two-coil stepper has four wires; which pin is which is not read"
+          }
+        }
+      ]
+    },
+    {
+      "name": "USB",
+      "words": "The type B socket at the board's end, to the computer.",
+      "first": "as the USB standard numbers a type B socket",
+      "at": {
+        "x": 5.6,
+        "y": 62.6
+      },
+      "source": {
+        "how": "maker",
+        "said": "the USB standard's type B socket"
+      },
+      "pins": [
+        {
+          "number": 1,
+          "name": "VBUS",
+          "net": "VBUS",
+          "source": {
+            "how": "maker",
+            "said": "the USB standard"
+          }
+        },
+        {
+          "number": 2,
+          "name": "D-",
+          "net": null,
+          "source": {
+            "how": "maker",
+            "said": "the USB standard"
+          }
+        },
+        {
+          "number": 3,
+          "name": "D+",
+          "net": null,
+          "source": {
+            "how": "maker",
+            "said": "the USB standard"
+          }
+        },
+        {
+          "number": 4,
+          "name": "GND",
+          "net": "LGND",
+          "source": {
+            "how": "maker",
+            "said": "the USB standard"
+          }
+        }
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "ESP32",
+      "what": "the processor, an Espressif ESP32 module with an antenna socket",
+      "nets": [
+        "3V3",
+        "LGND"
+      ],
+      "at": {
+        "x": 53.6,
+        "y": 46.8
+      },
+      "words": "It runs Grbl and the Wi-Fi page. A's step is its GPIO 33 and A's direction GPIO 32 on the version before this one.",
+      "source": {
+        "how": "community",
+        "said": "the FluidNC wiki's page on the Anolex A-X5.7.3 board, the version before this one, and its configuration file"
+      }
+    },
+    {
+      "name": "USB chip",
+      "what": "the USB serial chip, a CH340",
+      "nets": [
+        "LGND"
+      ],
+      "at": {
+        "x": 24.8,
+        "y": 65.9
+      },
+      "words": "The 16-pin chip beside the USB socket. Which rail feeds it is not known.",
+      "source": {
+        "how": "measured",
+        "said": "a computer listed a CH340 (1a86:7523) on this router's cable on 2026-12-12; which chip on the board it is, is taken from the photograph"
+      }
+    },
+    {
+      "name": "5V converter",
+      "what": "the converter that makes 5 V from 24 V",
+      "nets": [
+        "24V",
+        "5V"
+      ],
+      "at": {
+        "x": 120.5,
+        "y": 45.7
+      },
+      "words": "The chip beside the inductor marked 680.",
+      "source": {
+        "how": "inferred",
+        "said": "an inductor marked 680 with a small chip and a diode beside it, as a step-down converter is laid out, on the maker's photograph"
+      }
+    },
+    {
+      "name": "3V3 regulator",
+      "what": "the regulator that makes 3.3 V from 5 V",
+      "nets": [
+        "5V",
+        "3V3",
+        "LGND"
+      ],
+      "at": {
+        "x": 29.0,
+        "y": 52.9
+      },
+      "words": "One of the two three-legged regulators with a tab, between the USB socket and the processor. Which of the two it is, is not known.",
+      "source": {
+        "how": "inferred",
+        "said": "two regulators of that shape beside the processor, on the maker's photograph"
+      }
+    },
+    {
+      "name": "A-CLM buffer",
+      "what": "the 8-pin chip beside A-CLM",
+      "nets": [
+        "A-EN",
+        "A-DIR",
+        "A-STP"
+      ],
+      "at": {
+        "x": 133.9,
+        "y": 10.0
+      },
+      "words": "Taken to drive A-CLM's three signals. Its marking is not read.",
+      "source": {
+        "how": "inferred",
+        "said": "an 8-pin chip and a row of small parts beside each closed-loop socket, on the maker's photograph"
+      }
+    },
+    {
+      "name": "A driver",
+      "what": "the stepper driver for A-Motor",
+      "nets": [
+        "24V",
+        "GND"
+      ],
+      "at": {
+        "x": 148.3,
+        "y": 21.6
+      },
+      "words": "Under the heat sink, between two resistors marked R200. The chip has no marking.",
+      "source": {
+        "how": "community",
+        "said": "the FluidNC wiki's page on the Anolex A-X5.7.3 board, the version before this one: unmarked driver chips under a removable heat sink"
+      }
+    },
+    {
+      "name": "optocouplers",
+      "what": "a row of optocouplers marked EL 357N",
+      "nets": [],
+      "at": {
+        "x": 60.8,
+        "y": 50.2
+      },
+      "words": "Along the line between the logic side and the motor side.",
+      "source": {
+        "how": "silkscreen",
+        "said": "EL 357N on each, on the maker's photograph"
+      }
+    }
+  ],
+  "points": [
+    {
+      "name": "DC24V+",
+      "net": "24V",
+      "at": {
+        "x": 164.9,
+        "y": 10.8
+      },
+      "words": "The white four-pin socket at the board's edge marked +DC24V-: the end marked +.",
+      "source": {
+        "how": "silkscreen",
+        "said": "+DC24V- along the socket, on the maker's photograph"
+      }
+    },
+    {
+      "name": "DC24V-",
+      "net": "GND",
+      "at": {
+        "x": 164.9,
+        "y": 25.4
+      },
+      "words": "The white four-pin socket at the board's edge marked +DC24V-: the end marked -.",
+      "source": {
+        "how": "silkscreen",
+        "said": "+DC24V- along the socket, on the maker's photograph"
+      }
+    },
+    {
+      "name": "USB shell",
+      "net": "LGND",
+      "at": {
+        "x": 5.6,
+        "y": 66.0
+      },
+      "words": "The metal shell of the USB socket.",
+      "source": {
+        "how": "inferred",
+        "said": "a USB socket's shell is on its ground, or joined to it through a small part"
+      }
+    },
+    {
+      "name": "header 5V",
+      "net": "5V",
+      "at": {
+        "x": 7.9,
+        "y": 49.5
+      },
+      "words": "One pin of the 2 by 4 header beside the USB socket, marked RX/TX/GND/5V. Which pin is not read: probe each against the USB socket's shell.",
+      "source": {
+        "how": "silkscreen",
+        "said": "RX/TX/GND/5V above the header, on the maker's photograph"
+      }
+    },
+    {
+      "name": "ESP32 3V3",
+      "net": "3V3",
+      "at": {
+        "x": 45.5,
+        "y": 53.1
+      },
+      "words": "The processor module's second pad, counted from the corner by its antenna socket down the side nearest the USB socket. The first is ground.",
+      "source": {
+        "how": "inferred",
+        "said": "taken to be an ESP32-WROOM-32 family module, whose pad 2 is 3V3 and pad 1 ground in Espressif's datasheet"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "pin-order",
+      "kind": "continuity",
+      "power": "off",
+      "between": [
+        "A-CLM.5",
+        "DC24V+"
+      ],
+      "words": "Continuity from A-CLM's pin furthest from A-Motor to the + end of the white socket marked +DC24V-.",
+      "outcomes": [
+        {
+          "name": "joined",
+          "words": "that pin is the 24 V supply: the socket's pins are in the order kept here"
+        },
+        {
+          "name": "open",
+          "words": "that pin is not the supply: this board's socket is not as the photograph's"
+        }
+      ],
+      "confirms": {
+        "outcome": "joined",
+        "places": [
+          "A-CLM.5",
+          "A-CLM.4",
+          "A-CLM.3",
+          "A-CLM.2",
+          "A-CLM.1"
+        ]
+      }
+    },
+    {
+      "name": "browned-pin",
+      "kind": "act",
+      "power": "off",
+      "between": [
+        "A-CLM.4",
+        "A-CLM.2"
+      ],
+      "words": "Continuity from the browned pin of A-CLM to the - end of the white socket marked +DC24V-.",
+      "outcomes": [
+        {
+          "name": "ground",
+          "words": "joined: the browned pin is ground, and the spark was across the supply"
+        },
+        {
+          "name": "signal",
+          "words": "open: the browned pin is a signal, DIR by the photograph, and 24 V reached it"
+        }
+      ]
+    },
+    {
+      "name": "supply-short",
+      "kind": "resistance",
+      "power": "off",
+      "between": [
+        "DC24V+",
+        "DC24V-"
+      ],
+      "words": "Ohms across the white socket marked +DC24V-, with the supply unplugged.",
+      "outcomes": [
+        {
+          "name": "shorted",
+          "words": "a part across the supply has failed shorted",
+          "most": 5
+        },
+        {
+          "name": "clear",
+          "words": "nothing is shorted across the supply",
+          "least": 5
+        }
+      ]
+    },
+    {
+      "name": "grounds-joined",
+      "kind": "continuity",
+      "power": "off",
+      "between": [
+        "USB shell",
+        "DC24V-"
+      ],
+      "words": "Continuity from the USB socket's shell to the - end of the white socket marked +DC24V-.",
+      "outcomes": [
+        {
+          "name": "joined",
+          "words": "the logic side and the motor side share a ground: the line between them stops nothing"
+        },
+        {
+          "name": "open",
+          "words": "the two sides are apart"
+        }
+      ]
+    },
+    {
+      "name": "logic-load",
+      "kind": "resistance",
+      "power": "off",
+      "between": [
+        "header 5V",
+        "USB shell"
+      ],
+      "words": "Ohms from the header's 5V pin to the USB socket's shell, with the supply unplugged.",
+      "outcomes": [
+        {
+          "name": "loaded",
+          "words": "a part on the logic side has failed shorted and drags its rail down",
+          "most": 10
+        },
+        {
+          "name": "clear",
+          "words": "nothing on the logic side is shorted",
+          "least": 10
+        }
+      ]
+    },
+    {
+      "name": "rail-24v",
+      "kind": "voltage",
+      "power": "on",
+      "between": [
+        "DC24V+",
+        "DC24V-"
+      ],
+      "words": "Volts across the white socket marked +DC24V-, with the A motor and the USB cable unplugged.",
+      "outcomes": [
+        {
+          "name": "missing",
+          "words": "no supply reaches the board",
+          "most": 1
+        },
+        {
+          "name": "low",
+          "words": "the supply is dragged down",
+          "least": 1,
+          "most": 22
+        },
+        {
+          "name": "good",
+          "words": "24 V is there",
+          "least": 22,
+          "most": 26
+        },
+        {
+          "name": "high",
+          "words": "more than 24 V",
+          "least": 26
+        }
+      ]
+    },
+    {
+      "name": "rail-5v",
+      "kind": "voltage",
+      "power": "on",
+      "between": [
+        "header 5V",
+        "USB shell"
+      ],
+      "words": "Volts from the header's 5V pin to the USB socket's shell.",
+      "outcomes": [
+        {
+          "name": "missing",
+          "words": "no 5 V",
+          "most": 0.5
+        },
+        {
+          "name": "low",
+          "words": "5 V is low",
+          "least": 0.5,
+          "most": 4.75
+        },
+        {
+          "name": "good",
+          "words": "5 V is there",
+          "least": 4.75,
+          "most": 5.25
+        },
+        {
+          "name": "high",
+          "words": "more than 5 V: the logic side has been overstressed",
+          "least": 5.25
+        }
+      ]
+    },
+    {
+      "name": "rail-3v3",
+      "kind": "voltage",
+      "power": "on",
+      "between": [
+        "ESP32 3V3",
+        "USB shell"
+      ],
+      "words": "Volts from the processor module's 3V3 pad to the USB socket's shell.",
+      "outcomes": [
+        {
+          "name": "missing",
+          "words": "no 3.3 V",
+          "most": 0.3
+        },
+        {
+          "name": "low",
+          "words": "3.3 V is low",
+          "least": 0.3,
+          "most": 3.1
+        },
+        {
+          "name": "good",
+          "words": "3.3 V is there",
+          "least": 3.1,
+          "most": 3.5
+        },
+        {
+          "name": "high",
+          "words": "more than 3.3 V: the processor has been overstressed",
+          "least": 3.5
+        }
+      ]
+    },
+    {
+      "name": "wifi",
+      "kind": "act",
+      "power": "on",
+      "between": [],
+      "words": "With no cable plugged in, look for the controller's own Wi-Fi and open its page.",
+      "outcomes": [
+        {
+          "name": "up",
+          "words": "the page opens: the processor runs"
+        },
+        {
+          "name": "absent",
+          "words": "no Wi-Fi of the controller's appears"
+        }
+      ]
+    },
+    {
+      "name": "usb-socket",
+      "kind": "voltage",
+      "power": "on",
+      "between": [
+        "USB.1",
+        "USB shell"
+      ],
+      "words": "Volts from the USB socket's first contact to its shell, with the board on and no cable in it.",
+      "outcomes": [
+        {
+          "name": "safe",
+          "words": "nothing a computer's port would mind",
+          "most": 5.5
+        },
+        {
+          "name": "over",
+          "words": "more than a USB port may meet: no cable goes in",
+          "least": 5.5
+        }
+      ]
+    },
+    {
+      "name": "usb",
+      "kind": "act",
+      "power": "cabled",
+      "between": [
+        "USB.1"
+      ],
+      "words": "Plug a cable that is known good into a hub's port, not the computer's own, and see whether the computer lists a CH340.",
+      "outcomes": [
+        {
+          "name": "listed",
+          "words": "the computer lists it and it stays"
+        },
+        {
+          "name": "drops",
+          "words": "the computer lists it and loses it"
+        },
+        {
+          "name": "silent",
+          "words": "the computer lists nothing"
+        }
+      ],
+      "needs": {
+        "rail-5v": [
+          "good"
+        ],
+        "rail-3v3": [
+          "good"
+        ],
+        "usb-socket": [
+          "safe"
+        ]
+      }
+    }
+  ],
+  "modes": [
+    {
+      "name": "supply-shorted",
+      "title": "A part across the 24 V supply failed shorted",
+      "words": "The spark was a short across the supply through a motor coil, and something on the 24 V rail did not survive it. The board has no power, so nothing on it answers.",
+      "affects": [
+        "24V",
+        "A driver"
+      ],
+      "allows": {
+        "supply-short": [
+          "shorted"
+        ],
+        "rail-24v": [
+          "missing",
+          "low"
+        ]
+      },
+      "fix": "Find the part that reads shorted across the supply and replace it, or replace the board."
+    },
+    {
+      "name": "supply-spike",
+      "title": "The spark's kick damaged the 5 V converter",
+      "words": "A motor coil bridged the supply to ground, and when the contact broke the coil kicked the 24 V rail. The converter that makes 5 V took it, and everything on the logic side is fed from it.",
+      "affects": [
+        "5V converter",
+        "5V"
+      ],
+      "allows": {
+        "browned-pin": [
+          "ground"
+        ],
+        "supply-short": [
+          "clear"
+        ],
+        "rail-24v": [
+          "good"
+        ],
+        "rail-5v": [
+          "missing",
+          "low",
+          "high"
+        ],
+        "logic-load": [
+          "clear"
+        ]
+      },
+      "fix": "With 5 V missing or low and nothing shorted, replace the converter or feed 5 V from a small module. With 5 V read high, the logic side has met it: replace the board."
+    },
+    {
+      "name": "logic-rail",
+      "title": "The 3.3 V regulator is weakened",
+      "words": "The regulator that makes 3.3 V no longer holds it, with nothing it feeds shorted. The USB chip is starved: it names itself once and drops.",
+      "affects": [
+        "3V3 regulator",
+        "3V3"
+      ],
+      "allows": {
+        "browned-pin": [
+          "ground"
+        ],
+        "supply-short": [
+          "clear"
+        ],
+        "logic-load": [
+          "clear"
+        ],
+        "rail-24v": [
+          "good"
+        ],
+        "rail-5v": [
+          "good"
+        ],
+        "rail-3v3": [
+          "missing",
+          "low"
+        ]
+      },
+      "fix": "Replace the regulator."
+    },
+    {
+      "name": "logic-shorted",
+      "title": "A part on the logic side failed shorted",
+      "words": "The spark's kick passed the converter, and a part the logic rails feed failed shorted. It drags its rail down, and what shares the rail is starved.",
+      "affects": [
+        "5V",
+        "3V3",
+        "ESP32",
+        "USB chip"
+      ],
+      "allows": {
+        "browned-pin": [
+          "ground"
+        ],
+        "supply-short": [
+          "clear"
+        ],
+        "logic-load": [
+          "loaded"
+        ],
+        "rail-24v": [
+          "good"
+        ],
+        "rail-5v": [
+          "missing",
+          "low"
+        ]
+      },
+      "fix": "Find the part that reads shorted across the rail. Where it is the processor or cannot be found, replace the board."
+    },
+    {
+      "name": "through-isolators",
+      "title": "The fault crossed into the logic side at A-CLM",
+      "words": "24 V or a motor's phase reached a signal pin of A-CLM and went through the chip beside it into the processor's side.",
+      "affects": [
+        "A-CLM.2",
+        "A-CLM buffer",
+        "ESP32",
+        "3V3"
+      ],
+      "allows": {
+        "browned-pin": [
+          "signal"
+        ],
+        "supply-short": [
+          "clear"
+        ],
+        "rail-24v": [
+          "good"
+        ],
+        "wifi": [
+          "absent"
+        ]
+      },
+      "fix": "Replace the board."
+    },
+    {
+      "name": "usb-ground",
+      "title": "Fault current returned through the USB cable",
+      "words": "The cable was in the computer when the spark happened, and part of the current went home through the cable's ground. The rails and the processor are sound; the USB chip's pins, and perhaps the hub's port, are not.",
+      "affects": [
+        "USB chip",
+        "USB"
+      ],
+      "allows": {
+        "supply-short": [
+          "clear"
+        ],
+        "grounds-joined": [
+          "joined"
+        ],
+        "rail-24v": [
+          "good"
+        ],
+        "rail-5v": [
+          "good"
+        ],
+        "rail-3v3": [
+          "good"
+        ],
+        "wifi": [
+          "up"
+        ],
+        "usb": [
+          "drops",
+          "silent"
+        ],
+        "logic-load": [
+          "clear"
+        ]
+      },
+      "fix": "Run the router over Wi-Fi, or put a 3.3 V serial adapter on the header marked RX/TX/GND/5V. Replacing the CH340 is optional. Try the hub's port with another device before trusting it."
+    },
+    {
+      "name": "board-sound",
+      "title": "The board is sound: the cable, or the port it was in",
+      "words": "Nothing on the board failed. The cable, the USB socket's joints or the hub's port is what stopped answering.",
+      "affects": [
+        "USB"
+      ],
+      "allows": {
+        "supply-short": [
+          "clear"
+        ],
+        "rail-24v": [
+          "good"
+        ],
+        "rail-5v": [
+          "good"
+        ],
+        "rail-3v3": [
+          "good"
+        ],
+        "wifi": [
+          "up"
+        ],
+        "usb": [
+          "listed"
+        ],
+        "logic-load": [
+          "clear"
+        ]
+      },
+      "fix": "Keep the cable that worked. Clean or replace A-CLM's socket if its pin is pitted."
+    }
+  ]
+}
