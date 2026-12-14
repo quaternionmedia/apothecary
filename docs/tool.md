@@ -62,12 +62,17 @@ WebP of at most 8 MB.
 
 Nothing on the rack fits a tool. A machine's numbers are kept one way.
 
+A router keeps an allowance for each bit measured on it
+([cam.md](cam.md#measured-by-hand-fed-back)), and the rack's row for a bit says the one
+kept for it, or that none was measured. A bit is told by its diameter and its flutes:
+two bits alike in both are one bit to the router.
+
 The rack is kept in the state folder as `rack/<site>.json`, and each photograph beside
 it as `rack/<site>/<id>.<type>`. Neither is committed.
 
 | Route | |
 |---|---|
-| `GET /sites/{site}/rack` | Every tool on the rack. With `?path=` a machine's node, each says whether that machine takes it (`takes`) and whether it is the one fitted now (`fitted`) |
+| `GET /sites/{site}/rack` | Every tool on the rack. With `?path=` a machine's node, each says whether that machine takes it (`takes`), whether it is the one fitted now (`fitted`), and for a router's bit the `allowance` that router keeps for it |
 | `PUT /sites/{site}/rack/{id}` | `{name, part, slot, filling, note}`: a tool kept, or the one of that id replaced, its photograph staying. 400 in the slot's own words where it is no such tool |
 | `DELETE /sites/{site}/rack/{id}` | The tool taken off the rack, its photograph with it |
 | `PUT /sites/{site}/rack/{id}/photo` | The request's body kept as the tool's photograph, by its `Content-Type` |
@@ -85,7 +90,7 @@ where it comes from.
 | What is made | Pass depth: no deeper than half its width | The slicer's machine and its process ([slicer.md](slicer.md#the-nozzle-fitted)) |
 | How fast | The feeds a part that names none is cut at, in proportion to its width | |
 | A limit | Deepest cut: its cutting length | The bores the installed slicer has a machine for |
-| A correction found with it | The allowance kept for that width, or that none is ([cam.md](cam.md#measured-by-hand-fed-back)) | The first-layer offset kept for that bore, or that none is ([slicer.md](slicer.md#a-printers-first-layer-offset)) |
+| A correction found with it | The allowance kept for that bit, or that none is ([cam.md](cam.md#measured-by-hand-fed-back)) | The first-layer offset kept for that bore, or that none is ([slicer.md](slicer.md#a-printers-first-layer-offset)) |
 | A part drawn for a tool | Cut only where it names that width | Sliced only where it declares that bore, or none |
 
 A line is `ok`, `warn` where something found with another tool is missing, or `refused`
