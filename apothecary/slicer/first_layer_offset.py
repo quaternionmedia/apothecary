@@ -14,9 +14,16 @@ say the nozzle is high: an offset lower. Lines thin and see-through, ridged, or 
 plastic at all say it is low: an offset higher. The Print window's first layer row keeps
 the next one to try, and the next square says whether it was right.
 
-**Where it is kept**: the state folder's ``first-layer-offset/<site>/<printer>.json``,
-written whole: the offset, a person's note of what was seen, when, and every offset kept
-before, newest last.
+**Whose it is**: the printer's, with the nozzle fitted to it (``nozzle.py``, the
+printer's ``nozzle`` slot). Another nozzle stands at another height and lays another
+line, so an offset found with one says nothing of the next: each bore has its own, kept
+apart, and a printer whose nozzle is changed takes the offset kept for the bore now
+fitted, 0 until one is kept. Fitted again, the first nozzle has its offset still.
+
+**Where it is kept**: the state folder's ``first-layer-offset/<site>/<printer>.json``
+for the nozzle the printer's part ships with, and ``<printer>@<bore>.json`` for any
+other bore, each written whole: the offset, a person's note of what was seen, when, and
+every offset kept before, newest last.
 """
 
 from __future__ import annotations
@@ -30,6 +37,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 
 from ..state_folder import state_dir, write_whole
+from . import nozzle as nozzles
 from .profiles import PrinterProfile
 
 MODULE = "orcaslicer"
@@ -57,6 +65,8 @@ class Kept(BaseModel):
 class KeptFile(BaseModel):
     site: str
     printer: str
+    # The bore of the nozzle it was found with, mm; None: the one the part ships with.
+    nozzle: Optional[float] = None
     kept: Kept
     before: List[Kept] = Field(default_factory=list)
 
@@ -79,23 +89,53 @@ def choices() -> List[float]:
     return [round(i * STEP, 2) for i in range(-n, n + 1)]
 
 
-def _path(site: str, printer: str) -> Path:
+def _path(site: str, printer: str, bore: Optional[float] = None) -> Path:
+    """Where the offset of ``printer`` with a nozzle of ``bore`` is kept; with None, with
+    the nozzle its part ships with."""
     if not NAME.match(site or "") or not NAME.match(printer or ""):
         raise Refused(f"no first-layer offset can be kept for {site!r}, {printer!r}")
-    return state_dir() / "first-layer-offset" / site / f"{printer}.json"
+    name = printer if bore is None else f"{printer}@{bore:g}"
+    return state_dir() / "first-layer-offset" / site / f"{name}.json"
 
 
-def kept(site: Optional[str], printer: Optional[str]) -> Optional[KeptFile]:
-    """The offset kept for ``printer`` of ``site``; None where none was."""
+def _other(profile: PrinterProfile, site: Optional[str], printer: Optional[str]) -> Optional[float]:
+    """The bore fitted to ``printer`` where it is not the one its part ships with, which
+    is what an offset is kept apart by; None for the part's own nozzle."""
+    bore = nozzles.bore(profile, site, printer)
+    return None if bore is None or nozzles.same(bore, nozzles.shipped(profile.part)) else bore
+
+
+def kept(
+    site: Optional[str], printer: Optional[str], bore: Optional[float] = None
+) -> Optional[KeptFile]:
+    """The offset kept for ``printer`` of ``site`` with a nozzle of ``bore`` (None: the
+    one its part ships with); None where none was."""
     if not site or not printer:
         return None
     try:
-        path = _path(site, printer)
+        path = _path(site, printer, bore)
     except Refused:
         return None
     if not path.is_file():
         return None
     return KeptFile.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def every(site: Optional[str], printer: Optional[str]) -> List[KeptFile]:
+    """Every offset kept for ``printer``, one for each bore it was found with, the part's
+    own nozzle's first, then by bore."""
+    own = kept(site, printer)
+    found = []
+    try:
+        folder = _path(site or "", printer or "").parent
+    except Refused:
+        return []
+    for path in sorted(folder.glob(f"{printer}@*.json")):
+        try:
+            found.append(KeptFile.model_validate_json(path.read_text(encoding="utf-8")))
+        except ValueError:
+            continue
+    return ([own] if own else []) + sorted(found, key=lambda f: f.nozzle or 0.0)
 
 
 def keep(
@@ -119,31 +159,40 @@ def keep(
         raise Refused(f"a first-layer offset is kept to a hundredth of a mm, not {offset!r}")
     value = 0.0 if value == 0 else value  # never -0.0
     now = Kept(offset=value, note=(note or "").strip(), at=datetime.now(timezone.utc))
-    held = kept(site, printer)
+    bore = _other(profile, site, printer)
+    held = kept(site, printer, bore)
     before = ([*held.before, held.kept] if held else [])[-HISTORY:]
-    record = KeptFile(site=site, printer=printer, kept=now, before=before)
-    write_whole(_path(site, printer), record.model_dump_json(indent=2))
+    record = KeptFile(site=site, printer=printer, nozzle=bore, kept=now, before=before)
+    write_whole(_path(site, printer, bore), record.model_dump_json(indent=2))
     return record
 
 
-def _said(held: Kept, site: str, printer: str) -> str:
+def _with(bore: Optional[float]) -> str:
+    return "" if bore is None else f" with its {bore:g} mm nozzle"
+
+
+def _said(held: Kept, site: str, printer: str, bore: Optional[float] = None) -> str:
     note = f" ({held.note})" if held.note else ""
-    return f"{site}'s {printer}, kept {held.at:%Y-%m-%d %H:%M} UTC in its Print window{note}"
+    return (
+        f"{site}'s {printer}{_with(bore)}, kept {held.at:%Y-%m-%d %H:%M} UTC in its "
+        f"Print window{note}"
+    )
 
 
 def applied(
     profile: PrinterProfile, site: Optional[str], printer: Optional[str], module: str
 ) -> PrinterProfile:
     """``profile`` with the offset its next slice takes as OrcaSlicer's ``z_offset``, in
-    its ``set``: the offset kept for the printer, origin ``measured``, where its profile
-    names the piece; 0 where none is kept, said as none. The profile as it is where it
+    its ``set``: the offset kept for the printer with the nozzle fitted to it, origin
+    ``measured``, where its profile names the piece; 0 where none is kept, said as none. The profile as it is where it
     names no such piece, or the slice is by another slicer module."""
     if module != MODULE or not names(profile):
         return profile
     section = json.loads(json.dumps(profile.sections.get(MODULE) or {}))
-    held = kept(site, printer)
+    bore = _other(profile, site, printer)
+    held = kept(site, printer, bore)
     if held is None:
-        whose = f"{site}'s {printer}" if site and printer else "a printer in no site"
+        whose = f"{site}'s {printer}{_with(bore)}" if site and printer else "a printer in no site"
         entry = {
             "value": "0",
             "source": f"{PIECE}: no first-layer offset kept for {whose} yet",
@@ -152,7 +201,7 @@ def applied(
     else:
         entry = {
             "value": f"{held.kept.offset:g}",
-            "source": f"{PIECE}: {_said(held.kept, held.site, held.printer)}",
+            "source": f"{PIECE}: {_said(held.kept, held.site, held.printer, bore)}",
             "origin": "measured",
             "note": f"the nozzle {words(held.kept.offset)} than the probe puts it",
         }
@@ -162,11 +211,13 @@ def applied(
 
 def answer(profile: PrinterProfile, site: Optional[str], printer: Optional[str]) -> dict:
     """What the Print window's row shows: whether the printer's slices take an offset,
-    the one kept (0 where none), when and why, and the row's choices."""
-    held = kept(site, printer) if names(profile) else None
+    the one kept for the nozzle fitted (0 where none), when and why, the bore it is
+    kept for (``nozzle``), and the row's choices."""
+    held = kept(site, printer, _other(profile, site, printer)) if names(profile) else None
     value = held.kept.offset if held else 0.0
     return {
         "named": names(profile),
+        "nozzle": nozzles.bore(profile, site, printer),
         "value": value,
         "words": words(value),
         "kept": held.kept.model_dump(mode="json") if held else None,

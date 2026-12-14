@@ -1,6 +1,6 @@
 """The nozzle fitted to a printer (slicer/nozzle.py): its slices take the slicer's machine
 and process for its bore, the filaments offered are that machine's, a bore the slicer has
-no machine for is refused.
+no machine for is refused, and the first-layer offset is kept apart for each bore.
 Through the routes, with a fake OrcaSlicer whose Ender-3 comes for 0.4 and 0.6."""
 
 from __future__ import annotations
@@ -10,10 +10,11 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from apothecary import sites
+from apothecary import machine_names, sites
 from apothecary.api import app
-from apothecary.slicer import service
+from apothecary.slicer import first_layer_offset, service
 from apothecary.slicer.profiles import load_part
+from apothecary.state_folder import state_dir
 
 client = TestClient(app)
 
@@ -147,3 +148,51 @@ def test_the_filaments_offered_are_the_fitted_nozzles_machines(fake_orcaslicer):
         "/slicer/filaments/loaded", json={**WHERE, "filament": "Creality Generic PLA"}
     )
     assert refused.status_code == 422, refused.text
+
+
+def test_a_first_layer_offset_is_kept_apart_for_each_bore(fake_orcaslicer, built):
+    def keep(offset: float, note: str = "") -> dict:
+        r = client.post(
+            "/slicer/first-layer/offset", json={**WHERE, "offset": offset, "note": note}
+        )
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    assert keep(-0.1, "found with the brass 0.4")["nozzle"] == 0.4
+    assert _setting(_slice(), "z_offset")["value"] == "-0.1"
+
+    # Another nozzle starts where the probe puts it, and says whose offset is missing.
+    _fit(0.6)
+    asked = client.get("/slicer/first-layer", params={"part": "parametric_star", **WHERE})
+    offset = asked.json()["offset"]
+    assert offset["value"] == 0.0 and offset["kept"] is None and offset["nozzle"] == 0.6
+    z = _setting(_slice(), "z_offset")
+    assert z["value"] == "0"
+    assert "no first-layer offset kept for garage's printer_1 with its 0.6 mm nozzle" in z["source"]
+
+    assert keep(0.05)["value"] == 0.05
+    z = _setting(_slice(), "z_offset")
+    assert z["value"] == "0.05" and "printer_1 with its 0.6 mm nozzle, kept" in z["source"]
+    folder = state_dir() / "first-layer-offset" / "garage"
+    assert sorted(p.name for p in folder.iterdir()) == ["printer_1.json", "printer_1@0.6.json"]
+    listed = client.get("/slicer/nozzle", params=WHERE).json()
+    assert [(o["nozzle"], o["offset"]) for o in listed["offsets"]] == [(0.4, -0.1), (0.6, 0.05)]
+    assert listed["offset"]["nozzle"] == 0.6 and listed["offset"]["value"] == 0.05
+
+    # The first nozzle fitted again has its offset still.
+    _fit(0.4)
+    assert first_layer_offset.kept("garage", "printer_1").kept.offset == -0.1
+    assert _setting(_slice(), "z_offset")["value"] == "-0.1"
+
+
+def test_a_printer_renamed_takes_every_bores_offset_with_it(fake_orcaslicer):
+    client.post("/slicer/first-layer/offset", json={**WHERE, "offset": -0.1})
+    _fit(0.6)
+    client.post("/slicer/first-layer/offset", json={**WHERE, "offset": 0.05})
+    moved = machine_names._first_layer("garage", "printer_1", "ender")
+    assert moved == [
+        "first-layer-offset/garage/ender.json",
+        "first-layer-offset/garage/ender@0.6.json",
+    ]
+    assert first_layer_offset.kept("garage", "ender", 0.6).printer == "ender"
+    assert first_layer_offset.kept("garage", "printer_1", 0.6) is None
