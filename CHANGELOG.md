@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- Part › Feedback sets the piece chosen against the one made before it, under **before**: each finding with what it rests on, and what is not kept.
 - A piece is set against the one made before it: `apothecary cabinet PART DRAWER --against` and `GET /cabinet/{part}/drawers/{id}/between` say the settings that differ, the two kept files against each other by kind, how long each stage of each job took, what the start held hot while it waited, how far the probed mesh moved, what the tuning applied between the slices or left waiting, and what is not kept.
 - A window follows what it holds: in a column, a stack whose front window holds more than it shows borrows height from the stacks with room to spare, the window in use first, and gives it back when it holds less. A column sized by hand stands until what its windows hold changes.
 - A stage of the tour keeps its own windows open and puts every other stack aside, minimised to its tabs; a column with none of the stage's windows is narrowed to its tabs' width. A tab pressed brings a stack back, and leaving the tour brings them all back at the size they had.
