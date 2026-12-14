@@ -123,6 +123,37 @@ def test_a_member_beside_the_hub_opens_its_page_in_a_new_tab(page: Page, bench):
 
 
 @pytest.mark.e2e
+def test_a_member_beside_the_hub_is_a_door_before_the_procedure_window_has_opened(
+    page: Page, bench
+):
+    """On a site with no procedure the Procedure window never opens, and a member beside
+    the hub still opens its address in a new tab from Members."""
+    url, _ = bench
+    beside = f"{url}/openapi.json"
+
+    def with_one_beside(route):
+        response = route.fetch()
+        body = response.json()
+        body["members"]["joe"] = {"via": "push", "url": beside}
+        route.fulfill(response=response, json=body)
+
+    page.route(re.compile(r".*/family/$"), with_one_beside)
+    page.route(
+        re.compile(r".*/sites/garage/procedures$"),
+        lambda route: route.fulfill(json={"site": "garage", "procedures": []}),
+    )
+    open_garage(page, url)
+    windows.from_the_windows_menu(page, "family-members")
+    assert page.evaluate("() => window.fractalViewer.procedure") is None
+    joe = windows.panel(page, "family-members").locator("button.family-member[data-member='joe']")
+    expect(joe).to_be_visible(timeout=WITHIN)
+    expect(joe).to_have_attribute("title", f"beside the hub; opens {beside} in a new tab")
+    with page.context.expect_page() as opened:
+        joe.click()
+    assert opened.value.url == beside
+
+
+@pytest.mark.e2e
 def test_the_members_window_says_when_the_hub_cannot_be_asked(page: Page, bench):
     """The hub's members asked and refused: Members says so in the hub's words."""
     url, _ = bench
