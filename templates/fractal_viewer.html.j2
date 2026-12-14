@@ -11096,6 +11096,14 @@
                     const { ok, said } = await this.scadWindowOn(subject);
                     return ok ? { did: `${subject}'s SCAD opened in its window, as Part › SCAD does` } : { refused: said };
                 }
+                if (verb === 'circuit') {
+                    if (here(subject)) return { refused: here(subject) };
+                    await choose(subject);
+                    const part = this.nodeByPath(subject)?.part_ref;
+                    if (part && this.circuit?.part() === part && this.panels.isOpen('part-circuit')) return {};
+                    const opened = await this.openCircuit(subject);
+                    return opened.refused ? { refused: opened.refused } : { did: `${opened.said}, as Part › View › Circuit does` };
+                }
                 if (verb === 'fit') {
                     if (here(subject)) return { refused: here(subject) };
                     await choose(subject);
