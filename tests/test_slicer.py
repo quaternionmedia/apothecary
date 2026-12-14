@@ -1033,3 +1033,16 @@ def test_every_start_begins_with_the_feed_rate_and_the_flow_as_the_file_has_them
     assert made.endswith("G28\nM109 S220")
     own = "M221 S95 ; this printer's flow\nG28"
     assert compose.compose_start(own, home) == own
+
+
+def test_a_share_in_a_profile_is_kept_as_the_number_the_slice_came_to():
+    """A profile's "35%" is a share of another speed. The slice's G-code says the speed
+    it came to, and that number is what a look at the piece steps."""
+    from apothecary.slicer.service import _a_share_as_sliced
+
+    assert _a_share_as_sliced("35%", "30") == "30"
+    assert _a_share_as_sliced("35%", ["30"]) == "30"
+    assert _a_share_as_sliced("35%", "35%") is None, "the G-code gives a share too"
+    assert _a_share_as_sliced("35%", None) is None, "the G-code does not say"
+    assert _a_share_as_sliced("30", "25") is None, "the profile gave a number"
+    assert _a_share_as_sliced(["220"], "220") is None

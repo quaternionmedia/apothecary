@@ -136,6 +136,27 @@ PRINTERS: List[Callable[[Optional[str], Optional[str], Optional[str]], Optional[
 # --- what is sliced, and for which printer ---------------------------------------------
 
 
+
+def _a_share_as_sliced(profiled, sliced) -> Optional[str]:
+    """The number a slice's G-code holds for a setting its profile gives as a share.
+
+    A profile may give a speed as "35%", a share of another setting, where the slicer's
+    G-code says the speed it came to. The number is the one a lever steps, so it is the
+    one kept. None where the profile gave no share, or the G-code gives one too."""
+    if not isinstance(profiled, str) or not profiled.strip().endswith("%"):
+        return None
+    if isinstance(sliced, list):
+        sliced = sliced[0] if sliced else None
+    if sliced is None:
+        return None
+    text = str(sliced).strip()
+    try:
+        float(text)
+    except ValueError:
+        return None
+    return text
+
+
 def part_target(
     name: str,
     site: Optional[str] = None,
@@ -444,6 +465,12 @@ def slice_into(
             if setting.value is None and setting.name in output.config:
                 setting.value = output.config[setting.name]
                 setting.source = f"{module.label} {status.tool.version}'s own, as its G-code's configuration says"
+            elif (as_sliced := _a_share_as_sliced(setting.value, output.config.get(setting.name))) is not None:
+                setting.note = (
+                    f"the profile says {setting.value}; the slice's G-code says "
+                    f"{as_sliced}, which is the value kept"
+                )
+                setting.value = as_sliced
         data = output.gcode.read_bytes()
         # A first-layer ladder: the nozzle set lower strip by strip, and what each strip
         # is said with the slice's values.
