@@ -94,11 +94,12 @@ hearth's `from_table` reads. Each key is optional, and with no file there are no
   or joe's page. Each is an entry as `start`'s, ready at `/` unless named, with the
   member it serves as its `for` ([members it starts](#members-it-starts)).
 - **`pages`** names a member's own page, where its address is not one. joe's API and its
-  page answer on two ports, and alfred, read by a page, has no address. Each is on this
+  page answer on two ports, and alfred, read by a page, has no address. An address may
+  name a view of the page, as alfred's workshop is `/#!/workshop`. Each is on this
   machine: any other is left out, and the log says so. hearth does not read `pages`.
 
 ```json
-{"pages": {"joe": "http://127.0.0.1:<its page's port>/joe", "alfred": "http://127.0.0.1:<its port>"}}
+{"pages": {"joe": "http://127.0.0.1:<its page's port>/joe", "alfred": "http://127.0.0.1:<its port>/#!/workshop"}}
 ```
 
 `serve --carlos URL` adds carlos to the members. The table is read at each use. A
@@ -197,6 +198,7 @@ joe's `/api/workshop/*` and alfred's `/workshop/*`.
 Each window says:
 
 - whether the member answers and how the hub started it, or why it does not answer;
+- its own page, where the table's `pages` names one, as a link that opens in a new tab;
 - what its state says: whether it follows the hub, joe whether it listens and how many
   windows it heard and posted, alfred the jobs, recordings and pictures it holds;
 - whether it holds a token, and its problems with its settings;

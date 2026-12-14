@@ -77,6 +77,8 @@ def url(start_server, tmp_path_factory):
             "alfred": started("alfred", "/healthz"),
         },
         "pull": ["alfred"],
+        # joe's own page, which its window links to; alfred is named none.
+        "pages": {"joe": f"http://127.0.0.1:{free_port()}/joe"},
         # What alfred needs and is no member: a stand-in for its database, kept by the hub.
         "services": {
             "alfred-db": {
@@ -151,7 +153,8 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
             "their own repositories to show: joe listening at a microphone while a job "
             "runs, alfred lining a job up against the camera's recordings. These "
             "stand-ins answer as each does and do nothing else.",
-            "**A member's own page.** Its name in Members opens it in a new tab, as page 25 shows.",
+            "**A member's own page, opened.** Its window links to it where the table "
+            "names one, and its name in Members opens it in a new tab, as page 25 shows.",
             "**A real database, or a real job heard.** alfred's service here is a plain "
             "server standing in for its database. joe's level and alfred's job are the "
             "stand-ins' own, since no microphone is opened and no job runs.",
@@ -178,6 +181,12 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
     expect(joe.locator(".member-lines")).to_contain_text(
         "holds no token: the hub refuses what it says"
     )
+    # Its own page, as the table names it, is a link to a new tab.
+    own = httpx.get(f"{url}/family/roster", timeout=10).json()["members"]
+    own = next(m["page"] for m in own if m["name"] == "joe")
+    link = joe.locator(".member-page a")
+    expect(link).to_have_attribute("href", own)
+    expect(link).to_have_attribute("target", "_blank")
     _whole(page, "family-joe")
     devices = joe.locator("select.member-choice[data-choice='device'] option")
     expect(devices).to_have_text(["the default microphone", MIC, "default (default)"])
@@ -314,6 +323,7 @@ def test_members_driven_from_their_windows(page: Page, url: str, walkthrough):
         "14 jobs, 2 recordings, 30 pictures known; 0 faults", timeout=WITHIN
     )
     expect(alfred.locator(".member-lines")).to_contain_text("its alfred-db: up")
+    expect(alfred.locator(".member-page")).to_be_hidden()  # the table names it no page
     expect(alfred.locator(".member-preview-title")).to_have_text("alfred's latest job, job-0")
     # The job as a timeline: scrubbed to its last picture, the one after it ended.
     said = alfred.locator(".member-timeline-said")

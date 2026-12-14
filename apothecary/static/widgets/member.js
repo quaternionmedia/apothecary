@@ -5,8 +5,9 @@
  * drawn away.
  *
  * What it holds, for whichever member: whether the member answers and where, how the hub
- * started it, what its state says, each choice it keeps -- a drop-down of the options it
- * offers, kept by the member as soon as one is chosen (PUT .../settings) -- and its acts:
+ * started it, its own page as a link where the table names one, what its state says,
+ * each choice it keeps -- a drop-down of the options it offers, kept by the member as
+ * soon as one is chosen (PUT .../settings) -- and its acts:
  * a token handed to it by the hub (POST .../token: made, given straight to the member,
  * never shown; the one it held stops working), its following of the hub started or
  * stopped (POST .../start, .../stop), and, for a member the hub started, the member
@@ -30,7 +31,7 @@ const LOOK_MS = 3000;
 export function mountMember(memberWindow, name, { base = "" } = {}) {
     const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     memberWindow.innerHTML = `<div class="family-ui member-ui" data-member="${esc(name)}">`
-        + '<p class="member-said"><span class="empty">asking…</span></p><ul class="member-lines"></ul>'
+        + '<p class="member-said"><span class="empty">asking…</span></p><p class="member-page" hidden></p><ul class="member-lines"></ul>'
         + '<section class="member-told" hidden><h4 class="member-told-title"></h4><p class="member-told-job"></p>'
         + '<ol class="member-told-items"></ol></section>'
         + '<div class="member-choices"></div><div class="member-acts"></div>'
@@ -86,6 +87,10 @@ export function mountMember(memberWindow, name, { base = "" } = {}) {
         // It answers at its address, or the reason it does not, which names the address.
         const answers = s.reachable ? ` at ${esc(s.url)} answers` : `: <span class="bad">${esc(s.error)}</span>`;
         memberWindow.querySelector(".member-said").innerHTML = `<span class="dot ${dot}"></span>${esc(s.name)}${answers}${esc(processWords(s.process))}`;
+        // Its own page, where the table names one: a link, opened in a new tab.
+        const ownPage = memberWindow.querySelector(".member-page");
+        ownPage.hidden = !s.page;
+        ownPage.innerHTML = s.page ? `its own page: <a href="${esc(s.page)}" target="_blank" rel="noopener" title="Opens ${esc(s.name)}'s own page in a new tab">${esc(s.page)}</a>` : "";
         const token = s.reachable ? [s.token.set ? `holds a token${s.token.from ? ` (${s.token.from})` : ""}` : "holds no token: the hub refuses what it says"] : [];
         // What the hub keeps running for it -- its database, its page -- and how each stands.
         const services = (s.services || []).map((v) => `its ${v.name}: ${v.held ? "stopped here, by a person" : v.state}`);

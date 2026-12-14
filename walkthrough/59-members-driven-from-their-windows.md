@@ -100,7 +100,7 @@ a member is driven from this server's own page, not from 'http://localhost:6283'
 ## What this page does not show
 
 - **The real joe and alfred.** What they do with what they are told is for their own repositories to show: joe listening at a microphone while a job runs, alfred lining a job up against the camera's recordings. These stand-ins answer as each does and do nothing else.
-- **A member's own page.** Its name in Members opens it in a new tab, as page 25 shows.
+- **A member's own page, opened.** Its window links to it where the table names one, and its name in Members opens it in a new tab, as page 25 shows.
 - **A real database, or a real job heard.** alfred's service here is a plain server standing in for its database. joe's level and alfred's job are the stand-ins' own, since no microphone is opened and no job runs.
 - **A token.** None is ever on the page. The hub makes it and hands it to the member, and the answer says only that the member holds one.
 - **What changes on every run.** The members' addresses, on free ports, are blanked in the pictures and written `<port>` in what the page says.
