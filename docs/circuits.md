@@ -12,7 +12,8 @@ is safe to touch.
 
 ## The circuit
 
-A part's circuit is `parts/<part>/circuit.json`, written by hand and held to
+A part's circuit is `parts/<part>/circuit.json`, or `parts/<category>/<part>/circuit.json`
+where the part is in a category's folder. It is written by hand and held to
 `apothecary/circuits/models.py` when it is read. A record that does not hold together is
 refused with its file's name: a pin on a net the record has not, two ranges of a check
 that cover one number, a failure mode allowing an outcome its check cannot show.
@@ -21,7 +22,7 @@ that cover one number, a failure mode allowing an outcome its check cannot show.
 |---|---|
 | `board` | What the board is marked and its size; `placed`, where its places came from; `edges`, a word for an edge; `landmarks`, what a person finds their way by and nothing more is said of |
 | `nets` | A conductor by name, the voltage it should carry, and its side: `motor`, `logic`, `mains` or `unknown` |
-| `connectors` | A socket's pins in order, each with its name and its net. `first` says which end pin 1 is at |
+| `connectors` | A socket's pins in order, each with its name and its net. `first` says which end pin 1 is at, and `rows` how many rows its pins stand in |
 | `components` | A part on the board: what it is, its marking, the nets it joins |
 | `points` | A place a probe goes that is no connector's pin |
 | `checks` | What a person does at the board, and what it may show |
@@ -250,3 +251,52 @@ is inferred and says so. Its places are scaled from the photograph.
 Its failure modes are the ways a spark at the A-CLM socket could have ended the USB
 link, and the two that are not the board's fault. `apothecary circuit show
 anolex_4060_evo_ultra_2` lists them with its checks.
+
+## Common boards
+
+Two boards of `parts/boards` have a circuit, each from its maker's documents and with
+nothing read from a board on the bench.
+
+| Part | What is kept |
+|---|---|
+| `arduino_uno` | The Uno R3's five headers pin by pin, its USB socket and DC jack, the processor, the USB chip, both regulators, the fuse and the switch in USB's 5 V. Its failures tell the DC jack's regulator from USB's 5 V, a computer that does not see the board from a processor that does not take a sketch |
+| `raspberry_pi_4` | The Pi 4's 40-pin header, its USB-C power socket and its two lights. Its failures tell a supply that sags from a board that makes no 3.3 V, and both from a board that is powered and cannot start |
+
+Raspberry Pi publishes no schematic of the whole board, so what is past the Pi's header
+is `community` and says so. Each is placed on the garage's bench, so its piece's ring has
+Part › View › Circuit.
+
+Where a board's failure may be its cable's, its fix says to check the cable first.
+
+## Cables
+
+A cable is kept as a circuit too: its two plugs are its connectors, its wires its nets,
+and its failures the ways a cable fails. `parts/cables` holds them.
+
+| Part | |
+|---|---|
+| `usb_a_to_b` | USB-A to USB-B: a printer, an Arduino Uno |
+| `usb_a_to_micro_b` | USB-A to Micro-B: a development board, a controller |
+| `usb_a_to_c` | USB-A to USB-C, a USB 2.0 cable |
+
+```bash
+apothecary circuit read desk-cable power-short clear --part usb_a_to_b
+apothecary circuit diagnose desk-cable
+```
+
+The checks are taken with the cable out of everything: ohms across the two power wires
+first, then continuity along each wire from plug to plug and from shell to shell, then
+the same while the cable is bent. Plugging it between a port and a device that work is
+last, and is not offered for a cable that read shorted.
+
+The failures tell a **charging cable**, made without data wires, from a cable with one
+data wire broken; a broken power or return wire; a wire that is broken inside its jacket
+and touches as the cable lies; and a cable with no braid. For `usb_a_to_c` the resistor
+in the C plug is read as well: about 56 kΩ from CC to VBUS is right, and a lower one
+tells a device it may draw more than an A port gives.
+
+A Micro-B or C plug's contacts are too fine for a meter's probes. A breakout board with
+the matching socket brings them out.
+
+A cable is not drawn and stands on no site, so it is read and diagnosed at the command
+line and has no Circuit window.

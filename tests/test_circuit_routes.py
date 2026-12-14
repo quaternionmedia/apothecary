@@ -39,6 +39,7 @@ def test_a_part_s_circuit_comes_with_its_map_and_the_diagnosis_of_nothing_read(c
         "side": "motor",
         "nets": ["24V", "A-DIR", "A-EN", "A-STP", "GND"],
         "pins": 5,
+        "rows": 1,
         "how": "silkscreen",
         "number": 1,
     }

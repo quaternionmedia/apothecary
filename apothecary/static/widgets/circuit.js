@@ -192,11 +192,15 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const svg = $("circuit-map");
         const wide = c.board.wide || 100, deep = c.board.deep || 60;
         const y = (v) => deep - v;
+        // A mark, a letter and a word are sized for a board the router's size and drawn
+        // smaller on a smaller one, down to half, so a small board is not all marks.
+        const k = Math.max(0.5, Math.min(1, (wide + 28) / 195));
+        svg.style.setProperty("--k", k);
         // Room about the board: enough for an edge's word, and more on an edge a letter
-        // of the next check stands outside.
+        // of the next check stands outside, the letter between the board and the word.
         const nearest = (t) => [[t.at.x, "left"], [wide - t.at.x, "right"], [y(t.at.y), "top"], [deep - y(t.at.y), "bottom"]].sort((a, b) => a[0] - b[0])[0][1];
         const lettered = new Set(probes().map(drawn).map(nearest));
-        const room = (edge) => (lettered.has(edge) ? 14 : 7);
+        const room = (edge) => (lettered.has(edge) ? 18 : 7) * k;
         const pad = { left: room("left"), right: room("right"), top: room("top"), bottom: room("bottom") };
         svg.setAttribute("viewBox", `${-pad.left} ${-pad.top} ${wide + pad.left + pad.right} ${deep + pad.top + pad.bottom}`);
         const approx = !c.board.placed || c.board.placed.how === "inferred";
@@ -205,29 +209,32 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             parts.push(`<g class="landmark"><rect x="${l.at.x - l.wide / 2}" y="${y(l.at.y) - l.deep / 2}" width="${l.wide}" height="${l.deep}" rx="1"/><title>${esc(l.name)}: a landmark, not part of the circuit kept here</title></g>`);
         }
         const edges = c.board.edges || {};
-        if (edges.left) parts.push(`<text class="edge" transform="translate(${-pad.left + 4} ${deep / 2}) rotate(-90)">${esc(edges.left)}</text>`);
-        if (edges.right) parts.push(`<text class="edge" transform="translate(${wide + pad.right - 4} ${deep / 2}) rotate(90)">${esc(edges.right)}</text>`);
-        if (edges.top) parts.push(`<text class="edge" x="${wide / 2}" y="${-pad.top + 5}">${esc(edges.top)}</text>`);
-        if (edges.bottom) parts.push(`<text class="edge" x="${wide / 2}" y="${deep + pad.bottom - 2}">${esc(edges.bottom)}</text>`);
-        parts.push(`<g class="scale"><line x1="${wide - 10}" y1="${deep + 3}" x2="${wide}" y2="${deep + 3}"/><text x="${wide - 5}" y="${deep + 7}">10 mm</text></g>`);
+        if (edges.left) parts.push(`<text class="edge" transform="translate(${-pad.left + 4 * k} ${deep / 2}) rotate(-90)">${esc(edges.left)}</text>`);
+        if (edges.right) parts.push(`<text class="edge" transform="translate(${wide + pad.right - 4 * k} ${deep / 2}) rotate(90)">${esc(edges.right)}</text>`);
+        if (edges.top) parts.push(`<text class="edge" x="${wide / 2}" y="${-pad.top + 5 * k}">${esc(edges.top)}</text>`);
+        if (edges.bottom) parts.push(`<text class="edge" x="${wide / 2}" y="${deep + pad.bottom - 2 * k}">${esc(edges.bottom)}</text>`);
+        if (!lettered.has("bottom")) parts.push(`<g class="scale"><line x1="${wide - 10}" y1="${deep + 3 * k}" x2="${wide}" y2="${deep + 3 * k}"/><text x="${wide - 5}" y="${deep + 6.5 * k}">10 mm</text></g>`);
         const weigh = weights();
         const at = probes();
-        const size = (t) => (t.kind === "connector" ? Math.max(7, t.pins * 2.5 + 2) : 7);
+        // A connector is as long as its pins at their pitch, a row of them; anything else
+        // is a square.
+        const size = (t) => (t.kind === "connector" ? Math.max(7 * k, Math.min(wide * 0.8, (t.pins / (t.rows || 1)) * 2.54)) : 7 * k);
         for (const t of c.map) {
-            const x = t.at.x, yy = y(t.at.y), w = size(t);
+            const x = t.at.x, yy = y(t.at.y), w = size(t), h = 7 * k;
             const cls = `thing ${t.kind} side-${t.side}${st.chosen === t.name ? " chosen" : ""}${at.includes(t.name) ? " probed" : ""}${st.net && t.nets.includes(st.net) ? " on-net" : ""}`;
             const halo = weigh[t.name]
                 ? (t.kind === "point"
-                    ? `<circle class="halo" cx="${x}" cy="${yy}" r="5.2" opacity="${(0.25 + 0.75 * weigh[t.name]).toFixed(2)}"/>`
-                    : `<rect class="halo" x="${x - w / 2 - 1.6}" y="${yy - 5.1}" width="${w + 3.2}" height="10.2" rx="2.4" opacity="${(0.25 + 0.75 * weigh[t.name]).toFixed(2)}"/>`)
+                    ? `<circle class="halo" cx="${x}" cy="${yy}" r="${5.2 * k}"/>`
+                    : `<rect class="halo" x="${x - w / 2 - 1.6 * k}" y="${yy - h / 2 - 1.6 * k}" width="${w + 3.2 * k}" height="${h + 3.2 * k}" rx="${2.4 * k}"/>`)
                 : "";
             const shape = t.kind === "point"
-                ? `<circle class="mark" cx="${x}" cy="${yy}" r="3.4"/>`
-                : `<rect class="mark" x="${x - w / 2}" y="${yy - 3.5}" width="${w}" height="7" rx="${t.kind === "component" ? 0.6 : 1.8}"/>`;
-            parts.push(`<g class="${cls}" data-thing="${esc(t.name)}">${halo}${shape}<text x="${x}" y="${yy + 1.6}">${t.number}</text><title>${t.number} ${esc(t.name)}: a ${KINDS[t.kind]}, ${esc(SIDES[t.side])}</title></g>`);
+                ? `<circle class="mark" cx="${x}" cy="${yy}" r="${3.4 * k}"/>`
+                : `<rect class="mark" x="${x - w / 2}" y="${yy - h / 2}" width="${w}" height="${h}" rx="${(t.kind === "component" ? 0.6 : 1.8) * k}"/>`;
+            parts.push(`<g class="${cls}" data-thing="${esc(t.name)}">${halo}${shape}<text x="${x}" y="${yy + 1.6 * k}">${t.number}</text><title>${t.number} ${esc(t.name)}: a ${KINDS[t.kind]}, ${esc(SIDES[t.side])}</title></g>`);
         }
         // The next check's two places: a letter each, outside the board's nearest edge
-        // with a line to its mark, so that no letter covers a mark or its number.
+        // with a line to its mark, so that no letter covers a mark or its number. Two
+        // pins of one connector are one letter-pair at its mark.
         const spots = at.map(drawn);
         const badges = [];
         const seen = new Set();
@@ -238,23 +245,23 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             const x = t.at.x, yy = y(t.at.y);
             const near = nearest(t);
             const b = { letter, x, y: yy, near, bx: x, by: yy };
-            if (near === "left") b.bx = -pad.left + 9;
-            if (near === "right") b.bx = wide + pad.right - 9;
-            if (near === "top") b.by = -pad.top + 9;
-            if (near === "bottom") b.by = deep + pad.bottom - 9;
+            if (near === "left") b.bx = -6 * k;
+            if (near === "right") b.bx = wide + 6 * k;
+            if (near === "top") b.by = -6 * k;
+            if (near === "bottom") b.by = deep + 6 * k;
             badges.push(b);
         });
         // Two at one edge stand apart along it.
         if (badges.length === 2 && badges[0].near === badges[1].near) {
             const along = badges[0].near === "left" || badges[0].near === "right" ? "by" : "bx";
             const gap = badges[1][along] - badges[0][along];
-            if (Math.abs(gap) < 9) {
-                const push = (9 - Math.abs(gap)) / 2 * (gap < 0 ? -1 : 1);
+            if (Math.abs(gap) < 9 * k) {
+                const push = (9 * k - Math.abs(gap)) / 2 * (gap < 0 ? -1 : 1);
                 badges[0][along] -= push; badges[1][along] += push;
             }
         }
         for (const b of badges) {
-            parts.push(`<g class="probe"><line x1="${b.bx}" y1="${b.by}" x2="${b.x}" y2="${b.y}"/><circle cx="${b.bx}" cy="${b.by}" r="${b.letter.length > 1 ? 4.8 : 3.6}"/><text x="${b.bx}" y="${b.by + 1.6}">${b.letter}</text></g>`);
+            parts.push(`<g class="probe"><line x1="${b.bx}" y1="${b.by}" x2="${b.x}" y2="${b.y}"/><circle cx="${b.bx}" cy="${b.by}" r="${(b.letter.length > 1 ? 4.8 : 3.6) * k}"/><text x="${b.bx}" y="${b.by + 1.5 * k}">${b.letter}</text></g>`);
         }
         svg.innerHTML = parts.join("");
     }
@@ -268,9 +275,10 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const c = st.circuit;
         const TITLE = 20 * 1.27;
         const col = (x) => { let k = 0; s.columns.forEach(([cx], i) => { if (x >= cx - 0.01) k = i; }); return k; };
-        const cols = s.columns.map(([x, title]) => ({ x, title, right: x, bottom: TITLE, parts: [] }));
+        const cols = s.columns.map(([x, title]) => ({ x, title, right: x, bottom: TITLE, parts: [], any: false }));
         for (const y of s.symbols) {
             const k = cols[col(y.x)];
+            k.any = true;
             k.right = Math.max(k.right, y.x + y.wide);
             k.bottom = Math.max(k.bottom, y.y + y.deep);
         }
@@ -286,14 +294,15 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         cols.forEach((k) => {
             k.dx = stacked ? cols[0].x - k.x : 0;
             k.dy = stacked ? down : 0;
-            if (stacked) down += k.bottom - top + 8;
+            if (stacked && k.any) down += k.bottom - top + 8;
         });
         if (stacked) { wide = Math.max(...cols.map((k) => k.right - k.x)) + 11; deep = down; }
         svg.setAttribute("viewBox", `${left} ${top} ${wide} ${deep}`);
         svg.style.width = `min(100%, ${Math.round(wide * SHEET_MOST)}px)`;
         const weigh = weights(), at = probes();
         const side = (net) => (c.nets.find((n) => n.name === net) || {}).side || "unknown";
-        cols.forEach((k) => k.parts.push(`<text class="column" x="${k.x}" y="${TITLE}">${esc(k.title)}</text>`));
+        // A column with nothing in it has no title, and takes no room when stacked.
+        cols.forEach((k) => { if (k.any) k.parts.push(`<text class="column" x="${k.x}" y="${TITLE}">${esc(k.title)}</text>`); });
         for (const w of s.wires) cols[col(w.x1 - 6)].parts.push(`<line class="wire" x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}"/>`);
         for (const [x, y] of s.unjoined) cols[col(x - 6)].parts.push(`<path class="unjoined" d="M${x - 0.8} ${y - 0.8}l1.6 1.6m0 -1.6l-1.6 1.6"><title>on no net</title></path>`);
         for (const l of s.labels) {
@@ -310,7 +319,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
             cols[col(y.x)].parts.push(`<g class="${cls}" data-thing="${esc(y.name)}">${halo}<rect class="mark" x="${y.x}" y="${y.y}" width="${y.wide}" height="${y.deep}" rx="0.6"/><text class="ref" x="${y.x}" y="${y.y - 5}">${esc(y.ref)}${n ? ` · map ${n.number}` : ""}</text><text class="name" x="${y.x}" y="${y.y - 2}">${esc(y.name)}</text>${pins}${none}${letters ? `<g class="probe"><circle cx="${y.x - 3.6}" cy="${y.y + 2.6}" r="${letters.length > 1 ? 3.4 : 2.4}"/><text x="${y.x - 3.6}" y="${y.y + 3.6}">${letters}</text></g>` : ""}<title>${esc(y.ref)} ${esc(y.name)}: a ${KINDS[y.kind]}, ${esc(SIDES[y.side])}</title></g>`);
         }
         svg.innerHTML = cols.map((k) => `<g class="col" transform="translate(${k.dx} ${k.dy})">${k.parts.join("")}</g>`).join("");
-        $("circuit-sheet-said").textContent = `Laid out by rule from the record, not the maker's schematic${stacked ? "; its three columns stand one under another in a window this narrow" : ""}. A component's pins are its nets: which leg is which is not kept.`;
+        $("circuit-sheet-said").textContent = `Laid out by rule from the record, not the maker's schematic${stacked ? "; its columns stand one under another in a window this narrow" : ""}. A component's pins are its nets: which leg is which is not kept.`;
     }
 
     // The nets, a button each: one pressed is lit on the drawing shown, its pins on the
@@ -417,6 +426,15 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         box.innerHTML = lines.join("");
     }
 
+    // A place that is a connector's pin, said after the connector's name: its number,
+    // and its name where that is not the number again.
+    const pinSaid = (place, mark) => {
+        const socket = st.circuit.connectors.find((k) => k.name === mark);
+        if (!socket || !place.startsWith(`${mark}.`)) return "";
+        const which = place.slice(mark.length + 1);
+        const pin = socket.pins.find((p) => String(p.number) === which || p.name.toLowerCase() === which.toLowerCase());
+        return pin ? `, pin ${pin.number} ${pin.name}` : "";
+    };
     const title = (mode) => (st.circuit.modes.find((m) => m.name === mode) || { title: mode }).title;
 
     function drawSaid() {
@@ -444,7 +462,7 @@ export function mountCircuit(root, { base = "", say = null } = {}) {
         const at = check ? probes() : [];
         where.hidden = !at.length;
         where.innerHTML = at.length
-            ? `<span class="s">Probe at</span> ${at.map((name, i) => `<button type="button" class="circuit-probe" data-thing="${esc(name)}" title="Choose ${esc(name)} on the drawing"><span class="at">${"AB"[i]}</span> <b>${drawn(name).number}</b> ${esc(name)}</button>`).join(" ")}`
+            ? `<span class="s">Probe at</span> ${at.map((name, i) => `<button type="button" class="circuit-probe" data-thing="${esc(name)}" title="Choose ${esc(name)} on the drawing"><span class="at">${"AB"[i]}</span> <b>${drawn(name).number}</b> ${esc(name)}${esc(pinSaid(check.between.filter((ref) => markOf(ref))[i], name))}</button>`).join(" ")}`
             : "";
         const held = d.held.map((h) => `<p class="s held">Later: ${esc(h.words)}</p>`).join("");
         if (check) {

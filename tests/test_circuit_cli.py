@@ -45,7 +45,7 @@ def test_circuit_show_says_each_pin_and_where_it_came_from(state):
 
 
 def test_circuit_read_files_a_reading_and_says_what_it_changed(state):
-    out = run("read", "bench", "supply-short", "480")
+    out = run("read", "bench", "supply-short", "480", "--part", ROUTER)
     assert out.exit_code == 0, out.output
     lines = out.output.splitlines()
     assert lines[0] == "r1 supply-short: 480 Ω, clear"
@@ -62,15 +62,15 @@ def test_circuit_read_files_a_reading_and_says_what_it_changed(state):
 
 
 def test_circuit_read_refuses_what_is_no_reading(state):
-    out = run("read", "bench", "rail-5v", "plenty")
+    out = run("read", "bench", "rail-5v", "plenty", "--part", ROUTER)
     assert out.exit_code == 1
     assert "rail-5v is read in V, or as one of: missing, low, good, high" in out.output
-    assert run("read", "bench", "rail-9v", "9").exit_code == 1
-    assert "7 of 7 remain." in run("diagnose", "bench").output
+    assert run("read", "bench", "rail-9v", "9", "--part", ROUTER).exit_code == 1
+    assert "7 of 7 remain." in run("diagnose", "bench", "--part", ROUTER).output
 
 
 def test_circuit_undo_takes_a_reading_out_of_the_diagnosis(state):
-    run("read", "bench", "supply-short", "0.2")
+    run("read", "bench", "supply-short", "0.2", "--part", ROUTER)
     assert (
         "One remains: A part across the 24 V supply failed shorted."
         in run("diagnose", "bench").output
@@ -83,7 +83,7 @@ def test_circuit_undo_takes_a_reading_out_of_the_diagnosis(state):
 
 def test_circuit_diagnose_says_what_was_read_what_is_ruled_out_and_what_remains(state):
     for check, value in (("supply-short", "480"), ("browned-pin", "ground"), ("rail-5v", "5.02")):
-        assert run("read", "bench", check, value).exit_code == 0
+        assert run("read", "bench", check, value, "--part", ROUTER).exit_code == 0
     out = run("diagnose", "bench").output
     assert "read r3 rail-5v: 5.02 V, good" in out
     assert "The spark's kick damaged the 5 V converter: ruled out, rail-5v read good" in out
@@ -93,7 +93,7 @@ def test_circuit_diagnose_says_what_was_read_what_is_ruled_out_and_what_remains(
 
 
 def test_circuit_export_writes_the_seam_codecarto_reads(state, tmp_path):
-    run("read", "bench", "supply-short", "480")
+    run("read", "bench", "supply-short", "480", "--part", ROUTER)
     out = run("export", "bench")
     assert out.exit_code == 0, out.output
     document = json.loads(out.output)
@@ -120,13 +120,15 @@ def test_circuit_export_writes_the_seam_codecarto_reads(state, tmp_path):
 
 def test_a_board_with_no_readings_names_its_part_once(state, tmp_path, monkeypatch):
     # One part has a circuit: a board's part need not be said.
+    folder = tmp_path / "parts" / "toy_board"
+    folder.mkdir(parents=True)
+    (folder / "circuit.json").write_text(json.dumps({**board(), "part": "toy_board"}))
+    monkeypatch.setattr(record, "repo_root", lambda: tmp_path)
     assert run("diagnose", "bench").exit_code == 0
     # Two have: it must.
-    for name in ("toy_board", "toy_two"):
-        folder = tmp_path / "parts" / name
-        folder.mkdir(parents=True)
-        (folder / "circuit.json").write_text(json.dumps({**board(), "part": name}))
-    monkeypatch.setattr(record, "repo_root", lambda: tmp_path)
+    folder = tmp_path / "parts" / "toy_two"
+    folder.mkdir(parents=True)
+    (folder / "circuit.json").write_text(json.dumps({**board(), "part": "toy_two"}))
     out = run("diagnose", "bench")
     assert out.exit_code == 1
     assert "name its part with --part (toy_board, toy_two)" in out.output

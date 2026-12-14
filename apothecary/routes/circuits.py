@@ -76,6 +76,7 @@ def _drawn(circuit: Circuit) -> List[Dict[str, Any]]:
                     "side": _side(circuit, [p.net for p in socket.pins]),
                     "nets": sorted({p.net for p in socket.pins if p.net}),
                     "pins": len(socket.pins),
+                    "rows": socket.rows,
                     "how": socket.source.how,
                 }
             )

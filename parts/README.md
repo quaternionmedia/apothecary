@@ -13,6 +13,7 @@ parts/
 ├── cameras/                a category: the library's webcam, and mounts for it
 │   ├── webcam/             webcam.scad and part.json
 │   └── webcam_desk_stand/  part.json tags it a stub, as it does the clamp arm and the ceiling mount
+├── cables/                 a category of circuits alone: each folder a circuit.json, a USB cable's wires and failures
 ├── dust/                   a category: a round end of a dust system, and the adapter between two
 │   ├── dust_port/          dust_port.scad, written from its Python: one part, its sizes its presets
 │   └── hose_adapter/       hose_adapter.scad, written from its Python, its parameters its two ends

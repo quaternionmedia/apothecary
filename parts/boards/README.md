@@ -28,3 +28,7 @@ Python wrapper -- see `docs/geometry-from-elsewhere.md`. They contain no one
 else's mesh: the dimensions are the specifications the makers publish, or
 assumed where a maker publishes none, and the models are this repository's
 own, MIT.
+
+`arduino_uno` and `raspberry_pi_4` each have a `circuit.json` beside the SCAD: the
+board's headers pin by pin, how it is powered and the ways it fails
+([docs/circuits.md](../../docs/circuits.md#common-boards)).

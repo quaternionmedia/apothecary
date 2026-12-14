@@ -34,12 +34,12 @@
 #circuit-map .outline { fill: #18301f; stroke: #3d6b4a; stroke-width: 0.5; }
 #circuit-map .outline.approx { stroke-dasharray: 2.4 1.6; }
 #circuit-map .landmark rect { fill: #23382a; stroke: #35523f; stroke-width: 0.3; }
-#circuit-map .edge { font-size: 4.2px; fill: #9aa69a; text-anchor: middle; letter-spacing: 0.2px; }
+#circuit-map .edge { font-size: calc(4.2px * var(--k, 1)); fill: #9aa69a; text-anchor: middle; letter-spacing: 0.2px; }
 #circuit-map .scale line { stroke: #9aa69a; stroke-width: 0.6; }
-#circuit-map .scale text { font-size: 3px; fill: #9aa69a; text-anchor: middle; }
+#circuit-map .scale text { font-size: calc(3px * var(--k, 1)); fill: #9aa69a; text-anchor: middle; }
 #circuit-map .thing { cursor: pointer; }
 #circuit-map .thing .mark { stroke-width: 0.5; }
-#circuit-map .thing text { font-size: 4.8px; font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; }
+#circuit-map .thing text { font-size: calc(4.8px * var(--k, 1)); font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; }
 #circuit-map .side-motor .mark { fill: #8f4a17; stroke: #f0a868; }
 #circuit-map .side-logic .mark { fill: #1c5a96; stroke: #7dbdf2; }
 #circuit-map .side-both .mark { fill: #62438f; stroke: #c0a6ea; }
@@ -49,9 +49,11 @@
 #circuit-map .probed .mark { stroke: #7df2c8; stroke-width: 1.1; }
 #circuit-map .on-net .mark { stroke: #7df2c8; stroke-width: 1.1; stroke-dasharray: 1.6 0.9; }
 #circuit-map .chosen .mark { stroke: #fff; stroke-width: 1.4; }
+/* A letter and its line are over the marks and take no click from them. */
+#circuit-map .probe, #circuit-sheet .probe { pointer-events: none; }
 #circuit-map .probe line { stroke: #7df2c8; stroke-width: 0.6; stroke-dasharray: 2 1.4; }
 #circuit-map .probe circle { fill: #0f2a22; stroke: #7df2c8; stroke-width: 0.7; }
-#circuit-map .probe text { font-size: 4px; font-weight: 700; fill: #7df2c8; text-anchor: middle; }
+#circuit-map .probe text { font-size: calc(4px * var(--k, 1)); font-weight: 700; fill: #7df2c8; text-anchor: middle; }
 #circuit-placed { margin: 0.25rem 0; font-size: 0.74rem; color: var(--ink-2); }
 
 .circuit-key { list-style: none; margin: 0.25rem 0; padding: 0; font-size: 0.74rem; color: var(--ink-2); display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.1rem 0.8rem; }

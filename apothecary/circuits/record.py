@@ -1,4 +1,6 @@
-"""A part's circuit, read from beside the part: ``parts/<part>/circuit.json``.
+"""A part's circuit, read from beside the part: ``parts/<part>/circuit.json``, or
+``parts/<category>/<part>/circuit.json`` where the part is in a category's folder
+(``parts/boards/arduino_uno``, ``parts/cables/usb_a_to_b``).
 
 The record is a person's, written by hand from what the board, its maker and readings
 say. It is read whole and held to ``models.Circuit``: a pin on a net the record has not,
@@ -42,16 +44,25 @@ def read(path: Path) -> Circuit:
         raise Refused(f"{path.parent.name}/{path.name}: {_why(exc)}") from exc
 
 
+def _files(root: Optional[Path]) -> List[Path]:
+    """Every circuit kept: beside a part, or beside a part in a category's folder."""
+    folder = (root or repo_root()) / "parts"
+    if not folder.is_dir():
+        return []
+    return sorted([*folder.glob(f"*/{FILE}"), *folder.glob(f"*/*/{FILE}")])
+
+
 def path_of(part: str, root: Optional[Path] = None) -> Path:
+    """Where ``part``'s circuit is kept, or would be were it a part of no category."""
+    for path in _files(root):
+        if path.parent.name == part:
+            return path
     return (root or repo_root()) / "parts" / part / FILE
 
 
 def parts(root: Optional[Path] = None) -> List[str]:
     """Every part with a circuit kept beside it, by name."""
-    folder = (root or repo_root()) / "parts"
-    if not folder.is_dir():
-        return []
-    return sorted(p.parent.name for p in folder.glob(f"*/{FILE}"))
+    return sorted(p.parent.name for p in _files(root))
 
 
 def of(part: str, root: Optional[Path] = None) -> Circuit:

@@ -73,6 +73,7 @@ GROUPS = {
             "apothecary/routes/circuits.py",
             "apothecary/static/widgets/circuit.*",
             "parts/*/circuit.json",
+            "parts/*/*/circuit.json",
             "apothecary/firmware/*",
             "apothecary/control_loops.py",
             "apothecary/loop_document.py",
@@ -106,6 +107,7 @@ GROUPS = {
         ),
         "tests": (
             "test_circuits.py",
+            "test_circuit_records.py",
             "test_circuit_router_board.py",
             "test_circuit_cli.py",
             "test_circuit_routes.py",

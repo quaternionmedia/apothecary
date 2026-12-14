@@ -114,11 +114,13 @@ class Pin(BaseModel):
 
 class Connector(BaseModel):
     """A socket or header: its pins in order. ``first`` says which end pin 1 is at,
-    since a count means nothing without it."""
+    since a count means nothing without it. ``rows`` is how many rows its pins stand
+    in, for how long it is drawn."""
 
     name: str = Field(..., pattern=NAME)
     words: str = ""
     first: str = ""
+    rows: int = Field(1, ge=1)
     pins: List[Pin] = Field(..., min_length=1)
     at: Optional[At] = None
     source: From

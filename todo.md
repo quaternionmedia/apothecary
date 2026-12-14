@@ -8,6 +8,10 @@ here: run `apothecary problems`.
 - A circuit's KiCad schematic joins pins by their nets' names, with no wire drawn from
   one box to another, and a KiCad schematic is not read into a record. KiCad is not
   among what `apothecary check` lists ([docs/circuits.md](docs/circuits.md#as-a-schematic-and-in-kicad)).
+- The Uno's and the Pi's circuits are from their makers' documents, with nothing read
+  from a board on the bench, and what is past the Pi's header is from what people who
+  mend them report. A cable has no drawn part: it is diagnosed at the command line and
+  has no Circuit window ([docs/circuits.md](docs/circuits.md#cables)).
 - A board's circuit is written out for codecarto and nothing there reads it: the
   reader of the seam, its routes and its panel are codecarto's own change
   ([docs/circuits.md](docs/circuits.md#written-out-for-codecarto)).

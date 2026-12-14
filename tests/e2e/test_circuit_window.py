@@ -269,3 +269,34 @@ def test_schematic_shows_the_circuit_as_one_sheet_and_a_net_s_name_lights_its_pi
         "class"
     )
     expect(window.locator("#circuit-chosen")).to_be_in_viewport()
+
+
+@pytest.mark.e2e
+def test_a_common_board_s_ring_shows_its_circuit_and_names_the_pins_to_probe(page: Page, url: str):
+    open_garage(page, url)
+    rings.on_row(page, "raspberry_pi_4", "Part", "View", "Circuit", "Circuit")
+    said(page, "raspberry_pi_4's board in Part › Circuit")
+    window = _circuit(page)
+    expect(window.locator("#circuit-title")).to_have_text(
+        "Circuit: raspberry_pi_4, Raspberry Pi 4 Model B"
+    )
+    # Nothing is read on it: every failure remains, and the first check is with no power.
+    expect(window.locator("#circuit-board-said")).to_have_text(
+        "nothing is read on a board of this part yet"
+    )
+    expect(window.locator("#circuit-said p").first).to_have_text("6 of 6 remain.")
+    expect(window.locator("#circuit-said p.power b")).to_have_text("POWER OFF")
+    # Both places are pins of the one header: each button names its pin, and the header's
+    # mark wears both letters.
+    expect(window.locator(".circuit-probe")).to_have_text(["A 1 J8, pin 2 5V", "B 1 J8, pin 6 GND"])
+    expect(window.locator("#circuit-map .probe text")).to_have_text("A B")
+    # The command that files the first reading names the part, since no board is filed.
+    expect(window.locator("#circuit-next code")).to_have_text(
+        "apothecary circuit read bench supply-short VALUE --part raspberry_pi_4"
+    )
+    # Its forty pins are the header's, in a mark no longer than the board.
+    window.locator("#circuit-map [data-thing='J8']").click()
+    expect(window.locator("#circuit-chosen ol.pins li")).to_have_count(40)
+    mark = window.locator("#circuit-map [data-thing='J8'] .mark").bounding_box()
+    board = window.locator("#circuit-map .outline").bounding_box()
+    assert mark["width"] < board["width"]
