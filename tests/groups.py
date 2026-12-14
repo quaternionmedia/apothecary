@@ -162,6 +162,9 @@ GROUPS = {
             "apothecary/routes/cabinet.py",
             "apothecary/cli/cabinet.py",
             "apothecary/static/widgets/feedback.js",
+            # A machine's tool, what follows from it, and the site's rack of the others.
+            "apothecary/rack.py",
+            "apothecary/routes/rack.py",
             "parts/router_coupon/*",
             "parts/router_emoji/*",
             "parts/badge/*",
@@ -196,6 +199,7 @@ GROUPS = {
             "test_first_layer_js.py",
             "test_first_layer_offset.py",
             "test_slicer_nozzle.py",
+            "test_rack.py",
             "test_slicer_parking.py",
             "test_print_area.py",
         ),

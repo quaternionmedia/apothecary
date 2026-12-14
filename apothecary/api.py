@@ -153,6 +153,7 @@ from .routes.part_edits import router as part_edits_router
 from .routes.pictures import router as pictures_router
 from .routes.procedures import router as procedures_router
 from .routes.projector import router as projector_router
+from .routes.rack import router as rack_router
 from .routes.readme import router as readme_router
 from .routes.surfaces import router as surfaces_router
 from .routes.tour import router as tour_router
@@ -352,6 +353,7 @@ app.include_router(layer_settings_router)
 # A printer's bed readings and the shims that level it, and what they fit (docs/bed-shims.md).
 app.include_router(bed_router)
 app.include_router(lighting_router)
+app.include_router(rack_router)
 # The Airgap panel's metrics document: its schema, and a copied document read back.
 app.include_router(airgap_router)
 # The bench as carlos reads a rig: a site's boards and their USB leads as a carlos.patch.

@@ -130,6 +130,7 @@ hold everything else.
 | [The toolpath preview](toolpath-preview.md) | Where a file's tool goes, drawn in the world before anything is sent, for a print and for a cut |
 | [The toolpath](cam.md) | The router's toolpath, written from the cuts a part declares, and the cut measured as cut |
 | [The slicer](slicer.md) | OrcaSlicer installed and pinned, the printer's profile kept with its part, and a part sliced for the pinned printer |
+| [The tool](tool.md) | A machine's bit or nozzle: the site's rack of those not fitted, what a toolpath or a slice takes from the one fitted, and the Tool's windows |
 | [The Airgap](airgap.md) | The `airgap` part, a rotor and stator pair computed in its SCAD, and the Airgap window that models it |
 | [The cabinet](cabinet.md) | A part's cabinet, with a drawer for each piece made of it: the Feedback window, `/cabinet` and `apothecary cabinet` |
 | [Bed shims](bed-shims.md) | A bed levelled on its solid mounts: the heated pair probed, the least shims computed, the bow no shim fixes, and `apothecary bed` |
