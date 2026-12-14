@@ -5,6 +5,13 @@ here: run `apothecary problems`.
 
 ## Open in this repository
 
+- A board's circuit is written out for codecarto and nothing there reads it: the
+  reader of the seam, its routes and its panel are codecarto's own change
+  ([docs/circuits.md](docs/circuits.md#written-out-for-codecarto)).
+- The router's board is kept from its maker's photograph, not from the board on the
+  bench. No reading is filed of it: `pin-order` confirms its A-CLM socket, and a
+  ruler its size. On the Circuit window's map, names of things that stand close
+  together overlap.
 - A piece larger than the router's table cut as several files: planned and
   decided, not built ([the plan](docs/plans/split-cuts-2026-12-13.md)). Its
   spoilboard's pin pitch is left to the building.
