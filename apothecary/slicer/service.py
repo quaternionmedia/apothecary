@@ -52,6 +52,7 @@ from . import (
     filaments,
     first_layer_ladder,
     first_layer_offset,
+    nozzle,
     parking,
     print_area,
     tuning,
@@ -343,7 +344,10 @@ def slice_into(
     # The settings the printer's tuning holds, fed back from pieces it made, over its profile.
     # The filament loaded on the printer, where its profile chooses one, then the
     # settings its tuning holds for that filament, fed back from pieces it made.
-    profile = filaments.chosen(printer.profile, printer.at.site, printer.at.path, module.id)
+    # The slicer's machine for the nozzle fitted to the printer, where that is not the
+    # profile's own, before the filament, whose choices are that machine's.
+    profile = nozzle.applied(printer.profile, printer.at.site, printer.at.path, module.id)
+    profile = filaments.chosen(profile, printer.at.site, printer.at.path, module.id)
     profile = tuning.applied(profile, printer.at.site, printer.at.path, module.id)
     # The first-layer offset kept for the printer, where its profile's start names it.
     profile = first_layer_offset.applied(profile, printer.at.site, printer.at.path, module.id)

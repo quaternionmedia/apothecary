@@ -55,6 +55,9 @@ and the task carries the slice's answer once it ends:
   every filament it can load (the slicer's profiles of its vendor that fit its
   machine); ``POST /slicer/filaments/loaded`` ``{site, printer, filament, note}``:
   another loaded, its next slices made with it (slicer/filaments.py).
+- ``GET /slicer/nozzle?site=&printer=``: the nozzle fitted to the printer, the slicer's
+  machine and process its slices take for that bore, the bores the installed slicer has
+  the machine for (slicer/nozzle.py).
 - ``POST /slicer/first-layer/offset`` ``{site, printer, offset, note}``: the printer's
   first-layer offset kept, mm, negative lower: its next slices are made with it, as
   OrcaSlicer's ``z_offset`` (slicer/first_layer_offset.py). ``GET /slicer/first-layer``
@@ -79,7 +82,7 @@ from .. import bed_shims, cabinet
 from .. import print_faults as pf
 from ..firmware.models import Port
 from ..firmware.tasks import Running, TaskBusy, TaskRunner
-from . import compose, filaments, first_layer_offset, parking, print_area, service, tuning
+from . import compose, filaments, first_layer_offset, nozzle, parking, print_area, service, tuning
 from .models import SliceRecord, SlicerStatus
 from .modules import NotInstalled, SlicerError, chosen_id, get_module, modules, reset_modules
 from .profiles import printers
@@ -503,9 +506,11 @@ def _printer_profile(site: str, printer: str):
 def slicer_filaments(
     site: str = Query(..., pattern=SITE_NAME), printer: str = Query(..., pattern=NODE_PATH)
 ):
-    """The filament loaded on ``printer`` and every filament it can load."""
+    """The filament loaded on ``printer`` and every filament it can load with the
+    nozzle fitted to it: the choices are its slicer machine's (slicer/nozzle.py)."""
     profile = _printer_profile(site, printer)
     try:
+        profile = nozzle.applied(profile, site, printer, nozzle.MODULE)
         found = filaments.choices(profile)
     except NotInstalled as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -520,13 +525,27 @@ def slicer_filaments(
     }
 
 
+@router.get("/nozzle")
+def slicer_nozzle(
+    site: str = Query(..., pattern=SITE_NAME), printer: str = Query(..., pattern=NODE_PATH)
+):
+    """The nozzle fitted to ``printer`` and what its slices take from it: the bore its
+    profile is for, the slicer's machine and process for the one fitted, the bores the
+    installed slicer has that machine for, and why not where a slice would be refused
+    (slicer/nozzle.py)."""
+    profile = _printer_profile(site, printer)
+    said = nozzle.answer(profile, site, printer)
+    return said | {"shipped": nozzle.shipped(profile.part)}
+
+
 @router.post("/filaments/loaded")
 def slicer_filament_loaded(body: FilamentRequest):
     """Another filament loaded on the printer: its next slices are made with it."""
     profile = _printer_profile(body.site, body.printer)
     try:
+        profile = nozzle.applied(profile, body.site, body.printer, nozzle.MODULE)
         kept = filaments.load(profile, body.site, body.printer, body.filament, body.note)
-    except filaments.Refused as exc:
+    except (filaments.Refused, SlicerError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except NotInstalled as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc

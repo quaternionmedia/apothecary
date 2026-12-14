@@ -195,6 +195,7 @@ GROUPS = {
             "test_tuning_js.py",
             "test_first_layer_js.py",
             "test_first_layer_offset.py",
+            "test_slicer_nozzle.py",
             "test_slicer_parking.py",
             "test_print_area.py",
         ),

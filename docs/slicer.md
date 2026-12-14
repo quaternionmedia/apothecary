@@ -126,6 +126,32 @@ rows' choices are said in one set of words
 and its drawer's made row say them too
 ([cabinet.md](cabinet.md#a-print-that-stopped)).
 
+## The nozzle fitted
+
+A printer's part names its nozzle among what it is fitted with, its bore and what it is
+made of ([cnc.md](cnc.md#the-machines-size-and-changing-it)). A printer standing in a
+site keeps the one fitted to it as it keeps any of its numbers. The profile names
+OrcaSlicer's machine for one bore, and OrcaSlicer ships that machine once for each bore
+it knows: the same name with another figure, each naming the process that goes with it.
+
+A slice follows the nozzle fitted (`apothecary/slicer/nozzle.py`):
+
+- **The profile's own bore.** The profile is taken as it is. printer_1 with its 0.4
+  slices as it always has.
+- **Another bore.** The slice takes the machine of that name for that bore and that
+  machine's own process, read from the installed release. Its *machine profile* and
+  *process profile* settings say so: *for the 0.6 mm nozzle fitted to garage's
+  printer_1*. Line widths and layer heights are that machine's, and the filaments
+  offered in the Print window are the ones made for it.
+- **A bore the release has no machine for** is refused, naming the bores it has.
+
+A part that declares a nozzle is sliced only where that is the bore fitted, and is
+refused otherwise, naming both. Most parts here declare 0.4 mm.
+
+`GET /slicer/nozzle?site=&printer=` says the nozzle fitted, the bore the profile is
+for, the machine and process a slice takes, the bores the installed slicer has, and why
+not where a slice would be refused.
+
 ## A printer's first-layer offset
 
 The first-layer offset is how far a printer's nozzle stands on the first layer from
@@ -308,6 +334,7 @@ printer is used. The routes:
 | `POST /slicer/slice` | `{part, port}` or `{part, site[, printer]}` or `{part, printer}`: slice a part or a made piece for a printer (a task). `part` is a node's path in the printer's site, as `GET /jobs/choices` lists it for the Print card, or a part's name; a site named without its printer slices for its one printer; `variant`, a part's cached variant, is sliced in place of its own STL |
 | `GET /slicer/first-layer?part=...` | With the printer named as `POST /slicer/slice` names it: how a slice levels and holds where it asks neither, and whose each is. `levelling` is the part's declared, else the printer profile's start (homing alone where it names no levelling piece); `adhesion` is the part's declared `brim_width` and `raft_layers`, else the slicer profile's own. The Print window's rows say it as their first choice. `offset`: the printer's [first-layer offset](#a-printers-first-layer-offset), whether its profile takes one, the one kept and when, and the row's choices |
 | `POST /slicer/first-layer/offset` | `{site, printer, offset, note}`: the printer's first-layer offset kept, mm, negative lower; its next slices take it |
+| `GET /slicer/nozzle?site=&printer=` | The nozzle fitted to the printer, the slicer's machine and process its slices take for that bore, and the bores the installed slicer has |
 | `GET /slicer/tasks/{id}?since=N` | The task's log; once it ends, `slice` is the answer: the record, or the error with the slicer's errors and warnings by line |
 | `POST /slicer/tasks/{id}/cancel` | Stop a slice; nothing is kept |
 | `GET /slicer/slices`, `GET /slicer/slices/{file_id}` | The slices whose files the Print card still keeps |
