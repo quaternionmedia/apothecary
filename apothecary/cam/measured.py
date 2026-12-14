@@ -38,6 +38,7 @@ and one flute count are one bit here: nothing on a machine says which of them is
 
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -67,9 +68,10 @@ class Measured(BaseModel):
     """One feature of the piece: its size as designed, and as measured."""
 
     name: str
-    side: Literal["inside", "outside"]
+    side: Literal["inside", "outside", "spacing", "stock"]
     designed: float  # mm
     measured: float  # mm
+    axis: Optional[Literal["X", "Y", "A"]] = None  # the axis a spacing is of
 
 
 class Measurement(BaseModel):
@@ -83,6 +85,10 @@ class Measurement(BaseModel):
     used: float  # the allowance the measured toolpath was written with, mm
     correction: float  # the allowance after it, mm
     scale: Optional[float] = None  # the share every size is off by, where inside and out tell it
+    # The share each axis moved off what it was told, by the spacing between two tiles
+    # (``cam/tiles.py``): X and Y on the table, X and A on the rotary. Said and recorded,
+    # with the controller's setting that corrects it, and not applied.
+    axes: Dict[str, float] = Field(default_factory=dict)
 
 
 class Correction(BaseModel):
@@ -147,10 +153,51 @@ def load(site: Optional[str], router: Optional[str]) -> Optional[Correction]:
     return Correction.model_validate_json(path.read_text(encoding="utf-8"))
 
 
+# The controller's steps per millimetre, or per degree, of each axis (GRBL's settings).
+STEPS = {"X": "$100", "Y": "$101", "A": "$103"}
+
+
+def axes_of(between: List[Measured]) -> Dict[str, float]:
+    """The share each axis moved off what it was told, from the spacings measured between
+    tiles. A spacing along the table is its own measure. One round the rotary's stock was
+    measured straight across, a chord: the turn it spans is worked out with the stock
+    across as measured, or as designed where it was not."""
+    stock = next((m for m in between if m.side == "stock"), None)
+    out: Dict[str, float] = {}
+    for m in between:
+        if m.side != "spacing" or m.axis is None:
+            continue
+        if m.axis != "A":
+            out[m.axis] = round(m.measured / m.designed - 1, 6)
+            continue
+        said = stock.designed if stock else None
+        if said is None:
+            continue
+        across = stock.measured if stock else said
+        if not 0 < m.measured < across or not 0 < m.designed < said:
+            raise Refused(
+                f"{m.name} {m.measured:g} mm straight across is no chord of stock "
+                f"{across:g} mm across"
+            )
+        turned = math.asin(m.measured / across)
+        told = math.asin(m.designed / said)
+        out["A"] = round(turned / told - 1, 6)
+    return out
+
+
+def setting_said(axis: str, share: float) -> str:
+    """An axis off by ``share``, and the controller's setting that corrects it."""
+    return (
+        f"{axis} moved {share:+.2%} of what it was told: its {STEPS[axis]} times "
+        f"{1 / (1 + share):.4f} corrects it, not applied"
+    )
+
+
 def _split(
     record: CutRecord, measured: Dict[str, Optional[float]]
-) -> Tuple[List[Measured], List[Measured]]:
-    """The sizes measured, each checked against the feature it names: inside, outside."""
+) -> Tuple[List[Measured], List[Measured], List[Measured]]:
+    """The sizes measured, each checked against the feature it names: inside, outside,
+    and between tiles (a spacing, or the stock a spacing round it is measured on)."""
     features = {f.name: f for f in record.features}
     if not features:
         raise Refused(
@@ -169,6 +216,7 @@ def _split(
             )
     inside: List[Measured] = []
     outside: List[Measured] = []
+    between: List[Measured] = []
     for name, feature in features.items():
         if name not in sizes:
             continue
@@ -181,9 +229,26 @@ def _split(
                 f"{WITHIN:.0%} off: not this toolpath's piece, or measured across something "
                 "else -- measure it again, or choose the file it was cut from"
             )
-        one = Measured(name=name, side=feature.side, designed=feature.size, measured=value)
-        (inside if feature.side == "inside" else outside).append(one)
-    return inside, outside
+        one = Measured(
+            name=name,
+            side=feature.side,
+            designed=feature.size,
+            measured=value,
+            axis=feature.axis,
+        )
+        if feature.side in ("spacing", "stock"):
+            between.append(one)
+        else:
+            (inside if feature.side == "inside" else outside).append(one)
+    # A spacing round the stock is a chord of it: the stock it was designed on is kept
+    # with it where the stock was not measured, so the turn can be worked out.
+    if any(m.axis == "A" for m in between) and not any(m.side == "stock" for m in between):
+        stock = next((f for f in features.values() if f.side == "stock"), None)
+        if stock is not None:
+            between.append(
+                Measured(name=stock.name, side="stock", designed=stock.size, measured=stock.size)
+            )
+    return inside, outside, between
 
 
 def _mean(values: List[float]) -> float:
@@ -203,7 +268,10 @@ def found(inside: List[Measured], outside: List[Measured]) -> Tuple[float, Optio
         return e_in - scale * s_in, scale
     if inside:
         return _mean([m.measured - m.designed for m in inside]), None
-    return -_mean([m.measured - m.designed for m in outside]), None
+    if outside:
+        return -_mean([m.measured - m.designed for m in outside]), None
+    # Spacings alone: nothing was measured of the tool, and its allowance stays.
+    return 0.0, None
 
 
 def used_by(record: CutRecord) -> float:
@@ -221,8 +289,9 @@ def measure(record: CutRecord, measured: Dict[str, Optional[float]]) -> Correcti
             f"{record.name} was written for {at.name}, a router of no site: "
             "a correction is kept for a router standing in one"
         )
-    inside, outside = _split(record, measured)
+    inside, outside, between = _split(record, measured)
     tool, scale = found(inside, outside)
+    axes = axes_of(between)
     used = used_by(record)
     correction = round(used + tool, 3)
     if abs(correction) > MOST:
@@ -243,6 +312,10 @@ def measure(record: CutRecord, measured: Dict[str, Optional[float]]) -> Correcti
         kept = mine or Correction(site=at.site, router=node, tool=width, flutes=flutes, value=0.0)
         kept.others = [c for c in aside if c is not mine]
     kept.flutes = flutes
+    if not inside and not outside:
+        # Spacings alone: nothing was measured of the tool, and its allowance stays as
+        # kept, whatever the toolpath measured was written with.
+        correction = kept.value
     kept.value = correction
     kept.measurements.append(
         Measurement(
@@ -250,10 +323,11 @@ def measure(record: CutRecord, measured: Dict[str, Optional[float]]) -> Correcti
             file_id=record.file_id,
             part=record.part,
             tool=record.tool.diameter,
-            sizes=inside + outside,
+            sizes=between + inside + outside,
             used=used,
             correction=correction,
             scale=None if scale is None else round(scale, 6),
+            axes=axes,
         )
     )
     write_whole(_kept_at(at.site, node), kept.model_dump_json(indent=2))
@@ -269,9 +343,10 @@ def said(measurement: Measurement) -> str:
         if measurement.scale is None
         else f"; scale {measurement.scale:+.2%}, the steps per millimetre's, not applied"
     )
+    axes = "".join(f"; {setting_said(k, v)}" for k, v in measurement.axes.items())
     return (
-        f"{measurement.part} measured {', '.join(parts)} mm against what was designed{scale}; "
-        f"{SETTING} {measurement.used:+.3f} -> {measurement.correction:+.3f} mm"
+        f"{measurement.part} measured {', '.join(parts)} mm against what was designed{scale}"
+        f"{axes}; {SETTING} {measurement.used:+.3f} -> {measurement.correction:+.3f} mm"
     )
 
 

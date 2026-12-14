@@ -12,6 +12,7 @@ allowance (``measured.py``).
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Dict, List, Literal, Optional, Tuple, Union
 
@@ -284,9 +285,16 @@ class TileOf(BaseModel):
     gap: float = Field(4.0, ge=0, le=100)
     across: Optional[Vary] = None
     up: Optional[Vary] = None
+    # What every tile is cut at, over the part's own numbers: a parameter and its value.
+    every: Dict[str, Value] = Field(default_factory=dict, max_length=12)
 
     @model_validator(mode="after")
     def _fits(self) -> "TileOf":
+        for name in self.every:
+            if not re.match(PARAM, name):
+                raise ValueError(f"{name!r} is no parameter's name")
+            if name in {v.param for v in (self.across, self.up) if v is not None}:
+                raise ValueError(f"{name} is set for every tile and varied: one or the other")
         if self.columns * self.rows > MOST:
             raise ValueError(
                 f"{self.columns} by {self.rows} is {self.columns * self.rows} tiles: "
@@ -302,9 +310,7 @@ class TileOf(BaseModel):
                     "one value for each"
                 )
         if self.across and self.up and self.across.param == self.up.param:
-            raise ValueError(
-                f"{self.across.param} is varied across and up: one parameter each way"
-            )
+            raise ValueError(f"{self.across.param} is varied across and up: one parameter each way")
         return self
 
 
@@ -327,11 +333,18 @@ class Tiled(BaseModel):
     rows: int
     gap: float
     tiles: List[Tile]
+    # From a point on tile a to the same point on the next tile along X, and along Y;
+    # None where there is one column, or one row.
+    pitch_x: Optional[float] = None
+    pitch_y: Optional[float] = None
+    every: Dict[str, Value] = Field(default_factory=dict)  # what every tile was cut at
     words: str = ""  # said(), kept with the record for the page
 
     def said(self) -> str:
         """One line for the file's messages: the tiles and what differs between them."""
         head = f"tiled {self.columns} by {self.rows}, {self.gap:g} mm apart"
+        if self.every:
+            head += ", every tile " + ", ".join(f"{k} {plain(v)}" for k, v in self.every.items())
         if not any(t.varied for t in self.tiles):
             return f"{head}: {len(self.tiles)} alike"
         each = "; ".join(
@@ -362,9 +375,13 @@ class Feature(BaseModel):
     (a pocket, a hole bored) or outside (an outline, a disc), as designed."""
 
     name: str
-    side: Literal["inside", "outside"]
+    # A spacing is between the same point on two tiles, which the tool's width does not
+    # reach: it says how far an axis moved. The stock is round stock across, measured
+    # for a spacing round it.
+    side: Literal["inside", "outside", "spacing", "stock"]
     size: float  # mm, as designed: across a hole or a disc, along X for a rectangle
     words: str  # what to measure, as a person reads it
+    axis: Optional[Literal["X", "Y", "A"]] = None  # the axis a spacing is of
 
 
 class Allowance(BaseModel):

@@ -24,7 +24,8 @@ made:
 
 1. A part is designed.
 2. The part is made on a printer, or cut on a router.
-3. The router is trued by a piece it cut, measured by hand.
+3. The router is trued by pieces it cut as tiles, measured by hand: its tool's width, and
+   how far each axis moves.
 4. The board that runs a machine is built, flashed and heard.
 5. A deck's knobs move the machines.
 6. The site is brought up a step at a time through the family's hub, then watched.
@@ -104,6 +105,8 @@ class Step:
 #             kept file made from the piece, where one is kept. Nothing is sliced.
 #   file      Has the open Machine keep a file for a part. Where none is kept, the
 #             part is sliced or its toolpath is written.
+#   tiles     Sets the open Machine's Cut window to lay what it makes as tiles. The
+#             subject is ``part:columns by rows``. Nothing is written: file does that.
 #   feedback  Chooses a piece, then shows its part's cabinet in Part › Feedback, as the
 #             piece's Part › View › Feedback does. A part that no piece of the site
 #             stands for is shown by its name, as the window's pieces reach it. A part a
@@ -123,6 +126,7 @@ PUTS = (
     "part",
     "makes",
     "file",
+    "tiles",
     "feedback",
     "fit",
     "edit",
@@ -454,7 +458,7 @@ CUT = Journey(
             forward=("part-feedback",),
             owns=("part-feedback",),
             puts=(("file", "router_coupon"), ("feedback", "router_coupon")),
-            shown_by=("56-a-router-calibrated-by-a-face.md#4", "20-a-part-through-the-router.md"),
+            shown_by=("56-a-router-calibrated-by-a-face.md#5", "20-a-part-through-the-router.md"),
             hands_to=(
                 ("calibrate", "choose"),
                 ("design", "numbers"),
@@ -466,11 +470,18 @@ CUT = Journey(
 
 # Calibrate a router. A piece made to be measured is cut, measured and fed back. The 😮
 # of parts/router_emoji is no piece of the site. It is a part the router makes. The 😮 is
-# chosen under makes in the router's Cut window. Its toolpath is written and drawn, and
-# says what to measure of the piece. Then the piece is cut. Its eye, mouth and face are
-# read across with calipers and typed in its cabinet in Part › Feedback. The tool's
-# allowance they give is kept for the router, and the router's next toolpath takes it.
-# docs/cam.md says more under Measured by hand, fed back.
+# chosen under makes in the router's Cut window and laid as four tiles. Its toolpath is
+# written and drawn, and says what to measure. Then it is cut. The spacing between its
+# tiles is read with calipers, and tile a's eye, mouth and face, and typed in its cabinet
+# in Part › Feedback. The tool's allowance is kept for the router, and its next toolpath
+# takes it. The spacings say how far X and Y moved. The last stage tiles a 12 mm badge
+# round the rotary's bar, where the spacing round says how far A turned. docs/cam.md says
+# more under Measured by hand, fed back, and The spacing between tiles.
+# The 12 mm face: the badge as cut on cnc_router with a 1 mm end mill, a face small
+# enough to stand twelve times on the rotary's 40 mm bar. What every tile of the rotary's
+# stage is cut at, as the Cut window's tiles box writes it.
+FACE_12 = "diameter=12, tool=1, stroke=1, thickness=2, depth=0.6, stock_margin=5"
+
 CALIBRATE = Journey(
     id="calibrate",
     title="Calibrate",
@@ -491,14 +502,25 @@ CALIBRATE = Journey(
             shown_by=("56-a-router-calibrated-by-a-face.md#1",),
         ),
         Step(
+            "tiles",
+            "Tiles",
+            "Set tiles to 2 by 2 in the Cut window. Four faces are cut in one file, a known "
+            "distance apart along X and along Y. The distance between two of them says how far "
+            "each axis moves, whatever the tool's width.",
+            forward=("machine-print",),
+            puts=(("tiles", "router_emoji:2 by 2"),),
+            shown_by=("56-a-router-calibrated-by-a-face.md#2",),
+        ),
+        Step(
             "toolpath",
             "Toolpath",
-            "Press Toolpath. It writes the cut, draws it on the table and says what to measure: "
-            "an eye, the mouth, the face.",
+            "Press Toolpath. It writes the four faces as one cut, draws them on the table and "
+            "says what to measure: the spacing across and up, then an eye, the mouth and the "
+            "face of tile a.",
             forward=("machine-print",),
             draws=True,
-            puts=(("file", "router_emoji"),),
-            shown_by=("56-a-router-calibrated-by-a-face.md#2",),
+            puts=(("tiles", "router_emoji:2 by 2"), ("file", "router_emoji")),
+            shown_by=("56-a-router-calibrated-by-a-face.md#3",),
         ),
         Step(
             "cut",
@@ -507,29 +529,47 @@ CALIBRATE = Journey(
             "Jobs. When it ends, the piece's drawer opens in Part › Feedback.",
             forward=("machine-print", "jobs"),
             owns=("machine", "jobs"),
-            shown_by=("56-a-router-calibrated-by-a-face.md#3",),
+            shown_by=("56-a-router-calibrated-by-a-face.md#4",),
         ),
         Step(
             "measure",
             "Measure",
-            "Measure the cut 😮 in Part › Feedback. Type an eye, the mouth and the face under "
-            "measured, then press Keep. Each is checked against the design and filed.",
+            "Measure in Part › Feedback. Across and up are from an edge of a cut on tile a to the "
+            "same edge on the tile beside it and behind it. Then tile a's eye, mouth and face. "
+            "Type them under measured and press Keep.",
             forward=("part-feedback",),
             owns=("part-feedback",),
-            puts=(("file", "router_emoji"), ("feedback", "router_emoji")),
+            puts=(
+                ("tiles", "router_emoji:2 by 2"),
+                ("file", "router_emoji"),
+                ("feedback", "router_emoji"),
+            ),
             shown_by=(
-                "56-a-router-calibrated-by-a-face.md#4",
+                "56-a-router-calibrated-by-a-face.md#5",
                 "20-a-part-through-the-router.md",
             ),
         ),
         Step(
             "kept",
             "Kept",
-            "The tool's allowance is kept for this router and its tool. Press Toolpath again: it "
-            "says tool_allowance measured, and the face's path sits a little further out.",
+            "The tool's allowance is kept for this router and its tool, and the next Toolpath "
+            "takes it. What the spacings say of X and Y is said with the controller's setting "
+            "that would correct each. Nothing is sent to the controller.",
             forward=("machine-print", "part-feedback"),
-            puts=(("file", "router_emoji"),),
-            shown_by=("56-a-router-calibrated-by-a-face.md#5",),
+            puts=(("tiles", "router_emoji:2 by 2"), ("file", "router_emoji")),
+            shown_by=("56-a-router-calibrated-by-a-face.md#6",),
+        ),
+        Step(
+            "rotary",
+            "Rotary",
+            "Where the rotary is fitted, with the 1 mm end mill: the 12 mm face is under makes, "
+            "tiled 4 by 3. Choose wrapped in the rotary row and press Toolpath. It engraves "
+            "twelve faces, four along the stock and three round it. Measure across along the "
+            "stock, round straight across with calipers, and the stock across. Round says how "
+            "far A turns.",
+            forward=("machine-print",),
+            puts=(("makes", "badge"), ("tiles", f"badge:4 by 3:{FACE_12}")),
+            shown_by=("56-a-router-calibrated-by-a-face.md#7",),
             hands_to=(("cut", "toolpath"),),
         ),
     ),

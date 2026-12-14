@@ -5,14 +5,16 @@ the table and on the rotary.
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from apothecary import as_built, sites
 from apothecary.api import app
-from apothecary.cam import rotary, service, tiles, toolpath
-from apothecary.cam.models import Cuts, FacesOf, Groove, TileOf, Vary, WrapOf
+from apothecary.cam import measured, rotary, service, tiles, toolpath
+from apothecary.cam.models import CutFor, Cuts, FacesOf, Groove, TileOf, Vary, WrapOf
 from apothecary.slicer.profiles import load_part
 
 client = TestClient(app)
@@ -30,6 +32,17 @@ def garage(tmp_path, monkeypatch):
 def _fit_rotary(garage):
     as_built.fit(
         "garage", garage, sites.store.programmed("garage"), "cnc_router", "rotary", {"fitted": True}
+    )
+
+
+def _fit_tool(garage, diameter: float):
+    as_built.fit(
+        "garage",
+        garage,
+        sites.store.programmed("garage"),
+        "cnc_router",
+        "tool",
+        {"diameter": diameter, "flutes": 2, "length": 6},
     )
 
 
@@ -98,13 +111,17 @@ def test_tiles_of_different_sizes_stand_in_columns_as_wide_as_their_widest():
     assert [t.y for t in laid.tiles] == [0, 0, small.y + 4, small.y + 4]
 
 
-def test_a_named_cut_keeps_its_name_with_its_tiles_letter():
+def test_a_named_cut_is_measured_on_one_tile_alike_and_on_each_where_they_differ():
     coupon = load_part("router_coupon")
-    whole, _ = tiles.tiled(coupon, {}, TileOf(columns=2))
-    names = [f.name for f in toolpath.write(whole, "router_coupon").features]
-    assert "plate a" in names and "plate b" in names and "plate" not in names
-    alone, _ = tiles.tiled(coupon, {}, TileOf())
-    assert "plate" in [f.name for f in toolpath.write(alone, "router_coupon").features]
+    alike, _ = tiles.tiled(coupon, {}, TileOf(columns=2))
+    assert [f.name for f in toolpath.write(alike, "router_coupon").features] == ["pocket", "plate"]
+    one, _ = tiles.tiled(coupon, {}, TileOf())
+    assert [f.name for f in toolpath.write(one, "router_coupon").features] == ["pocket", "plate"]
+    differ, _ = tiles.tiled(
+        coupon, {}, TileOf(columns=2, across=Vary(param="pocket_depth", values=[2, 3]))
+    )
+    names = [f.name for f in toolpath.write(differ, "router_coupon").features]
+    assert names == ["pocket a", "plate a", "pocket b", "plate b"]
 
 
 def test_tiling_refuses_in_words_what_it_cannot_lay():
@@ -207,3 +224,130 @@ def test_a_tiled_badge_is_cut_on_the_rotary_through_the_route_only_where_one_is_
     assert record["operations"][0]["kind"] == "wrapped" and record["tiled"]["columns"] == 2
     assert record["stock"]["diameter"] == 60
     assert record["tiled"]["words"] == "tiled 2 by 1, 4 mm apart: a face smile; b face wink"
+
+
+# The 12 mm face: the badge as it is cut with a 1 mm end mill, small enough for the rotary.
+FACE_12 = {"diameter": 12, "tool": 1, "stroke": 1, "thickness": 2, "depth": 0.6, "stock_margin": 5}
+
+
+def test_every_tile_is_cut_at_what_the_tiling_says_of_every_one():
+    whole, laid = tiles.tiled(BADGE, {}, TileOf(columns=4, rows=3, every=FACE_12))
+    assert (whole.stock.x, whole.stock.y, whole.stock.thickness) == (100, 74, 2)
+    assert whole.tool.diameter == 1 and (laid.pitch_x, laid.pitch_y) == (26, 26)
+    assert laid.words.startswith("tiled 4 by 3, 4 mm apart, every tile diameter 12, tool 1,")
+    with pytest.raises(ValueError, match="wide is no parameter of badge"):
+        tiles.tiled(BADGE, {}, TileOf(columns=2, every={"wide": 3}))
+    with pytest.raises(ValidationError, match="set for every tile and varied"):
+        TileOf(columns=2, every={"depth": 1}, across=Vary(param="depth", values=[1, 2]))
+
+
+def test_the_spacings_between_tiles_are_what_is_measured_of_each_axis():
+    """Across and up on the table. Wrapped round the rotary the rows go round the stock,
+    and the spacing round it is a chord of the stock, measured with the stock across."""
+    _, laid = tiles.tiled(load_part("router_emoji"), {}, TileOf(columns=2, rows=2))
+    flat = tiles.spacings(laid)
+    assert [(f.name, f.side, f.axis, f.size) for f in flat] == [
+        ("across", "spacing", "X", 84),
+        ("up", "spacing", "Y", 84),
+    ]
+    assert "from tile a to tile b along X" in flat[0].words
+    assert "from tile a to tile c along Y" in flat[1].words
+    _, laid = tiles.tiled(BADGE, {}, TileOf(columns=4, rows=3, every=FACE_12))
+    bar = WrapOf(diameter=40, length=120, x=10, depth=0.3)
+    wrapped = tiles.spacings(laid, bar)
+    assert [(f.name, f.side, f.axis) for f in wrapped] == [
+        ("across", "spacing", "X"),
+        ("round", "spacing", "A"),
+        ("stock", "stock", None),
+    ]
+    # 26 mm round a 40 mm bar is 74.5 degrees, and 24.21 mm straight across.
+    assert wrapped[1].size == pytest.approx(40 * math.sin(26 / 40), abs=1e-3)
+    assert "26 mm round stock 40 mm across is 24.207 mm straight" in wrapped[1].words
+    # Two faces half a turn apart: straight across tells nothing of the turn.
+    _, far = tiles.tiled(load_part("router_emoji"), {}, TileOf(rows=2))
+    assert [f.name for f in tiles.spacings(far, bar)] == []
+    # One column, one row: nothing between tiles to measure.
+    assert tiles.spacings(tiles.tiled(BADGE, {}, TileOf())[1]) == []
+
+
+def test_a_tiled_face_measured_says_each_axis_and_keeps_the_tools_allowance(garage):
+    """The spacings are X's and Y's, said with the setting that corrects each and not
+    applied. Tile a's eye, mouth and face are the tool's, as a face cut alone."""
+    where = CutFor(name="cnc_router", site="garage", path="cnc_router")
+    record = service.cut_into("router_emoji", where, tile=TileOf(columns=2, rows=2))
+    assert [f.name for f in record.features] == ["across", "up", "eye", "mouth", "face"]
+    kept = measured.measure(
+        record, {"across": 84.1, "up": 83.9, "eye": 10.12, "mouth": 20.14, "face": 59.84}
+    )
+    last = kept.measurements[-1]
+    assert last.axes == {
+        "X": pytest.approx(0.00119, abs=1e-5),
+        "Y": pytest.approx(-0.00119, abs=1e-5),
+    }
+    assert kept.value == 0.136  # as the same three sizes give on a face cut alone
+    said = measured.said(last)
+    assert (
+        "X moved +0.12% of what it was told: its $100 times 0.9988 corrects it, not applied" in said
+    )
+    assert (
+        "Y moved -0.12% of what it was told: its $101 times 1.0012 corrects it, not applied" in said
+    )
+    # Spacings alone say the axes and leave the allowance where it was.
+    again = measured.measure(record, {"across": 84.0, "up": 84.0})
+    assert again.value == 0.136 and again.measurements[-1].axes == {"X": 0, "Y": 0}
+    with pytest.raises(measured.Refused, match="more than 5% off"):
+        measured.measure(record, {"across": 60})
+
+
+def test_a_spacing_round_the_rotary_says_how_far_a_turned(garage):
+    _fit_rotary(garage)
+    where = CutFor(name="cnc_router", site="garage", path="cnc_router")
+    bar = WrapOf(diameter=40, length=120, x=10, depth=0.3)
+    refused = pytest.raises(service.CamError, match="1 mm")
+    with refused:  # the router's 6 mm end mill is not the 12 mm face's
+        service.cut_into("badge", where, wrap=bar, tile=TileOf(columns=4, rows=3, every=FACE_12))
+    _fit_tool(garage, 1)
+    record = service.cut_into(
+        "badge", where, wrap=bar, tile=TileOf(columns=4, rows=3, every=FACE_12)
+    )
+    assert record.operations[0].kind == "wrapped" and record.operations[0].cut
+    assert [f.name for f in record.features] == ["across", "round", "stock"]
+    told = 26 / 40  # half the turn between two rows, in radians
+    # A turning 1% far, on stock that is 40 mm: the chord calipers would read.
+    read = 40 * math.sin(told * 1.01)
+    last = measured.measure(record, {"across": 26.0, "round": round(read, 2), "stock": 40.0})
+    assert last.measurements[-1].axes == {"X": 0, "A": pytest.approx(0.01, abs=5e-4)}
+    assert "its $103 times 0.99" in measured.said(last.measurements[-1])
+    # The same reading on stock that is really 39.6 mm is a wider turn still.
+    thin = measured.measure(record, {"round": round(read, 2), "stock": 39.6})
+    assert thin.measurements[-1].axes["A"] > 0.02
+    # The stock left out, it is taken as designed.
+    plain = measured.measure(record, {"round": round(40 * math.sin(told), 2)})
+    assert plain.measurements[-1].axes == {"A": pytest.approx(0, abs=5e-4)}
+    assert last.value == 0  # nothing was measured of the tool
+
+
+def test_a_spacing_is_named_only_between_tiles_whose_cuts_lie_alike():
+    """Tiles that differ in depth lie alike, and their spacing is a pitch. Tiles that
+    differ in size or margin do not: the same edge is not a pitch apart, so no spacing
+    is offered that would read as an axis off."""
+    emoji = load_part("router_emoji")
+    _, deep = tiles.tiled(BADGE, {}, TileOf(columns=2, across=Vary(param="depth", values=[1, 2])))
+    assert [f.name for f in tiles.spacings(deep)] == ["across"]
+    for vary in (
+        Vary(param="stock_margin", values=[10, 20]),
+        Vary(param="face_diameter", values=[50, 60]),
+        Vary(param="eye_diameter", values=[8, 10]),
+    ):
+        _, laid = tiles.tiled(emoji, {}, TileOf(columns=2, across=vary))
+        assert laid.pitch_x is None and tiles.spacings(laid) == [], vary.param
+    # Rows alike under columns that differ: up is measured, across is not.
+    _, laid = tiles.tiled(
+        emoji, {}, TileOf(columns=2, rows=2, across=Vary(param="face_diameter", values=[50, 60]))
+    )
+    assert [f.name for f in tiles.spacings(laid)] == ["up"]
+
+
+def test_a_number_given_for_a_parameter_that_is_text_is_its_text():
+    assert tiles._as_asked(BADGE, "text", 42) == "42"
+    assert tiles._as_asked(BADGE, "depth", 2) == 2 and tiles._as_asked(BADGE, "text", "A") == "A"
