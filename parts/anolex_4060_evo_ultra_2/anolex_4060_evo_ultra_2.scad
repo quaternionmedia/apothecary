@@ -50,6 +50,8 @@ touch_plate = true;  // A touch plate, which Probe Z touches off on
 with_rotary = false;  // The rotary axis on the table
 rotary_x = 250;       // [0:1:1500] Where its chuck's jaws stand along X, in work coordinates (mm)
 rotary_y = 300;       // [0:1:1500] Where the line it turns about stands along Y, in work coordinates (mm)
+rotary_stock = 40;          // [1:1:67] The round stock it holds, across (mm), drawn in its chuck
+rotary_stock_length = 120;  // [1:1:260] The round stock it holds, long (mm)
 piece = "all";  // [all, fixed, table, x, z] What to draw: the whole machine, or one of what moves -- the table (Y), the X carriage with the Z motor (X), the Z slide with the clamp and the router (X and Z) -- or all that stands still
 
 /* [Hidden] */
@@ -144,7 +146,7 @@ module anolex_table() {
     // the rotary, bolted to the table, rides it along Y; its axis stands at rotary_y in
     // work coordinates, the module's own axis_height over the table's top
     if (with_rotary) translate([work_x0() + rotary_x - rotary_chuck_face(), work_y0() + table_dy() + rotary_y - rotary_axis_y(), table_top_z - eps])
-        anolex_rotary_module();
+        anolex_rotary_module(gap = min(rotary_stock_length, 195), stock = rotary_stock);
 }
 
 module anolex_base_fittings() {

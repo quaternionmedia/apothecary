@@ -239,6 +239,16 @@ the chuck holds, 67 mm with its jaws reversed, or longer than 260 mm, is refused
 turns A, so it is cut only where a rotary is fitted, and its preview is drawn wrapped onto
 the stock ([docs/toolpath-preview.md](toolpath-preview.md#a-file-that-turns-the-rotary)).
 
+**In the Cut window.** Where the router has its rotary fitted, the Cut window has a
+**rotary** row under makes: *flat, on the table*, *on 3, 4, 6 or 8 faces*, or *wrapped
+round*. Beside it, one number: across two opposite faces, or how deep the wrapped lines
+go. The stock is the one the rotary holds, its `stock` and `stock_length` among what
+the rotary slot is fitted with (Parameters, `rotary_stock`, `rotary_stock_length`), and the
+part's X 0 stands 10 mm along it, as the kit's manual's example starts. **Toolpath**
+asks for `faces` or `wrap` as chosen. A part cut on the rotary by its own cuts, the rotary
+coupon or a word, is cut so whatever the row says. The router's Cut ring has **Rotary**,
+which steps the row.
+
 **The rotary coupon** (`parts/rotary_coupon`) is the rotary's first piece: four flats
 round a bar 30 mm round, and a hole in each. Measured across two opposite flats with
 calipers, it says how the rotary was set up. More than designed says the work zero's Z stood
@@ -260,8 +270,6 @@ with the router chosen or its Machine open.
   part's declared cuts only.
 - On the rotary: a turned profile. A word on flat stock: the alphabet would cut one, and
   the badge's word is drawn in a font's outlines, which it is not. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
-- Any part's cuts on faces, or wrapped, from the page: each is the route's alone (`faces`
-  or `wrap` on `POST /cam/cut`).
 - The real machine. The toolpath has run on the simulated controller alone. Section I
   of [docs/bench-checklist.md](bench-checklist.md) is the bench.
 - The scale a measured piece tells. It is said and recorded, never written to the

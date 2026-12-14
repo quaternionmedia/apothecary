@@ -131,6 +131,18 @@ class Params(BaseModel):
         le=1500,
         description="Where the line the rotary turns about stands along Y (mm)",
     )
+    rotary_stock: float = Field(
+        40.0,
+        gt=0,
+        le=rotary.CHUCK_REVERSE_MM[1],
+        description="The round stock the rotary holds, across (mm): a part cut on faces of it or wrapped round it",
+    )
+    rotary_stock_length: float = Field(
+        120.0,
+        gt=0,
+        le=rotary.LENGTH_WITHOUT_TAILSTOCK_MM[1],
+        description="The round stock the rotary holds, long (mm)",
+    )
     piece: Literal["all", "fixed", "table", "x", "z"] = Field(
         "all",
         description="The whole machine, or one piece of it: what stands still, the table "
@@ -250,7 +262,12 @@ SLOTS = (
         f"{rotary.AXIS_HEIGHT:g} mm over the table, at the Y it is bolted at. A jog of "
         f"{rotary.AXIS}, a file that turns it and a rotary toolpath need it fitted. The "
         "controller is set for it in Upgrade a machine.",
-        params={"chuck_x": "rotary_x", "axis_y": "rotary_y"},
+        params={
+            "chuck_x": "rotary_x",
+            "axis_y": "rotary_y",
+            "stock": "rotary_stock",
+            "stock_length": "rotary_stock_length",
+        },
         fitted="with_rotary",
         part="anolex_rotary_module",
         needs=("turn",),
