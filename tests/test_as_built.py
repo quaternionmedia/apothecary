@@ -282,3 +282,22 @@ def test_the_rotary_axis_is_fitted_where_it_is_bolted_and_only_within_reach(gara
         json={"filling": {"fitted": True, "chuck_x": 900}},
     )
     assert past.status_code == 400 and "stands past the working area" in past.json()["detail"]
+
+
+def test_a_toolpath_asked_from_the_router_s_board_is_written_for_the_router(garage):
+    """A Machine opened on the router's board asks for a toolpath with the board's path,
+    as its Cut window has it (the pin's). What the router is fitted with is the router's:
+    its end mill, and no trim router, hold for a toolpath asked from its board as from
+    the router itself."""
+    from apothecary.cam import service
+    from apothecary.cam.models import CutFor
+
+    client.put("/sites/garage/nodes/cnc_router/slots/tool", json={"filling": {"diameter": 3}})
+    board = CutFor(name="cnc_router", site="garage", path="cnc_router.frame_system.controller")
+    record = service.cut_into("router_coupon", board)
+    assert record.tool.diameter == 3.0
+    client.put(
+        "/sites/garage/nodes/cnc_router/slots/spindle", json={"filling": {"fitted": False}}
+    )
+    with pytest.raises(service.CamError, match="no trim router fitted"):
+        service.cut_into("router_coupon", board)
