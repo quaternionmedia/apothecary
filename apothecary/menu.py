@@ -3141,6 +3141,7 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "control:home-y": "home.Y",
     "control:home-z": "home.Z",
     **{f"control:jog:{axis}": "jog" for axis in JOG_AXES},
+    "control:jog:A": "jog",
     "control:jog-cancel": "quickstop",
     "control:motors-off": "control",
     "control:quickstop": "quickstop",
@@ -3174,6 +3175,8 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "control:spindle-off": "off",
     "control:zero-xyz": "control",
     "control:zero-z": "control",
+    "control:zero-a": "control",
+    "control:rotary-settings": "control",
     "control:go-zero": "control",
     "control:top-z": "control",
     "control:probe-z": "control",
@@ -3414,7 +3417,9 @@ def router_control_options(device: Device) -> List[Option]:
                 Option(id=f"control:jog:{axis}", label=axis, action=f"control:jog:{axis}")
                 for axis in ("Y+", "X+", "Y-", "X-", "Z+", "Z-")
             ]
-            + [Option(id="control:jog-cancel", label="Stop jog", action="control:jog-cancel")],
+            + [Option(id="control:jog-cancel", label="Stop jog", action="control:jog-cancel")]
+            # The rotary, where one is fitted: turned by the turn the pad's Rotary has chosen.
+            + [Option(id="control:jog:A", label="A", action="control:jog:A")],
         ),
         Option(
             id="control:spindle",
@@ -3430,10 +3435,17 @@ def router_control_options(device: Device) -> List[Option]:
             children=[
                 Option(id="control:zero-xyz", label="XYZ here", action="control:zero-xyz"),
                 Option(id="control:zero-z", label="Z here", action="control:zero-z"),
+                # The rotary's zero, and the controller set for it, where one is fitted.
+                Option(id="control:zero-a", label="A here", action="control:zero-a"),
                 Option(id="control:go-zero", label="Go to zero", action="control:go-zero"),
                 Option(id="control:top-z", label="Top of Z", action="control:top-z"),
                 Option(id="control:probe-z", label="Probe Z", action="control:probe-z"),
                 Option(id="control:probe-plate", label="Probe plate", action="control:probe-plate"),
+                Option(
+                    id="control:rotary-settings",
+                    label="Set rotary",
+                    action="control:rotary-settings",
+                ),
             ],
         ),
         # The cut, whichever is running: a hold and a resume reach the controller at

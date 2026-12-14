@@ -219,6 +219,7 @@ AREAS = {
             "test_machine_stops.py",
             "test_buttons_say_why.py",
             "test_router_ui.py",
+            "test_router_rotary.py",
             "test_router_needs.py",
             "test_router_table_map.py",
             "test_toolpath_preview.py",

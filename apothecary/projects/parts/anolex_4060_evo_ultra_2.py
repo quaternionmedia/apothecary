@@ -253,6 +253,7 @@ SLOTS = (
         params={"chuck_x": "rotary_x", "axis_y": "rotary_y"},
         fitted="with_rotary",
         part="anolex_rotary_module",
+        needs=("turn",),
     ),
     Slot(
         id="controller",
