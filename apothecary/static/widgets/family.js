@@ -13,7 +13,8 @@
  * of its own (`windows`, widgets/member.js) is handed one there, straight from the hub,
  * and any other by `apothecary family token NAME`, shown once at the command line.
  * Deliveries: the hub's audit, newest first, each delivery's step, member, status,
- * milliseconds and the instance that took it.
+ * milliseconds and the instance that took it; the member's name is the door it is in
+ * Members.
  *
  * mountFamily({ members, deliveries }, { base, doorOf, open, windows }) fills the two
  * elements.
@@ -84,7 +85,12 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
             const error = d.error ? ` · <span class="bad">${esc(d.error)}</span>` : "";
             const instance = d.instance ? ` · ${esc(d.instance)}` : "";
             const cue = d.cue && typeof d.cue === "object" ? `step ${d.cue.number ?? ""} ${d.cue.name ?? ""}`.trim() : String(d.cue ?? "");
-            return `<li class="family-delivery"><span class="cue">${esc(cue)}</span> <span class="who">${esc(d.member)}</span> ${esc(answered)}${esc(ms)}${instance}${error}</li>`;
+            // The member a delivery went to is the door its name is in Members.
+            const door = doorFor(d.member, family[d.member] || {});
+            const who = door
+                ? `<button type="button" class="family-member who" data-member="${esc(d.member)}" title="${esc(door.title)}">${esc(d.member)}</button>`
+                : `<span class="who">${esc(d.member)}</span>`;
+            return `<li class="family-delivery"><span class="cue">${esc(cue)}</span> ${who} ${esc(answered)}${esc(ms)}${instance}${error}</li>`;
         }).join("") : '<li class="empty">nothing delivered yet</li>';
     }
 
@@ -112,10 +118,12 @@ export function mountFamily({ members, deliveries }, { base = "", doorOf = () =>
         else if (open) open(door.node);
     }
 
-    members.addEventListener("click", (event) => {
-        const pressed = event.target.closest("button.family-member");
-        if (pressed) through(pressed.dataset.member);
-    });
+    for (const held of [members, deliveries]) {
+        held.addEventListener("click", (event) => {
+            const pressed = event.target.closest("button.family-member");
+            if (pressed) through(pressed.dataset.member);
+        });
+    }
 
     // A window of the system is in front: asked again until none is.
     const inFront = () => members.offsetParent !== null || deliveries.offsetParent !== null;
