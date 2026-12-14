@@ -59,13 +59,14 @@ const H = {
     log,
     // A layout mounted afresh: the page's own root, the windows it knows of and those
     // made for the moment; the windows given registered, each with a body of its own.
-    mount({ root = null, known = [], transient = [], register = [], columnStacks = null } = {}) {
+    mount({ root = null, known = [], transient = [], register = [], columnStacks = null, moveOpened = true } = {}) {
         if (window.P) window.P.destroy();
         host.replaceChildren();
         const world = document.createElement('div');
         world.id = 'world';
         world.textContent = 'world';
-        const options = { host, world, storageKey: 'windows.test', known, transient };
+        // A window just opened as a sliver is moved here, as a page may ask (`moveOpened`).
+        const options = { host, world, storageKey: 'windows.test', known, transient, moveOpened };
         if (root) options.defaultRoot = root;
         if (columnStacks) options.columnStacks = columnStacks;
         window.P = mountPanels(options);
@@ -931,6 +932,159 @@ def _a_window_closed_gives_the_world_its_width_back(page):
 def test_windows_take_room_from_the_world_down_to_its_floor(wm: Page, case):
     """Height under the world and width beside it are borrowed from the world while it
     keeps 400 pixels each way, and given back."""
+    case(wm)
+
+
+# --- a window moved where there is room -----------------------------------------------
+
+
+def _moved(page: Page, pid: str):
+    return _js(page, "(id) => P.state(id).moved", pid)
+
+
+COLUMN = [["a", "b"], ["sel"], ["t1", "t2"]]
+
+
+def _one_whose_ask_its_column_cannot_meet_goes_beside_the_world_and_comes_back(page):
+    _js(page, "() => { P.ask(H.thing('sel', 0, 700)); P.fit(); }")
+    assert _moved(page, "sel") == "beside"
+    assert _where(page, "sel")["parent"] == "row" and _where(page, "sel")["stack"] == ["sel"]
+    assert _js(page, "() => H.seen('sel')") == 700
+    # It asks no more: it is a stack of its own where it stood in its column.
+    _js(page, "() => { document.querySelector('.thing').hidden = true; P.fit(); }")
+    assert _moved(page, "sel") is None
+    assert _where(page, "sel")["children"] == COLUMN and _where(page, "sel")["at"] == 1
+
+
+def _one_just_opened_as_a_sliver_goes_and_comes_back_to_its_tabs(page):
+    # The others of the column hold all they can and are held: a's stack has a sliver.
+    _js(page, "() => { H.tall('sel', 420); H.tall('t1', 420); P.hold('sel'); P.hold('t1'); }")
+    assert _heights(page)[0] < 200
+    _js(page, "() => { H.reg('c', { home: 'a', open: false }); P.open('c'); P.open('b'); H.tall('b', 740); }")
+    # c opened beside its home, a, so b stood last of the three.
+    assert _where(page, "a")["stack"] == ["a", "c"]
+    assert _moved(page, "b") == "beside" and _where(page, "b")["front"] == "b"
+    assert _js(page, "() => H.height('b')") >= 740
+    # It holds less: back in the stack it left, where it stood among its tabs, in front.
+    _js(page, "() => H.tall('b', 40)")
+    assert _moved(page, "b") is None
+    assert _where(page, "b")["stack"] == ["a", "c", "b"] and _where(page, "b")["front"] == "b"
+
+
+def _one_just_opened_stays_where_the_page_has_not_asked_for_it_to_be_moved(page):
+    _mount(page, moveOpened=False)
+    _js(page, "() => { H.tall('sel', 420); H.tall('t1', 420); P.hold('sel'); P.hold('t1'); }")
+    _js(page, "() => { P.open('b'); H.tall('b', 740); }")
+    assert _heights(page)[0] < 200 and _moved(page, "b") is None
+    assert _where(page, "b")["stack"] == ["a", "b"]
+    # One that asks is moved all the same.
+    _js(page, "() => { P.ask(H.thing('b', 0, 700)); P.fit(); }")
+    assert _moved(page, "b") == "beside"
+
+
+def _one_just_opened_with_room_to_work_in_stays_and_scrolls(page):
+    _js(page, "() => { P.open('b'); H.tall('b', 740); }")
+    assert _moved(page, "b") is None and _where(page, "b")["stack"] == ["a", "b"]
+    assert 200 <= _js(page, "() => H.height('b')") < 740
+
+
+def _one_neither_asking_nor_just_opened_stays(page):
+    _js(page, "() => H.tall('sel', 740)")
+    assert _moved(page, "sel") is None and _where(page, "sel")["children"] == COLUMN
+
+
+def _one_opened_in_the_wake_of_a_press_in_another_window_stays(page):
+    _js(page, "() => P.close('sel')")
+    page.locator(".panel[data-panel='a'] .body").click(position={"x": 5, "y": 5})
+    _js(page, "() => { P.open('sel'); H.tall('sel', 740); }")
+    assert _moved(page, "sel") is None and _where(page, "sel")["parent"] == "column"
+
+
+def _it_goes_only_where_what_it_needs_is_met_whole(page):
+    _js(page, "() => { P.ask(H.thing('sel', 0, 1200)); P.fit(); }")
+    assert _moved(page, "sel") is None and _where(page, "sel")["children"] == COLUMN
+
+
+def _with_no_room_beside_the_world_it_goes_under_it(page):
+    # The stack beside the world is held, and so are the others of the column.
+    _js(page, "() => { H.reg('x', { home: 'beside', open: false }); P.open('x'); P.hold('x'); P.hold('a'); P.hold('t1'); P.fit(); }")
+    _js(page, "() => { P.ask(H.thing('sel', 0, 330)); P.fit(); }")
+    assert _moved(page, "sel") == "under"
+    assert _where(page, "sel")["parent"] == "column" and ["world"] in _where(page, "sel")["children"]
+    assert _js(page, "() => H.seen('sel')") == 330 and _js(page, "() => H.world()")[1] >= 400
+    assert _where(page, "x")["front"] == "x"
+
+
+def _never_over_a_window_that_was_moved_there_itself(page):
+    _js(page, "() => { H.reg('x', { home: 'column', open: false }); P.open('x'); P.hold('a'); P.hold('sel'); P.hold('t1'); H.tall('x', 700); }")
+    assert _moved(page, "x") == "beside"
+    _js(page, "() => { P.hold('t1', false); P.ask(H.thing('t1', 0, 720)); P.fit(); }")
+    assert _moved(page, "t1") is None and _where(page, "x")["stack"] == ["x"]
+
+
+def _what_was_moved_still_goes_back_after_a_reload(page):
+    _js(page, "() => { P.ask(H.thing('sel', 0, 700)); P.fit(); }")
+    assert _moved(page, "sel") == "beside"
+    _reload(page)
+    # Where it stood, and known as moved: it asks no more, and goes back.
+    assert _moved(page, "sel") == "beside" and _where(page, "sel")["parent"] == "row"
+    _js(page, "() => P.fit()")
+    assert _moved(page, "sel") is None
+    assert _where(page, "sel")["children"] == COLUMN and _where(page, "sel")["at"] == 1
+
+
+def _never_while_the_pointer_is_over_it(page):
+    box = page.locator(".panel[data-panel='sel']").bounding_box()
+    page.mouse.move(box["x"] + 20, box["y"] + 20)
+    _js(page, "() => { P.ask(H.thing('sel', 0, 700)); P.fit(); }")
+    assert _moved(page, "sel") is None
+    # The pointer leaves it, and it is looked at again.
+    page.mouse.move(200, 300)
+    page.wait_for_function("() => P.state('sel').moved === 'beside'", timeout=5000)
+
+
+def _closed_or_dragged_elsewhere_it_is_where_a_person_put_it(page):
+    _js(page, "() => { P.ask(H.thing('sel', 0, 700)); P.fit(); }")
+    assert _moved(page, "sel") == "beside"
+    _onto_the_worlds_left(page, "sel")
+    _js(page, "() => { document.querySelector('.thing').hidden = true; P.fit(); }")
+    assert _moved(page, "sel") is None and _where(page, "sel")["parent"] == "row"
+    assert _where(page, "sel")["at"] == 0
+
+
+def _a_view_laid_out_forgets_what_was_moved(page):
+    _js(page, "() => { P.ask(H.thing('sel', 0, 700)); P.fit(); }")
+    assert _moved(page, "sel") == "beside"
+    _js(page, "() => P.reset()")
+    assert _moved(page, "sel") is None and _where(page, "sel")["children"] == COLUMN
+    # It asks still, so it is moved again as one that asks is.
+    _js(page, "() => P.fit()")
+    assert _moved(page, "sel") == "beside"
+
+
+@pytest.mark.e2e
+@pytest.mark.parametrize(
+    "case",
+    [
+        _one_whose_ask_its_column_cannot_meet_goes_beside_the_world_and_comes_back,
+        _one_just_opened_as_a_sliver_goes_and_comes_back_to_its_tabs,
+        _one_just_opened_stays_where_the_page_has_not_asked_for_it_to_be_moved,
+        _one_just_opened_with_room_to_work_in_stays_and_scrolls,
+        _one_neither_asking_nor_just_opened_stays,
+        _one_opened_in_the_wake_of_a_press_in_another_window_stays,
+        _it_goes_only_where_what_it_needs_is_met_whole,
+        _with_no_room_beside_the_world_it_goes_under_it,
+        _never_over_a_window_that_was_moved_there_itself,
+        _never_while_the_pointer_is_over_it,
+        _what_was_moved_still_goes_back_after_a_reload,
+        _closed_or_dragged_elsewhere_it_is_where_a_person_put_it,
+        _a_view_laid_out_forgets_what_was_moved,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_a_window_is_moved_where_its_column_has_no_room(wm: Page, case):
+    """A window whose ask cannot be met in its column, or one just opened that holds
+    more than the column gives, goes beside the world or under it, and back."""
     case(wm)
 
 

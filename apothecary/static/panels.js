@@ -76,6 +76,21 @@
  * the world gives width. A row sized by hand stands until what its windows hold
  * changes.
  *
+ * A window is moved where its column has no room left to give. Two windows are: one
+ * whose ask its column cannot meet, and, where the page asks for it (`moveOpened`),
+ * one just opened (open, within OPENED_FOR ms,
+ * and not in the wake of a press in another window) that its column can give less than
+ * OPENED_LEAST pixels while it holds more -- opened as a sliver. One that opens with
+ * room to work in and scrolls for the rest stays where it opens. It goes beside the world, else under it, as a window whose home that is --
+ * but only where what it needs is met whole, never over a window that was itself moved
+ * there, that is loud, asks or is held, and never while the pointer is over it. It goes
+ * back when its own column has room for what it needs: a tab of the stack it left, at
+ * the place it had among its tabs and in front; where that stack is gone, a stack of
+ * its own at the place it had in its column. One moved for its ask goes back as soon as
+ * it asks no more. Where the column is gone it stays, and so it does where a person
+ * drags it elsewhere: it is then where a person put it. What was moved is remembered
+ * with the layout, so a reload finds it where it stood and it still goes back.
+ *
  * A window may ask for room (ask, or a `panels:ask` event from an element in it): the
  * element must be seen. While that window is the front of its stack, its stack is given
  * the height of its tabs, its pinned bar and that element before any other window of the
@@ -178,7 +193,7 @@ function kept(config, known, transient) {
     return root && world ? { ...config, root } : null;
 }
 
-export function mountPanels({ host, world, storageKey = "apothecary.layout", known = [], transient = [], defaultRoot = WORLD_ONLY, columnStacks = 4, onWorldAlone = null } = {}) {
+export function mountPanels({ host, world, storageKey = "apothecary.layout", known = [], transient = [], defaultRoot = WORLD_ONLY, columnStacks = 4, onWorldAlone = null, moveOpened = false } = {}) {
     const records = new Map();  // id -> the panel: its element, its body, its callbacks
     // The windows made for the moment, never remembered, so a reload does not bring
     // back an empty one.
@@ -201,7 +216,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         const slot = document.createElement("div");
         slot.className = "panel-body-slot";
         el.append(pinned, slot);
-        r = { id, title: id, tab: null, hint: null, flag: null, home: null, after: null, group: null, loud: false, empty: false, least: 0, ask: null, askScroll: false, el, slot, mount: null, filled: true, open: false,
+        r = { id, title: id, tab: null, hint: null, flag: null, home: null, after: null, group: null, loud: false, empty: false, least: 0, ask: null, askScroll: false, opened: 0, waitsLeave: false, el, slot, mount: null, filled: true, open: false,
               registered: false, container: null, onClose: null, onOpen: null, releasing: false };
         records.set(id, r);
         return r;
@@ -347,6 +362,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         if (!out) return null;
         unminimisedIn(out.root);
         out.sized = sizedThen();
+        out.moved = [...moved].filter(([id, m]) => !TRANSIENT.has(id) && m.to?.parent)
+            .map(([id, m]) => ({ id, why: m.why, at: m.at, index: m.index, stackAt: m.stackAt, mates: m.mates, others: m.others }));
         out.held = [...held].filter((st) => st.parent).flatMap((st) => st.contentItems.map((c) => c.id)).filter((id) => !TRANSIENT.has(id));
         out.panels = [...records.values()].filter((r) => r.registered && !TRANSIENT.has(r.id)).map((r) => r.id);
         return JSON.stringify(out);
@@ -368,11 +385,17 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     window.addEventListener("pagehide", flush);
 
     const item = (id) => layout.findFirstComponentItemById(id);
+    const moved = new Map();  // id -> where a window moved for room came from (see relocate)
     const worldStack = () => item(WORLD)?.parentItem || null;
     // The stacks a remembered layout held, held again once the layout is laid out.
     const heldThen = fromMemory && Array.isArray(start.held) ? start.held : [];
     const sizedThenRead = fromMemory && Array.isArray(start.sized) ? start.sized : [];
+    const movedThen = fromMemory && Array.isArray(start.moved) ? start.moved : [];
     queueMicrotask(() => {
+        for (const o of movedThen) {
+            const to = item(o?.id)?.parentItem;
+            if (to && Array.isArray(o.mates) && Array.isArray(o.others)) moved.set(o.id, { ...o, to });
+        }
         for (const id of heldThen) hold(item(id)?.parentItem, true);
         for (const o of sizedThenRead) {
             const stack = item(o?.of)?.parentItem;
@@ -401,7 +424,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     const isWorldAlone = () => !!worldStack()?.isMaximised;
     // Where the world stands in its row: its stack, or the column it stands in with
     // nothing but windows docked under it (home "under").
-    const docked = (c) => c.isStack && c.contentItems.every((ci) => records.get(ci.id)?.home === "under");
+    const homeUnder = (id) => records.get(id)?.home === "under" || moved.get(id)?.at === "under";
+    const docked = (c) => c.isStack && c.contentItems.every((ci) => homeUnder(ci.id));
     function worldSpot() {
         const ws = worldStack(), col = ws?.parent;
         return col?.isColumn && col.contentItems.every((c) => c === ws || docked(c)) ? col : ws;
@@ -431,12 +455,13 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         if (!front && before) stack.setActiveComponentItem(before, false);
     }
     // The stack of windows beside the world: one in the world's row holding a window
-    // whose home is "beside" (not `except`), the nearest the world where there are two.
+    // whose home is "beside", or one moved there for room (not `except`), the nearest
+    // the world where there are two.
     function besideStack(except) {
         const ws = worldSpot(), row = ws?.parent;
         if (!row?.isRow) return null;
         const at = row.contentItems.indexOf(ws);
-        const beside = (c) => c !== ws && c.isStack && c.contentItems.some((ci) => ci.id !== except && records.get(ci.id)?.home === "beside");
+        const beside = (c) => c !== ws && c.isStack && c.contentItems.some((ci) => ci.id !== except && (records.get(ci.id)?.home === "beside" || moved.get(ci.id)?.at === "beside"));
         const far = (c) => Math.abs(row.contentItems.indexOf(c) - at);
         return row.contentItems.filter(beside).sort((a, b) => far(a) - far(b))[0] || null;
     }
@@ -555,7 +580,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         const column = columnForTheWorld();
         const ws = worldStack();
         if (!column || !ws) return false;
-        const shared = column.contentItems.find((c) => c !== ws && c.isStack && c.contentItems.some((ci) => ci.id !== r.id && records.get(ci.id)?.home === "under"));
+        const shared = column.contentItems.find((c) => c !== ws && c.isStack && c.contentItems.some((ci) => ci.id !== r.id && homeUnder(ci.id)));
         if (shared) { addTab(shared, config, front); return true; }
         const sizes = new Map(column.contentItems.map((c) => [c, c.size]));
         const room = Math.min(UNDER, sizes.get(ws) / 2);
@@ -676,7 +701,14 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // The height a stack wants, pixels: its tabs and pinned bar, and what its front
     // window's body holds. Null where that cannot be told: a body laid out to fill its
     // window has no height of its own.
-    function wants(stack) {
+    // What `fn` reads of a body were it `width` pixels wide; as it is, with none given.
+    function atWidth(slot, width, fn) {
+        if (width === null) return fn();
+        const was = slot.style.width;
+        slot.style.width = `${Math.max(40, width)}px`;
+        try { return fn(); } finally { slot.style.width = was; }
+    }
+    function wants(stack, width = null) {
         const r = records.get(stack.getActiveComponentItem()?.id);
         const slot = r?.slot;
         if (!slot || !slot.isConnected || !slot.clientHeight) return null;
@@ -688,7 +720,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         const chrome = stack.element.getBoundingClientRect().height - slot.clientHeight;
         slot.style.flex = "none";
         slot.style.height = "max-content";
-        const body = slot.scrollHeight;
+        const body = atWidth(slot, width, () => slot.scrollHeight);
         slot.style.flex = flex;
         slot.style.height = height;
         if (slot.scrollTop !== at) slot.scrollTop = at;
@@ -699,7 +731,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // element, and the height its stack needs for it, pixels -- its tabs, its pinned
     // bar and the element whole. Null with no ask standing; an ask whose element is
     // hidden or gone is over.
-    function asked(stack) {
+    function asked(stack, width = null) {
         const r = records.get(stack.getActiveComponentItem()?.id);
         const el = r?.ask, slot = r?.slot;
         if (!el) return null;
@@ -709,7 +741,8 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         const box = el.getBoundingClientRect();
         if (!box.height) return over();
         const chrome = stack.element.getBoundingClientRect().height - slot.clientHeight;
-        return { r, el, px: 8 * Math.ceil((box.height + chrome + 12) / 8) };
+        const tall = width === null ? box.height : atWidth(slot, width, () => el.getBoundingClientRect().height);
+        return { r, el, px: 8 * Math.ceil((tall + chrome + 12) / 8) };
     }
     // A window's body scrolled to what it asked to have seen, once the layout has given
     // it its room: the element's top at the body's top where it is taller than the
@@ -981,17 +1014,158 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         for (const c of [...quiet.keys()]) if (!c.parent && c !== layout.rootItem) quiet.delete(c);
         for (const c of [...sizedBefore.keys()]) if (!c.parent && c !== layout.rootItem) sizedBefore.delete(c);
         for (const c of [...held]) if (!c.parent) held.delete(c);
-        const columns = [], rows = [];
-        const walk = (it) => { if (it.isColumn) columns.push(it); if (it.isRow) rows.push(it); if (!it.isStack) it.contentItems.forEach(walk); };
-        walk(layout.rootItem);
-        fitting = true;
-        try {
-            // Widths first: a window made wider holds less height.
-            for (const row of rows) if (fitRow(row) || fitDirty) row.updateSize(false);
-            for (const column of columns) if (fitColumn(column) || fitDirty) column.updateSize(false);
-        }
-        finally { fitting = false; fitDirty = false; }
+        const pass = () => {
+            const columns = [], rows = [];
+            const walk = (it) => { if (it.isColumn) columns.push(it); if (it.isRow) rows.push(it); if (!it.isStack) it.contentItems.forEach(walk); };
+            walk(layout.rootItem);
+            fitting = true;
+            try {
+                // Widths first: a window made wider holds less height.
+                for (const row of rows) if (fitRow(row) || fitDirty) row.updateSize(false);
+                for (const column of columns) if (fitColumn(column) || fitDirty) column.updateSize(false);
+            }
+            finally { fitting = false; fitDirty = false; }
+        };
+        pass();
+        // A window its column has no room for is moved, or one moved goes back; then
+        // the layout it left and the one it came to are sized for it.
+        if (relocate()) { clearTimeout(fitTimer); fitTimer = null; pass(); }
         scrollToAsked();
+    }
+    // ---- a window moved where there is room (see the header) -------------------------
+    const MOVE_SHORT = 24;    // pixels short of what it needs before a window is moved
+    const OPENED_FOR = 3000;  // ms a window counts as just opened
+    const OPENED_LEAST = 200; // pixels of height under which a window just opened has no room
+    const pointerOver = (r) => r.el.matches(":hover") || !!r.container?.tab?.element?.matches(":hover");
+    // Looked at again once the pointer has left the window.
+    function later(r) {
+        if (r.waitsLeave) return;
+        r.waitsLeave = true;
+        r.el.addEventListener("pointerleave", () => { r.waitsLeave = false; scheduleFit(); }, { once: true });
+    }
+    // What a stack's front window needs that could move it, pixels, and why: what it
+    // asked to have seen, else all it holds while it counts as just opened.
+    function needOf(r, stack, width = null) {
+        const must = asked(stack, width);
+        if (must) return { px: must.px, why: "ask" };
+        if (!moveOpened || !r.opened || performance.now() - r.opened > OPENED_FOR) return null;
+        const px = wants(stack, width);
+        return px === null ? null : { px, why: "opened" };
+    }
+    // Where `px` pixels of height are to be had for a window: "beside" the world, else
+    // "under" it, else null.
+    function roomFor(r, px) {
+        const ws = worldStack(), row = worldSpot()?.parent;
+        if (!ws || !row?.isRow) return null;
+        // A stack a window may be put in front of: not held, and its front window not
+        // one that must be seen itself.
+        const free = (st) => {
+            const front = records.get(st.getActiveComponentItem()?.id);
+            return !held.has(st) && !(front && (front.loud || front.ask || moved.has(front.id)));
+        };
+        const world = ws.element.getBoundingClientRect();
+        if (px <= row.element.getBoundingClientRect().height) {
+            const shared = besideStack(r.id);
+            if (shared ? free(shared) : world.width - WORLD_LEAST >= BESIDE_LEAST) return "beside";
+        }
+        const column = ws.parent?.isColumn ? ws.parent : null;
+        const shared = column?.contentItems.find((c) => c !== ws && docked(c));
+        const there = shared ? shared.element.getBoundingClientRect().height : 0;
+        if (px <= there + world.height - WORLD_LEAST && (!shared || free(shared))) return "under";
+        return null;
+    }
+    const configOf = (r) => ({ type: "component", componentType: r.id, id: r.id, title: r.tab || r.title });
+    // Taken out of the layout without its window being told it was closed.
+    function lift(r) {
+        r.releasing = true;
+        try { item(r.id)?.remove(); } finally { r.releasing = false; }
+    }
+    function moveTo(r, stack, column, at, why) {
+        const ci = item(r.id);
+        const m = {
+            why, at, to: null, index: stack.contentItems.indexOf(ci), stackAt: column.contentItems.indexOf(stack),
+            mates: stack.contentItems.filter((c) => c !== ci).map((c) => c.id),
+            others: column.contentItems.filter((c) => c !== stack && c.isStack).map((c) => c.contentItems[0]?.id).filter(Boolean),
+        };
+        const using = inUse === stack;
+        lift(r);
+        moved.set(r.id, m);
+        addAt(r, true, at);
+        m.to = item(r.id)?.parentItem || null;
+        if (!m.to) { moved.delete(r.id); return; }
+        show(r.id);
+        if (minimised.has(m.to)) unminimise(m.to);
+        if (aside.delete(m.to)) layAsideUp(m.to.parent);
+        if (using) inUse = m.to;
+        if (r.ask) r.askScroll = true;
+        r.opened = 0;
+    }
+    // The stack a moved window left, where it still stands, and the column it left.
+    function cameFrom(m) {
+        const home = m.mates.map((id) => item(id)?.parentItem).find(Boolean) || null;
+        const column = home?.parent?.isColumn ? home.parent
+            : m.others.map((id) => item(id)?.parentItem?.parent).find((p) => p?.isColumn) || null;
+        return { home, column };
+    }
+    // The height a column has for a window coming back to it, pixels: what its stacks
+    // show beyond what they hold, each keeping the least a giver keeps, and all of the
+    // stack the window left, which it is the front of again.
+    function roomIn(column, home) {
+        if (!column) return home ? home.element.getBoundingClientRect().height : 0;
+        const span = column.element.getBoundingClientRect().height - LAYOUT_SETTINGS.dimensions.borderWidth * (column.contentItems.length - 1);
+        let room = 0;
+        for (const c of column.contentItems) {
+            const own = ((c.size - (lent.get(c) || 0)) * span) / 100;
+            if (c === home) room += own;
+            else if (takesPart(c)) room += Math.max(0, own - Math.max(wants(c) ?? own, GIVER_LEAST));
+        }
+        return room;
+    }
+    function goBack(r, m, column, home) {
+        const config = configOf(r);
+        lift(r);
+        moved.delete(r.id);
+        if (home?.parent) addTab(home, config, true, Math.min(m.index, home.contentItems.length));
+        else column.addItem({ type: "stack", content: [config] }, Math.min(m.stackAt, column.contentItems.length));
+        show(r.id);
+        if (r.ask) r.askScroll = true;
+    }
+    // One window moved, or one moved window taken back, where either is due. Whether
+    // the layout changed.
+    function relocate() {
+        for (const [id, m] of [...moved]) {
+            const r = records.get(id), ci = item(id);
+            // Closed, or dragged elsewhere: it is where a person put it.
+            if (!r || !ci || ci.parentItem !== m.to) { moved.delete(id); continue; }
+            const { home, column } = cameFrom(m);
+            if (!home && !column) { moved.delete(id); continue; }
+            if (m.to.getActiveComponentItem() !== ci) continue;  // behind a tab: read when it is in front
+            // What it needs, were it as wide as where it came from.
+            const wide = (home || column).element.getBoundingClientRect().width - (m.to.element.getBoundingClientRect().width - r.slot.clientWidth);
+            const need = m.why === "ask" ? asked(m.to, wide)?.px ?? 0 : wants(m.to, wide);
+            if (need === null || need + 16 > roomIn(column, home)) continue;
+            if (pointerOver(r)) { later(r); continue; }
+            goBack(r, m, column, home);
+            return true;
+        }
+        const own = worldStack()?.parent;
+        const columns = [];
+        const walk = (it) => { if (it.isColumn && it !== own) columns.push(it); if (!it.isStack) it.contentItems.forEach(walk); };
+        walk(layout.rootItem);
+        for (const column of columns) {
+            for (const stack of column.contentItems.filter(takesPart)) {
+                const r = records.get(stack.getActiveComponentItem()?.id);
+                if (!r || r.least || moved.has(r.id)) continue;
+                const need = needOf(r, stack), has = stack.element.getBoundingClientRect().height;
+                if (!need || has >= need.px - MOVE_SHORT || (need.why === "opened" && has >= OPENED_LEAST)) continue;
+                const at = roomFor(r, need.px);
+                if (!at) continue;
+                if (pointerOver(r)) { later(r); continue; }
+                moveTo(r, stack, column, at, need.why);
+                return true;
+            }
+        }
+        return false;
     }
     // A window's ask (see the header): `el`, an element in one of the windows, must be
     // seen; null for `id`, that window asks for nothing.
@@ -1492,7 +1666,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             if (aside.delete(stack)) layAsideUp(stack?.parent);
             // Opened in the wake of a press in another window (a row pressed in Site
             // fills Selected), that window stays the one in use.
-            if (stack) { if (performance.now() - pressedAt > 600) inUse = stack; scheduleFit(); }
+            if (stack) { if (performance.now() - pressedAt > 600) { inUse = stack; r.opened = performance.now(); } scheduleFit(); }
             if (shown && r.mount && r.container?.visible) { const mount = r.mount; r.mount = null; mount(r.slot); r.filled = true; }
             return shown;
         },
@@ -1612,7 +1786,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 id, title: r ? r.title : "World", home: r ? r.home : "world", group: r ? r.group : null, loud: !!(r && r.loud),
                 // A window a remembered layout names is known before it is registered.
                 registered: r ? r.registered : true,
-                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)), inUse: !!(stack && stack === inUse), asking: !!(r && r.ask), held: !!(stack && held.has(stack)), lent: stack ? lent.get(stack) || 0 : 0,
+                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)), inUse: !!(stack && stack === inUse), asking: !!(r && r.ask), moved: moved.get(id)?.at || null, held: !!(stack && held.has(stack)), lent: stack ? lent.get(stack) || 0 : 0,
                 open: !!ci, shown: this.isShown(id), where: ci ? "layout" : "closed",
                 stack: stack ? stack.contentItems.map((c) => c.id) : [],
             };
@@ -1659,7 +1833,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 if (wereOpen.has(r.id) && r.registered && !item(r.id)) addAt(r, false);
             }
             for (const r of records.values()) if (r.container?.visible && r.onOpen && r.filled) r.onOpen();
-            minimised.clear(); aside.clear(); asideBase.clear(); lent.clear(); quiet.clear(); held.clear(); sizedBefore.clear();
+            minimised.clear(); aside.clear(); asideBase.clear(); lent.clear(); quiet.clear(); held.clear(); sizedBefore.clear(); moved.clear();
             gaveFront.clear();
             fitEveryEmpty();
             keepLeast();
