@@ -14,7 +14,7 @@ from ..firmware import devices
 from ..slicer.profiles import load_part
 from ..state_folder import state_dir
 from . import measured, rotary, toolpath
-from .models import CutFor, CutRecord, FacesOf, RotaryCuts
+from .models import CutFor, CutRecord, FacesOf, RotaryCuts, WrapOf
 
 
 class CamError(Exception):
@@ -153,17 +153,21 @@ def cut_into(
     router: CutFor,
     variant: Optional[str] = None,
     faces: Optional[FacesOf] = None,
+    wrap: Optional[WrapOf] = None,
 ) -> CutRecord:
     """Write the part's toolpath for ``router``, with the end mill fitted to it and the
     allowance kept for it and that tool where one is, keep it as a cut file and record
     it. With ``faces``, a flat part's own cuts are made on faces of round stock on the
-    rotary (``rotary.on_faces_of``)."""
+    rotary (``rotary.on_faces_of``); with ``wrap``, they are engraved wrapped round it
+    (``rotary.wrapped_of``)."""
     part, params, cuts = part_cuts(name, variant)
-    if faces is not None:
+    if faces is not None and wrap is not None:
+        raise CamError(f"{name}: on faces, or wrapped round the stock, not both")
+    if faces is not None or wrap is not None:
         if isinstance(cuts, RotaryCuts):
             raise CamError(f"{name} is cut on the rotary already: its own cuts say where")
         try:
-            cuts = rotary.on_faces_of(cuts, faces)
+            cuts = rotary.on_faces_of(cuts, faces) if faces else rotary.wrapped_of(cuts, wrap)
         except ValueError as exc:
             raise CamError(f"{name}: {exc}") from exc
     try:

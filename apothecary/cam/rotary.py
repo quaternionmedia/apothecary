@@ -24,6 +24,8 @@ millimetres, and no more than the kit's rate in degrees.
 
 - **A ring** is the rotary turned once round with the tool still along X.
 - **A helix** is X and A moved together, ``pitch`` along X each turn.
+- **Wrapped lines** are lines on the surface: a flat part's own cuts as their centre
+  lines (``wrapped_of``), engraved to one depth, the part's Y turned into A round the top.
 """
 
 from __future__ import annotations
@@ -46,6 +48,8 @@ from .models import (
     RoundStock,
     Stock,
     Toolpath,
+    WrapOf,
+    Wrapped,
 )
 from .toolpath import EPS, fmt
 
@@ -164,6 +168,74 @@ def _helix(w: _RotaryWriter, op: Helix, label: str, messages: List[str]) -> Tupl
     start = w.a
     path = [(op.x, start), (op.x + op.length, round(start + 360.0 * op.length / op.pitch, 3))]
     return _wrapped_path(w, path, op.depth, label, said), True
+
+
+def _wrapped(w: _RotaryWriter, op: Wrapped, label: str, messages: List[str]) -> Tuple[int, bool]:
+    stock = w.rotary.stock
+    r = stock.diameter / 2
+    said = f"{len(op.paths)} line{'s' if len(op.paths) > 1 else ''} wrapped from x {fmt(op.x)}"
+    xs = [op.x + p[0] for path in op.paths for p in path]
+    ys = [p[1] for path in op.paths for p in path]
+    if min(xs) < -EPS or max(xs) > stock.length + EPS or op.depth >= r:
+        messages.append(f"{said}, {fmt(op.depth)} deep, is not on the stock: not cut")
+        return 0, False
+    if max(ys) - min(ys) > 2 * math.pi * r + EPS:
+        messages.append(
+            f"{said}: {fmt(max(ys) - min(ys))} mm round is more than once round stock "
+            f"{fmt(stock.diameter)} mm across: not cut"
+        )
+        return 0, False
+    per_mm = 180.0 / (math.pi * r)  # degrees a millimetre round the surface
+    passes = 0
+    for k, path in enumerate(op.paths, 1):
+        unrolled = [(round(op.x + x, 3), round(y * per_mm, 3)) for x, y in path]
+        if len(unrolled) == 1:
+            unrolled = unrolled * 2  # a plunge where it stands
+        passes += _wrapped_path(w, unrolled, op.depth, label, f"line {k}/{len(op.paths)} of {said}")
+    return passes, True
+
+
+def _centre_lines(op, tool: float) -> List[List[Tuple[float, float]]]:
+    """A flat cut as the lines its centre is engraved along: a pocket round its edge,
+    never cleared."""
+    if op.kind == "groove":
+        return [list(op.points)]
+    if op.kind in ("outline", "pocket"):
+        corners = [
+            (op.x, op.y),
+            (op.x + op.w, op.y),
+            (op.x + op.w, op.y + op.h),
+            (op.x, op.y + op.h),
+        ]
+        return [corners + [corners[0]]]
+    if op.kind == "hole" and op.diameter <= tool + EPS:
+        return [[(op.x, op.y)]]
+    return [toolpath.circle(op.x, op.y, op.diameter / 2)]
+
+
+def wrapped_of(cuts: Cuts, where: WrapOf) -> RotaryCuts:
+    """A flat part's own cuts engraved wrapped round round stock: each as its centre line
+    (a groove's points, an outline's or a pocket's edge, a disc's or a bored hole's
+    circle, a plunged hole's point), ``where.depth`` deep, the part's X along the stock
+    from ``where.x`` and its Y round it, centred on the top at A 0."""
+    if where.x + cuts.stock.x > where.length + EPS:
+        raise ValueError(
+            f"the part is {fmt(cuts.stock.x)} long from x {fmt(where.x)}: past stock "
+            f"{fmt(where.length)} mm long"
+        )
+    middle = cuts.stock.y / 2
+    paths: List[List[Tuple[float, float]]] = []
+    for op in cuts.operations:
+        lines = _centre_lines(op, cuts.tool.diameter)
+        paths += [[(x, round(y - middle, 3)) for x, y in line] for line in lines]
+    return RotaryCuts(
+        stock=RoundStock(diameter=where.diameter, length=where.length),
+        tool=cuts.tool,
+        feeds=cuts.feeds,
+        operations=[Wrapped(paths=paths, depth=where.depth, x=where.x)],
+        step_down=cuts.step_down,
+        stepover=cuts.stepover,
+    )
 
 
 def _flats(w: _RotaryWriter, op: Flats, label: str, messages: List[str]) -> Tuple[int, bool]:
@@ -350,6 +422,9 @@ def write(cuts: RotaryCuts, name: str = "part", allowance: float = 0.0) -> Toolp
                 f"helix from x {fmt(op.x)} for {fmt(op.length)}, {fmt(op.pitch)} a turn, "
                 f"{fmt(op.depth)} deep"
             )
+        elif isinstance(op, Wrapped):
+            n, cut = _wrapped(w, op, label, messages)
+            words = f"{len(op.paths)} lines wrapped from x {fmt(op.x)}, {fmt(op.depth)} deep"
         else:
             n, cut = _on_faces(w, op, label, messages)
             words = f"{len(op.operations)} cuts on each of {op.faces} faces {fmt(op.across)} across, from x {fmt(op.x)}"

@@ -27,7 +27,7 @@ from ..hierarchy import find_node_by_path
 from ..projects.parts.skeleton import ROOT
 from ..projects.registry import part_names
 from . import measured, service
-from .models import CutFor, CutRecord, FacesOf
+from .models import CutFor, CutRecord, FacesOf, WrapOf
 
 router = APIRouter(prefix="/cam", tags=["cam"])
 
@@ -43,6 +43,8 @@ class CutRequest(BaseModel):
     variant: Optional[str] = Field(None, pattern=VARIANT_KEY)
     # A flat part's own cuts made on faces of round stock on the rotary.
     faces: Optional[FacesOf] = None
+    # A flat part's own cuts engraved wrapped round round stock on the rotary.
+    wrap: Optional[WrapOf] = None
 
 
 class MeasuredRequest(BaseModel):
@@ -83,7 +85,11 @@ def write_cut(body: CutRequest):
     )
     try:
         return service.cut_into(
-            _part_named(body.site, body.part), where, variant=body.variant, faces=body.faces
+            _part_named(body.site, body.part),
+            where,
+            variant=body.variant,
+            faces=body.faces,
+            wrap=body.wrap,
         )
     except service.CamError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
