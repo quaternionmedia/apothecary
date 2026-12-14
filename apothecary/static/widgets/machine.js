@@ -729,9 +729,9 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("c-state").innerHTML = word;
         const controller = `${st.machine_state || ""}${st.alarm != null ? ` · alarm ${st.alarm}${st.alarm_text ? `: ${st.alarm_text}` : ""}` : ""}`;
         $("c-state-s").textContent = st.job ? `${st.job.kind} from here: ${st.job.stage} ${(st.job.progress * 100).toFixed(0)}% · ${controller}` : (offline ? (st.raw[0] || "") : `${controller} · polled ${clock(st.polled_at)}`);
-        const p = st.position, wp = st.work_position;
-        $("c-pos").innerHTML = wp ? xyzHtml(wp) : (p ? xyzHtml(p) : "—");
-        $("c-pos-s").innerHTML = p && wp ? `from the work zero · machine ${xyzHtml(p)}` : (p ? "machine coordinates" : "");
+        const p = st.position, wp = st.work_position, turns = rotaryFitted();
+        $("c-pos").innerHTML = wp ? xyzHtml(wp, turns) : (p ? xyzHtml(p, turns) : "—");
+        $("c-pos-s").innerHTML = p && wp ? `from the work zero · machine ${xyzHtml(p, turns)}` : (p ? "machine coordinates" : "");
         const sp = st.spindle;
         $("c-spindle").textContent = sp ? (sp.on ? `${sp.rpm.toFixed(0)} rpm` : "off") : "—";
         $("c-spindle-s").textContent = sp && sp.target ? `S${sp.target.toFixed(0)} programmed` : "";
@@ -1305,6 +1305,13 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     // is greyed while that is not fitted, saying what the machine has not and where it
     // is fitted. After the board's own answer, which it does not loosen.
     const GATED = { "probe-bed": ["#level-probe"], "probe-z": ["button[data-cmd^='PROBE-PLATE']"] };
+    // Whether the machine has its rotary fitted (its part's `rotary` slot): its A is said
+    // beside X, Y and Z, and what turns it is offered.
+    function rotaryFitted() {
+        const slot = ((fittedOf && fittedOf()) || []).find((x) => x.id === "rotary");
+        return !!(slot && slot.filled && slot.filled.fitted);
+    }
+
     // Why what needs `need` is not offered: the slot the machine has nothing fitted in, in
     // words; null where it is fitted, or nothing says.
     function unfitted(need) {

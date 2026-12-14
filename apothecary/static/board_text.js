@@ -51,7 +51,7 @@ export function tempsText(st) {
 // A position as the page writes one, wherever it writes one: format.js's.
 // The same as markup, for a card that may wrap it: between its axes, never inside a
 // number, where a minus sign would otherwise end a line and the number start the next.
-export const xyzHtml = (p) => xyz(p).split(" ").map((axis) => `<span class="nb">${axis}</span>`).join(" ");
+export const xyzHtml = (p, turns = false) => xyz(p, turns).split(" ").map((axis) => `<span class="nb">${axis}</span>`).join(" ");
 
 // A router's poll as one line: its state and the controller's word, the tool in the
 // work zero, the spindle, and the alarm when it is in one.

@@ -29,6 +29,7 @@ console.log(JSON.stringify({
     mm: [f.mm(101.5), f.mm(46), f.mm(106.5031), f.mm(0), f.mm(null)],
     dims: [f.dims(46, 46, 101.5), f.dims(46.0004, 20)],
     xyz: f.xyz({ x: 0, y: 12.34, z: 5 }),
+    turns: [f.xyz({ x: 0, y: 1, z: 2, a: 89010.0014 }, true), f.xyz({ x: 0, y: 1, z: 2, a: 90 }), f.xyz({ x: 0, y: 1, z: 2 }, true)],
     via: f.viaRing("Home all", 494),
     sentence: ["poll: refused", "Jog X1", "printer_1's bed", "ttyUSB0: gone", "(⌗4)", ""].map(f.sentence),
 }));
@@ -69,5 +70,7 @@ def test_each_number_has_one_form(tmp_path):
     assert out["mm"] == ["101.5 mm", "46 mm", "106.503 mm", "0 mm", "—"]
     assert out["dims"] == ["46 × 46 × 101.5 mm", "46 × 20 mm"]
     assert out["xyz"] == "X0.0 Y12.3 Z5.00"
+    # A rotary's A, in degrees, where one is fitted and reported; else not said.
+    assert out["turns"] == ["X0.0 Y1.0 Z2.00 A89010.0°", "X0.0 Y1.0 Z2.00", "X0.0 Y1.0 Z2.00"]
     assert out["via"] == "Home all (⌗494)"
     assert out["sentence"] == ["Poll: refused", "Jog X1", "printer_1's bed", "ttyUSB0: gone", "(⌗4)", ""]
