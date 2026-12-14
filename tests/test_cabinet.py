@@ -736,3 +736,39 @@ def test_a_first_layer_that_does_not_hold_asks_for_the_offset_then_slows_the_fir
 def _applies(record: dict) -> dict:
     named = {s["name"]: s["value"] for s in record["settings"]}
     return {"filament": named["filament profile"], "process": named["process profile"]}
+
+
+def test_a_look_undone_stays_as_tried_and_its_lever_is_not_stepped_again(fake_orcaslicer, built):
+    """Undo turn on a look whose change was taken keeps the look in the history, undone:
+    what it applied is held no longer, and the next look that sees the same fault steps
+    the lever after it. A look that changed nothing is dropped whole, as it was."""
+    from apothecary.slicer import tuning
+
+    first = _slice()
+    where = {**WHERE, **_applies(first)}
+    said = client.post(f"/slicer/slices/{first['file_id']}/seen", json={"seen": {"stringing": 2}})
+    assert "proposed: filament_retraction_length 4 mm -> 4.5 mm" in said.json()["said"]
+    assert client.post("/slicer/tuning/apply", json=where).status_code == 200
+    gone = client.post("/slicer/tuning/undo", json=where)
+    assert gone.status_code == 200, gone.text
+    applies = tuning.AppliesTo(**_applies(first))
+    doc = tuning.load("garage", "printer_1", applies)
+    (look,) = doc.looks
+    assert look.undone is not None and [c.after for c in look.applied] == [4.5]
+    assert doc.settings == {} and tuning.standing(doc.turns, doc.looks) == []
+    assert tuning.fault_trends(doc) == {
+        "stringing": "clear at look-1 (then filament_retraction_length 4.5, put back)"
+    }
+    # Nothing stands to take or to undo.
+    for verb in ("apply", "undo"):
+        r = client.post(f"/slicer/tuning/{verb}", json=where)
+        assert r.status_code == 422 and "has no turn or look" in str(r.json()["detail"])
+    # The same piece may be looked at again, and the same fault steps the next lever.
+    again = client.post(f"/slicer/slices/{first['file_id']}/seen", json={"seen": {"stringing": 2}})
+    assert again.status_code == 200, again.text
+    assert "proposed: nozzle_temperature 220 °C -> 215 °C" in again.json()["said"]
+    assert "filament_retraction_length" not in again.json()["said"].split("proposed:")[1]
+    assert again.json()["look"] == "look-2"
+    # A look that changed nothing is dropped by Undo, as before.
+    assert client.post("/slicer/tuning/undo", json=where).status_code == 200
+    assert [lk.id for lk in tuning.load("garage", "printer_1", applies).looks] == ["look-1"]

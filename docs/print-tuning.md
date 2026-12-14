@@ -364,6 +364,13 @@ turn** take the newest turn or look. Each setting held is the last change any tu
 look applied, in the order they were kept. A look is read with any piece: a cube read
 with calipers proposes nothing, but what it shows does.
 
+**A look undone stays as tried.** Undo turn on a look whose change was taken keeps the
+look in the history, marked undone (`undone`, when). What it applied is held no longer,
+and the lever it stepped is ruled out for that fault, so the next look that sees the
+fault steps the lever after it and does not try the same change again. A look that
+changed nothing, and a caliper turn, are dropped by Undo. Take turn and Undo turn act
+on the last entry that still stands.
+
 | Route | |
 |---|---|
 | `POST /slicer/slices/{file_id}/seen` | `{seen, where, note}`: the piece that slice made, looked at, kept as the next look; nothing applied |

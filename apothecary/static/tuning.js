@@ -43,8 +43,14 @@ export function entries(doc) {
     return [...(doc.turns || []), ...(doc.looks || [])].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
 }
 
+// The history less the looks whose changes were undone: what Take turn and Undo turn
+// act on the last of.
+export function standing(doc) {
+    return entries(doc).filter((e) => !e.undone);
+}
+
 export function canApply(entry) {
-    const doc = entry && entry.document, all = entries(doc);
+    const doc = entry && entry.document, all = standing(doc);
     if (!all.length) return { ok: false, why: "no turn read or look kept yet: read or look at the piece and Keep" };
     const last = all[all.length - 1];
     if (last.applied.length) return { ok: false, why: `${last.id} is applied already: print and read the next piece` };
@@ -54,7 +60,7 @@ export function canApply(entry) {
 }
 
 export function canUndo(entry) {
-    const all = entries(entry && entry.document);
+    const all = standing(entry && entry.document);
     if (!all.length) return { ok: false, why: "no turn or look to undo" };
     const last = all[all.length - 1];
     return { ok: true, why: `drop ${last.id}${last.applied.length ? ", and what it applied" : ""}` };
@@ -98,7 +104,8 @@ export function lookLine(look) {
     let out = `${look.id}, ${look.slice.part}, seen: ` + (seen.length ? seen.join(", ") : "nothing wrong");
     out += `; proposed: ${moves.length ? moves.join("; ") : "nothing"}`;
     if (look.said && look.said.length) out += ` — ${look.said.join("; ")}`;
-    if (look.applied.length) out += " (applied)";
+    if (look.undone) out += " (tried, put back)";
+    else if (look.applied.length) out += " (applied)";
     return out;
 }
 

@@ -381,6 +381,10 @@ class Look(BaseModel):
     proposed: List[LookStep] = Field(default_factory=list)
     said: List[str] = Field(default_factory=list)
     applied: List[Change] = Field(default_factory=list)
+    # When what it applied was undone. The look stays in the history as tried and put
+    # back: what it applied is held no longer, and its lever is not stepped again for
+    # the fault it was stepped for.
+    undone: Optional[datetime] = None
 
     def proposal(self, key: str) -> Optional[LookStep]:
         return next((p for p in self.proposed if p.setting == key), None)
@@ -480,7 +484,7 @@ class TuningDocument(BaseModel):
                         f"{look.id} applies {c.setting} {c.after:g}, which it did not propose"
                     )
         last: Dict[str, Tuple[str, float]] = {}
-        for entry in entries(self.turns, self.looks):
+        for entry in standing(self.turns, self.looks):
             for c in entry.applied:
                 last[c.setting] = (entry.id, c.after)
         for key, held in self.settings.items():
@@ -519,6 +523,12 @@ def entries(turns: Sequence[Turn], looks: Sequence[Look] = ()) -> List["Turn | L
     return sorted([*turns, *looks], key=lambda e: e.at)
 
 
+def standing(turns: Sequence[Turn], looks: Sequence[Look] = ()) -> List["Turn | Look"]:
+    """The history less the looks whose changes were undone: what the next slices rest
+    on, and what Take turn and Undo turn act on the last of."""
+    return [e for e in entries(turns, looks) if not getattr(e, "undone", None)]
+
+
 def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
@@ -526,7 +536,7 @@ def now() -> str:
 def held_of(turns: Sequence[Turn], looks: Sequence[Look] = ()) -> Dict[str, Held]:
     """The settings the next slices take: each the last change a turn or look applied."""
     out: Dict[str, Held] = {}
-    for entry in entries(turns, looks):
+    for entry in standing(turns, looks):
         for c in entry.applied:
             out[c.setting] = Held(kind=c.kind, unit=c.unit, value=c.after, source=entry.id)
     return out
@@ -1032,9 +1042,9 @@ def apply(site: str, printer: str, applies: AppliesTo) -> Tuple[TuningDocument, 
     """The last turn's or look's proposed changes taken into the printer's next slices."""
     with _LOCK:
         doc = load(site, printer, applies)
-        if doc is None or not (doc.turns or doc.looks):
+        if doc is None or not standing(doc.turns, doc.looks):
             raise Refused(f"{printer} has no turn or look to apply for {applies.filament}")
-        last = entries(doc.turns, doc.looks)[-1]
+        last = standing(doc.turns, doc.looks)[-1]
         if last.applied:
             raise Refused(f"{last.id} is applied already")
         held = held_of(doc.turns, doc.looks)
@@ -1084,14 +1094,18 @@ def _why_none(turn: Turn) -> List[str]:
 
 
 def undo(site: str, printer: str, applies: AppliesTo) -> Tuple[TuningDocument, "Turn | Look"]:
-    """The last turn or look dropped, and what it applied with it: the next slices take
-    what the ones before it applied."""
+    """The last turn or look undone: the next slices take what the ones before it
+    applied. A look whose change was taken stays in the history as tried and put back,
+    so the same lever is not stepped again for the same fault. A look that changed
+    nothing, and a turn, are dropped."""
     with _LOCK:
         doc = load(site, printer, applies)
-        if doc is None or not (doc.turns or doc.looks):
+        if doc is None or not standing(doc.turns, doc.looks):
             raise Refused(f"{printer} has no turn or look to undo for {applies.filament}")
-        gone = entries(doc.turns, doc.looks)[-1]
-        if isinstance(gone, Look):
+        gone = standing(doc.turns, doc.looks)[-1]
+        if isinstance(gone, Look) and gone.applied:
+            gone.undone = datetime.now(timezone.utc)
+        elif isinstance(gone, Look):
             doc.looks.remove(gone)
         else:
             doc.turns.remove(gone)
@@ -1142,7 +1156,7 @@ def add_look(
             printer=Printer(site=at.site, node=at.path, part=at.part),
             applies_to=applies,
         )
-        if any(lk.slice.file_id == record.file_id for lk in doc.looks[-1:]):
+        if any(lk.slice.file_id == record.file_id and not lk.undone for lk in doc.looks[-1:]):
             raise Refused(
                 f"the last look already reads the piece {record.file_id} made: undo it to look again"
             )
@@ -1152,7 +1166,18 @@ def add_look(
                 lk.id,
                 {x.fault: x.severity for x in lk.seen},
                 [
+                    # A look undone put its lever back: tried, and ruled out for the fault.
                     pf.Stepped(
+                        lk.id,
+                        st.fault,
+                        c.setting,
+                        c.after,
+                        c.before if c.before is not None else st.used or c.after,
+                        lk.severity(st.fault) or 0,
+                        back=True,
+                    )
+                    if lk.undone
+                    else pf.Stepped(
                         lk.id,
                         st.fault,
                         c.setting,
@@ -1241,7 +1266,8 @@ def fault_trends(doc: TuningDocument) -> Dict[str, str]:
                 if (st := lk.proposal(c.setting)) is not None and st.fault == f.id
             ]
             if moved:
-                mark += " (then " + ", ".join(f"{c.setting} {c.after:g}" for c in moved) + ")"
+                then = ", ".join(f"{c.setting} {c.after:g}" for c in moved)
+                mark += f" (then {then}{', put back' if lk.undone else ''})"
             marks.append(mark)
         if marks:
             out[f.id] = "; ".join(marks)

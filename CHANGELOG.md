@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- Undo turn keeps a look whose change was taken, marked undone, and rules its lever out for that fault: the next look steps the lever after it and does not propose the same change again.
 - A look that sees the first layer not hold says to find the first-layer offset first, where none is kept for the printer, and changes no setting. With one kept it slows the first layer, then fills it more, before it warms the bed.
 - Part › Feedback sets the piece chosen against the one made before it, under **before**: each finding with what it rests on, and what is not kept.
 - A piece is set against the one made before it: `apothecary cabinet PART DRAWER --against` and `GET /cabinet/{part}/drawers/{id}/between` say the settings that differ, the two kept files against each other by kind, how long each stage of each job took, what the start held hot while it waited, how far the probed mesh moved, what the tuning applied between the slices or left waiting, and what is not kept.
