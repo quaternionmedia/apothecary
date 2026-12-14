@@ -5,6 +5,14 @@ here: run `apothecary problems`.
 
 ## Open in this repository
 
+- A piece larger than the router's table cut as several files: planned and
+  decided, not built ([the plan](docs/plans/split-cuts-2026-12-13.md)). Its
+  spoilboard's pin pitch is left to the building.
+- An emoji badge has no place in the Badge window: it is reached by `kind` and
+  `emoji` in Parameters, and by the Cut window's tiles box
+  ([parts/badge](parts/badge/README.md)).
+- A printer's first-layer speed and its park before the last layer, and what
+  stopped a print (`Ran.stopped_by`), from the print reviews: not built.
 - JSCAD: generated modules import `@jscad/modeling/src/*` deep paths.
   `node --check` passes, but no test loads a module against the package.
 - Packaging: the wheel ships `apothecary/` only. `parts/` and `templates/` are
@@ -372,6 +380,13 @@ Decided, not started. Each waits on what its line names.
   decision 7).
 - Review rad#7 (a ring entered at an item); apothecary's ring follows what
   rad decides.
+- At printer_1, before another part: the tour's *Feed a printer*, then *Place a
+  nozzle*, which keep its extrusion check and its first-layer offset
+  ([docs/slicer.md](docs/slicer.md)). Neither is kept yet.
+- At cnc_router: the bench checklist's two spacing steps, the 😮 tiled 2 by 2 on
+  the table and the 12 mm badge tiled round the rotary's bar
+  ([docs/bench-checklist.md](docs/bench-checklist.md)). No tiled file has been
+  cut on the real router.
 
 ## For a person to decide
 
@@ -401,6 +416,9 @@ Decided, not started. Each waits on what its line names.
   - Download SCAD into the SCAD editor's bar?
 
 ## For governance/qm (file there)
+
+- The adoption-scope record's component audit lists neither the Noto Emoji font
+  (OFL-1.1, copied in) nor fontTools (MIT), both added with emoji badges.
 
 - A run that goes green because tests were skipped reports success; nothing
   records what did not run.
