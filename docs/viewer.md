@@ -1152,7 +1152,7 @@ The journeys are in the order of the chain the page manages.
 | **Read a drawing** (`drawing`) | 1 Board, 2 Picture, 3 Shapes, 4 Marks, 5 Models, 6 Pieces | shapes that stand up as pieces: parts, to design |
 | **Level a bed** (`level`) | 1 Heat, 2 Probe, 3 Compare, 4 Measure, 5 Shims, 6 Print, 7 Fit, 8 After | the shims that level printer_1's bed on its mounts ([bed-shims.md](bed-shims.md#in-the-page)) |
 | **Set up a machine** (`setup`) | 1 Stand, 2 Pin, 3 Ask, 4 Measure, 5 Keep, 6 Prove | a machine's numbers kept as it is built ([cnc.md](cnc.md#the-machines-size-and-changing-it)) |
-| **Upgrade a machine** (`upgrade`) | 1 Changed, 2 Numbers, 3 Keep, 4 Stale, 5 Prove | a changed machine's new numbers, and what to measure on it again |
+| **Upgrade a machine** (`upgrade`) | 1 Changed, 2 Numbers, 3 Keep, 4 Stale, 5 Axis, 6 Prove | a changed machine's new numbers, what to measure on it again, and an axis fitted: the controller set for it, turned and zeroed |
 
 *Design a part* has two worked examples, each with stages of its own
 ([tour.md](tour.md#what-it-takes-and-in-what-order)).

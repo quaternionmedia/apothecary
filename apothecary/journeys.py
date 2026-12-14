@@ -1323,8 +1323,10 @@ SETUP = Journey(
 # was, kept in place of the old, and what the change made untrue is probed or measured
 # again in the journey that does it. What a machine is fitted with is among its numbers
 # (its part's slots): another end mill, a spindle, a touch plate or a probe fitted or
-# taken off. A board swapped for another kind of board is not kept by the page yet, and
-# its first stage says so.
+# taken off, or a router's rotary axis. A board swapped for another kind of board is not
+# kept by the page yet, and its first stage says so. An axis fitted is more than its
+# numbers: the controller is set for it, it is turned to see it turns, and it is zeroed on
+# itself. Axis is that stage, in every upgrade, and says to go on where no axis changed.
 UPGRADE = Journey(
     id="upgrade",
     title="Upgrade",
@@ -1350,7 +1352,8 @@ UPGRADE = Journey(
             "numbers",
             "Numbers",
             "Type the new numbers in Parameters: its size, its end mill's diameter, or a tick "
-            "for what it has. Apply draws the machine at them, and Ghost shows it as it was.",
+            "for what it has, its rotary among them (with_rotary, and where its chuck and axis "
+            "stand). Apply draws the machine at them, and Ghost shows it as it was.",
             forward=("part-parameters", "selected"),
             owns=("part-parameters",),
             puts=(("edit", "cnc_router"),),
@@ -1372,6 +1375,17 @@ UPGRADE = Journey(
             "area when it is started.",
             forward=("machine",),
             owns=("machine",),
+        ),
+        Step(
+            "axis",
+            "Axis",
+            "Where the rotary is what changed: plug it into A-Motor, arm the Machine, and press "
+            "Set for the rotary in its pad's Rotary. It says when the controller is set. Turn A "
+            "90° and watch the chuck turn a quarter. Then jog the bit's tip onto the tailstock "
+            "centre's point, zero X, Y, Z and A there, and X again where the stock begins. Where "
+            "no axis changed, go on.",
+            forward=("machine",),
+            puts=(("machine", "cnc_router"),),
         ),
         Step(
             "prove",

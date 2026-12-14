@@ -421,3 +421,26 @@ def test_only_flash_a_board_s_bench_stands_without_its_journey_s_staging():
     alone = [(j.id, s.id) for j in JOURNEYS for s in j.steps if s.stands_alone]
     assert alone == [("board", "bench")]
     assert all("stands_alone" in s for j in manifest() for s in j["steps"])
+
+
+def test_upgrade_a_machine_takes_a_person_through_fitting_an_axis_in_every_upgrade():
+    """The rotary is fitted as any number is, and is more than its numbers: Axis, between
+    Stale and Prove, opens the router's Machine, where the controller is set for it,
+    turned and zeroed. It is in every upgrade, and says to go on where no axis changed."""
+    upgrade = by_id("upgrade")
+    assert [step.id for step in upgrade.steps] == [
+        "changed",
+        "numbers",
+        "keep",
+        "stale",
+        "axis",
+        "prove",
+    ]
+    axis = next(step for step in upgrade.steps if step.id == "axis")
+    assert axis.label == "Axis" and axis.forward == ("machine",)
+    assert axis.puts == (("machine", "cnc_router"),)
+    for said in ("A-Motor", "Set for the rotary", "Turn A", "tailstock", "zero X, Y, Z and A"):
+        assert said in axis.hint
+    assert axis.hint.endswith("Where no axis changed, go on.")
+    numbers = next(step for step in upgrade.steps if step.id == "numbers")
+    assert "with_rotary" in numbers.hint
