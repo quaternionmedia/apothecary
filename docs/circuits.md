@@ -20,6 +20,8 @@ that cover one number, a failure mode allowing an outcome its check cannot show.
 
 | | |
 |---|---|
+| `part` | The part's name, which is its folder's: a record under another name is refused |
+| `about` | A line saying what the circuit is, which `circuit show` prints first |
 | `board` | What the board is marked and its size; `placed`, where its places came from; `edges`, a word for an edge; `landmarks`, what a person finds their way by and nothing more is said of |
 | `nets` | A conductor by name, the voltage it should carry, and its side: `motor`, `logic`, `mains` or `unknown` |
 | `connectors` | A socket's pins in order, each with its name and its net. `first` says which end pin 1 is at, and `rows` how many rows its pins stand in |
@@ -75,7 +77,9 @@ plugged in until both logic rails read good and its USB socket reads safe.
 ## Readings
 
 A reading is one check taken once. It is filed under a **board**: a name a person gives
-the board on their bench, so two boards of one part are read apart.
+the board on their bench, so two boards of one part are read apart. The name is of
+lower-case letters, digits, `_`, `.` and `-`, and any other is refused. A board's
+readings are one part's: a reading for another part under its name is refused.
 
 ```bash
 apothecary circuit read bench supply-short 480 --part anolex_4060_evo_ultra_2
@@ -87,6 +91,9 @@ The part is named with the first reading and kept with them. A number is read as
 outcome whose range holds it, and one no outcome covers is refused. The newest reading
 of a check is the one that counts. One undone is kept and counts for nothing. Readings
 are in the state folder, `circuits/<board>.json`.
+
+`apothecary circuit` alone lists every part a circuit is kept beside, with its checks
+and failure modes counted, and every board with its part and its readings counted.
 
 ## The diagnosis
 
@@ -191,6 +198,9 @@ The page files nothing. `/circuits` serves what it draws:
 | `GET /circuits/{part}/boards/{board}` | The board's readings that count, and the diagnosis |
 | `GET /circuits/{part}/boards/{board}/seam` | The seam, as `circuit export` writes it |
 
+A part with no circuit answers 404, a board whose readings are another part's 409, and
+a record that does not hold together or a name that is no board's 422.
+
 ## As a schematic, and in KiCad
 
 A circuit kept here is no drawn schematic. It says what is on which net, and a sheet is
@@ -239,7 +249,7 @@ between the two. `apothecary/circuits/seam.py` writes it.
 |---|---|
 | `schema` | `1`. Raised when a field's meaning changes, so a reader that does not know the number declines the document |
 | `kind` | `apothecary.circuit` |
-| `part`, `board`, `subject` | The part, the board's marking, and the board the readings are filed under |
+| `part`, `about`, `board`, `subject` | The part, the record's line about it, the board's marking, and the board the readings are filed under |
 | `generated_at` | When it was written |
 | `nodes` | Each with an `id`, a `kind` and a `label` |
 | `relations` | Each with a `source`, a `target` and a `kind` |
@@ -247,7 +257,8 @@ between the two. `apothecary/circuits/seam.py` writes it.
 
 A node's `kind` is `board`, `net`, `connector`, `pin`, `component`, `point`, `check`,
 `mode` or `reading`. Its `id` is the kind and the name: `pin:A-CLM.4`, `net:24V`,
-`mode:usb-ground`, `reading:r3`.
+`mode:usb-ground`, `reading:r3`. A place a reading confirmed has `measured` as its
+source's `how`, and the source it had before under `was`.
 
 | Relation | From, to | |
 |---|---|---|

@@ -1,4 +1,4 @@
-"""Part › Circuit: the router's controller board drawn from its circuit, and what the
+"""Part › Circuit: a board drawn from its circuit, a cable as its schematic, and what the
 readings filed at the bench say. Two readings are filed under the board ``bench`` before
 the server starts, as ``apothecary circuit read`` files them. The ring's Part › View ›
 Circuit on cnc_router shows the board's map, a thing chosen on it says what it is and
