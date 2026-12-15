@@ -73,7 +73,7 @@ def _said(found: dx.Diagnosis, circuit: Circuit) -> None:
 @click.pass_context
 def circuit(ctx):
     """A board's circuit, the readings taken on it, and what they say is wrong:
-    show, read, undo, diagnose, export."""
+    show, read, undo, diagnose, schematic, export."""
     if ctx.invoked_subcommand is not None:
         return
     for name in record.parts():

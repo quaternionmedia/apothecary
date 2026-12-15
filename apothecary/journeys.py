@@ -1662,8 +1662,8 @@ DIAGNOSE = Journey(
             "board",
             "Board",
             "The router's controller board, drawn from its circuit. Each thing is coloured "
-            "by the side of the board it is on, and dashed where it was worked out and not "
-            "read. Click one to see what it is and where that came from.",
+            "by the side of the board it is on, and the board's outline is dashed where its "
+            "places were worked out and not read. Click one to see what it is and where that came from.",
             forward=("part-circuit",),
             owns=("part-circuit",),
         ),

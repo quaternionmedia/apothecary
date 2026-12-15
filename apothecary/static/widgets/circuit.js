@@ -342,7 +342,9 @@ export function mountCircuit(root, { base = "", say = null, onShown = null } = {
             k.bottom = Math.max(k.bottom, y.y + y.deep);
         }
         for (const l of s.labels) { const k = cols[col(l.x - 6)]; k.right = Math.max(k.right, l.x + 3 + 1.6 * l.net.length); }
-        const left = Math.min(...cols.map((k) => k.x)) - 7, top = TITLE - 5;
+        // Left of the boxes is room for two letters side by side, at pins too near for one above the other.
+        const LEFT = 12.5;
+        const left = Math.min(...cols.map((k) => k.x)) - LEFT, top = TITLE - 5;
         const across = Math.max(...cols.map((k) => k.right)) - left + 4;
         const room = $("circuit-sheet-row").clientWidth || 0;
         const stacked = room > 0 && room < across * SHEET_LEAST;
@@ -355,7 +357,7 @@ export function mountCircuit(root, { base = "", say = null, onShown = null } = {
             k.dy = stacked ? down : 0;
             if (stacked && k.any) down += k.bottom - top + 8;
         });
-        if (stacked) { wide = Math.max(...cols.map((k) => k.right - k.x)) + 11; deep = down; }
+        if (stacked) { wide = Math.max(...cols.map((k) => k.right - k.x)) + LEFT + 4; deep = down; }
         svg.setAttribute("viewBox", `${left} ${top} ${wide} ${deep}`);
         svg.style.width = `min(100%, ${Math.round(wide * SHEET_MOST)}px)`;
         const weigh = weights(), at = probes(), pinned = probePins();
@@ -393,8 +395,9 @@ export function mountCircuit(root, { base = "", say = null, onShown = null } = {
             ends.forEach((e, i) => {
                 const b = ends[i + 1];
                 if (!b) return;
-                if (b.k === e.k) { const out = Math.max(e.x, b.x) + 2; trunk += `<path class="net-line" d="M${e.x} ${e.y}H${out}V${b.y}H${b.x}"/>`; }
-                else trunk += `<line class="net-line across" x1="${e.x}" y1="${e.y}" x2="${b.x}" y2="${b.y}"/>`;
+                // Stacked, the next column is under this one, and the line is a trunk too.
+                if (b.k === e.k || stacked) { const out = Math.max(e.x, b.x) + 2; trunk += `<path class="net-line${b.k === e.k ? "" : " across"}" d="M${e.x} ${e.y}H${out}V${b.y}H${b.x}"/>`; }
+                else trunk +=`<line class="net-line across" x1="${e.x}" y1="${e.y}" x2="${b.x}" y2="${b.y}"/>`;
             });
         }
         svg.innerHTML = cols.map((k) => `<g class="col" transform="translate(${k.dx} ${k.dy})">${k.parts.join("")}</g>`).join("") + trunk;
@@ -534,7 +537,10 @@ export function mountCircuit(root, { base = "", say = null, onShown = null } = {
         const gone = new Set(d.ruled.map((r) => r.mode));
         tally.innerHTML = c.modes.map((m) => `<span class="pip ${gone.has(m.name) ? "ruled" : "remains"}" title="${esc(m.title)}: ${gone.has(m.name) ? "ruled out" : "remains"}"></span>`).join("");
         tally.setAttribute("aria-label", `${c.modes.length - gone.size} of ${c.modes.length} failures remain`);
-        const board = st.board || "bench";
+        // With no board filed for the part, the command names one: bench, or the part's
+        // own where bench holds another part's readings and would be refused.
+        const others = st.known ? st.known.boards.filter((b) => b.part !== st.part).map((b) => b.board) : [];
+        const board = st.board || (others.includes("bench") ? `${st.part}-bench` : "bench");
         const check = d.next ? c.checks.find((k) => k.name === d.next.check) : null;
         // The count, then the power the next check is taken in on a line of its own, then
         // the check. With no next check, what the diagnosis says of that.

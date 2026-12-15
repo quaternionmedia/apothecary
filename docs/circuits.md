@@ -118,16 +118,20 @@ the **Circuit** window, one of the Part's, on the part's board.
 
 - **The circuit** drop-down, over all of it, holds every part a circuit is kept
   beside. One chosen is shown, so a cable, which stands nowhere in the world, has its
-  circuit here.
+  circuit here. It is not shown while one circuit alone is kept.
 - **What to do** comes first: how many failures remain, then the power the next check
   is taken in on a line of its own, then the check. The power is a badge: outlined for
-  **POWER OFF**, filled for **POWER ON**, with what that power is beside it.
+  **POWER OFF**, filled for **POWER ON** and for **POWER ON, CABLED**, with what that
+  power is beside it.
 - **A row of pips** under it is the failures the record names, one each: filled while
   it remains, hollow and struck once a reading has ruled it out.
-- **Probe at** has a button for each of the check's two places, A and B. Pressed, the
-  place is chosen on the drawing. Under the pointer it rings its mark or box.
+- **Probe at** has a button for each place the check is taken at, A and B. A check
+  that is looked at or done, and not measured, may have one place or none, and then
+  there is one button or no row. Pressed, the place is chosen on the drawing. Under the
+  pointer, or with the keys on it, it rings its mark or box.
 - **Copy the command**, under those, puts the command that files the check's reading on
-  the clipboard, VALUE left to type over.
+  the clipboard, VALUE left to type over. With no board filed for the part yet it names
+  one, `bench`, or `<part>-bench` where `bench` holds another part's readings.
 - **Map** and **Schematic** choose the drawing, and **KiCad file** saves the sheet as a
   KiCad schematic. A circuit with no place kept for anything, as a cable's has none, is
   its schematic alone, and Map is not offered.
@@ -135,7 +139,7 @@ the **Circuit** window, one of the Part's, on the part's board.
   shown and said: its pins on the schematic, the marks on it on the map. Pressed again,
   it is let go. A net lit is joined: on the map by the shortest lines that reach every
   mark on it, which are no trace of the board, and on the schematic by a trunk beside
-  its names.
+  its names, dashed from one column to the next.
 - **The map** is the board from above, drawn from the record's places. Each connector,
   component and test point is a numbered mark, coloured by the side of the board its
   nets are on. A test point is round.
@@ -151,13 +155,16 @@ the **Circuit** window, one of the Part's, on the part's board.
 - **The schematic** is the circuit as one sheet: a box for each thing with its reference
   and the map's number, each pin with its net's name. A net's name pressed is that net's
   button pressed. A box wears the same halo as its mark, and is chosen by a click as its
-  mark is. A and B stand at the pin each is, the pin's line ringed. Its three columns stand side by side where the
-  window is wide enough to read them, and one under another where it is not.
+  mark is. A and B stand at the pin each is, the pin's line ringed, and side by side
+  where their pins are next to each other. Its three columns stand side by side where
+  the window is wide enough to read them, and one under another where it is not.
 - **The names** under the drawing list every mark by its number, a button each. A name
   pressed, or its mark clicked, chooses the thing. Pressed again, it is let go. A name
-  under the pointer rings its mark.
+  under the pointer, or with the keys on it, rings its mark. A circuit drawn as its
+  schematic alone has no list of names.
 - **By the keys**, the arrows go from one button to the next in the lists of nets,
-  names and places, and Home and End to the ends. Escape lets go of the net lit, then
+  names and places, round from the last to the first, and Home and End to the ends.
+  Escape lets go of the net lit, then
   of the thing chosen.
 - **A thing chosen** says, right under the names, what it is, its pins or nets, where
   each fact came from, the checks taken there with what each read, and the failures
@@ -165,7 +172,11 @@ the **Circuit** window, one of the Part's, on the part's board.
 - **The key** is for the drawing shown.
 - **What it may show** has each outcome of the next check with the failures it would
   rule out, by their titles, the command that files it, and the checks that come later.
-- **The board** drop-down holds the boards readings are filed under for the part.
+- **The board** drop-down holds the boards readings are filed under for the part, and
+  **Read again** beside it asks for the circuit and its readings anew, so a reading
+  filed at the bench since is on the page without a reload.
+- **The ring** has the window's verbs under Part › View › Circuit: Circuit, Read again,
+  Map and Schematic.
 - **Last**, under a heading each, are the failures still possible with their fixes,
   those ruled out with the reading that did it, and the readings that count.
 
@@ -203,7 +214,7 @@ apothecary circuit schematic anolex_4060_evo_ultra_2 --out router.kicad_sch --ch
 Nothing of KiCad's symbol libraries is used, and KiCad is not needed to write it. Every
 id in the file is made from the names in it, so one circuit is one file.
 
-`--check` asks KiCad, where it is installed: the nets KiCad reads in the file are set
+`--check` asks KiCad, and ends with 1 where KiCad is not installed: the nets KiCad reads in the file are set
 beside the record's, pin for pin, and KiCad's own rules check is run. A net that differs
 or an error ends the command with 1. KiCad's command line is `kicad-cli` on `PATH`, the
 Flatpak `org.kicad.KiCad`, or what `APOTHECARY_KICAD_CLI` names. The tests that ask
@@ -263,7 +274,7 @@ photograph of the board, its documents and a community page, and most of what jo
 is inferred and says so. Its places are scaled from the photograph.
 
 Its failure modes are the ways a spark at the A-CLM socket could have ended the USB
-link, and the two that are not the board's fault. `apothecary circuit show
+link, and the one that is not the board's fault, a cable or a port. `apothecary circuit show
 anolex_4060_evo_ultra_2` lists them with its checks.
 
 ## Common boards
@@ -298,8 +309,8 @@ apothecary circuit read desk-cable power-short clear --part usb_a_to_b
 apothecary circuit diagnose desk-cable
 ```
 
-The checks are taken with the cable out of everything: ohms across the two power wires
-first, then continuity along each wire from plug to plug and from shell to shell, then
+The checks are taken with the cable out of everything: ohms across the two power wires,
+then continuity along each wire from plug to plug and from shell to shell, then
 the same while the cable is bent. Plugging it between a port and a device that work is
 last, and is not offered for a cable that read shorted.
 
@@ -307,7 +318,8 @@ The failures tell a **charging cable**, made without data wires, from a cable wi
 data wire broken; a broken power or return wire; a wire that is broken inside its jacket
 and touches as the cable lies; and a cable with no braid. For `usb_a_to_c` the resistor
 in the C plug is read as well: about 56 kΩ from CC to VBUS is right, and a lower one
-tells a device it may draw more than an A port gives.
+tells a device it may draw more than an A port gives. That check is the one offered
+first for it.
 
 A Micro-B or C plug's contacts are too fine for a meter's probes. A breakout board with
 the matching socket brings them out.
@@ -316,5 +328,5 @@ A cable has no drawn part and stands nowhere in the world. The Circuit window's
 **circuit** drop-down shows it all the same, as its schematic
 ([On the page](#on-the-page)).
 
-A cable is not drawn and stands on no site, so it is read and diagnosed at the command
-line and has no Circuit window.
+A cable stands on no site, so no ring opens the window on it: its readings are filed and
+diagnosed at the command line, as a board's are.

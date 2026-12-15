@@ -1195,7 +1195,7 @@ Windows › Part view lays them out together.
 | **History** | This tab's applies of the part |
 | **Readiness** | Whether the part is ready to build |
 | **Feedback** | The part's cabinet: a drawer for each piece made of the part ([cabinet.md](cabinet.md)) |
-| **Circuit** | The part's controller board drawn from its circuit, and what the readings filed at the bench say is wrong with it ([circuits.md](circuits.md#on-the-page)) |
+| **Circuit** | The part's board drawn from its circuit, or any circuit kept chosen from its drop-down, and what the readings filed at the bench say is wrong with it ([circuits.md](circuits.md#on-the-page)) |
 
 ### The parameters
 

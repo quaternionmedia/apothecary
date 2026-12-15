@@ -232,8 +232,8 @@ PICTURED = {
         "Diagnose a board: its circuit drawn, and what the readings taken on it rule out",
         "A controller that stopped answering is diagnosed. cnc_router is chosen, and Part "
         "› Circuit draws its board from the circuit kept beside its part: each socket, "
-        "part and test point by the side of the board it is on, dashed where it was worked "
-        "out and not read. Off, On and Cable are the order the checks are taken in: every "
+        "part and test point by the side of the board it is on, the board's outline dashed "
+        "where its places were worked out and not read. Off, On and Cable are the order the checks are taken in: every "
         "one with the power off, then those with it on, and a cable last, held back until "
         "the rails it would meet have read good. A reading is filed at the command line, "
         "and Read again reads it. Fix is the failure left. The picture is Board. The tour "

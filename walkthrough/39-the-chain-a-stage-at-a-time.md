@@ -318,13 +318,13 @@ A machine's tool is changed. cnc_router is chosen, and the Tool window draws the
 
 ## 16. Diagnose a board: its circuit drawn, and what the readings taken on it rule out
 
-A controller that stopped answering is diagnosed. cnc_router is chosen, and Part › Circuit draws its board from the circuit kept beside its part: each socket, part and test point by the side of the board it is on, dashed where it was worked out and not read. Off, On and Cable are the order the checks are taken in: every one with the power off, then those with it on, and a cable last, held back until the rails it would meet have read good. A reading is filed at the command line, and Read again reads it. Fix is the failure left. The picture is Board. The tour files no reading and touches no machine.
+A controller that stopped answering is diagnosed. cnc_router is chosen, and Part › Circuit draws its board from the circuit kept beside its part: each socket, part and test point by the side of the board it is on, the board's outline dashed where its places were worked out and not read. Off, On and Cable are the order the checks are taken in: every one with the power off, then those with it on, and a cable last, held back until the rails it would meet have read good. A reading is filed at the command line, and Read again reads it. Fix is the failure left. The picture is Board. The tour files no reading and touches no machine.
 
 ![Diagnose a board: its circuit drawn, and what the readings taken on it rule out](screenshots/39-16-diagnose-a-board-its-circuit-drawn-and-what-the-re.png)
 
 ```
 1 Board: anolex_4060_evo_ultra_2's board in Part › Circuit, as Part › View › Circuit does; Diagnose a board entered, its windows laid out
-    Diagnose a board › 1 Board (the tour): The router's controller board, drawn from its circuit. Each thing is coloured by the side of the board it is on, and dashed where it was worked out and not read. Click one to see what it is and where that came from.
+    Diagnose a board › 1 Board (the tour): The router's controller board, drawn from its circuit. Each thing is coloured by the side of the board it is on, and the board's outline is dashed where its places were worked out and not read. Click one to see what it is and where that came from.
 2 Off: nothing more to do
     Diagnose a board › 2 Off (the tour): Unplug the supply and every cable. Take the check the window names next with a meter, and file what it reads with the command under it. Press Read again. Each reading rules out the failures that do not fit it.
 3 On: nothing more to do

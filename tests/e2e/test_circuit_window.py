@@ -301,9 +301,10 @@ def test_a_common_board_s_ring_shows_its_circuit_and_names_the_pins_to_probe(pag
     # mark wears both letters.
     expect(window.locator(".circuit-probe")).to_have_text(["A 1 J8, pin 2 5V", "B 1 J8, pin 6 GND"])
     expect(window.locator("#circuit-map .probe text")).to_have_text("A B")
-    # The command that files the first reading names the part, since no board is filed.
+    # The command that files the first reading names the part, since no board is filed,
+    # and a board of its own: bench holds the router's readings here.
     expect(window.locator("#circuit-next code")).to_have_text(
-        "apothecary circuit read bench supply-short VALUE --part raspberry_pi_4"
+        "apothecary circuit read raspberry_pi_4-bench supply-short VALUE --part raspberry_pi_4"
     )
     # Its forty pins are the header's, in a mark no longer than the board.
     window.locator("#circuit-map [data-thing='J8']").click()
@@ -320,6 +321,28 @@ def test_a_common_board_s_ring_shows_its_circuit_and_names_the_pins_to_probe(pag
         "(all) => all.map((c) => Number(c.getAttribute('cy')))"
     )
     assert heights[0] < heights[1], heights
+    assert _letters_stand_clear(window) == 2
+
+
+def _letters_stand_clear(window) -> int:
+    """How many letters the schematic wears, each whole inside the drawing and no two
+    one over another: as they are on the screen, a stacked column being moved."""
+    circles, box = window.locator("#circuit-sheet").evaluate(
+        """(svg) => {
+            const rect = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+            return [[...svg.querySelectorAll('.probe circle')].map(rect), rect(svg)];
+        }"""
+    )
+    for left, top, right, bottom in circles:
+        assert box[0] <= left + 0.5 and right - 0.5 <= box[2], (left, right, box)
+        assert box[1] <= top + 0.5 and bottom - 0.5 <= box[3], (top, bottom, box)
+    for i, a in enumerate(circles):
+        for b in circles[i + 1 :]:
+            apart = (
+                a[2] <= b[0] + 0.5 or b[2] <= a[0] + 0.5 or a[3] <= b[1] + 0.5 or b[3] <= a[1] + 0.5
+            )
+            assert apart, circles
+    return len(circles)
 
 
 @pytest.mark.e2e
@@ -368,7 +391,7 @@ def test_the_circuit_drop_down_shows_a_cable_as_its_schematic(page: Page, url: s
     page.keyboard.press("Escape")
     expect(window.locator(".circuit-net[aria-pressed='true']")).to_have_count(0)
     # The command that files the first reading, copied.
-    command = "apothecary circuit read bench power-short VALUE --part usb_a_to_b"
+    command = "apothecary circuit read usb_a_to_b-bench power-short VALUE --part usb_a_to_b"
     expect(window.locator("#circuit-next code")).to_have_text(command)
     window.locator("#circuit-copy").click()
     expect(window.locator("#circuit-copy-said")).to_have_text(
@@ -378,3 +401,13 @@ def test_the_circuit_drop_down_shows_a_cable_as_its_schematic(page: Page, url: s
     # The ring's Map says why it is not shown.
     window_verb = page.evaluate("window.apothecaryCircuit.verb('circuit:map')")
     assert "it is drawn as its schematic" in window_verb["refused"]
+    # Two places at pins next to each other have their letters side by side.
+    chooser.select_option("usb_a_to_c")
+    expect(window.locator("#circuit-title")).to_contain_text("usb_a_to_c")
+    plug = window.locator("#circuit-sheet .box[data-thing='C plug']")
+    expect(plug.locator(".probe text")).to_have_text(["A", "B"])
+    heights = plug.locator(".probe circle").evaluate_all(
+        "(all) => all.map((c) => Number(c.getAttribute('cy')))"
+    )
+    assert abs(heights[0] - heights[1]) < 5, heights
+    assert _letters_stand_clear(window) == 2
