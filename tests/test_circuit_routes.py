@@ -84,16 +84,16 @@ def test_a_board_s_readings_that_count_and_what_they_say(client):
     board = record.of(ROUTER)
     readings.take(board, "bench", "supply-short", 0.2)
     readings.take(board, "bench", "supply-short", 480)
-    readings.take(board, "bench", "browned-pin", "ground", note="counted from A-Motor")
+    readings.take(board, "bench", "logic-load", 1200, note="the supply unplugged")
     out = client.get(f"/circuits/{ROUTER}/boards/bench").json()
     assert [(r["id"], r["said"]) for r in out["readings"]] == [
         ("r2", "supply-short: 480 Ω, clear"),
-        ("r3", "browned-pin: ground (counted from A-Motor)"),
+        ("r3", "logic-load: 1200 Ω, clear (the supply unplugged)"),
     ]
     assert out["diagnosis"]["remain"] == [
         "supply-spike",
         "logic-rail",
-        "logic-shorted",
+        "through-isolators",
         "usb-ground",
         "board-sound",
     ]

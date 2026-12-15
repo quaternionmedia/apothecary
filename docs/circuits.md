@@ -83,7 +83,7 @@ readings are one part's: a reading for another part under its name is refused.
 
 ```bash
 apothecary circuit read bench supply-short 480 --part anolex_4060_evo_ultra_2
-apothecary circuit read bench browned-pin ground --note "counted from A-Motor"
+apothecary circuit read bench logic-load 1200 --note "the supply unplugged"
 apothecary circuit undo bench r2
 ```
 
@@ -284,8 +284,10 @@ A-X5.8.6. The maker publishes no schematic. The record is taken from the maker's
 photograph of the board, its documents and a community page, and most of what joins what
 is inferred and says so. Its places are scaled from the photograph.
 
-Its failure modes are the ways a spark at the A-CLM socket could have ended the USB
-link, and the one that is not the board's fault, a cable or a port. `apothecary circuit show
+Its failure modes are the ways the board stops answering over USB: a short across the
+supply, a damaged 5 V converter, a weak 3.3 V regulator, a short on the logic side, 24 V
+reaching the logic side at a motor socket and damaged pins of the USB chip, with the one
+that is not the board's fault, a cable or a port. `apothecary circuit show
 anolex_4060_evo_ultra_2` lists them with its checks.
 
 ## Common boards

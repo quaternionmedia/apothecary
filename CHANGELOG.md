@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- The router's circuit is a general diagnosis of a controller that does not answer over USB: its failures name what is damaged and not one event, and the check that asked after one pin of A-CLM is gone ([docs/circuits.md](docs/circuits.md#the-routers-board)).
 - The Circuit window's letters stand whole and side by side at pins next to each other, a net lit is joined by a trunk where its columns stand one under another, and the command it offers for a part with no board filed names a board of the part's own where `bench` holds another part's readings ([docs/circuits.md](docs/circuits.md#on-the-page)).
 - The Circuit window's **circuit** drop-down shows any circuit kept, so a cable has its schematic on the page. A net lit is joined by a line on the map and on the schematic, the next check's A and B stand at their own pins on the schematic, a row of pips counts the failures that remain, **Copy the command** copies the command that files the next reading, and the arrow keys and Escape work in its lists ([docs/circuits.md](docs/circuits.md#on-the-page)).
 - Circuits are kept for an Arduino Uno R3 and a Raspberry Pi 4, each with its headers pin by pin and the ways it fails, and for three USB cables (`parts/cables`): a cable's wires are checked plug to plug, and a charging cable is told from a broken one. A circuit is found beside a part in a category's folder ([docs/circuits.md](docs/circuits.md#common-boards)).

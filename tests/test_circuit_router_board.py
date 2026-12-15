@@ -44,7 +44,6 @@ def test_the_router_s_cable_goes_in_only_after_its_rails_and_its_socket_read_goo
     # Walk the diagnosis with the board sound: the cable is the last thing offered.
     sound = {
         "supply-short": "clear",
-        "browned-pin": "ground",
         "grounds-joined": "joined",
         "logic-load": "clear",
         "rail-24v": "good",

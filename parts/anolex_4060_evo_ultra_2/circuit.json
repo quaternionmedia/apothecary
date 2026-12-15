@@ -619,26 +619,6 @@
       }
     },
     {
-      "name": "browned-pin",
-      "kind": "act",
-      "power": "off",
-      "between": [
-        "A-CLM.4",
-        "DC24V-"
-      ],
-      "words": "Continuity from the browned pin of A-CLM to the - end of the white socket marked +DC24V-.",
-      "outcomes": [
-        {
-          "name": "ground",
-          "words": "joined: the browned pin is ground, and the spark was across the supply"
-        },
-        {
-          "name": "signal",
-          "words": "open: the browned pin is a signal, DIR by the photograph, and 24 V reached it"
-        }
-      ]
-    },
-    {
       "name": "supply-short",
       "kind": "resistance",
       "power": "off",
@@ -882,7 +862,7 @@
     {
       "name": "supply-shorted",
       "title": "A part across the 24 V supply failed shorted",
-      "words": "The spark was a short across the supply through a motor coil, and something on the 24 V rail did not survive it. The board has no power, so nothing on it answers.",
+      "words": "Something across the 24 V rail has failed shorted, as a motor driver does after a short at its socket. The board has no power, so nothing on it answers.",
       "affects": [
         "24V",
         "A driver"
@@ -900,16 +880,13 @@
     },
     {
       "name": "supply-spike",
-      "title": "The spark's kick damaged the 5 V converter",
-      "words": "A motor coil bridged the supply to ground, and when the contact broke the coil kicked the 24 V rail. The converter that makes 5 V took it, and everything on the logic side is fed from it.",
+      "title": "The 5 V converter is damaged",
+      "words": "The converter that makes 5 V from the supply no longer does, as after a kick on the 24 V rail from a motor coil unplugged or shorted with the power on. Everything on the logic side is fed from it.",
       "affects": [
         "5V converter",
         "5V"
       ],
       "allows": {
-        "browned-pin": [
-          "ground"
-        ],
         "supply-short": [
           "clear"
         ],
@@ -936,9 +913,6 @@
         "3V3"
       ],
       "allows": {
-        "browned-pin": [
-          "ground"
-        ],
         "supply-short": [
           "clear"
         ],
@@ -961,7 +935,7 @@
     {
       "name": "logic-shorted",
       "title": "A part on the logic side failed shorted",
-      "words": "The spark's kick passed the converter, and a part the logic rails feed failed shorted. It drags its rail down, and what shares the rail is starved.",
+      "words": "A part the logic rails feed has failed shorted. It drags its rail down, and what shares the rail is starved.",
       "affects": [
         "5V",
         "3V3",
@@ -969,9 +943,6 @@
         "USB chip"
       ],
       "allows": {
-        "browned-pin": [
-          "ground"
-        ],
         "supply-short": [
           "clear"
         ],
@@ -990,8 +961,8 @@
     },
     {
       "name": "through-isolators",
-      "title": "The fault crossed into the logic side at A-CLM",
-      "words": "24 V or a motor's phase reached a signal pin of A-CLM and went through the chip beside it into the processor's side.",
+      "title": "24 V reached the logic side at A-CLM",
+      "words": "24 V or a motor's phase reached a signal pin of A-CLM and went through the chip beside it into the processor's side. The rails read good and the processor does not run.",
       "affects": [
         "A-CLM.2",
         "A-CLM buffer",
@@ -999,13 +970,19 @@
         "3V3"
       ],
       "allows": {
-        "browned-pin": [
-          "signal"
-        ],
         "supply-short": [
           "clear"
         ],
+        "logic-load": [
+          "clear"
+        ],
         "rail-24v": [
+          "good"
+        ],
+        "rail-5v": [
+          "good"
+        ],
+        "rail-3v3": [
           "good"
         ],
         "wifi": [
@@ -1016,8 +993,8 @@
     },
     {
       "name": "usb-ground",
-      "title": "Fault current returned through the USB cable",
-      "words": "The cable was in the computer when the spark happened, and part of the current went home through the cable's ground. The rails and the processor are sound; the USB chip's pins, and perhaps the hub's port, are not.",
+      "title": "The USB chip's pins are damaged",
+      "words": "The rails and the processor are sound; the USB chip's pins, and perhaps the port the cable was in, are not. Current from a fault on the motor side that goes home through the cable's ground does this.",
       "affects": [
         "USB chip",
         "USB"
@@ -1081,7 +1058,7 @@
           "clear"
         ]
       },
-      "fix": "Keep the cable that worked. Clean or replace A-CLM's socket if its pin is pitted."
+      "fix": "Keep the cable that worked."
     }
   ]
 }

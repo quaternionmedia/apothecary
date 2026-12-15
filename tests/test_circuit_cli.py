@@ -82,13 +82,13 @@ def test_circuit_undo_takes_a_reading_out_of_the_diagnosis(state):
 
 
 def test_circuit_diagnose_says_what_was_read_what_is_ruled_out_and_what_remains(state):
-    for check, value in (("supply-short", "480"), ("browned-pin", "ground"), ("rail-5v", "5.02")):
+    for check, value in (("supply-short", "480"), ("logic-load", "1200"), ("rail-5v", "5.02")):
         assert run("read", "bench", check, value, "--part", ROUTER).exit_code == 0
     out = run("diagnose", "bench").output
     assert "read r3 rail-5v: 5.02 V, good" in out
-    assert "The spark's kick damaged the 5 V converter: ruled out, rail-5v read good" in out
-    assert "remains: Fault current returned through the USB cable (usb-ground)" in out
-    assert "3 of 7 remain." in out
+    assert "The 5 V converter is damaged: ruled out, rail-5v read good" in out
+    assert "remains: The USB chip's pins are damaged (usb-ground)" in out
+    assert "4 of 7 remain." in out
     assert "held: usb waits for rail-3v3 to read good" in out
 
 

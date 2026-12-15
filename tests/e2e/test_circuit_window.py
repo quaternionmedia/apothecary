@@ -55,7 +55,7 @@ def state(tmp_path_factory):
 def url(start_server, state):
     """This module's own server, two readings filed under ``bench`` in its state folder."""
     _file(state, "supply-short", 480, 0)
-    _file(state, "browned-pin", "ground", 1)
+    _file(state, "grounds-joined", "open", 1)
     return start_server({"APOTHECARY_STATE_DIR": str(state)})
 
 
@@ -102,14 +102,14 @@ def test_the_ring_shows_a_part_s_board_and_what_its_readings_say(page: Page, url
     ruled = window.locator("#circuit-ruled li.ruled")
     expect(ruled).to_have_count(2)
     expect(ruled.nth(0)).to_contain_text("ruled out: supply-short read clear")
-    expect(ruled.nth(1)).to_contain_text("ruled out: browned-pin read ground")
+    expect(ruled.nth(1)).to_contain_text("ruled out: grounds-joined read open")
     # Under a heading each: what is still possible first, then what is ruled out.
     expect(window.locator("#circuit-modes-head")).to_have_text("Still possible (5)")
     expect(window.locator("#circuit-modes li.remains")).to_have_count(5)
     expect(window.locator("#circuit-ruled-head")).to_have_text("Ruled out (2)")
     expect(window.locator("#circuit-readings-head")).to_have_text("Readings filed (2)")
     expect(window.locator("#circuit-readings li")).to_have_text(
-        ["supply-short: 480 Ω, clear", "browned-pin: ground"]
+        ["supply-short: 480 Ω, clear", "grounds-joined: open"]
     )
     # The check to take next, with the command that files it at the bench.
     # The power it is taken in is a line of its own, before the check.
@@ -157,7 +157,6 @@ def test_a_thing_chosen_on_the_map_says_what_it_is_and_what_was_read_there(page:
     )
     expect(chosen).to_contain_text("Pin 1 is at the end beside A-Motor.")
     # The checks taken at it, and what each read.
-    expect(chosen.locator("ul.checks")).to_contain_text("browned-pin, power off: read ground")
     expect(chosen.locator("ul.checks")).to_contain_text("pin-order, power off: not read")
     assert "chosen" in window.locator("#circuit-map [data-thing='A-CLM']").get_attribute("class")
     # By the keyboard: its button in the list under the map, which says it is pressed.
@@ -168,7 +167,7 @@ def test_a_thing_chosen_on_the_map_says_what_it_is_and_what_was_read_there(page:
     expect(chosen).to_contain_text("the USB serial chip, a CH340")
     expect(chosen).to_contain_text("Known by measured: ")
     expect(chosen.locator("ul.reach li.remains")).to_contain_text(
-        ["Fault current returned through the USB cable: remains"]
+        ["A part on the logic side failed shorted: remains"]
     )
     # Pressed again, it is let go.
     page.keyboard.press("Enter")
