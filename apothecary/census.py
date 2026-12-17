@@ -1168,6 +1168,54 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_IS_THERE,
         "a button per rack tool that takes it off the rack, its photograph with it",
     ),
+    # ---- Switch, apothecary/static/widgets/tool_switch.js ----------------------
+    # A machine switched between what is changed on it by hand. A button per option and
+    # per setup, each a cell of the machine's own ring (Switch › a thing › an option,
+    # Switch › Setups › a setup); the two name boxes and their keeps, which the ring has
+    # no cell for since a cell types nothing; and the offer of the controller's own act.
+    "switch-option": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button per thing a machine can be switched to, which keeps it as what the machine "
+        "has now",
+    ),
+    "switch-setup": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button per setup of a machine, which switches every thing the setup sets",
+    ),
+    "switch-setup-forget": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button per setup this site keeps that lets it go, the machine staying as it is",
+    ),
+    "switch-setup-name": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a box for the name the machine as it is now is kept as a setup under",
+    ),
+    "switch-setup-keep": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps the machine as it is now as a setup of this site's",
+    ),
+    "switch-option-name": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a box for the name what a thing is now is kept under, to be switched back to",
+    ),
+    "switch-name-keep": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that keeps what a thing is now by name: a tool on the rack, a plate by its "
+        "corners",
+    ),
+    "switch-settle-act": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that opens the machine's Machine, where the act that sets its controller for "
+        "what was switched in is armed and pressed",
+    ),
     # ---- Motion, apothecary/static/widgets/motion.js ------------------------------
     # A part's pieces moved through its motion, from the table the server samples. Each
     # control is a cell of the part's ring, Part › View › Motion; the slider is Back and
@@ -1340,6 +1388,9 @@ RING_BACKED: Dict[str, str] = {
     "tool-use": "tool:use",
     "tool-photo": "tool:photo",
     "tool-remove": "tool:remove",
+    # Switch's buttons are the cells of the machine's own ring, Switch
+    "switch-option": "switch",
+    "switch-setup": "setup",
     # the Airgap's verbs are the cells of Panels › Airgap
     "airgap-play": "airgap:play",
     "playEl:click:setPlaying": "airgap:play",
@@ -2677,6 +2728,13 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_IS_THERE,
         "a picture chosen in the rack's hidden chooser, kept as the chosen tool's photograph",
+    ),
+    # ---- Switch (widgets/tool_switch.js): one listener on its window ----
+    "switchEl:click:switchClicked": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a Switch button doing what it names: a thing switched, a setup switched to, kept or "
+        "let go, what a thing is now kept by name",
     ),
     # ---- Motion (widgets/motion.js): one listener of each kind on the window ----
     "motionEl:click:clicked": (

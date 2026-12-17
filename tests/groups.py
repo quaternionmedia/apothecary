@@ -188,6 +188,7 @@ GROUPS = {
             "apothecary/switching.py",
             "apothecary/routes/switching.py",
             "apothecary/static/widgets/tool.*",
+            "apothecary/static/widgets/tool_switch.js",
             "parts/router_coupon/*",
             "parts/rotary_coupon/*",
             "parts/rotary_text/*",

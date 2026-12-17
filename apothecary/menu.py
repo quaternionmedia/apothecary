@@ -210,6 +210,37 @@ class Place(BaseModel):
     chosen_view: Optional[str] = None
 
 
+class ChoiceSeen(BaseModel):
+    """One thing a machine can be switched to, or one of its setups: its id, its words,
+    and whether the machine is at it now."""
+
+    id: str
+    label: str
+    now: bool = False
+
+
+class SwitchSeen(BaseModel):
+    """One thing of a machine that is switched by hand (``apothecary/switching.py``),
+    with what it can be switched to."""
+
+    id: str
+    name: str
+    choices: List[ChoiceSeen] = Field(default_factory=list)
+
+
+class MachineSeen(BaseModel):
+    """The machine in front, as the canvas ring is told of it: its path and name, what
+    of it is switched by hand and the setups it is switched to whole
+    (``switching.describe``), and with ``busy`` why it is not switched now: a job runs
+    on it. Panels › Machine › Switch has a cell for each."""
+
+    path: str
+    name: str
+    switches: List[SwitchSeen] = Field(default_factory=list)
+    setups: List[ChoiceSeen] = Field(default_factory=list)
+    busy: Optional[str] = None
+
+
 class PartSeen(BaseModel):
     """The part under a node ring, as the server knows it: whether its SCAD is its
     own source, to edit (a part built by Python geometry shows what it generates),
@@ -782,6 +813,7 @@ def resolve(
     colours: Optional[Mapping[str, str]] = None,
     sets: Sequence[str] = (),
     things: Optional[LayerThings] = None,
+    machine: Optional[MachineSeen] = None,
 ) -> Ring:
     """Work out which options belong on the ring, and hand them back.
 
@@ -811,7 +843,7 @@ def resolve(
     category = part_category or _registered_category
     if context.pointing is Pointing.CANVAS:
         ring = _canvas_ring(
-            context, site, site_names, category, picture, rig, colours, sets, things
+            context, site, site_names, category, picture, rig, colours, sets, things, machine
         )
         if can is not None:
             judged(ring.options, {verb: Verdict.model_validate(v) for verb, v in can.items()})
@@ -1200,10 +1232,12 @@ _RINGS = {
 }
 
 
-def _panels(rig: bool = False) -> Option:
+def _panels(rig: bool = False, machine: Optional[MachineSeen] = None) -> Option:
     """Panels, cell 4 of the canvas ring: one cell per group of windows, each a ring of its
     group's windows, each a toggle, and their verbs, wearing the group's colour. ``rig``:
-    the site has a lighting rig, whose window is Site's; without one its cell is greyed."""
+    the site has a lighting rig, whose window is Site's; without one its cell is greyed.
+    ``machine``: the machine in front, which Machine › Switch has a cell for each setup
+    and option of."""
 
     def toggle(pid: str, label: str) -> Option:
         return Option(
@@ -1276,6 +1310,17 @@ def _panels(rig: bool = False) -> Option:
                 Option(id="machine:rename", label="Rename", action="machine:rename"),
                 # The Tool, its sections and its verbs: seated after Rename for the same.
                 _tool(toggle("tool", labels["tool"])),
+                # Switch, the Tool's window of that name and the cells that switch the
+                # machine in front: after the Tool, so no cell before it moves.
+                _switch(
+                    Option(
+                        id="panel:tool-switch",
+                        label="Window",
+                        group="Machine",
+                        action="panel:toggle:tool-switch",
+                    ),
+                    machine,
+                ),
             ],
         ),
     }
@@ -2554,6 +2599,59 @@ def _toolpath_option(routers: Sequence[str]) -> Option:
     )
 
 
+def _switch(show: Option, seen: Optional[MachineSeen]) -> Option:
+    """Panels › Machine › Switch: the machine in front switched between what a person
+    changes on it by hand. Its window first. Told the machine (``seen``): Setups lists
+    its setups, each switching it whole, and each thing it switches has a cell with what
+    it can be switched to under it; the one it is at now is marked. The server carries
+    each (``switching.switch``, ``switching.set_up``): it keeps what was done at the
+    machine, and sends nothing to a board. While a job runs on the machine every one is
+    greyed, saying so. With no machine in front, the window alone."""
+    children = [show]
+    if seen is not None:
+        off = {"enabled": False, "why": seen.busy} if seen.busy else {}
+
+        def cells(prefix: str, choices: Sequence[ChoiceSeen]) -> List[Option]:
+            labels = distinct([choice.label for choice in choices])
+            return _fit(
+                prefix,
+                [
+                    Option(
+                        id=f"{prefix}:{choice.id}",
+                        label=label,
+                        action=f"{prefix}:{choice.id}",
+                        marked=choice.now,
+                        group="Machine",
+                        **off,
+                    )
+                    for choice, label in zip(choices, labels, strict=True)
+                ],
+                by_name=False,
+            )
+
+        if seen.setups:
+            children.append(
+                Option(
+                    id="setup",
+                    label="Setups",
+                    group="Machine",
+                    children=cells(f"setup:{seen.path}", seen.setups),
+                )
+            )
+        names = distinct([thing.name for thing in seen.switches])
+        for thing, label in zip(seen.switches, names, strict=True):
+            if thing.choices and len(children) < MOST_OPTIONS:
+                children.append(
+                    Option(
+                        id=f"switch:{thing.id}",
+                        label=label,
+                        group="Machine",
+                        children=cells(f"switch:{seen.path}:{thing.id}", thing.choices),
+                    )
+                )
+    return Option(id="panels:switch", label="Switch", group="Machine", children=children)
+
+
 def _print_option(printers: Sequence[str]) -> Option:
     """Print on a made piece: the pinned printer's Machine opened with the piece chosen
     under its Print from here's *makes*. One printer pinned in the site is the cell
@@ -2742,6 +2840,7 @@ def _canvas_ring(
     colours: Optional[Mapping[str, str]] = None,
     sets: Sequence[str] = (),
     things: Optional[LayerThings] = None,
+    machine: Optional[MachineSeen] = None,
 ) -> Ring:
     """The ring on empty canvas: the pieces at this level, the rest, and the way out.
 
@@ -2777,7 +2876,7 @@ def _canvas_ring(
         )
         or _nothing_to_list("Site", "site", "no site is registered"),
         _view(site, part_category, focus_path, colours, sets, things),
-        _panels(rig),
+        _panels(rig, machine),
         _pictures(picture),
         Option(id="reset", label="Rebuild", action="reset", destructive=True, twice=True),
         Option(
@@ -3232,6 +3331,7 @@ CAN_VERBS: Dict[str, CanVerb] = {
     "panel:toggle:tool-follows": None,
     "panel:toggle:tool-rack": None,
     "panel:toggle:tool-record": None,
+    "panel:toggle:tool-switch": None,
     "panel:view:tool": None,
     "tool:": None,
     "deck:knobs": ByJob("knobs.stop", "knobs.start", running="knobs.machine"),
@@ -3584,6 +3684,11 @@ CARRIED_BY: Dict[str, Carries] = {
     "facet": Carries.VIEWER,
     # Discarding every edit and rebuilding from the factory.
     "reset": Carries.SERVER,
+    # A machine switched: one thing of it to one of its options, or the whole of it to a
+    # setup. Kept by the server where every reader of the machine reads it; no port is
+    # opened and no line sent (apothecary/switching.py).
+    "switch": Carries.SERVER,
+    "setup": Carries.SERVER,
     # A board's verbs. The pages already have a handler for each -- Selected's
     # Device line and the board's Machine -- and the ring hands the choice to
     # that handler. The server is reached through the firmware routes those
@@ -3743,6 +3848,9 @@ __all__ = [
     "NoSuchCell",
     "Option",
     "PartSeen",
+    "ChoiceSeen",
+    "MachineSeen",
+    "SwitchSeen",
     "PLACEMENT",
     "Pointing",
     "Ring",

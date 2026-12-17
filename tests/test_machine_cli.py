@@ -42,7 +42,7 @@ def test_show_lists_each_thing_its_options_and_the_setups():
     assert shown.exit_code == 0, shown.output
     assert "rotary: Rotary axis, now not fitted" in shown.output
     assert "* off: Not fitted" in shown.output and "  on: Fitted" in shown.output
-    assert "* flat: Flat table (the part's): Rotary axis: fitted no" in shown.output
+    assert "* flat: Flat table (the part's): Rotary axis: not fitted" in shown.output
 
 
 def test_switch_and_setup_say_what_changed_and_what_is_left_to_the_controller():

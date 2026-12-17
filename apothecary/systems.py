@@ -523,6 +523,14 @@ TOOL = System(
             "the machine's dated record of its tool: what was fitted, and what it replaced",
             home="tool-follows",
         ),
+        Section(
+            "switch",
+            "Switch",
+            "the machine switched between what is changed on it by hand: each thing, what "
+            "it is now and a button for each thing it can be, and its setups, which switch "
+            "several at once",
+            home="tool-rack",
+        ),
     ),  # fmt: skip
     # The Tool beside the world with what follows under it, then the rack over Selected
     # and Parameters, where what is staged is seen and Keep here keeps it.
@@ -542,7 +550,7 @@ TOOL = System(
             },
             {
                 "column": [
-                    {"stack": ["tool-rack"], "size": 40},
+                    {"stack": ["tool-rack", "tool-switch"], "size": 40, "active": "tool-rack"},
                     {"stack": ["selected", "site"], "size": 30, "active": "selected"},
                     {"stack": ["part-parameters"], "size": 30},
                 ],

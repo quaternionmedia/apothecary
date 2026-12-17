@@ -785,7 +785,7 @@ its group's windows and their verbs.
 | Site | Site, Problems, Pinned, Jobs, SCAD, Workspace ([working-space.md](working-space.md)), Lighting (greyed on a site without a rig, [lighting.md](lighting.md)) and Layers |
 | Part | Selected, Motion and Badge |
 | Pictures | Pictures, Models, Gather and Marks. Models is the Models window, then Ask and the reader's Colour and Material ([models-checklist.md](models-checklist.md)). Marks is the Marks window, then the reader's word on the mark chosen in it, Earlier, Later and Place ([pictures.md](pictures.md#the-marks-window)) |
-| Machine | Machine (the selected board's), Control pad, Loops, Bed, Rename and Tool. Tool is the Tool window, What follows, Rack with its verbs, Record, Tool view, Stage and Revert ([tool.md](tool.md#the-windows)). Control pad is the pad's ⧉ Pop out and ⇥ Put back. Loops is the Loops window, then its verbs ([control-loops.md](control-loops.md#the-loops-window)). Bed is Runs, Differences, Fixes and History, then Keep mount, Make these, Probe hot and Here ([bed-shims.md](bed-shims.md#in-the-page)). Loops and Bed act on the printer whose Machine is open |
+| Machine | Machine (the selected board's), Control pad, Loops, Bed, Rename, Tool and Switch. Tool is the Tool window, What follows, Rack with its verbs, Record, Tool view, Stage and Revert ([tool.md](tool.md#the-windows)). Switch is its window, Setups and a cell for each thing the machine in front switches, each with what it can be switched to ([switching.md](switching.md#on-the-page)). Control pad is the pad's ⧉ Pop out and ⇥ Put back. Loops is the Loops window, then its verbs ([control-loops.md](control-loops.md#the-loops-window)). Bed is Runs, Differences, Fixes and History, then Keep mount, Make these, Probe hot and Here ([bed-shims.md](bed-shims.md#in-the-page)). Loops and Bed act on the printer whose Machine is open |
 | Windows | World alone (as `~`), Reset layout, Part view, Machine view, Airgap view, Family view, Tour (the [tour](tour.md#the-ring)'s box, then its buttons) and Dock tour |
 | Tools | Bench, Settings, Deck, Docs and Instructions. Bench is Bench (to show it), Install, a cell per toolchain module, then the slicer, Compile, Upload, Raw flash, Cancel, Cores and Libraries. Deck is the Deck window, then the Stream Deck +'s knobs: On / off, Machine, Step, Here and Screen ([stream-deck.md](stream-deck.md)). Instructions is the Instructions window |
 | Family | Procedure (the window, GO and Start over), Members, Deliveries, and joe and alfred. Each of the last two is the member's window, then Token, Start, Stop, Shut down and Start up, with joe's Test and alfred's Earlier and Later ([a member's window](family.md#a-members-window)) |
@@ -988,7 +988,7 @@ tests all read.
 | Machine | The board's head (its link verbs, the control latch, ⏹ E-STOP), what it is and its state | Status, Temperature, Print, Bed level (a printer's); Status, Cut, Table map (a router's); Sketch, Flashing (a devkit's); Log |
 | Airgap | The machine drawn at its angle, its scrub and its verbs | Metrics, the field, gap map, inductance, torque, harmonics, run-up, orbit, vibration, Rig, Sweep ([airgap.md](airgap.md#the-window)) |
 | Family | The Procedure: the site's steps and GO | Members and Deliveries ([family.md](family.md#a-procedure)); joe and alfred, each the member driven from here ([family.md](family.md#a-members-window)) |
-| Tool | The bit or nozzle fitted to the machine in front, drawn to its numbers, with Stage, ⇩ Keep here and Revert | What follows, Rack, Record ([tool.md](tool.md#the-windows)) |
+| Tool | The bit or nozzle fitted to the machine in front, drawn to its numbers, with Stage, ⇩ Keep here and Revert | What follows, Rack, Record, Switch ([tool.md](tool.md#the-windows)) |
 
 ### Views
 
@@ -1003,7 +1003,7 @@ Tool view's.
 | Machine view | The world, the board's Machine and its kind's sections, Selected, and Site with Jobs and Pinned. The path of the file its Print or Cut has chosen is drawn in the world, and framed ([toolpath-preview.md](toolpath-preview.md#in-the-page)) |
 | Airgap view | The Airgap and each of its sections in a window, the world among them |
 | Family view | The world, the Procedure, Members with joe and alfred, Deliveries, Jobs with the Workspace and Site, and Selected: *Run a site*'s windows ([below](#journeys)) |
-| Tool view | The world, the Tool with What follows and Record under it, and the Rack over Selected and Parameters, where what is staged is seen and kept. Its cell of the ring is Panels › Machine › Tool › Tool view ([tool.md](tool.md#the-windows)) |
+| Tool view | The world, the Tool with What follows and Record under it, and the Rack, with Switch behind it, over Selected and Parameters, where what is staged is seen and kept. Its cell of the ring is Panels › Machine › Tool › Tool view ([tool.md](tool.md#the-windows)) |
 
 **A view needs its main window.** The Machine view opens the Machine of the machine
 selected, or else stepped into, when none is open. With none to open, the view is

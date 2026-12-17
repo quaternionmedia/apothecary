@@ -200,7 +200,7 @@ def test_each_machine_s_part_ships_the_setups_it_is_switched_to_whole():
         "flat": ("part", True),
         "rotary": ("part", False),
     }
-    assert router["rotary"]["words"] == "Rotary axis: fitted yes"
+    assert router["rotary"]["words"] == "Rotary axis: fitted"
     assert {k: v["now"] for k, v in printer.items()} == {"nozzle-04": True, "nozzle-06": False}
 
     done = _set_up("cnc_router", "rotary")
@@ -495,3 +495,107 @@ def test_every_keeper_tells_the_pages_that_follow_a_machine_was_switched():
     read = client.get("/surfaces/switches", params={"site": "garage", "path": "cnc_router"})
     assert read.status_code == 200, read.text
     assert [t["id"] for t in read.json()["snapshot"]["things"]][0] == "tool"
+
+
+def _ring(machine: str | None) -> dict:
+    """Panels › Machine › Switch on the canvas ring, told the machine in front."""
+    asked = {"context": {"pointing": "canvas", "targets": []}, "site": "garage", "machine": machine}
+    r = client.post("/menu/resolve", json=asked)
+    assert r.status_code == 200, r.text
+    panels = next(o for o in r.json()["options"] if o["id"] == "panels")
+    group = next(o for o in panels["children"] if o["id"] == "panels:machine")
+    return next(o for o in group["children"] if o["id"] == "panels:switch")
+
+
+def _intent(action: str):
+    body = {
+        "intent": {
+            "action": action,
+            "option_id": action,
+            "context": {"pointing": "canvas", "targets": []},
+        },
+        "site": "garage",
+    }
+    return client.post("/menu/intent", json=body)
+
+
+def test_the_ring_has_a_cell_for_each_setup_and_option_of_the_machine_in_front(monkeypatch):
+    _rack("three-mm", ROUTER, "tool", diameter=3, flutes=1)
+    ring = _ring("cnc_router")
+    assert ring["label"] == "Switch"
+    cells = {c["label"]: c for c in ring["children"]}
+    assert list(cells) == [
+        "Window",
+        "Setups",
+        "End mill",
+        "Trim router",
+        "Touch plate",
+        "Rotary axis",
+    ]
+    assert cells["Window"]["action"] == "panel:toggle:tool-switch"
+    assert [(c["label"], c["action"], c["marked"]) for c in cells["Setups"]["children"]] == [
+        ("Flat table", "setup:cnc_router:flat", True),
+        ("Rotary", "setup:cnc_router:rotary", False),
+    ]
+    assert [(c["label"], c["action"], c["marked"]) for c in cells["End mill"]["children"]] == [
+        ("three mm", "switch:cnc_router:tool:rack:three-mm", False),
+        ("As shipped", "switch:cnc_router:tool:shipped", True),
+    ]
+    # With no machine in front, or a piece that switches nothing, its window alone: the
+    # cell is always there, so no address after it moves.
+    assert [c["label"] for c in _ring(None)["children"]] == ["Window"]
+    assert [c["label"] for c in _ring("router_coupon")["children"]] == ["Window"]
+    # A printer's is its own things; its plate has no named plate to be switched to yet.
+    assert [c["label"] for c in _ring("printer_1")["children"]] == [
+        "Window",
+        "Setups",
+        "Nozzle",
+        "Bed probe",
+        "Filament",
+    ]
+
+    # While a job runs on the machine every cell that switches is greyed, saying so.
+    monkeypatch.setattr(switching, "BUSY", [lambda site, path: "a cut is running on it"])
+    busy = {c["label"]: c for c in _ring("cnc_router")["children"]}
+    assert busy["Window"]["enabled"] is True
+    assert [(c["enabled"], c["why"]) for c in busy["Setups"]["children"]] == [
+        (False, "a cut is running on it")
+    ] * 2
+    assert _intent("setup:cnc_router:rotary").status_code == 409
+
+
+def test_the_ring_s_cells_switch_the_machine_and_the_server_carries_them():
+    _rack("three-mm", ROUTER, "tool", diameter=3, flutes=1)
+    done = _intent("switch:cnc_router:tool:rack:three-mm")
+    assert done.status_code == 200, done.text
+    said = done.json()
+    assert said["carried_by"] == "the server carries it out"
+    assert said["did"] == "cnc_router: End mill is three mm · diameter 3, flutes 1, length 20"
+    # The site answered is the site as it stands, which the page draws.
+    router = next(c for c in said["site"]["tree"]["children"] if c["name"] == "cnc_router")
+    assert router["params"]["tool_diameter"] == 3.0
+
+    setup = _intent("setup:cnc_router:rotary").json()
+    assert setup["did"].startswith("cnc_router: Rotary axis is chuck x 250")
+    assert "nothing was sent to the board" in setup["did"]
+    assert _fitted("cnc_router", "rotary")["fitted"] is True
+    assert _intent("setup:cnc_router:rotary").json()["did"] == "cnc_router: as it was already"
+
+    odd = _intent("switch:cnc_router:tool:rack:gone")
+    assert odd.status_code == 400 and "has no option" in odd.text
+    assert _intent("setup:router_coupon:flat").status_code == 400
+    assert _intent("switch").status_code == 400
+
+
+def test_a_setup_s_name_typed_in_the_ring_finds_its_cell_and_the_keys_that_press_it():
+    asked = {
+        "context": {"pointing": "canvas", "targets": []},
+        "site": "garage",
+        "machine": "cnc_router",
+        "query": "flat table",
+        "opener": "Shift+m",
+    }
+    found = client.post("/menu/search", json=asked)
+    assert found.status_code == 200, found.text
+    first = found.json()[0]
+    assert (first["label"], first["address"]) == ("Flat table", "44168")

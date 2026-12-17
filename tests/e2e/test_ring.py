@@ -604,6 +604,7 @@ def test_the_world_and_the_panels_are_windows_of_one_layout(page: Page, ring_url
         "tool-follows",
         "tool-rack",
         "tool-record",
+        "tool-switch",
         # The Layers window, beside the world and a cell of Site's ring, closed until
         # asked for.
         "layers",

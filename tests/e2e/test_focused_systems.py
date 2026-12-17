@@ -155,6 +155,7 @@ SHOWS = {
     "tool-follows": ".tool-follows .tool-line",
     "tool-rack": ".tool-rack-name",
     "tool-record": ".tool-none, .tool-record",
+    "tool-switch": ".switch-none, .switch-machine",
 }
 
 # A verb on a ring that acts on a section, carried as a person carries it: the ring

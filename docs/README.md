@@ -88,6 +88,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [62 — The universe from its middle](../walkthrough/62-the-universe-from-its-middle.md) | The universe as it opens, facing the garage's continent; a part chosen coming to the viewer; the part let go; the sphere pulled round by a drag; and a chosen part's line drawn bright |
 | [63 — A piece against the one before it](../walkthrough/63-a-piece-against-the-one-before.md) | Two kept files set against each other with their comments left out: the same, or what differs by kind; and what a start's order holds hot while it waits |
 | [64 — A tool changed](../walkthrough/64-a-tool-changed.md) | The garage's router has its 6 mm end mill changed for a 3 mm: the Tool window, what would follow, the rack and a photograph, Stage, Keep here and the Record |
+| [65 — A machine switched](../walkthrough/65-a-machine-switched.md) | The garage's router switched to a bit from the rack and to its rotary axis, a setup of both kept and switched back to in one act, the ring's cells for it, and a file refused on a machine fitted with another bit |
 
 ## The checklists
 
@@ -132,6 +133,7 @@ hold everything else.
 | [The toolpath](cam.md) | The router's toolpath, written from the cuts a part declares, and the cut measured as cut |
 | [The slicer](slicer.md) | OrcaSlicer installed and pinned, the printer's profile kept with its part, and a part sliced for the pinned printer |
 | [The tool](tool.md) | A machine's bit or nozzle: the site's rack of those not fitted, what a toolpath or a slice takes from the one fitted, and the Tool's windows |
+| [Switching a machine](switching.md) | What a machine is switched between by hand, its setups, the one act that keeps a switch, who reads it, the Switch window, the ring's cells and `apothecary machine` |
 | [The Airgap](airgap.md) | The `airgap` part, a rotor and stator pair computed in its SCAD, and the Airgap window that models it |
 | [The cabinet](cabinet.md) | A part's cabinet, with a drawer for each piece made of it: the Feedback window, `/cabinet` and `apothecary cabinet` |
 | [Circuits](circuits.md) | A board's circuit kept beside its part with where each fact came from, the readings taken on it, the diagnosis that says what they rule out and which check is next, `apothecary circuit`, and the graph document written for codecarto |

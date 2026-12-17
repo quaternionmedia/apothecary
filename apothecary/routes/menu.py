@@ -34,17 +34,20 @@ from ..hierarchy import find_node_by_path
 from ..menu import (
     FLOOR_MARK,
     Carries,
+    ChoiceSeen,
     Context,
     Device,
     Found,
     Intent,
     LayerThings,
+    MachineSeen,
     PartSeen,
     PictureContext,
     Pointing,
     Ring,
     RingTooFull,
     Shortcut,
+    SwitchSeen,
     Verdict,
     carried_by,
     resolve,
@@ -70,6 +73,9 @@ class ResolveRequest(BaseModel):
     # acts: the open Machine's port's answer for its heater loops, the deck's for the
     # knobs (apothecary/menu.py resolve). Told nothing, nothing there is greyed.
     can: Optional[Dict[str, Verdict]] = None
+    # On the canvas ring, the machine in front, by its path: the one the Tool's windows
+    # show. Panels › Machine › Switch has a cell for each of its setups and options.
+    machine: Optional[str] = None
 
 
 class SearchRequest(ResolveRequest):
@@ -242,6 +248,84 @@ def _part_seen(site: str, path: str) -> Optional[PartSeen]:
     )
 
 
+def _machine_seen(site: Optional[str], path: Optional[str]) -> Optional[MachineSeen]:
+    """The machine in front as the canvas ring offers it switched
+    (``switching.describe``); None for no machine, or a piece that switches nothing."""
+    from .. import switching
+
+    if not site or not path:
+        return None
+    try:
+        said = switching.describe(site, sites.store.get(site), sites.store.programmed(site), path)
+    except (switching.Refused, KeyError):
+        return None
+    switches = [
+        SwitchSeen(
+            id=thing["id"],
+            name=thing["name"],
+            choices=[
+                ChoiceSeen(id=o["id"], label=o["label"], now=o["now"]) for o in thing["options"]
+            ],
+        )
+        for thing in said["things"]
+    ]
+    setups = [
+        ChoiceSeen(id=s["id"], label=s["name"], now=s["now"])
+        for s in said["setups"]
+        if not s["why"]
+    ]
+    if not switches and not setups:
+        return None
+    return MachineSeen(
+        path=path, name=said["name"], switches=switches, setups=setups, busy=said["busy"]
+    )
+
+
+def _carry_switch(chosen: Chosen, who: Carries) -> Carried:
+    """Switch › a thing › an option, and Switch › Setups › a setup: the machine the cell
+    names switched (``switch:<machine>:<thing>:<option>``, ``setup:<machine>:<setup>``),
+    by the functions the switch routes call. The site answered is
+    the site as it stands after, which the page draws. A refusal is a 4xx in the
+    thing's own words; 409 while a job runs on the machine."""
+    from .. import switching
+    from ..api import site_payload
+
+    action = chosen.intent.action
+    name = _needs_site(chosen)
+    verb, _, rest = action.partition(":")
+    path, _, what = rest.partition(":")
+    site, programmed = sites.store.get(name), sites.store.programmed(name)
+    busy = switching.busy(name, path)
+    if busy:
+        raise HTTPException(status_code=409, detail=busy)
+    try:
+        if verb == "setup":
+            said = switching.set_up(name, site, programmed, path, what)
+            lines = said["switched"]
+        else:
+            thing, _, option = what.partition(":")
+            said = switching.switch(name, site, programmed, path, thing, option=option)
+            lines = [said["switched"]] if said["switched"]["was"] != said["switched"]["now"] else []
+    except switching.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    did = f"{said['name']}: " + (
+        "; ".join(f"{line['name']} is {line['now']}" for line in lines) or "as it was already"
+    )
+    settle = said.get("settle") or []
+    if settle:
+        did += (
+            ". Its controller is set for this by an act of its own, which is armed and "
+            "pressed in its Machine: nothing was sent to the board"
+        )
+    return Carried(
+        action=action,
+        carried_by=who.value,
+        did=did,
+        site=site_payload(site, sites.store.validator(name)(site)),
+        address=chosen.intent.address,
+    )
+
+
 def _named(device: Optional[Device], context: Context) -> Optional[Device]:
     """A ring standing on a port is told the machine its board is pinned to, as a
     reason names it (firmware/can.py ``who``); a port nothing is pinned to keeps none."""
@@ -282,6 +366,7 @@ def resolve_ring(request: ResolveRequest) -> Ring:
             sets=list(layer_settings.kept(request.site).sets),
             # Each world layer's ring lists its finer rows for what the site has now.
             things=_layer_things(request.site),
+            machine=_machine_seen(request.site, request.machine),
         )
     except RingTooFull as too_many:
         # A ring that cannot be built is a design problem, and the answer says so
@@ -481,6 +566,9 @@ async def carry_out(chosen: Chosen) -> Carried:
 
     if action.startswith("camera:"):
         return _carry_camera(chosen, who)
+
+    if action.split(":", 1)[0] in ("switch", "setup"):
+        return _carry_switch(chosen, who)
 
     # Reachable only by classifying an action as the server's and not writing
     # the arm that carries it out.

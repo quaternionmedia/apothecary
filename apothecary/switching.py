@@ -611,6 +611,18 @@ def _shipped_setups(found: Machine) -> Dict[str, Dict[str, Any]]:
     }
 
 
+def _set_to(thing: Thing, value: Any) -> str:
+    """What a setup sets ``thing`` to, in words: a slot's numbers in the slot's own
+    order, and whether it is fitted said as a thing is said now."""
+    if not isinstance(value, dict):
+        return _said(value)
+    order = list(thing.value) if isinstance(thing.value, dict) else []
+    numbers = {k: value[k] for k in [*order, *value] if k in value and k != "fitted"}
+    if value.get("fitted") is False:
+        return "not fitted"
+    return words(numbers) or "fitted"
+
+
 def setups(found: Machine) -> List[Dict[str, Any]]:
     """The machine's setups, its part's first and then the site's own, oldest first: what
     each sets by thing, that in words, whether the machine is at it now, and why it
@@ -626,8 +638,7 @@ def setups(found: Machine) -> List[Dict[str, Any]]:
             sets.update({t: v for t, v in held_sets.items() if t not in have})
             missing = [thing for thing in sets if thing not in have]
             said = "; ".join(
-                f"{have[thing].name}: "
-                + (words(value) if isinstance(value, dict) else _said(value))
+                f"{have[thing].name}: {_set_to(have[thing], value)}"
                 for thing, value in sets.items()
                 if thing in have
             )
