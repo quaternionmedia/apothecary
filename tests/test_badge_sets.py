@@ -41,6 +41,8 @@ def test_boxes_are_laid_in_a_row_or_a_grid_read_as_a_page_about_their_middle():
     assert laid([(30, 30)] * 3, "placed") == [(0, 0)] * 3 and laid([], "row") == []
     assert laid([(30, 30)] * 2, "row", gap=-6) == [(-12, 0), (12, 0)]  # six into one another
     assert laid([(30, 30)] * 2, "grid", columns=9, gap=4) == laid([(30, 30)] * 2, "row", gap=4)
+    apart = laid([(30, 30)] * 4, "grid", columns=2, gap=4, between_rows=12)
+    assert apart == [(-17, 21), (17, 21), (-17, -21), (17, -21)]
 
 
 def test_a_tab_joins_each_badge_to_the_next_and_in_a_grid_to_the_one_below():
@@ -132,16 +134,120 @@ def test_the_pairs_joined_can_be_named_outright():
             BadgeSet(badges=three, joined=True, pairs=bad)
 
 
-def test_the_scad_is_each_badge_where_it_stands_and_the_tabs_as_one_piece():
+def test_the_scad_of_a_batch_is_each_badge_s_own_and_of_a_joined_piece_one_solid():
+    """A batch is each badge's own SCAD where it stands. A joined piece is every plate
+    and join as one, and only then every badge's ink and hole cut from it, so an
+    engraving where two plates overlap is not filled by the other."""
     joined = BadgeSet(badges=[disc(), slab(turn=30, at=(0, -8)), disc()], joined=True)
     scad = joined.geometry().render()
-    assert scad.count("rotate([0, 0, ") == 3 and "rotate([0, 0, 30])" in scad
-    assert "union() {" in scad and "linear_extrude(height = 0.6)" in scad
-    assert "text(" not in scad
+    assert scad.count("difference() {") == 1 and "rotate([0, 0, 30])" in scad
+    assert scad.index("difference() {") < scad.index("union() {") < scad.index("ink, engraved")
+    assert "linear_extrude(height = 0.6)" in scad and "text(" not in scad
+    assert scad.count("ink, engraved") == 3 and "joined as one piece (tabs)" in scad
     x, y = joined.stands()[0]
     assert f"translate([{x:g}, " in scad
     batch = BadgeSet(badges=[disc(), disc()]).geometry().render()
-    assert "union() {" not in batch.split("difference")[0] and "height = 0.6" not in batch
+    assert batch.count("difference() {") == 2 and "height = 0.6" not in batch
+    assert "joined as one piece" not in batch
+
+
+def thick(emoji: str, thickness: float) -> Stood:
+    badge = Badge(plate=Plate.round(30, thickness), marks=[Emoji(emoji=emoji, size=18.6)], depth=1)
+    return Stood(badge=badge)
+
+
+def test_bars_join_neighbours_as_thick_as_the_thinner_plate_and_are_of_the_piece_s_edge():
+    """A bar stands where a tab would, as wide as asked and as thick as the thinner of
+    its two plates. The router goes round plates and bars as one edge; tabs are not of
+    that edge, since the cut rises over them."""
+    barred = BadgeSet(
+        badges=[thick("😀", 3), thick("🤖", 5), thick("🚀", 4)],
+        joined=True,
+        join="bars",
+        bar_width=6,
+    )
+    assert barred.joins() == [(0, 1), (1, 2)] and not barred.tabs()
+    (first, t1), (second, t2) = barred.joining()
+    assert (t1, t2) == (3, 4)
+    x0, y0, x1, y1 = first.box()
+    # Each end stops a millimetre inside its plate's round edge, which at the bar's
+    # sides is farther back than on the line between the middles.
+    assert (y0, y1) == (-3, 3)
+    assert x1 - x0 == pytest.approx(34 - 2 * math.sqrt((15 - BITE) ** 2 - 3**2), abs=0.02)
+    assert first.meet(barred.plate(0)).area() > 1 and first.meet(barred.plate(1)).area() > 1
+    assert len(barred.edge().shapes()) == 1
+    tabbed = BadgeSet(badges=[disc(), disc(), disc()], joined=True)
+    assert len(tabbed.edge().shapes()) == 3 and tabbed.joining()[0][1] == 0.6
+    assert BadgeSet(badges=[disc(), disc()], join="bars").joining() == []  # a batch
+
+
+def test_plates_that_overlap_stand_into_one_another_and_need_no_join():
+    """The layout stands each badge ``overlap`` into the next whatever the gap says. The
+    plates are one shape, nothing joins them, and running together is not a problem
+    here: it is the join asked for."""
+    lapped = BadgeSet(
+        badges=[disc(), disc(), disc()], gap=4, joined=True, join="overlap", overlap=6
+    )
+    assert lapped.places() == [(-24, 0), (0, 0), (24, 0)]
+    assert lapped.joins() == [] and lapped.joining() == [] and not lapped.joined_ink()
+    assert len(lapped.plates().shapes()) == 1 and len(lapped.edge().shapes()) == 1
+    assert lapped.bounds().max_point.x == 78
+    assert lapped.problems(nozzle=0.4) == []
+    # The same plates in a batch are said to touch.
+    assert kinds(BadgeSet(badges=[disc(), disc()], gap=-6).problems()) == ["touching"]
+
+
+def test_a_runner_is_a_strip_below_each_row_with_a_stub_up_into_each_badge():
+    row = BadgeSet(
+        badges=[disc(), disc(), disc()],
+        joined=True,
+        join="runner",
+        runner_width=4,
+        runner_off=5,
+        stub_width=3,
+    )
+    runner = row.runner()
+    x0, y0, x1, y1 = runner.box()
+    # The strip runs the row's length, 5 below the plates and 4 wide; the stubs rise
+    # from it a millimetre into each plate.
+    assert (x0, x1) == (-49, 49) and y0 == pytest.approx(-15 - 5 - 4)
+    assert y1 == pytest.approx(-15 + BITE, abs=0.2)
+    assert len(runner.shapes()) == 1 and len(row.edge().shapes()) == 1
+    for i in range(3):
+        assert runner.meet(row.plate(i)).area() > 0.5
+    assert row.joins() == [] and row.joining()[0][1] == 3
+    assert row.bounds().max_point.y == pytest.approx(30 + 5 + 4)
+    assert row.stands()[0] == (15, 24)  # the plates stand above the runner
+    grid = BadgeSet(
+        badges=[disc() for _ in range(5)], lay="grid", columns=3, joined=True, join="runner"
+    )
+    assert grid.rows() == [[0, 1, 2], [3, 4]] and len(grid.runner().shapes()) == 2
+    # The rows stand apart by the runner and its room as well as the gap, so the upper
+    # row's runner is clear of the lower row's plates.
+    upper, lower = grid.places()[0][1], grid.places()[3][1]
+    assert upper - lower == 30 + 4 + 4 + 4
+    assert not grid.runner().meet(grid.plate(3).inset(BITE + 0.01))
+    assert len(grid.edge().shapes()) == 2
+    assert not BadgeSet(badges=[disc(), disc()], joined=True).runner()  # tabs: no runner
+
+
+def test_a_join_finer_than_the_nozzle_and_a_runner_too_near_for_the_tool_are_said():
+    bars = BadgeSet(badges=[disc(), disc()], joined=True, join="bars", bar_width=0.3)
+    (fine,) = bars.problems(nozzle=0.4)
+    assert fine.says == "the bars are 0.3 mm wide, finer than the 0.4 mm nozzle that prints them"
+    assert fine.fields == ["bar_width"]
+    stubs = BadgeSet(badges=[disc(), disc()], joined=True, join="runner", stub_width=0.3)
+    assert stubs.problems(nozzle=0.4)[0].fields == ["stub_width"]
+    near = BadgeSet(
+        badges=[disc("😀"), disc("😀")], gap=8, joined=True, join="runner", runner_off=2
+    )
+    close = [p for p in near.problems(tool=3) if p.kind == "too_close"]
+    (found,) = close
+    assert found.says == (
+        "the 3 mm tool does not pass between the runner and the badges, 2 mm apart"
+    )
+    assert found.fields == ["runner_off", "tool"] and found.machine == "router"
+    assert not [p for p in near.problems(tool=2) if p.kind == "too_close"]
 
 
 def kinds(found) -> list:

@@ -513,12 +513,15 @@ def set_problems(
         )
 
     plates = [made.plate(i) for i in range(len(made.badges))]
+    overlapped = made.joined and made.join == "overlap"
     for i in range(len(plates)):
         for j in range(i + 1, len(plates)):
             both = plates[i].inset(-TOUCH).meet(plates[j])
             pair = {"badge": i, "other_badge": j}
             moved = [f"badges.{i}.at", f"badges.{j}.at"]
             if both:
+                if overlapped:
+                    continue  # plates that run together are the join asked for
                 found.append(
                     Problem(
                         kind="touching",
@@ -532,11 +535,8 @@ def set_problems(
                     )
                 )
             elif tool:
-                narrow = (
-                    plates[i]
-                    .inset(-tool / 2 * (1 - SPARE))
-                    .meet(plates[j].inset(-tool / 2 * (1 - SPARE)))
-                )
+                reach = tool / 2 * (1 - SPARE)
+                narrow = plates[i].inset(-reach).meet(plates[j].inset(-reach))
                 if narrow:
                     found.append(
                         Problem(
@@ -549,17 +549,37 @@ def set_problems(
                             **pair,
                         )
                     )
-    if made.joined and nozzle and made.tab_width < nozzle * (1 - SPARE) and made.tabs():
-        found.append(
-            Problem(
-                kind="too_fine",
-                says=f"the tabs are {made.tab_width:g} mm wide, finer than the {nozzle:g} mm "
-                "nozzle that prints them",
-                fields=["tab_width"],
-                machine="printer",
-                where=placed(made.tabs()),
+    if made.joined:
+        # The join's own width against the nozzle, and a runner's room against the tool.
+        width, name, field = {
+            "tabs": (made.tab_width, "tabs", "tab_width"),
+            "bars": (made.bar_width, "bars", "bar_width"),
+            "runner": (made.stub_width, "runner's stubs", "stub_width"),
+            "overlap": (None, "", ""),
+        }[made.join]
+        ink = made.joined_ink()
+        if width and nozzle and width < nozzle * (1 - SPARE) and ink:
+            found.append(
+                Problem(
+                    kind="too_fine",
+                    says=f"the {name} are {width:g} mm wide, finer than the {nozzle:g} mm "
+                    "nozzle that prints them",
+                    fields=[field],
+                    machine="printer",
+                    where=placed(ink),
+                )
             )
-        )
+        if made.join == "runner" and tool and made.runner_off < tool * (1 - SPARE) and ink:
+            found.append(
+                Problem(
+                    kind="too_close",
+                    says=f"the {tool:g} mm tool does not pass between the runner and the "
+                    f"badges, {made.runner_off:g} mm apart",
+                    fields=["runner_off", "tool"],
+                    machine="router",
+                    where=placed(ink),
+                )
+            )
     if bed is not None:
         box = made.bounds().max_point
         if box.x > bed[0] + 1e-6 or box.y > bed[1] + 1e-6:
