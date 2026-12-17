@@ -2926,8 +2926,9 @@ def _ports_of(site_name: str, path: str) -> List[str]:
 
 
 def _job_on_machine(site_name: str, path: str) -> Optional[str]:
-    """Why the machine at ``path`` is not switched now: a job streaming to its board.
-    Registered on ``switching.BUSY``."""
+    """Why what the machine at ``path`` has is not changed now: a job streaming to its
+    board, a reading of its bed or table, or a heater experiment, each of which holds
+    its port. Registered on ``as_built.BUSY``."""
     for port in _ports_of(site_name, path):
         job = firmware_devices.print_job(port)
         if job is not None and job.finished is None:
@@ -2935,6 +2936,12 @@ def _job_on_machine(site_name: str, path: str) -> Optional[str]:
                 f"a {job.kind} is running on it, written for what it has now: switch it "
                 "when the job has ended"
             )
+        reading = firmware_devices.leveling_job(port)
+        if reading is not None and reading.finished is None:
+            return f"{reading.what} is running on it: switch it when the reading has ended"
+        tuning = firmware_devices.tuning_on(port)
+        if tuning is not None and tuning.finished is None:
+            return "a heater experiment is running on it: switch it when it has ended"
     return None
 
 
@@ -2965,7 +2972,14 @@ def _file_written_for(file_id: str) -> Optional[Dict[str, Dict[str, Any]]]:
 
 firmware_devices.WRITTEN_FOR.append(_file_written_for)
 cam_service.MACHINE_ON_PORT.append(machine_on_port)
-switching.BUSY.append(_job_on_machine)
+as_built.BUSY.append(_job_on_machine)
+
+
+@app.exception_handler(as_built.Busy)
+async def machine_busy(request: Request, held: as_built.Busy) -> JSONResponse:
+    """A machine's numbers asked to be kept while a job runs on it, by any route: 409."""
+    return JSONResponse(status_code=409, content={"detail": str(held)})
+
 switching.CONTROLLER.append(_controller_said)
 
 

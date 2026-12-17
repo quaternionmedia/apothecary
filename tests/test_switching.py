@@ -160,7 +160,7 @@ def test_a_switch_is_refused_in_the_thing_s_own_words():
 
 def test_a_machine_is_not_switched_while_a_job_runs_on_it(monkeypatch):
     monkeypatch.setattr(
-        switching,
+        as_built,
         "BUSY",
         [lambda site, path: "a cut is running on it" if path == "cnc_router" else None],
     )
@@ -555,7 +555,7 @@ def test_the_ring_has_a_cell_for_each_setup_and_option_of_the_machine_in_front(m
     ]
 
     # While a job runs on the machine every cell that switches is greyed, saying so.
-    monkeypatch.setattr(switching, "BUSY", [lambda site, path: "a cut is running on it"])
+    monkeypatch.setattr(as_built, "BUSY", [lambda site, path: "a cut is running on it"])
     busy = {c["label"]: c for c in _ring("cnc_router")["children"]}
     assert busy["Window"]["enabled"] is True
     assert [(c["enabled"], c["why"]) for c in busy["Setups"]["children"]] == [
@@ -599,3 +599,145 @@ def test_a_setup_s_name_typed_in_the_ring_finds_its_cell_and_the_keys_that_press
     assert found.status_code == 200, found.text
     first = found.json()[0]
     assert (first["label"], first["address"]) == ("Flat table", "44168")
+
+
+def test_a_setup_refused_late_puts_back_what_it_kept_in_the_machine_s_order():
+    """A setup's later thing refused after earlier ones were kept: the earlier ones go
+    back in the order they were switched, since one follows from another (a filament from
+    the nozzle), and the refusal answered is the one that stopped it."""
+    from apothecary import bed_shims
+
+    bed_shims.keep_position("garage", "printer_1", "plate_front_left", 5, 5)
+    bed_shims.keep_position("garage", "printer_1", "plate_back_right", 295, 295)
+    client.put("/sites/garage/nodes/printer_1/switches/plate/options/glass", json={"name": "Glass"})
+    _switch("printer_1", thing="nozzle", value={"diameter": 0.6})
+    _switch("printer_1", thing="filament", option="Creality Generic PETG")
+    assert (
+        client.put("/sites/garage/nodes/printer_1/setups/six", json={"name": "Six"}).status_code
+        == 200
+    )
+    # Back in the order one follows from the other: the nozzle, then a filament it loads.
+    assert _switch("printer_1", thing="nozzle", option="shipped").status_code == 200
+    assert _switch("printer_1", thing="filament", option="Creality Generic PLA").status_code == 200
+    record = len(_said("printer_1")["record"])
+    # The plate the setup names is gone, so its last thing is refused.
+    client.delete("/sites/garage/nodes/printer_1/switches/plate/options/glass")
+
+    refused = _set_up("printer_1", "six")
+    assert refused.status_code == 400 and "keeps no plate 'glass'" in refused.text
+    assert _fitted("printer_1", "nozzle")["diameter"] == 0.4
+    assert _things("printer_1")["filament"]["value"] == "Creality Generic PLA"
+    # The record says both the switch and the putting back: nothing is hidden.
+    assert len(_said("printer_1")["record"]) == record + 2
+
+
+def test_a_machine_with_a_job_running_keeps_what_it_is_fitted_with_by_every_route(monkeypatch):
+    """Not the Switch routes alone: Selected's Keep here and a slot's own route keep the
+    same record, and a running job was written for what it holds."""
+    monkeypatch.setattr(
+        as_built,
+        "BUSY",
+        [lambda site, path: "a cut is running on it" if path == "cnc_router" else None],
+    )
+    for asked in (
+        client.put(
+            "/sites/garage/nodes/cnc_router/slots/rotary", json={"filling": {"fitted": True}}
+        ),
+        client.delete("/sites/garage/nodes/cnc_router/slots/tool"),
+        client.put("/sites/garage/nodes/cnc_router/built", json={"params": {"with_rotary": True}}),
+        client.delete("/sites/garage/nodes/cnc_router/built"),
+    ):
+        assert asked.status_code == 409 and "a cut is running on it" in asked.text, asked.text
+    assert _fitted("cnc_router", "rotary")["fitted"] is False
+    # A piece that is no machine with a job, and another machine, are kept as ever.
+    assert (
+        client.put(
+            "/sites/garage/nodes/printer_1/slots/probe", json={"filling": {"fitted": False}}
+        ).status_code
+        == 200
+    )
+
+
+def test_a_bed_reading_holds_a_machine_from_being_switched_as_a_job_does(family_bench, monkeypatch):
+    from apothecary.firmware import devices
+    from apothecary.simulated import PRINTER as PORT
+
+    class Reading:
+        finished, what, stage = None, "a bed reading", "probing"
+
+    monkeypatch.setitem(devices._LEVELING, PORT, Reading())
+    assert "a bed reading" in _said("printer_1")["busy"]
+    assert _switch("printer_1", thing="probe", option="off").status_code == 409
+    Reading.finished = "ended"
+    assert _said("printer_1")["busy"] is None
+
+
+def test_two_machines_switched_at_once_are_both_in_the_file():
+    """Each keep reads the site's file, changes one machine in it and writes it whole: two
+    at once are taken one after the other."""
+    import threading
+
+    for _ in range(25):
+        gate = threading.Barrier(2)
+
+        def go(path, thing, value, gate=gate):
+            gate.wait()
+            _switch(path, thing=thing, value=value)
+
+        both = [
+            threading.Thread(target=go, args=("cnc_router", "tool", {"diameter": 3})),
+            threading.Thread(target=go, args=("printer_1", "nozzle", {"diameter": 0.6})),
+        ]
+        for t in both:
+            t.start()
+        for t in both:
+            t.join()
+        kept = as_built.pieces("garage")
+        assert kept["cnc_router"]["params"] == {"tool_diameter": 3.0}, kept
+        assert kept["printer_1"]["params"] == {"nozzle_diameter": 0.6}, kept
+        _switch("cnc_router", thing="tool", option="shipped")
+        _switch("printer_1", thing="nozzle", option="shipped")
+
+
+def test_two_tools_alike_are_one_option_and_a_second_is_not_kept_by_name():
+    _rack("a-three", ROUTER, "tool", diameter=3, flutes=1)
+    again = client.put(
+        "/sites/garage/rack/b-three",
+        json={
+            "name": "b three",
+            "part": ROUTER,
+            "slot": "tool",
+            "filling": {"diameter": 3, "flutes": 1},
+        },
+    )
+    assert again.status_code == 400 and "is already on the rack as a three" in again.text
+    # The same tool kept again under its own id is its name or note changed.
+    _rack("a-three", ROUTER, "tool", diameter=3, flutes=1)
+
+    from apothecary import bed_shims
+
+    bed_shims.keep_position("garage", "printer_1", "plate_front_left", 5, 5)
+    bed_shims.keep_position("garage", "printer_1", "plate_back_right", 295, 295)
+    client.put("/sites/garage/nodes/printer_1/switches/plate/options/glass", json={"name": "Glass"})
+    twice = client.put(
+        "/sites/garage/nodes/printer_1/switches/plate/options/pei", json={"name": "PEI"}
+    )
+    assert twice.status_code == 400 and "is already kept as Glass" in twice.text
+
+
+def test_a_tool_put_on_the_rack_or_taken_off_is_told_to_the_pages_that_follow():
+    import asyncio
+
+    from apothecary import surfaces
+
+    async def follow():
+        following = surfaces.subscribe(["switches"])
+        try:
+            _rack("three-mm", ROUTER, "tool", diameter=3, flutes=1)
+            client.delete("/sites/garage/rack/three-mm")
+            got, _missed = await following.next(1.0)
+            return [e["key"] for e in got]
+        finally:
+            following.close()
+
+    assert asyncio.run(follow()) == ["garage", "garage"]

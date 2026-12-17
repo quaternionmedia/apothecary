@@ -41,6 +41,12 @@ What a thing is now is kept as an option of it under a name by the same act
 (`PUT …/switches/{thing}/options/{id}`): a tool goes to the site's rack, where the
 Tool's windows keep theirs.
 
+A machine keeps what its tool's numbers are, and not which tool of the rack is in it; a
+plate is told by its corners. So two options alike could not be told apart once
+switched to, and neither store takes a second: a tool of the numbers of one on the rack,
+or a name for a plate whose corners are kept under another, is refused, naming the one
+there.
+
 ## Setups
 
 A setup is several things switched at once under a name.
@@ -57,7 +63,8 @@ A setup is several things switched at once under a name.
 A setup names what it sets and leaves everything else as it is. Switching to one takes
 its things in the machine's own order, each checked as the machine then stands, since
 the filaments a printer loads follow from its nozzle. Where one is refused, those kept
-before it are put back as they were and the refusal is the answer. A thing with nothing
+before it are put back in that same order and the refusal is the answer. The machine's
+record has a line for the switch and a line for the putting back. A thing with nothing
 to be switched back to, a plate never named, is left out of a setup of everything.
 
 ## The controller
@@ -94,11 +101,19 @@ board pinned to no machine have nothing said of them and are let through.
 
 **Every open page hears a switch.** Whoever keeps something of a machine says so on the
 `switches` surface ([surfaces.md](surfaces.md)): a switch, a setup, Selected's ⇩ Keep
-here, a filament loaded, a plate kept. A page following it reads the site again.
+here, a filament loaded, a plate kept, a tool put on the rack or taken off it. A page following it reads the site again.
 
-**While a job runs on a machine it is not switched.** What it is cutting or printing was
-written for what it has. The routes answer 409, the window's buttons and the ring's
-cells are greyed, and each says why.
+**While a machine is at work what it is fitted with is not changed.** What it is cutting
+or printing was written for what it has, and the guards its lines pass read it as they
+go. A job streaming to its board, a reading of its bed or table and a heater experiment
+each hold it. It is who keeps a machine's numbers that refuses (`as_built.keep`), so the
+Switch routes, a slot's own route and Selected's ⇩ Keep here all answer 409, saying why,
+and the window's buttons and the ring's cells are greyed. A filament and a plate are
+kept by keepers a running job does not read: their own routes stay open, as a filament
+is changed mid-print, and a switch of them from here waits with the rest.
+
+Two keepings at once are taken one after the other: each reads its file, changes one
+machine in it and writes it whole.
 
 A site reset leaves what is kept for a machine: it is how the machine is built, not
 where it was put.

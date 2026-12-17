@@ -27,9 +27,10 @@ Machine state: never committed.
 from __future__ import annotations
 
 import json
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from . import renames, surfaces
 from .hierarchy import Assembly, find_node_by_path
@@ -51,6 +52,32 @@ def told(site: str, path: str) -> None:
 
 class Refused(ValueError):
     """Numbers that are not kept, and why."""
+
+
+class Busy(RuntimeError):
+    """A machine whose numbers are not kept now, and why: a job runs on it."""
+
+
+# Who says a machine is at work: ``(site, path)`` to why its numbers are not kept now,
+# or None. api.py registers the firmware's answer (a job streaming to its board, a bed
+# reading, a heater experiment), so nothing here knows of ports. What a machine is
+# cutting or printing was written for what it has, and the guards its lines pass read
+# these numbers as they go.
+BUSY: List[Callable[[str, str], Optional[str]]] = []
+
+
+def busy(site: str, path: str) -> Optional[str]:
+    """Why what is kept for the piece at ``path`` is not changed now; None where it may be."""
+    for answer in BUSY:
+        why = answer(site, path)
+        if why:
+            return why
+    return None
+
+
+# One keeping at a time: each reads the site's file, changes one piece in it and writes
+# it whole, and two at once would write over one another.
+_KEEPING = threading.RLock()
 
 
 def _file(site: str) -> Path:
@@ -205,6 +232,17 @@ def keep(
     them as it checks any (``validate_overrides``), and they are kept as it read them,
     without those that are the part's own. What a machine is fitted with is among them.
     Its dated record stays."""
+    why = busy(site_name, path)
+    if why:
+        # By whichever route the numbers came: a switch, Selected's Keep here, a slot's own.
+        raise Busy(f"{path}'s numbers are not kept now: {why}")
+    with _KEEPING:
+        return _keep(site_name, site, programmed, path, params)
+
+
+def _keep(
+    site_name: str, site: Assembly, programmed: Assembly, path: str, params: Dict[str, Any]
+) -> Dict[str, Any]:
     node = find_node_by_path(site, path)
     if node is None:
         raise Refused(f"{site_name} has no piece at {path}")
@@ -248,6 +286,9 @@ def forget(
     """The numbers kept for the piece at ``path`` let go, and the piece stood at its
     part's own, as it is fitted among them. Its record says they were let go. The numbers
     that were kept, or None where none were."""
+    why = busy(site_name, path)
+    if why:
+        raise Busy(f"{path}'s numbers are not let go now: {why}")
     was = (kept(site_name, path) or {}).get("params") or None
     if was is None:
         return None

@@ -2747,8 +2747,16 @@ def _end_orphans(
 
 
 def jobs_ports() -> List[str]:
-    """Every port a job was started on and is kept for, running or ended."""
-    return list(_PRINTS)
+    """Every port a job, a reading or a heater experiment was started on and is kept for,
+    running or ended."""
+    from . import loops
+
+    return list({*_PRINTS, *_LEVELING, *loops.tuning_ports()})
+
+
+def tuning_on(port: str):
+    """The heater experiment on ``port``, running or ended; None where none was begun."""
+    return _tuning_on(port)
 
 
 def print_job(port: str) -> Optional[PrintJob]:

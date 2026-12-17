@@ -67,6 +67,10 @@ WebP of at most 8 MB.
 
 Nothing on the rack fits a tool. A machine's numbers are kept one way.
 
+The rack holds one tool of any numbers: a second alike, for the same slot of the same
+part, is refused and names the one there. A machine keeps its tool's numbers and not
+which rack tool they came from, so two alike would both read as fitted.
+
 A router keeps an allowance for each bit measured on it
 ([cam.md](cam.md#measured-by-hand-fed-back)), and the rack's row for a bit says the one
 kept for it, or that none was measured. A bit is told by its diameter and its flutes:

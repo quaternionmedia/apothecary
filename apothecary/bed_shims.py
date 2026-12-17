@@ -39,9 +39,11 @@ computes.
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 import re
+import threading
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -979,6 +981,23 @@ PLATE_ID = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,39}$")
 PLATES_MOST = 12  # plates kept by name for one printer
 
 
+# One writing of the positions file at a time: it is read, changed and written whole.
+_POSITIONS = threading.RLock()
+
+
+def _one_at_a_time(writer):
+    @functools.wraps(writer)
+    def held(*args, **kwargs):
+        with _POSITIONS:
+            return writer(*args, **kwargs)
+
+    return held
+
+
+# A corner or a screw kept with Here is read, changed and written the same way.
+keep_position = _one_at_a_time(keep_position)
+
+
 def _positions_all() -> dict:
     try:
         held = json.loads(positions_file().read_text(encoding="utf-8"))
@@ -1008,6 +1027,7 @@ def plate_named(site: str, printer: str) -> Optional[str]:
     return next((k for k, v in plates(site, printer).items() if at(v) == at(plate)), None)
 
 
+@_one_at_a_time
 def name_plate(site: str, printer: str, plate_id: str, name: str) -> dict:
     """The plate on ``printer`` now kept under ``plate_id``, with a name: its two corners
     as kept with Here. One of that id kept before is replaced. NotAPosition says why
@@ -1028,6 +1048,14 @@ def name_plate(site: str, printer: str, plate_id: str, name: str) -> dict:
             "front-left and its back-right corner and keep each with Here"
         )
     named = dict(mine.get("plates") or {})
+    at = lambda kept: [(kept[c]["x"], kept[c]["y"]) for c in PLATE_CORNERS]  # noqa: E731
+    alike = next((k for k, v in named.items() if k != plate_id and at(v) == at(plate)), None)
+    if alike is not None:
+        # Told by its corners alone, two names on one plate could not be told apart.
+        raise NotAPosition(
+            f"the plate on {printer} now is already kept as {named[alike].get('name') or alike} "
+            f"({alike}): keep its corners again with Here where this is another plate"
+        )
     if plate_id not in named and len(named) >= PLATES_MOST:
         raise NotAPosition(f"{printer} keeps {PLATES_MOST} plates by name, and takes no more")
     named[plate_id] = {
@@ -1042,6 +1070,7 @@ def name_plate(site: str, printer: str, plate_id: str, name: str) -> dict:
     return named[plate_id]
 
 
+@_one_at_a_time
 def use_plate(site: str, printer: str, plate_id: str) -> dict:
     """The plate kept under ``plate_id`` put on ``printer``: its corners are the
     printer's plate now, so its next slice is laid on it (``slicer/print_area.py``).
@@ -1059,6 +1088,7 @@ def use_plate(site: str, printer: str, plate_id: str) -> dict:
     return named
 
 
+@_one_at_a_time
 def forget_plate(site: str, printer: str, plate_id: str) -> bool:
     """A plate kept by name let go. The plate on the printer stays as it is. Whether
     there was one."""

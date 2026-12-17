@@ -28,21 +28,27 @@ where a controller is set for what was fitted, the thing names the act that sets
 **A setup** is several things switched at once under a name: "rotary, 3 mm bit". A
 machine's part ships some (``BasePart.setups``, each what fills some of its slots), and a
 site keeps more of its own for a machine (``keep_setup``), taken from what the machine is
-now. A setup names what it sets and leaves the rest. Switching to one checks every thing
-it sets before it keeps any, so a setup a machine cannot take whole is taken not at all.
+now. A setup names what it sets and leaves the rest. Switching to one takes its things
+in the machine's own order, each checked as the machine then stands; one refused, those
+kept before it are put back in that order, so a setup a machine cannot take whole
+leaves it as it was.
 
 **Where a site's setups are kept**: the state folder's ``setups/<site>.json``, written
 whole, by the path the program builds the machine at. Machine state: never committed.
 
 **While a job runs** a machine is not switched: what it is cutting or printing was
-written for what it has. ``BUSY`` is who says a job runs on a machine; ``api.py``
-registers it, so this module knows nothing of ports.
+written for what it has. Who keeps a machine's numbers says a job runs on it
+(``as_built.BUSY``, which ``api.py`` registers), so what it is fitted with is held by
+whichever route it would be kept, and this module knows nothing of ports. A filament and
+a plate are kept by their own keepers, which a running job does not read: their own
+routes stay open, and a switch of them here waits with the rest.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -57,6 +63,8 @@ from .state_folder import state_dir, write_whole
 SETUP_ID = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,39}$")
 SETUP_NAME_MOST = 40
 SETUPS_MOST = 24  # setups a site keeps for one machine
+# One writing of a site's setups at a time: the file is read, changed and written whole.
+_SETUPS = threading.RLock()
 
 
 class Refused(ValueError):
@@ -467,12 +475,6 @@ class Plate(Provider):
 PROVIDERS: List[Provider] = [Slots(), Filament(), Plate()]
 """Everyone who says what a machine is switched between, in the order it is listed."""
 
-# Who says a job runs on a machine: ``(site, path)`` to why it is not switched now, or
-# None. api.py registers the firmware's answer, as it does ``devices.FITTED_ON_PORT``.
-Busy = Callable[[str, str], Optional[str]]
-BUSY: List[Busy] = []
-
-
 # What a machine's controller last said of a thing: ``(site, path, thing id)`` to
 # ``{set, rows}`` as its poll has it, or None where it says nothing of it or was not read.
 # Read from the polls kept; nothing is asked of a board.
@@ -501,12 +503,10 @@ def _controller(found: "Machine", thing: Thing) -> Optional[Dict[str, Any]]:
 
 
 def busy(site_name: str, path: str) -> Optional[str]:
-    """Why the machine at ``path`` is not switched now; None where it may be."""
-    for answer in BUSY:
-        why = answer(site_name, path)
-        if why:
-            return why
-    return None
+    """Why the machine at ``path`` is not switched now; None where it may be. It is who
+    keeps a machine's numbers that says (``as_built.BUSY``), so a switch and Selected's
+    Keep here are held by the same word."""
+    return as_built.busy(site_name, path)
 
 
 def machine(site_name: str, site: Assembly, programmed: Assembly, path: str) -> Machine:
@@ -659,6 +659,16 @@ def setups(found: Machine) -> List[Dict[str, Any]]:
     return out
 
 
+def _setups_one_at_a_time(writer):
+    def held(*args, **kwargs):
+        with _SETUPS:
+            return writer(*args, **kwargs)
+
+    held.__doc__, held.__name__ = writer.__doc__, writer.__name__
+    return held
+
+
+@_setups_one_at_a_time
 def keep_setup(
     found: Machine,
     setup_id: str,
@@ -712,6 +722,7 @@ def keep_setup(
     return setups(found)
 
 
+@_setups_one_at_a_time
 def forget_setup(found: Machine, setup_id: str) -> bool:
     """A setup this site keeps for the machine let go. Whether there was one: a setup
     the part ships is the part's, and stays."""
@@ -730,8 +741,9 @@ def forget_setup(found: Machine, setup_id: str) -> bool:
 def set_up(
     site_name: str, site: Assembly, programmed: Assembly, path: str, setup_id: str
 ) -> Dict[str, Any]:
-    """The machine at ``path`` switched to one of its setups: every thing it sets, each
-    checked before any is kept, so one the machine cannot take whole changes nothing.
+    """The machine at ``path`` switched to one of its setups: every thing it sets, in the
+    machine's order, those kept put back where a later one is refused, so one the
+    machine cannot take whole leaves it as it was (its record has both lines).
     The machine as it is switched now, with ``switched`` a line for each thing that
     changed and ``settle`` the acts that set its controller for what was switched in."""
     found = machine(site_name, site, programmed, path)
@@ -759,9 +771,16 @@ def set_up(
                 provider.keep(found, thing, checked[thing_id])
                 kept.append(thing_id)
     except Refused:
-        for thing_id in reversed(kept):
+        # Put back in the order they were switched: what one may be follows from the one
+        # before it, so the nozzle goes back before the filament that needs it. One that
+        # will not go back is left and the rest still tried; the refusal answered is the
+        # one that stopped the setup.
+        for thing_id in kept:
             provider, was = before[thing_id]
-            provider.keep(found, _thing(found, thing_id)[1], was.value)
+            try:
+                provider.keep(found, _thing(found, thing_id)[1], was.value)
+            except Refused:
+                continue
         raise
     after = {thing.id: thing for _provider, thing in things(found)}
     said = describe(site_name, site, programmed, path)

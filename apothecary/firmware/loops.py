@@ -773,6 +773,11 @@ def tuning_job(port: str) -> Optional[LoopJob]:
     return _TUNING.get(port)
 
 
+def tuning_ports() -> List[str]:
+    """Every port a heater experiment was begun on and is kept for."""
+    return list(_TUNING)
+
+
 def running() -> List[LoopJob]:
     return [job for job in list(_TUNING.values()) if job.finished is None]
 
