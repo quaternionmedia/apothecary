@@ -278,7 +278,7 @@ AREAS = {
             "test_part_iteration_answers.py",
             "test_scad_loop.py",
             "test_text_tied.py",
-            "test_fields_that_apply.py",
+            "test_parameters_show_what_applies.py",
             "test_an_editor_answers_its_fields.py",
             "test_join_two_ends.py",
             "test_part_motion.py",

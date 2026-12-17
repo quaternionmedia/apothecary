@@ -282,6 +282,7 @@ GROUPS = {
             "test_defaults_are_the_scad.py",
             "test_dust_parts.py",
             "test_failed_renders.py",
+            "test_fields_that_apply.py",
             "test_fittings.py",
             "test_flexure_rotor_part.py",
             "test_following_a_variant.py",
