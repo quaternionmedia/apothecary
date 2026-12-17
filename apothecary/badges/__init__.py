@@ -8,6 +8,9 @@ plate, its marks and how deep they are engraved (``badge.py``); its geometry
 (``scad.py``) and what is wrong with it as drawn (``problems.py``) are read from the
 same ink.
 
+Several badges for one job are a **set** (``sets.py``): a batch laid out a gap apart, or
+badges joined by tabs, each moved and turned by hand as well as laid in a row or a grid.
+
 A part says a badge in fields of its own: ``apothecary/projects/parts/badge.py`` is one
 mark on one plate.
 """
@@ -17,9 +20,11 @@ from .ink import Ink, Shape
 from .marks import Emoji, Face, Mark, Word
 from .plates import Plate
 from .problems import Problem, Where, mesh_problems, problems, unshared_edges
+from .sets import BadgeSet, Stood, laid, neighbours
 
 __all__ = [
     "Badge",
+    "BadgeSet",
     "Emoji",
     "Face",
     "Ink",
@@ -27,9 +32,12 @@ __all__ = [
     "Plate",
     "Problem",
     "Shape",
+    "Stood",
     "Where",
     "Word",
+    "laid",
     "mesh_problems",
+    "neighbours",
     "problems",
     "unshared_edges",
 ]
