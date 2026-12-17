@@ -76,6 +76,10 @@ class ResolveRequest(BaseModel):
     # On the canvas ring, the machine in front, by its path: the one the Tool's windows
     # show. Panels › Machine › Switch has a cell for each of its setups and options.
     machine: Optional[str] = None
+    # On the canvas ring, the piece selected, by its path: Panels › Part greys the cell
+    # of a window that does not apply to it (apothecary/menu.py part_windows). Told
+    # none, the ring is built for nothing selected.
+    selected: Optional[str] = None
 
 
 class SearchRequest(ResolveRequest):
@@ -248,6 +252,23 @@ def _part_seen(site: str, path: str) -> Optional[PartSeen]:
     )
 
 
+def _windows_seen(site: Optional[str], path: Optional[str]) -> Dict[str, Verdict]:
+    """Which of the Part's windows apply to the piece at ``path`` of ``site``
+    (``part_windows``), from what the server knows of it: nothing a page tells. A path
+    that names no piece of the site is nothing selected."""
+    from ..menu import Pointing, part_windows
+
+    try:
+        assembly = _site(site)
+    except KeyError:
+        assembly = None
+    node = find_node_by_path(assembly, path) if assembly is not None and path else None
+    if node is None:
+        return part_windows(None, None)
+    on_it = Context(pointing=Pointing.NODE, targets=[path])
+    return part_windows(path, node, _pictures_known(site, None, on_it))
+
+
 def _machine_seen(site: Optional[str], path: Optional[str]) -> Optional[MachineSeen]:
     """The machine in front as the canvas ring offers it switched
     (``switching.describe``); None for no machine, or a piece that switches nothing."""
@@ -367,11 +388,23 @@ def resolve_ring(request: ResolveRequest) -> Ring:
             # Each world layer's ring lists its finer rows for what the site has now.
             things=_layer_things(request.site),
             machine=_machine_seen(request.site, request.machine),
+            windows=_windows_seen(request.site, request.selected),
         )
     except RingTooFull as too_many:
         # A ring that cannot be built is a design problem, and the answer says so
         # rather than handing back a shorter ring that hides what it dropped.
         raise HTTPException(status_code=409, detail=str(too_many)) from None
+
+
+@router.get("/windows", response_model=Dict[str, Verdict])
+def windows_that_apply(site: Optional[str] = None, path: Optional[str] = None):
+    """Which of the Part's windows apply to the piece at ``path`` of ``site``, and for
+    each that does not, why: Motion, Feedback, the Badge and Circuit, by their window
+    ids. The page asks as a piece is selected and greys each window that does not
+    apply, in ⊞ Windows, a stack's + and the window itself; the rings grey their cells
+    by the same answer (``apothecary.menu.part_windows``). With no path, or one that
+    names no piece, the answer is for nothing selected."""
+    return _windows_seen(site, path)
 
 
 @router.post("/search", response_model=List[Found])

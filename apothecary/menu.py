@@ -814,6 +814,7 @@ def resolve(
     sets: Sequence[str] = (),
     things: Optional[LayerThings] = None,
     machine: Optional[MachineSeen] = None,
+    windows: Optional[Mapping[str, Verdict]] = None,
 ) -> Ring:
     """Work out which options belong on the ring, and hand them back.
 
@@ -837,13 +838,25 @@ def resolve(
     the canvas ring, is what the page knows would be refused now of Panels › Machine's
     acts -- the open Machine's port's answer for its heater loops (``tune.*``), the
     deck's for the knobs (``knobs.*``, ``here``) -- and greys each act it refuses, as
-    ``device.can`` greys a board's; told nothing, nothing is.
+    ``device.can`` greys a board's; told nothing, nothing is. ``windows``, on the canvas
+    ring, is which of the Part's windows apply to the piece selected (``part_windows``):
+    Panels › Part's cell of one that does not is greyed with why.
     """
     picture = picture or PictureContext()
     category = part_category or _registered_category
     if context.pointing is Pointing.CANVAS:
         ring = _canvas_ring(
-            context, site, site_names, category, picture, rig, colours, sets, things, machine
+            context,
+            site,
+            site_names,
+            category,
+            picture,
+            rig,
+            colours,
+            sets,
+            things,
+            machine,
+            windows,
         )
         if can is not None:
             judged(ring.options, {verb: Verdict.model_validate(v) for verb, v in can.items()})
@@ -1232,12 +1245,101 @@ _RINGS = {
 }
 
 
-def _panels(rig: bool = False, machine: Optional[MachineSeen] = None) -> Option:
+# The Part's windows that are for some pieces only, in the order their cells are seated
+# under a piece's Part › View: Motion, Feedback, the Badge and Circuit.
+PART_WINDOWS: Tuple[str, ...] = ("motion", "part-feedback", "badge", "part-circuit")
+NOTHING_SELECTED = "nothing is selected: choose a piece in Site, or click one in the world"
+
+
+def part_windows(
+    path: Optional[str], node: Optional[Assembly], picture: Optional["PictureContext"] = None
+) -> Dict[str, Verdict]:
+    """Which of the Part's windows apply to the piece at ``path``, and for each that does
+    not, why: one answer, in the words every place says it in. The page asks for it as
+    a piece is selected (``GET /menu/windows``) and greys the window's entry in
+    ⊞ Windows and in a stack's +, its tab, and the window itself, which says the
+    sentence. The canvas ring greys Panels › Part's cells by it, and a piece's ring its
+    Part › View's.
+
+    ``node`` is the piece and ``picture`` what the server knows round it, as a piece's
+    ring is told them: its part (``picture.part``), the site's cameras, made pieces and
+    printers. With no piece, Motion and the Badge have nothing to show. Feedback and
+    Circuit apply still: each lists every part's from a drop-down of its own.
+    """
+    picture = picture or PictureContext()
+    yes = Verdict(ok=True)
+
+    def no(why: str) -> Verdict:
+        return Verdict(ok=False, why=why)
+
+    if not path or node is None:
+        nothing = no(NOTHING_SELECTED)
+        return {"motion": nothing, "part-feedback": yes, "badge": nothing, "part-circuit": yes}
+    name = path.rpartition(".")[2]
+    ref = node.part_ref
+    camera = path in picture.camera_parts
+    made = "." not in path and path in picture.made
+    seen = picture.part if ref and not camera and not made else None
+    # What stands in the way of every one of them: a piece that is no part of the folder.
+    apart = (
+        f"{name} is drawn from no part"
+        if not ref
+        else f"{name} is a camera, and no part of the parts folder"
+        if camera
+        else f"{name} is made from a picture, and no part of the parts folder"
+        if made
+        else f"{ref} is not among the parts"
+        if seen is None
+        else None
+    )
+    # A piece is filed in a cabinet where it is made: not a camera, a board, a machine,
+    # or anything inside a printer.
+    board = bool(node.sketch_ref or (seen is not None and seen.board))
+    in_a_printer = any(path == p or path.startswith(p + ".") for p in picture.printers)
+    not_made = (
+        f"{name} is drawn from no part"
+        if not ref
+        else f"{name} is a camera: no piece is made of it"
+        if camera
+        else f"{name} is a board: it is bought, not made"
+        if board
+        else f"{name} is a machine: no piece is made of it"
+        if node.build_volume is not None
+        else f"{name} is part of a printer: no piece is made of it"
+        if in_a_printer
+        else None
+    )
+    if apart is not None:
+        rest = no(apart)
+        return {
+            "motion": rest,
+            "part-feedback": yes if not_made is None else no(not_made),
+            "badge": rest,
+            "part-circuit": rest,
+        }
+    return {
+        "motion": yes
+        if seen.motion
+        else no(f"{ref} declares no motion: its pieces do not move against one another"),
+        "part-feedback": yes if not_made is None else no(not_made),
+        "badge": yes
+        if seen.badge
+        else no(f"{ref} is no badge: the Badge window composes parts/badge"),
+        "part-circuit": yes if seen.circuit else no(f"{ref} has no circuit kept"),
+    }
+
+
+def _panels(
+    rig: bool = False,
+    machine: Optional[MachineSeen] = None,
+    windows: Optional[Mapping[str, Verdict]] = None,
+) -> Option:
     """Panels, cell 4 of the canvas ring: one cell per group of windows, each a ring of its
     group's windows, each a toggle, and their verbs, wearing the group's colour. ``rig``:
     the site has a lighting rig, whose window is Site's; without one its cell is greyed.
     ``machine``: the machine in front, which Machine › Switch has a cell for each setup
-    and option of."""
+    and option of. ``windows``: which of the Part's windows apply to the piece selected
+    (``part_windows``); one that does not has its cell greyed with why."""
 
     def toggle(pid: str, label: str) -> Option:
         return Option(
@@ -1261,6 +1363,14 @@ def _panels(rig: bool = False, machine: Optional[MachineSeen] = None) -> Option:
             return lighting()
         return toggle(each, labels[each])
 
+    def of_part(each: str) -> Option:
+        cell = toggle(each, labels[each])
+        verdict = (windows or {}).get(each)
+        if verdict is not None and not verdict.ok:
+            cell.enabled = False
+            cell.why = verdict.why
+        return cell
+
     def of_pictures(each: str) -> Option:
         if each == "models":
             return _models(toggle(each, labels[each]))
@@ -1276,16 +1386,17 @@ def _panels(rig: bool = False, machine: Optional[MachineSeen] = None) -> Option:
             group="Site",
             children=[of_site(each) for each in _RINGS["site"]],
         ),
-        # Part: Selected, the Part system's main window, Motion and the Badge; the part's
-        # own sections are its ring's (Part › Edit, View, History, Variants).
+        # Part: Selected, the Part system's main window, Motion and the Badge, each of
+        # the two greyed where it does not apply to the piece selected; the part's own
+        # sections are its ring's (Part › Edit, View, History, Variants).
         "part": Option(
             id="panels:part",
             label="Part",
             group="Part",
             children=[
                 toggle("selected", labels["selected"]),
-                toggle("motion", labels["motion"]),
-                toggle("badge", labels["badge"]),
+                of_part("motion"),
+                of_part("badge"),
             ],
         ),
         "pictures": Option(
@@ -2841,6 +2952,7 @@ def _canvas_ring(
     sets: Sequence[str] = (),
     things: Optional[LayerThings] = None,
     machine: Optional[MachineSeen] = None,
+    windows: Optional[Mapping[str, Verdict]] = None,
 ) -> Ring:
     """The ring on empty canvas: the pieces at this level, the rest, and the way out.
 
@@ -2876,7 +2988,7 @@ def _canvas_ring(
         )
         or _nothing_to_list("Site", "site", "no site is registered"),
         _view(site, part_category, focus_path, colours, sets, things),
-        _panels(rig, machine),
+        _panels(rig, machine, windows),
         _pictures(picture),
         Option(id="reset", label="Rebuild", action="reset", destructive=True, twice=True),
         Option(

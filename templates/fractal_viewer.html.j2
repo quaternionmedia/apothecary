@@ -13315,6 +13315,8 @@
                 picture: viewer.pictures.context('', { fresh }),
                 // The machine in front, which Panels › Machine › Switch has its cells for.
                 machine: viewer.toolMachine()?.path,
+                // The piece selected, which Panels › Part greys its windows' cells by.
+                selected: viewer.selectedName && viewer.selectedName !== '@floor' ? viewer.selectedName : null,
             };
             if (!fresh) return spec;
             const knobs = knobsCan(BASE, viewer.machine ? viewer.machine.port : null);

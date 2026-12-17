@@ -495,6 +495,7 @@ GROUPS = {
             "test_measure_features.py",
             "test_layers_world.py",
             "test_menu_routes.py",
+            "test_windows_that_apply.py",
             "test_sphere_drawn.py",
             "test_pick_scope.py",
             "test_world_history.py",
