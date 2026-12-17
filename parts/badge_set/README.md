@@ -82,3 +82,6 @@ are the Badge window's to edit. At the command line `-p` takes either as JSON:
 ```bash
 uv run apothecary parts problems badge_set@tabs -p 'badges=[{"kind": "emoji", "emoji": "⭐", "diameter": 30, "thickness": 3, "depth": 1}, {"kind": "face", "face": "wink", "diameter": 30, "stroke": 2, "thickness": 3, "depth": 1, "at": [0, -6], "turn": 15}]'
 ```
+
+[Walkthrough page 67](../../walkthrough/67-several-badges-as-one-part.md) takes the set at
+the command line.

@@ -206,6 +206,7 @@ GROUPS = {
             "walkthrough/50-*",
             "walkthrough/52-*",
             "walkthrough/57-*",
+            "walkthrough/67-*",
         ),
         "tests": (
             "test_bed_shims.py",

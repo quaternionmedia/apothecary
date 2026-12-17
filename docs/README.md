@@ -90,6 +90,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [64 — A tool changed](../walkthrough/64-a-tool-changed.md) | The garage's router has its 6 mm end mill changed for a 3 mm: the Tool window, what would follow, the rack and a photograph, Stage, Keep here and the Record |
 | [65 — A machine switched](../walkthrough/65-a-machine-switched.md) | The garage's router switched to a bit from the rack and to its rotary axis, a setup of both kept and switched back to in one act, the ring's cells for it, and a file refused on a machine fitted with another bit |
 | [66 — The fields and windows that apply](../walkthrough/66-the-fields-and-windows-that-apply.md) | A part's answer for which of its fields apply at a set of numbers, held to what the part computes, in the routes and at the command line; which of the Part's windows apply to a piece, and the rings' cells greyed with the same sentence |
+| [67 — Several badges as one part](../walkthrough/67-several-badges-as-one-part.md) | parts/badge_set at the command line: a batch arranged by the part, badges moved and turned by hand, the four joins, what is wrong with a set, and its cuts for the router |
 
 ## The checklists
 
