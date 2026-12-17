@@ -271,6 +271,7 @@ SLOTS = (
         fitted="with_rotary",
         part="anolex_rotary_module",
         needs=("turn",),
+        settle="control:rotary-settings",
     ),
     Slot(
         id="controller",

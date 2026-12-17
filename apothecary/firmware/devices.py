@@ -2728,6 +2728,11 @@ def _end_orphans(
         link.log.add("sys", f"{job.kind} {job.id}: {said}", job.kind)
 
 
+def jobs_ports() -> List[str]:
+    """Every port a job was started on and is kept for, running or ended."""
+    return list(_PRINTS)
+
+
 def print_job(port: str) -> Optional[PrintJob]:
     ports_now()  # a port that changed hands has let go of the last board's
     return _PRINTS.get(port)

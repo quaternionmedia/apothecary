@@ -183,6 +183,9 @@ GROUPS = {
             "apothecary/tooling.py",
             "apothecary/rack.py",
             "apothecary/routes/rack.py",
+            # A machine switched between what a person changes on it by hand.
+            "apothecary/switching.py",
+            "apothecary/routes/switching.py",
             "apothecary/static/widgets/tool.*",
             "parts/router_coupon/*",
             "parts/rotary_coupon/*",
@@ -226,6 +229,7 @@ GROUPS = {
             "test_first_layer_offset.py",
             "test_slicer_nozzle.py",
             "test_rack.py",
+            "test_switching.py",
             "test_tool_js.py",
             "test_slicer_parking.py",
             "test_print_area.py",

@@ -75,6 +75,11 @@ def _part(ref: str):
     return part_named(ref, ROOT)
 
 
+def part_of(ref: str):
+    """The part a piece is built from, by its name in the registry."""
+    return _part(ref)
+
+
 def apply(node: Assembly, params: Dict[str, Any], own: Optional[Assembly] = None) -> None:
     """``node`` stood at ``params`` over what the site says of it: its ``params``, its
     footprint and, for a machine, its working volume and where that starts. ``own`` is

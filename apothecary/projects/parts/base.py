@@ -99,7 +99,10 @@ class Slot(BaseModel):
     machine's node, and ``part`` the part that piece is built from as shipped.
     ``feeds`` says, as the page says it, what follows from what fills the slot.
     ``needs`` is what of the page needs the slot filled: the ids the page gates by
-    it."""
+    it. ``settle`` is the page's act that sets the machine's controller for what fills
+    the slot, where a controller is set for it: an act of its own, armed and pressed
+    apart, which a switch offers and never does (``apothecary/switching.py``). What the
+    controller last said of it is its poll's field of the slot's id."""
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     name: str
@@ -109,6 +112,7 @@ class Slot(BaseModel):
     at: Optional[str] = None
     part: Optional[str] = None
     needs: Tuple[str, ...] = ()
+    settle: Optional[str] = None
 
     def names(self) -> Tuple[str, ...]:
         """The part's parameters this slot is said in."""

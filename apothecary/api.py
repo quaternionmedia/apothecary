@@ -45,7 +45,7 @@ from fastapi.responses import (
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import as_built, cabinet, jobs, layer_settings, renames, sites
+from . import as_built, cabinet, jobs, layer_settings, renames, sites, switching
 from .cam.api import router as cam_router
 from .core import OpenSCADObject
 from .docs_site import router as docs_router
@@ -157,6 +157,7 @@ from .routes.projector import router as projector_router
 from .routes.rack import router as rack_router
 from .routes.readme import router as readme_router
 from .routes.surfaces import router as surfaces_router
+from .routes.switching import router as switching_router
 from .routes.tour import router as tour_router
 from .routes.views import router as views_router
 from .routes.vision import router as vision_router
@@ -358,6 +359,7 @@ app.include_router(layer_settings_router)
 app.include_router(bed_router)
 app.include_router(lighting_router)
 app.include_router(rack_router)
+app.include_router(switching_router)
 # The Airgap panel's metrics document: its schema, and a copied document read back.
 app.include_router(airgap_router)
 # The bench as carlos reads a rig: a site's boards and their USB leads as a carlos.patch.
@@ -2911,6 +2913,40 @@ def _fitted_on_port(port: str, slot: str) -> Optional[dict]:
 
 
 firmware_devices.FITTED_ON_PORT.append(_fitted_on_port)
+
+
+def _ports_of(site_name: str, path: str) -> List[str]:
+    """Every port whose board drives the machine at ``path``, by its pin."""
+    return [
+        port
+        for port in {*firmware_devices.last_statuses(), *firmware_devices.jobs_ports()}
+        if machine_on_port(port) == (site_name, path)
+    ]
+
+
+def _job_on_machine(site_name: str, path: str) -> Optional[str]:
+    """Why the machine at ``path`` is not switched now: a job streaming to its board.
+    Registered on ``switching.BUSY``."""
+    for port in _ports_of(site_name, path):
+        job = firmware_devices.print_job(port)
+        if job is not None and job.finished is None:
+            return (
+                f"a {job.kind} is running on it, written for what it has now: switch it "
+                "when the job has ended"
+            )
+    return None
+
+
+def _controller_said(site_name: str, path: str, thing: str) -> Optional[dict]:
+    """What the controller of the machine at ``path`` last said of ``thing``: its poll's
+    field of that name where it holds ``set``. Registered on ``switching.CONTROLLER``."""
+    polled = machine_poll(site_name, path)
+    said = getattr(polled[1], thing, None) if polled else None
+    return said if isinstance(said, dict) and "set" in said else None
+
+
+switching.BUSY.append(_job_on_machine)
+switching.CONTROLLER.append(_controller_said)
 
 
 def _sync_job_status(job: jobs.Job) -> None:
