@@ -11,7 +11,8 @@ They are marked slow: `--slow` runs them, which CI's unit jobs and `apothecary t
 all` pass, and the ordinary run does not. Where OpenSCAD is absent they skip, as the
 repository's other render tests do; CI installs a pinned snapshot, so they run there.
 Every emoji of the font is rendered by `--whole-font` alone, by hand: at about a third
-of a second each it is some minutes, more than a unit job has.
+of a second each it is some minutes, more than a unit job has. It is taken in parts, a
+test each, since one test of the whole font runs past the bound every test here has.
 """
 
 from __future__ import annotations
@@ -140,13 +141,21 @@ def test_the_area_engraved_is_the_area_of_the_ink(name, folder):
     assert _engraved_area(mesh, p.thickness - p.depth) == pytest.approx(ink, rel=2e-4, abs=1e-3)
 
 
+# The font is rendered in this many parts, a test each: one test of all of it outlasts
+# the bound the suite puts on every test.
+FONT_PARTS = 24
+
+
 @pytest.mark.whole_font
-def test_every_emoji_of_the_font_renders_closed_within_its_plate_and_as_its_ink(folder):
+@pytest.mark.parametrize("part", range(FONT_PARTS))
+def test_every_emoji_of_the_font_renders_closed_within_its_plate_and_as_its_ink(part, folder):
     """Every emoji the font draws, on a badge at its defaults: all four things, of each.
-    By hand, with `--whole-font`."""
+    By hand, with `--whole-font`; each test takes every ``FONT_PARTS``-th emoji from its
+    own place, so together they render the font once."""
     wrong = {}
-    drawn = emoji_outline.every()
-    assert len(drawn) > 1000
+    every = emoji_outline.every()
+    assert len(every) > 1000
+    drawn = every[part::FONT_PARTS]
     for emoji in drawn:
         params = DEFAULT.validate_overrides({"kind": "emoji", "emoji": emoji})
         stl = folder / "font.stl"
