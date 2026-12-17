@@ -11,7 +11,8 @@ checked against the part's own model, with the envelope it would produce and
 no render.
 
 Both are read off ``BasePart``: ``params_model`` for the fields, ``contested``
-for the candidates, ``get_bounds`` for the envelope. A part built from a file
+for the candidates, ``get_bounds`` for the envelope, ``applies`` for the fields
+that apply at a set of numbers. A part built from a file
 and a part built from a record answer the same shape, so the page cannot
 drift from what either renderer accepts.
 """
@@ -21,7 +22,7 @@ from __future__ import annotations
 import math
 import re
 from enum import Enum
-from typing import Any, Dict, List, Mapping, Optional, get_args
+from typing import Any, Dict, List, Mapping, Optional, Type, get_args
 
 from pydantic import BaseModel, Field, ValidationError
 from pydantic_core import to_jsonable_python
@@ -104,6 +105,11 @@ class ParamsSpec(BaseModel):
         description="The part's presets by name: the sizes people meet, each a set of its "
         "parameters, chosen instead of typed",
     )
+    applies: Optional[List[str]] = Field(
+        None,
+        description="The fields that apply at the part's own numbers, a nested model's as "
+        "group.field; null where every field applies. A staged set's are its check's",
+    )
 
 
 class FieldError(BaseModel):
@@ -118,6 +124,10 @@ class Validation(BaseModel):
     params: Dict[str, Any] = Field(default_factory=dict)
     errors: List[FieldError] = Field(default_factory=list)
     bounds: Optional[BoundingBox3D] = None
+    # The fields that apply at the set checked, over the part's own numbers
+    # (``applying``); None where every field applies, and where the set is not valid:
+    # a reader keeps the answer it had.
+    applies: Optional[List[str]] = None
 
 
 def _resolved(spec: Dict[str, Any], defs: Dict[str, Any]) -> Dict[str, Any]:
@@ -300,6 +310,49 @@ def _field(
     return ParamField(type="text", default=to_jsonable_python(default), **common)
 
 
+def field_paths(model_cls: Type[BaseModel]) -> List[str]:
+    """Every field of a model in its order, a nested model's after its group as
+    ``group.field``."""
+    out: List[str] = []
+    for name, info in model_cls.model_fields.items():
+        out.append(name)
+        nested = _model_class(info.annotation)
+        if nested is not None:
+            out.extend(f"{name}.{sub}" for sub in field_paths(nested))
+    return out
+
+
+def applying(part: BasePart, params: Optional[Mapping[str, Any]] = None) -> Optional[List[str]]:
+    """The fields of ``part`` that apply at ``params``: the part's own answer
+    (``BasePart.applies``) in the model's order, a group named while any field of it
+    is. None where every field applies, which is a part that does not say, and a part
+    without a model.
+
+    A name the model has not got is refused, as a ``ValueError``: an answer naming what
+    is not there is a wrapper's mistake, and a reader could show nothing for it.
+    """
+    model_cls = part.params_model
+    if model_cls is None:
+        return None
+    said = part.applies(params)
+    if said is None:
+        return None
+    paths = field_paths(model_cls)
+    unknown = sorted(set(said) - set(paths))
+    if unknown:
+        raise ValueError(
+            f"{part.name} says {', '.join(unknown)} appl{'ies' if len(unknown) == 1 else 'y'}, "
+            f"and its model has no such field: it has {', '.join(paths)}"
+        )
+    named = set(said)
+    for name in said:
+        # A field's groups, each shown while the field is.
+        while "." in name:
+            name = name.rpartition(".")[0]
+            named.add(name)
+    return [path for path in paths if path in named]
+
+
 def params_spec(part: BasePart) -> ParamsSpec:
     """The part's fields, defaults, ranges and contested candidates.
 
@@ -313,7 +366,8 @@ def params_spec(part: BasePart) -> ParamsSpec:
     ``Literal`` or an ``enum`` in the schema is an "enum" with its options
     (an Enum member's label is its name in words). A nested model is a
     "group" of its own fields. A field's ``json_schema_extra={"unit": ...}``
-    is its ``unit``; none is given where none is declared.
+    is its ``unit``; none is given where none is declared. ``applies`` is the fields
+    that apply at the part's own numbers (``applying``), where the part says.
     """
     model_cls = part.params_model
     if model_cls is None:
@@ -342,6 +396,7 @@ def params_spec(part: BasePart) -> ParamsSpec:
         fields=fields,
         bounds=part.get_bounds(),
         presets=part.presets,
+        applies=applying(part),
     )
 
 
@@ -351,7 +406,8 @@ def validate_staged(part: BasePart, params: Optional[Mapping[str, Any]]) -> Vali
     The step between moving a slider and paying for a render: the values go
     through the part's own model, and the envelope they would produce comes
     back. A set that cannot be rendered is refused here, where it costs
-    nothing. A part without a model accepts the empty set and nothing else.
+    nothing. A part without a model accepts the empty set and nothing else. A valid
+    set is answered with the fields that apply at it (``applying``), where the part says.
     """
     params = dict(params or {})
     model_cls = part.params_model
@@ -384,7 +440,12 @@ def validate_staged(part: BasePart, params: Optional[Mapping[str, Any]]) -> Vali
     except Exception:  # pragma: no cover - a wrapper that cannot size itself
         bounds = None
 
-    return Validation(valid=True, params=to_jsonable_python(staged), bounds=bounds)
+    return Validation(
+        valid=True,
+        params=to_jsonable_python(staged),
+        bounds=bounds,
+        applies=applying(part, staged or None),
+    )
 
 
 __all__ = [
@@ -396,6 +457,8 @@ __all__ = [
     "ParamOption",
     "ParamsSpec",
     "Validation",
+    "applying",
+    "field_paths",
     "params_spec",
     "validate_staged",
 ]

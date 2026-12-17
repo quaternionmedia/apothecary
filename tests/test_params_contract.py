@@ -54,6 +54,7 @@ class TestTheRoutesAreTheContract:
             "can_build",
             "build_note",
             "presets",
+            "applies",
         ]
         assert (body["source"], body["openscad"]) == ("model", None)
         assert [list(f) for f in body["fields"]] == [FIELD_KEYS] * len(body["fields"])
@@ -90,7 +91,7 @@ class TestTheRoutesAreTheContract:
     def test_validate_is_the_staged_check_of_the_part(self):
         for params in ({"walls": 2.4}, {"walls": -1, "nope": 1}, {}):
             body = client.post("/parts/datum_core/validate", json={"params": params}).json()
-            assert list(body) == ["valid", "params", "errors", "bounds"]
+            assert list(body) == ["valid", "params", "errors", "bounds", "applies"]
             assert body == validate_staged(CORE, params).model_dump(mode="json")
         assert _route("/parts/{name}/validate").response_model is Validation
 
