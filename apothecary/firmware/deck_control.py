@@ -37,11 +37,10 @@ One layout, on every deck it is started for (``Deck`` in ``firmware/deck.py``):
   job holding the port refuse them as they refuse the page; elsewhere it shows the
   screen's number and a press does nothing;
 - the knobs move a machine on Jog alone, where the strip shows what they move: on any
-  other screen a turn sends nothing and says so, but for a router's fourth on Cut, which
-  turns the spindle there too. On Jog, knobs one to three jog X, Y and Z by so many
-  steps; the fourth turns the spindle's speed in steps of 1000 rpm (only while it turns,
-  from a reading no older than ``READING_MAX_AGE_S``, and never to nothing: off is the
-  Machine's, or a stop) or extrudes 1 mm a step. A turn is for the moment it was made in:
+  other screen a turn sends nothing and says so. On Jog, knobs one to three jog X, Y and
+  Z by so many steps; the fourth turns a router's fourth axis, its rotary (``TURN_DEG``
+  a step, and nothing where the site says none is fitted), or extrudes 1 mm a step on a
+  printer. No knob turns the spindle. A turn is for the moment it was made in:
   one that has waited ``TURN_MAX_AGE_S`` on a machine busy with something else is
   dropped, and said;
 - a machine's key held (``LONG_PRESS_S``) twice in a row, the second begun within
@@ -99,7 +98,7 @@ from datetime import datetime, timezone
 from typing import Callable, Deque, Dict, List, Optional, Tuple
 
 from .. import jobs, renames
-from . import can, devices, gcode, grbl, readings
+from . import can, devices, gcode, readings
 from . import deck as decks
 from . import deck_screens as screens
 from .toolchains import PortHeld, ToolchainError
@@ -130,16 +129,15 @@ STOP_ALL_COLOUR, STOP_ONE_COLOUR = "red", "#7a2a22"
 # What HOME sends, as the Machine's ⌂ does: each dialect's home of every axis.
 HOME_LINE = {"printer": "G28", "router": "$H"}
 KNOB_FOURTH = 3
-# A router with its rotary fitted turns it with the fourth knob on Jog: each step of the
-# knob this many degrees, by the step chosen (STEPS_MM), at TURN_FEED degrees a minute.
+# A router's fourth knob turns its fourth axis, the rotary, on Jog: each step of the knob
+# this many degrees, by the step chosen (STEPS_MM), at TURN_FEED degrees a minute.
+NOT_FITTED = "not fitted"  # the fourth panel's words where the site says no rotary is fitted
 TURN_DEG = {0.1: 1.0, 1.0: 10.0, 10.0: 90.0}
 TURN_FEED = 1000
 FEED = {"printer": 3000, "router": 1000}  # the page's jog feeds (machine_words.js)
 EXTRUDE_MM_PER_STEP = 1.0
 EXTRUDE_FEED = 200  # under gcode.EXTRUDE_FEED_MAX
-SPINDLE_RPM_PER_STEP = 1000
 TURN_MAX_AGE_S = 2.0  # a turn older than this when its machine is free is not sent
-READING_MAX_AGE_S = 5.0  # a spindle speed read longer ago is not turned from
 STOP_WAIT_S = 5.0  # the longest the stop keys wait to say what each machine answered
 TICK_S = 2.0
 LOOK_S = 10.0  # a board not found is looked for with a scan this often, by the tick alone
@@ -520,10 +518,10 @@ class DeckController:
                         )
                     elif event.index < len(AXES):
                         self._jog(AXES[event.index], int(event.value))
-                    elif event.index == KNOB_FOURTH and self._turns_a():
+                    elif event.index == KNOB_FOURTH and self.machine.kind == "router":
                         self._turn_a(int(event.value))
                     elif event.index == KNOB_FOURTH:
-                        self._fourth(int(event.value))
+                        self._extrude(int(event.value))
                 elif event.kind == decks.KNOB_PRESS:
                     self._first_long = None
                     if event.value:
@@ -576,11 +574,8 @@ class DeckController:
 
     def _knob_moves(self, index: int) -> bool:
         """Whether knob ``index`` moves a machine on the screen showing: every knob on
-        Jog, and a router's fourth, its spindle, on Cut as well."""
-        shown = self.screens.current
-        if shown == screens.KNOBS:
-            return True
-        return shown == screens.PROGRESS and self.machine.kind == "router" and index == KNOB_FOURTH
+        Jog, and none anywhere else."""
+        return self.screens.current == screens.KNOBS
 
     # -- key 2: the screen's own -------------------------------------------------------
 
@@ -1003,15 +998,13 @@ class DeckController:
         )
         self._after(port)
 
-    def _turns_a(self) -> bool:
-        """Whether the fourth knob turns the rotary: on Jog, of a router whose rotary is
-        fitted, as its site says (``devices.fitted_on_port``). Elsewhere it is the spindle's."""
-        if self.machine.kind != "router" or self.screens.current != screens.KNOBS:
-            return False
+    def _rotary_fitted(self) -> bool:
+        """Whether the chosen router has its rotary fitted, as its site says
+        (``devices.fitted_on_port``): what its fourth knob turns."""
         port = self._port_quiet()
         try:
             filled = devices.fitted_on_port(port, "rotary") if port else None
-        except Exception:  # noqa: BLE001 -- a site not read leaves the knob the spindle's
+        except Exception:  # noqa: BLE001 -- a site not read is a rotary not known fitted
             return False
         return bool(filled and filled.get("fitted"))
 
@@ -1023,6 +1016,9 @@ class DeckController:
             return
         if self._stops != self._epoch:
             return  # a stop key since: what was turned before it is not sent
+        if not self._rotary_fitted():
+            self.said = ("no rotary fitted here: knob 4 turns nothing", "red")
+            return
         degrees = round(steps * TURN_DEG[self.step_mm], 2)
         try:
             went = self.jog(port, "A", degrees, TURN_FEED)
@@ -1033,37 +1029,14 @@ class DeckController:
         self.said = (f"A {'+' if degrees > 0 else ''}{_mm(degrees)}°", "grey")
         self._after(port)
 
-    def _fourth(self, steps: int) -> None:
+    def _extrude(self, steps: int) -> None:
+        """A printer's fourth knob: ``EXTRUDE_MM_PER_STEP`` of filament a step."""
         port = self._port()
         if port is None or not self._ready(port) or self._stale():
             return
-        if self.machine.kind == "printer":
-            lines = ["M83", f"G1 E{_mm(steps * EXTRUDE_MM_PER_STEP)} F{EXTRUDE_FEED}"]
-            if self._lines(port, lines):
-                self.said = (f"E {_mm(steps * EXTRUDE_MM_PER_STEP)} mm", "grey")
-                self._after(port)
-            return
-        spindle = getattr(self.last, "spindle", None)
-        if spindle is None or not spindle.on:
-            self.said = ("spindle off: start it in the Machine first", "red")
-            return
-        read = getattr(self.last, "polled_at", None)
-        if (
-            read is not None
-            and (datetime.now(timezone.utc) - read).total_seconds() > READING_MAX_AGE_S
-        ):
-            # A cut holding the port answers a poll with its last reading: a speed
-            # turned from an old one is not the speed the spindle turns at.
-            self.said = ("spindle speed not read just now: not changed", "red")
-            return
-        now = spindle.target or spindle.rpm
-        # Never to nothing: a spindle stopped in the stock is a broken bit, and off is
-        # the Machine's M5 or a stop key, each asked for by name.
-        rpm = int(
-            min(max(now + steps * SPINDLE_RPM_PER_STEP, SPINDLE_RPM_PER_STEP), grbl.SPINDLE_MAX_RPM)
-        )
-        if self._lines(port, [f"M3 S{rpm}"]):
-            self.said = (f"spindle {rpm} rpm", "grey")
+        lines = ["M83", f"G1 E{_mm(steps * EXTRUDE_MM_PER_STEP)} F{EXTRUDE_FEED}"]
+        if self._lines(port, lines):
+            self.said = (f"E {_mm(steps * EXTRUDE_MM_PER_STEP)} mm", "grey")
             self._after(port)
 
     def _stop(self, machines: List[Machine]) -> None:
@@ -1144,13 +1117,11 @@ class DeckController:
             return None
 
     def _fourth_readout(self) -> Tuple[str, str]:
-        if self._turns_a():
-            return "A", f"{self._readout('a')}° · {_mm(TURN_DEG[self.step_mm])}° a step"
         if self.machine.kind == "printer":
             return "E", "1 mm a step"
-        status = self._newest()
-        spindle = getattr(status, "spindle", None)
-        return "S", (f"{spindle.rpm:.0f} rpm" if spindle is not None and spindle.on else "off")
+        if not self._rotary_fitted():
+            return "A", NOT_FITTED
+        return "A", f"{self._readout('a')}° · {_mm(TURN_DEG[self.step_mm])}° a step"
 
     def _put(
         self,
