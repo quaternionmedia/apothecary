@@ -6585,13 +6585,13 @@
             }
 
             // The answer taken: Motion and the Badge greyed by it, and the Part's sections.
+            // Greyed, Motion and the Badge keep the room they have: neither gives it away
+            // as a section with nothing to show does. A view laid out while one is still
+            // greyed for the piece before would fold it to its tabs, and it would stand
+            // too short for its own content once it applied.
             applyWindows(answer) {
                 this.windowsAnswer = answer || null;
-                for (const id of ['motion', 'badge']) {
-                    const why = this.whyNot(id);
-                    this.panels.setApplies(id, why);
-                    this.panels.setEmpty(id, !!why);
-                }
+                for (const id of ['motion', 'badge']) this.panels.setApplies(id, this.whyNot(id));
                 this.showPartSections();
             }
 
@@ -11134,6 +11134,11 @@
                     .map(([verb, subject]) => (follows && subject === own ? [verb, follows] : [verb, subject]))
                     // A part of another site's is no piece of this one to choose.
                     .filter(([verb, subject]) => !(follows && verb === 'part' && subject === follows && !this.renderNodeByKey[follows]));
+                // What Feedback is on as the stage begins. A piece the stage chooses is
+                // followed by Feedback of its own accord (followSelected), so whether the
+                // stage's own ask for it found it there already is read from here, and not
+                // from which of the two came first.
+                this.stageBegan = { feedback: this.panels.isOpen('part-feedback') ? this.feedback?.part() ?? null : null };
                 for (const [verb, subject] of followed(journey.staged_on)) {
                     const done = await this.stagePut(verb, subject, { reload });
                     if (done.refused && step.stands_alone) continue;
@@ -11291,9 +11296,13 @@
                     const madeHere = !this.renderNodeByKey[subject]
                         && [...(document.querySelector('#print-part')?.options || [])].some((o) => o.value === subject);
                     if (!madeHere && here(subject)) return { refused: here(subject) };
-                    if (!madeHere) await choose(subject);
+                    // Feedback on the part as the stage began: nothing to do or to say.
+                    // Else it is opened on it and said, though it may have followed the
+                    // piece chosen meanwhile (stageBegan).
                     const part = madeHere ? subject : this.nodeByPath(subject)?.part_ref;
-                    if (part && this.feedback?.part() === part && this.panels.isOpen('part-feedback')) return {};
+                    const already = Boolean(part && this.stageBegan?.feedback === part);
+                    if (!madeHere) await choose(subject);
+                    if (already && this.feedback?.part() === part && this.panels.isOpen('part-feedback')) return {};
                     const opened = await this.openFeedback(subject);
                     return opened.refused ? { refused: opened.refused } : { did: `${opened.said}, as Part › View › Feedback does` };
                 }
