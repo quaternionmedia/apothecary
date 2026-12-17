@@ -4,13 +4,15 @@ Its frame is the plate's: the plate's box from (0, 0, 0), its top at z = thickne
 the middle of the plate is at half its width and half its height. A mark's place is
 measured from that middle.
 
-``ink`` is every mark's ink as one, and ``geometry`` the badge as OpenSCAD draws it
-(``apothecary/badges/scad.py``), read from that ink.
+``ink`` is every mark's ink as one. ``geometry`` is the badge as OpenSCAD draws it
+(``apothecary/badges/scad.py``), and ``problems`` what is wrong with it as drawn
+(``apothecary/badges/problems.py``): each is read from the same ink, so what is drawn,
+what is checked and what is said are one thing.
 """
 
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -56,3 +58,9 @@ class Badge(BaseModel):
         from .scad import BadgeScad
 
         return BadgeScad(badge=self)
+
+    def problems(self, nozzle: Optional[float] = None, tool: Optional[float] = None):
+        """What is wrong with the badge as drawn (``apothecary/badges/problems.py``)."""
+        from .problems import problems
+
+        return problems(self, nozzle=nozzle, tool=tool)
