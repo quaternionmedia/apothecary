@@ -2418,11 +2418,7 @@
                                 const key = this.selectedName, node = key && this.renderNodeByKey[key];
                                 return node ? { key, ref: node.part_ref || null } : null;
                             },
-                            editor: async (key) => {
-                                const target = await badgeInFront(() => this.editorOn(key, { focus: false }));
-                                const stage = target && this.partStages[target.key];
-                                return stage ? { fields: stage.spec?.fields ?? [], staged: { ...stage.staged } } : null;
-                            },
+                            editor: async (key) => this.editorAnswers(await badgeInFront(() => this.editorOn(key, { focus: false }))),
                             // What the badge's editor has staged now, where it is open on it:
                             // read, never opened, so the window brought forward opens nothing.
                             staged: (key) => {
@@ -7174,6 +7170,18 @@
                 if (!this.openEditor(path, { focus })) return null;
                 await this.editorLoading;
                 return this.editorTarget;
+            }
+
+            // What a widget asks of a part's editor (the Badge window does): the part's own
+            // fields, those of them that apply at what is staged (null where every one
+            // does), and what is staged. The same whichever way the editor read the part:
+            // tied to its text, or from its model alone, as a part built by Python is.
+            // Every field is answered, not those that apply alone: a widget that reads
+            // once and then changes what applies still has the field it comes to need.
+            editorAnswers(target) {
+                const stage = target && this.partStages[target.key];
+                if (!stage) return null;
+                return { fields: stage.modelFields ?? [], applies: stage.says ? stage.applies ?? null : null, staged: { ...stage.staged } };
             }
 
             // Part › Apply: what the editor has staged, checked now rather than once
