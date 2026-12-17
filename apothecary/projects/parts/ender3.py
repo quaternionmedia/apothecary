@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from apothecary.models import BoundingBox3D, Color, Vector3D
 
-from .base import BasePart, Slot
+from .base import BasePart, Setup, Slot
 from .skeleton import ROOT
 
 # The model's frame, in mm, as the SCAD file states it. A site places the
@@ -115,6 +115,20 @@ SLOTS = (
 )
 """What the printer is fitted with, that is changed on it (``BasePart.slots``)."""
 
+SETUPS = {
+    "nozzle-04": Setup(
+        fits={"nozzle": {"diameter": 0.4}},
+        description="The 0.4 mm nozzle the printer ships with: finer lines.",
+        label="0.4 nozzle",
+    ),
+    "nozzle-06": Setup(
+        fits={"nozzle": {"diameter": 0.6}},
+        description="A 0.6 mm nozzle: wider lines, laid faster.",
+        label="0.6 nozzle",
+    ),
+}
+"""The ways the printer is set up that ship with it (``BasePart.setups``)."""
+
 
 def create(root: Path) -> BasePart:
     return Ender3Part(
@@ -128,6 +142,7 @@ def create(root: Path) -> BasePart:
         bed_moves_y=0.0,  # the bed carries Y; the nozzle stands at the build area's front edge
         kinematics=KINEMATICS,
         slots=SLOTS,
+        setups=SETUPS,
         tags=["printer", "ender3", "creality", "fdm"],
         readme_path=root / "parts" / "ender3" / "README.md",
         preview_color=Color(r=0.75, g=0.75, b=0.78),

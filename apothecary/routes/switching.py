@@ -12,16 +12,22 @@
   ``settle`` naming that act. 409 while a job runs on the machine; 400 in the thing's
   own words where it does not take that.
 
+- ``POST /sites/{s}/nodes/{path}/setup`` ``{setup}``: the machine switched to one of its
+  setups, every thing it sets or none. ``switched`` is a line for each thing that changed.
+- ``PUT /sites/{s}/nodes/{path}/setups/{id}`` ``{name, only, description}``: the machine as
+  it is now kept as a setup of this site's, every thing it switches or ``only`` those.
+  ``DELETE`` lets one go; a setup the machine's part ships is not let go (404).
+
 A switch records what a person did at the machine. Nothing here moves a machine or
 sends a line to a board.
 """
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any, List, Optional
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .. import sites, switching
 
@@ -59,3 +65,49 @@ def switch_machine(name: str, path: str, body: SwitchIn):
         return switching.switch(name, site, programmed, path, body.thing, body.option, body.value)
     except switching.Refused as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class SetupIn(BaseModel):
+    setup: str
+
+
+class SetupKept(BaseModel):
+    name: str = Field(min_length=1, max_length=switching.SETUP_NAME_MOST)
+    only: Optional[List[str]] = None
+    description: str = Field("", max_length=200)
+
+
+@router.post("/sites/{name}/nodes/{path}/setup")
+def set_up_machine(name: str, path: str, body: SetupIn):
+    site, programmed = _site(name)
+    if switching.busy(name, path):
+        raise HTTPException(status_code=409, detail=switching.busy(name, path))
+    try:
+        return switching.set_up(name, site, programmed, path, body.setup)
+    except switching.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.put("/sites/{name}/nodes/{path}/setups/{setup}")
+def keep_setup(name: str, path: str, setup: str, body: SetupKept):
+    site, programmed = _site(name)
+    try:
+        found = switching.machine(name, site, programmed, path)
+        switching.keep_setup(found, setup, body.name, body.only, body.description)
+        return switching.describe(name, site, programmed, path)
+    except switching.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/sites/{name}/nodes/{path}/setups/{setup}")
+def forget_setup(name: str, path: str, setup: str):
+    site, programmed = _site(name)
+    try:
+        found = switching.machine(name, site, programmed, path)
+    except switching.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not switching.forget_setup(found, setup):
+        raise HTTPException(
+            status_code=404, detail=f"{found.name} keeps no setup {setup!r} of this site's"
+        )
+    return switching.describe(name, site, programmed, path)

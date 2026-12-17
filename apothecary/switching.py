@@ -25,6 +25,15 @@ records what a person did at the machine. It moves nothing and sends nothing to 
 where a controller is set for what was fitted, the thing names the act that sets it
 (``Slot.settle``) and the page offers that act, which is armed and pressed apart.
 
+**A setup** is several things switched at once under a name: "rotary, 3 mm bit". A
+machine's part ships some (``BasePart.setups``, each what fills some of its slots), and a
+site keeps more of its own for a machine (``keep_setup``), taken from what the machine is
+now. A setup names what it sets and leaves the rest. Switching to one checks every thing
+it sets before it keeps any, so a setup a machine cannot take whole is taken not at all.
+
+**Where a site's setups are kept**: the state folder's ``setups/<site>.json``, written
+whole, by the path the program builds the machine at. Machine state: never committed.
+
 **While a job runs** a machine is not switched: what it is cutting or printing was
 written for what it has. ``BUSY`` is who says a job runs on a machine; ``api.py``
 registers it, so this module knows nothing of ports.
@@ -32,13 +41,22 @@ registers it, so this module knows nothing of ports.
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from . import as_built, rack
+from . import as_built, rack, renames
 from .hierarchy import Assembly, find_node_by_path
+from .state_folder import state_dir, write_whole
+
+SETUP_ID = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,39}$")
+SETUP_NAME_MOST = 40
+SETUPS_MOST = 24  # setups a site keeps for one machine
 
 
 class Refused(ValueError):
@@ -308,6 +326,7 @@ def describe(site_name: str, site: Assembly, programmed: Assembly, path: str) ->
         "part": found.node.part_ref,
         "machine": getattr(part, "machine", None),
         "things": [thing.model_dump(mode="json") for _provider, thing in things(found)],
+        "setups": setups(found),
         "busy": busy(site_name, path),
         "record": as_built.record(site_name, path),
     }
@@ -320,6 +339,182 @@ def _thing(found: Machine, thing_id: str) -> Tuple[Provider, Thing]:
             return provider, thing
     names = ", ".join(thing.id for _p, thing in every) or "nothing"
     raise Refused(f"{found.name} has no {thing_id} to switch: it has {names}")
+
+
+def _is(now: Any, value: Any) -> bool:
+    """Whether a thing that is ``now`` is at ``value``: each number ``value`` says, for
+    one kept by name."""
+    if isinstance(value, dict) and isinstance(now, dict):
+        return all(now.get(k) == v for k, v in value.items())
+    return now == value
+
+
+def _setups_file(site_name: str) -> Path:
+    if not renames.SITE_NAME.match(site_name or ""):
+        raise Refused(f"no setups are kept for a site called {site_name!r}")
+    return state_dir() / "setups" / f"{site_name}.json"
+
+
+def _kept_setups(site_name: str) -> Dict[str, Dict[str, Any]]:
+    """Every machine of the site's kept setups, by the path the program builds it at."""
+    try:
+        held = json.loads(_setups_file(site_name).read_text(encoding="utf-8"))
+    except (OSError, ValueError, Refused):
+        return {}
+    machines = held.get("machines") if isinstance(held, dict) else None
+    return {str(k): v for k, v in (machines or {}).items() if isinstance(v, dict)}
+
+
+def _shipped_setups(found: Machine) -> Dict[str, Dict[str, Any]]:
+    part = as_built.part_of(found.node.part_ref)
+    return {
+        name: {
+            "name": setup.label or name,
+            "description": setup.description,
+            "sets": {slot: dict(filling) for slot, filling in setup.fits.items()},
+        }
+        for name, setup in getattr(part, "setups", {}).items()
+    }
+
+
+def setups(found: Machine) -> List[Dict[str, Any]]:
+    """The machine's setups, its part's first and then the site's own, oldest first: what
+    each sets by thing, that in words, whether the machine is at it now, and why it
+    cannot be switched to where it names something the machine has not."""
+    have = {thing.id: thing for _provider, thing in things(found)}
+    kept = _kept_setups(found.site_name).get(renames.written(found.site_name, found.path)) or {}
+    out = []
+    for source, held in (("part", _shipped_setups(found)), ("kept", kept)):
+        for setup_id, setup in held.items():
+            sets = setup.get("sets") or {}
+            missing = [thing for thing in sets if thing not in have]
+            said = "; ".join(
+                f"{have[thing].name}: "
+                + (words(value) if isinstance(value, dict) else _said(value))
+                for thing, value in sets.items()
+                if thing in have
+            )
+            out.append(
+                {
+                    "id": setup_id,
+                    "name": setup.get("name") or setup_id,
+                    "description": setup.get("description") or "",
+                    "from": source,
+                    "sets": sets,
+                    "words": said,
+                    "now": not missing
+                    and all(_is(have[thing].value, value) for thing, value in sets.items()),
+                    "why": f"{found.name} has no {', '.join(missing)}" if missing else None,
+                    "kept": setup.get("kept"),
+                }
+            )
+    return out
+
+
+def keep_setup(
+    found: Machine,
+    setup_id: str,
+    name: str,
+    only: Optional[List[str]] = None,
+    description: str = "",
+) -> List[Dict[str, Any]]:
+    """The machine as it is now kept as a setup of this site's, under ``setup_id``: every
+    thing it switches, or ``only`` those named. One of that id kept before is replaced.
+    The machine's setups."""
+    if not SETUP_ID.match(setup_id or ""):
+        raise Refused(f"a setup's id is lower-case letters, digits, - and _, not {setup_id!r}")
+    name = (name or "").strip()
+    if not name or len(name) > SETUP_NAME_MOST:
+        raise Refused(f"a setup has a name of 1 to {SETUP_NAME_MOST} characters")
+    if setup_id in _shipped_setups(found):
+        raise Refused(
+            f"{found.node.part_ref} ships a setup called {setup_id}: keep this one under another id"
+        )
+    have = {thing.id: thing for _provider, thing in things(found)}
+    chosen = list(have) if only is None else list(only)
+    unknown = [thing for thing in chosen if thing not in have]
+    if unknown or not chosen:
+        raise Refused(
+            f"{found.name} switches {', '.join(have) or 'nothing'}"
+            + (f", not {', '.join(unknown)}" if unknown else ": a setup sets one of them at least")
+        )
+    machines = _kept_setups(found.site_name)
+    key = renames.written(found.site_name, found.path)
+    mine = dict(machines.get(key) or {})
+    if setup_id not in mine and len(mine) >= SETUPS_MOST:
+        raise Refused(f"{found.name} keeps {SETUPS_MOST} setups, and takes no more")
+    mine[setup_id] = {
+        "name": name,
+        "description": (description or "").strip()[:200],
+        "sets": {thing: have[thing].value for thing in chosen},
+        "kept": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    machines[key] = mine
+    write_whole(
+        _setups_file(found.site_name), json.dumps({"machines": machines}, indent=2, sort_keys=True)
+    )
+    return setups(found)
+
+
+def forget_setup(found: Machine, setup_id: str) -> bool:
+    """A setup this site keeps for the machine let go. Whether there was one: a setup
+    the part ships is the part's, and stays."""
+    machines = _kept_setups(found.site_name)
+    key = renames.written(found.site_name, found.path)
+    mine = dict(machines.get(key) or {})
+    if mine.pop(setup_id, None) is None:
+        return False
+    machines[key] = mine
+    write_whole(
+        _setups_file(found.site_name), json.dumps({"machines": machines}, indent=2, sort_keys=True)
+    )
+    return True
+
+
+def set_up(
+    site_name: str, site: Assembly, programmed: Assembly, path: str, setup_id: str
+) -> Dict[str, Any]:
+    """The machine at ``path`` switched to one of its setups: every thing it sets, each
+    checked before any is kept, so one the machine cannot take whole changes nothing.
+    The machine as it is switched now, with ``switched`` a line for each thing that
+    changed and ``settle`` the acts that set its controller for what was switched in."""
+    found = machine(site_name, site, programmed, path)
+    setup = next((s for s in setups(found) if s["id"] == setup_id), None)
+    if setup is None:
+        names = ", ".join(s["id"] for s in setups(found)) or "none"
+        raise Refused(f"{found.name} has no setup {setup_id!r}: it has {names}")
+    if setup["why"]:
+        raise Refused(f"{setup['name']} is not switched to: {setup['why']}")
+    why = busy(site_name, path)
+    if why:
+        raise Refused(f"{found.name} is not switched now: {why}")
+    before = {thing.id: (provider, thing) for provider, thing in things(found)}
+    checked = {
+        thing_id: before[thing_id][0].checked(found, before[thing_id][1], value)
+        for thing_id, value in setup["sets"].items()
+    }
+    for thing_id, value in checked.items():
+        provider, thing = before[thing_id]
+        if not _is(thing.value, value):
+            provider.keep(found, thing, value)
+    after = {thing.id: thing for _provider, thing in things(found)}
+    said = describe(site_name, site, programmed, path)
+    said["setup"] = setup_id
+    said["switched"] = [
+        {"thing": t, "name": after[t].name, "was": before[t][1].now, "now": after[t].now}
+        for t in checked
+        if before[t][1].now != after[t].now
+    ]
+    said["settle"] = [
+        after[line["thing"]].settle
+        for line in said["switched"]
+        if after[line["thing"]].settle
+        and (
+            not isinstance(after[line["thing"]].value, dict)
+            or after[line["thing"]].value.get("fitted", True)
+        )
+    ]
+    return said
 
 
 def _value(thing: Thing, option: Optional[str], value: Any) -> Any:

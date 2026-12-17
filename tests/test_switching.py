@@ -184,3 +184,121 @@ def test_the_controller_s_last_word_is_set_beside_what_is_fitted(monkeypatch):
     assert "is fitted and the controller, as last read, is not set for it" in gap
     said["set"] = True
     assert _things()["rotary"]["controller"]["gap"] is None
+
+
+def _setups(path: str = "cnc_router") -> dict:
+    return {s["id"]: s for s in _said(path)["setups"]}
+
+
+def _set_up(path: str, setup: str):
+    return client.post(f"/sites/garage/nodes/{path}/setup", json={"setup": setup})
+
+
+def test_each_machine_s_part_ships_the_setups_it_is_switched_to_whole():
+    router, printer = _setups("cnc_router"), _setups("printer_1")
+    assert {k: (v["from"], v["now"]) for k, v in router.items()} == {
+        "flat": ("part", True),
+        "rotary": ("part", False),
+    }
+    assert router["rotary"]["words"] == "Rotary axis: fitted yes"
+    assert {k: v["now"] for k, v in printer.items()} == {"nozzle-04": True, "nozzle-06": False}
+
+    done = _set_up("cnc_router", "rotary")
+    assert done.status_code == 200, done.text
+    said = done.json()
+    assert said["switched"] == [
+        {
+            "thing": "rotary",
+            "name": "Rotary axis",
+            "was": "not fitted",
+            "now": "chuck x 250, axis y 300, stock 40, stock length 120",
+        }
+    ]
+    assert said["settle"] == ["control:rotary-settings"]
+    assert {s["id"]: s["now"] for s in said["setups"]} == {"flat": False, "rotary": True}
+    # A setup leaves what it does not name: the nozzle's material stays as kept.
+    client.put(
+        "/sites/garage/nodes/printer_1/slots/nozzle",
+        json={"filling": {"material": "hardened steel"}},
+    )
+    _set_up("printer_1", "nozzle-06")
+    assert _fitted("printer_1", "nozzle") == {
+        "fitted": True,
+        "diameter": 0.6,
+        "material": "hardened steel",
+    }
+    # Switched to what the machine is at already, nothing is kept and nothing offered.
+    again = _set_up("cnc_router", "rotary").json()
+    assert again["switched"] == [] and again["settle"] == []
+
+
+def test_a_site_keeps_setups_of_its_own_from_what_a_machine_is_now():
+    _rack("three-mm", ROUTER, "tool", diameter=3, flutes=1)
+    _switch("cnc_router", thing="tool", option="rack:three-mm")
+    _switch("cnc_router", thing="rotary", option="on")
+    kept = client.put(
+        "/sites/garage/nodes/cnc_router/setups/rotary-3mm",
+        json={"name": "Rotary, 3 mm bit", "only": ["rotary", "tool"]},
+    )
+    assert kept.status_code == 200, kept.text
+    mine = {s["id"]: s for s in kept.json()["setups"]}["rotary-3mm"]
+    assert mine["from"] == "kept" and mine["now"] is True
+    assert list(mine["sets"]) == ["rotary", "tool"]
+
+    _set_up("cnc_router", "flat")
+    _switch("cnc_router", thing="tool", option="shipped")
+    assert _setups()["rotary-3mm"]["now"] is False
+    back = _set_up("cnc_router", "rotary-3mm").json()
+    assert [line["thing"] for line in back["switched"]] == ["rotary", "tool"]
+    assert _fitted("cnc_router", "tool")["diameter"] == 3
+    assert _fitted("cnc_router", "rotary")["fitted"] is True
+    # It outlasts the site being built again, and is this machine's alone.
+    sites.store.reset("garage")
+    assert "rotary-3mm" in _setups() and "rotary-3mm" not in _setups("printer_1")
+
+    assert client.delete("/sites/garage/nodes/cnc_router/setups/rotary-3mm").status_code == 200
+    assert client.delete("/sites/garage/nodes/cnc_router/setups/rotary-3mm").status_code == 404
+    # The part's own are the part's.
+    assert client.delete("/sites/garage/nodes/cnc_router/setups/flat").status_code == 404
+    taken = client.put("/sites/garage/nodes/cnc_router/setups/flat", json={"name": "Mine"})
+    assert taken.status_code == 400 and "ships a setup called flat" in taken.text
+    stray = client.put(
+        "/sites/garage/nodes/cnc_router/setups/odd", json={"name": "Odd", "only": ["nozzle"]}
+    )
+    assert stray.status_code == 400 and "not nozzle" in stray.text
+
+
+def test_a_setup_a_machine_cannot_take_whole_changes_nothing(tmp_path):
+    # A setup kept, then one of its numbers made one the part refuses, as a file edited
+    # by hand or kept by an older part would be.
+    _switch("cnc_router", thing="rotary", option="on")
+    client.put("/sites/garage/nodes/cnc_router/setups/both", json={"name": "Both"})
+    import json
+
+    from apothecary.state_folder import state_dir
+
+    file = state_dir() / "setups" / "garage.json"
+    held = json.loads(file.read_text())
+    held["machines"]["cnc_router"]["both"]["sets"]["tool"]["diameter"] = 900
+    held["machines"]["cnc_router"]["both"]["sets"]["rotary"]["fitted"] = False
+    file.write_text(json.dumps(held))
+    refused = _set_up("cnc_router", "both")
+    assert refused.status_code == 400 and "End mill" in refused.text
+    # The rotary, which it could have switched off, is as it was.
+    assert _fitted("cnc_router", "rotary")["fitted"] is True
+    assert _set_up("cnc_router", "nope").status_code == 400
+
+
+def test_a_part_refuses_a_setup_that_is_not_of_its_slots():
+    from apothecary.projects.parts.base import Setup
+
+    part = as_built.part_of(ROUTER)
+    for fits, why in (
+        ({"nozzle": {"diameter": 0.4}}, "has no slot 'nozzle'"),
+        ({"tool": {"bore": 3}}, "not bore"),
+        ({"tool": {"diameter": 900}}, "End mill"),
+        ({"tool": {"fitted": False}}, "not fitted"),
+        ({}, "fits nothing"),
+    ):
+        with pytest.raises(ValueError, match=why):
+            type(part).model_validate({**part.model_dump(), "setups": {"odd": Setup(fits=fits)}})

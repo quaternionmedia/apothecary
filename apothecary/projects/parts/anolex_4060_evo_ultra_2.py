@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field, model_validator
 from apothecary.models import BoundingBox3D, Color, Vector3D
 
 from . import anolex_rotary_module as rotary
-from .base import BasePart, Slot
+from .base import BasePart, Setup, Slot
 from .skeleton import ROOT
 
 # The model's frame, in mm, as the SCAD file states it. A site places the
@@ -283,6 +283,21 @@ SLOTS = (
 )
 """What the router is fitted with, that is changed on it (``BasePart.slots``)."""
 
+SETUPS = {
+    "flat": Setup(
+        fits={"rotary": {"fitted": False}},
+        description="Work clamped flat on the table: the rotary axis off it.",
+        label="Flat table",
+    ),
+    "rotary": Setup(
+        fits={"rotary": {"fitted": True}},
+        description="Round stock held in the rotary axis, bolted on the table where it "
+        "was last kept.",
+        label="Rotary",
+    ),
+}
+"""The ways the router is set up that ship with it (``BasePart.setups``)."""
+
 
 def create(root: Path) -> BasePart:
     return Anolex4060EvoUltra2Part(
@@ -298,6 +313,7 @@ def create(root: Path) -> BasePart:
         bed_moves_y=BED_MOVES_Y,
         kinematics=KINEMATICS,
         slots=SLOTS,
+        setups=SETUPS,
         tags=["router", "cnc", "anolex", "grbl"],
         readme_path=root / "parts" / "anolex_4060_evo_ultra_2" / "README.md",
         preview_color=Color(r=0.72, g=0.74, b=0.78),
