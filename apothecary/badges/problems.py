@@ -21,6 +21,16 @@ The kinds:
 - ``not_closed``: the mesh rendered has an edge that two faces do not share
   (``mesh_problems``, from the render).
 
+Of a set of several badges (``set_problems``, ``apothecary/badges/sets.py``), each
+badge's own problems are said with the badge they are of, and three more of the set:
+
+- ``touching``: two badges' plates touch or run into one another. In a batch they are
+  then one piece where they meet, and its mesh is not closed there.
+- ``too_close``: two plates stand nearer than the tool that cuts them is wide, so it
+  does not pass between them.
+- ``off_bed``: the set is larger than the bed or the stock it is made on, where that
+  size is named.
+
 Every problem is read from the badge's ink (``apothecary/badges/ink.py``), the same
 lines the badge is drawn from. A problem's ``fields`` name the badge's own numbers, as
 ``marks.0.size`` or ``plate.width``: a part that says a badge in fields of its own
@@ -48,6 +58,9 @@ Kind = Literal[
     "too_fine",
     "undrawn",
     "not_closed",
+    "touching",
+    "too_close",
+    "off_bed",
 ]
 
 # How close ink may come to the plate's edge or its hanging hole, mm, where no nozzle is
@@ -87,6 +100,10 @@ class Problem(BaseModel):
     # that run into one another. None: the badge as a whole.
     mark: Optional[int] = None
     other: Optional[int] = None
+    # Of a set of several badges: the badge it is about, by its place in the set's
+    # badges, and the other badge of two. None: one badge alone, or the set as a whole.
+    badge: Optional[int] = None
+    other_badge: Optional[int] = None
     # Whose problem it is, where it is one machine's alone.
     machine: Optional[Literal["printer", "router"]] = None
     where: Optional[Where] = None
@@ -355,3 +372,120 @@ def mesh_problems(triangles: Iterable[Triangle]) -> List[Problem]:
             ),
         )
     ]
+
+
+def set_problems(
+    made,
+    nozzle: Optional[float] = None,
+    tool: Optional[float] = None,
+    bed: Optional[Tuple[float, float]] = None,
+) -> List[Problem]:
+    """What is wrong with a set of badges as drawn (a ``BadgeSet``): each badge's own
+    problems, said of that badge and placed in the set's frame, then badge against
+    badge, then the set against its bed. ``bed`` is how wide and how deep the bed or the
+    stock it is made on is, in millimetres; nothing is said of it where none is named."""
+    found: List[Problem] = []
+    stands = made.stands()
+    for i, stood in enumerate(made.badges):
+        cx, cy = stood.badge.middle
+        for problem in problems(stood.badge, nozzle=nozzle, tool=tool):
+            where = problem.where
+            if where is not None:
+                corners = Ink(
+                    [
+                        [
+                            (where.min[0] - cx, where.min[1] - cy),
+                            (where.max[0] - cx, where.min[1] - cy),
+                            (where.max[0] - cx, where.max[1] - cy),
+                            (where.min[0] - cx, where.max[1] - cy),
+                        ]
+                    ]
+                )
+                xs, ys = zip(*corners.turned(stood.turn).moved(*stands[i]).lines[0], strict=True)
+                where = Where(
+                    min=(round(min(xs), 3), round(min(ys), 3)),
+                    max=(round(max(xs), 3), round(max(ys), 3)),
+                )
+            found.append(
+                problem.model_copy(
+                    update={
+                        "badge": i,
+                        "where": where,
+                        "says": f"badge {i + 1}: {problem.says}",
+                        "fields": [f if f == "tool" else f"badges.{i}.{f}" for f in problem.fields],
+                    }
+                )
+            )
+
+    ox, oy = made.origin
+
+    def placed(ink: Ink) -> Optional[Where]:
+        box = ink.box()
+        if box is None:
+            return None
+        return Where(
+            min=(round(box[0] + ox, 3), round(box[1] + oy, 3)),
+            max=(round(box[2] + ox, 3), round(box[3] + oy, 3)),
+        )
+
+    plates = [made.plate(i) for i in range(len(made.badges))]
+    for i in range(len(plates)):
+        for j in range(i + 1, len(plates)):
+            both = plates[i].inset(-TOUCH).meet(plates[j])
+            pair = {"badge": i, "other_badge": j}
+            moved = [f"badges.{i}.at", f"badges.{j}.at"]
+            if both:
+                found.append(
+                    Problem(
+                        kind="touching",
+                        says=f"badges {i + 1} and {j + 1} run into one another"
+                        if made.joined
+                        else f"badges {i + 1} and {j + 1} touch: separate badges are one "
+                        "piece where they meet, and its mesh is not closed there",
+                        fields=["gap", *moved],
+                        where=placed(both),
+                        **pair,
+                    )
+                )
+            elif tool:
+                narrow = (
+                    plates[i]
+                    .inset(-tool / 2 * (1 - SPARE))
+                    .meet(plates[j].inset(-tool / 2 * (1 - SPARE)))
+                )
+                if narrow:
+                    found.append(
+                        Problem(
+                            kind="too_close",
+                            says=f"the {tool:g} mm tool does not pass between badges {i + 1} "
+                            f"and {j + 1}",
+                            fields=["gap", "tool", *moved],
+                            machine="router",
+                            where=placed(narrow),
+                            **pair,
+                        )
+                    )
+    if made.joined and nozzle and made.tab_width < nozzle * (1 - SPARE) and made.tabs():
+        found.append(
+            Problem(
+                kind="too_fine",
+                says=f"the tabs are {made.tab_width:g} mm wide, finer than the {nozzle:g} mm "
+                "nozzle that prints them",
+                fields=["tab_width"],
+                machine="printer",
+                where=placed(made.tabs()),
+            )
+        )
+    if bed is not None:
+        box = made.bounds().max_point
+        if box.x > bed[0] + 1e-6 or box.y > bed[1] + 1e-6:
+            found.append(
+                Problem(
+                    kind="off_bed",
+                    says=f"the set is {box.x:g} by {box.y:g} mm, larger than the "
+                    f"{bed[0]:g} by {bed[1]:g} mm it is made on",
+                    fields=["lay", "columns", "gap"],
+                    where=Where(min=(0.0, 0.0), max=(round(box.x, 3), round(box.y, 3))),
+                )
+            )
+    return found

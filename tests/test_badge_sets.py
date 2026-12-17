@@ -142,3 +142,82 @@ def test_the_scad_is_each_badge_where_it_stands_and_the_tabs_as_one_piece():
     assert f"translate([{x:g}, " in scad
     batch = BadgeSet(badges=[disc(), disc()]).geometry().render()
     assert "union() {" not in batch.split("difference")[0] and "height = 0.6" not in batch
+
+
+def kinds(found) -> list:
+    return [problem.kind for problem in found]
+
+
+def test_nothing_is_said_of_a_set_laid_a_gap_apart():
+    for joined in (False, True):
+        made = BadgeSet(badges=[disc("😀"), disc("🤖"), disc("🚀")], gap=4, joined=joined)
+        assert made.problems(nozzle=0.4, bed=(220, 220)) == []
+
+
+def test_each_badge_s_own_problems_are_said_of_that_badge_where_it_stands():
+    """A 12 mm face with 6 mm strokes, second of two and turned a quarter: its three
+    problems name badge 2, its numbers by its place in the set, and a place in the set's
+    frame. Turned, its mouth leaves its plate to the right and not below."""
+    from apothecary.badges import Face
+
+    blob = Stood(
+        badge=Badge(plate=Plate.round(12, 6), marks=[Face(size=12, stroke=6)], depth=2), turn=90
+    )
+    made = BadgeSet(badges=[disc(), blob], gap=4)
+    found = made.problems(nozzle=0.4)
+    assert kinds(found) == ["merged", "merged", "off_plate"]
+    assert all(p.badge == 1 and p.mark == 0 for p in found)
+    assert found[0].says == (
+        "badge 2: the left eye and the mouth of the face run into one another"
+    )
+    assert found[0].fields == ["badges.1.marks.0.stroke", "badges.1.marks.0.size"]
+    middle = made.stands()[1]
+    assert middle == (40, 15)
+    off = found[2].where
+    assert off.min[0] > middle[0] and off.max[0] > middle[0] + 6  # past its plate's right edge
+    assert off.min[1] < middle[1] < off.max[1]
+    # The same face alone and level leaves its plate below.
+    alone = blob.badge.problems(nozzle=0.4)[2].where
+    assert alone.min[1] < 0 and alone.min[0] < 6 < alone.max[0]
+
+
+def test_badges_that_touch_or_run_together_are_said_of_both():
+    """In a batch, plates that meet are one piece there and the mesh is not closed, which
+    is why a batch keeps a gap. Joined, plates that run together are said too."""
+    (touch,) = BadgeSet(badges=[disc(), disc()], gap=0).problems(nozzle=0.4)
+    assert touch.kind == "touching" and (touch.badge, touch.other_badge) == (0, 1)
+    assert touch.says.startswith("badges 1 and 2 touch: separate badges are one piece")
+    assert touch.fields == ["gap", "badges.0.at", "badges.1.at"]
+    assert touch.where.at == pytest.approx((30, 15), abs=0.01)
+    (run,) = BadgeSet(badges=[disc(), disc()], gap=-6, joined=True).problems(nozzle=0.4)
+    assert run.says == "badges 1 and 2 run into one another"
+    assert BadgeSet(badges=[disc(), disc()], gap=0.5).problems(nozzle=0.4) == []
+
+
+def test_a_tool_that_does_not_pass_between_two_plates_is_the_router_s_to_hear():
+    made = BadgeSet(badges=[disc("😀"), disc("😀")], gap=4)
+    close = [p for p in made.problems(tool=6) if p.kind == "too_close"]
+    (found,) = close
+    assert found.says == "the 6 mm tool does not pass between badges 1 and 2"
+    assert found.machine == "router" and found.fields[:2] == ["gap", "tool"]
+    assert 30 < found.where.at[0] < 34
+    assert "too_close" not in kinds(made.problems(tool=3))
+    assert "too_close" not in kinds(made.problems(nozzle=0.4))  # no tool named
+    wide = BadgeSet(badges=[disc("😀"), disc("😀")], gap=6)
+    assert "too_close" not in kinds(wide.problems(tool=6))  # as wide as the gap, it passes
+
+
+def test_tabs_finer_than_the_nozzle_and_a_set_larger_than_its_bed_are_said():
+    thin = BadgeSet(badges=[disc(), disc()], joined=True, tab_width=0.3)
+    (fine,) = thin.problems(nozzle=0.4)
+    assert (fine.kind, fine.machine, fine.fields) == ("too_fine", "printer", ["tab_width"])
+    assert fine.says == "the tabs are 0.3 mm wide, finer than the 0.4 mm nozzle that prints them"
+    assert thin.problems() == []  # no nozzle named
+    assert BadgeSet(badges=[disc(), disc()], tab_width=0.3).problems(nozzle=0.4) == []  # a batch
+    row = BadgeSet(badges=[disc() for _ in range(8)], gap=4)
+    (off,) = row.problems(bed=(220, 220))
+    assert off.kind == "off_bed" and off.fields == ["lay", "columns", "gap"]
+    assert off.says == "the set is 268 by 30 mm, larger than the 220 by 220 mm it is made on"
+    assert row.problems() == [] and row.problems(bed=(300, 300)) == []
+    grid = BadgeSet(badges=[disc() for _ in range(8)], gap=4, lay="grid", columns=4)
+    assert grid.problems(bed=(220, 220)) == []

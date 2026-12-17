@@ -201,6 +201,17 @@ class BadgeSet(BaseModel):
         """The set as an OpenSCAD object."""
         return SetScad(set=self)
 
+    def problems(
+        self,
+        nozzle: Optional[float] = None,
+        tool: Optional[float] = None,
+        bed: Optional[Point] = None,
+    ):
+        """What is wrong with the set as drawn (``apothecary/badges/problems.py``)."""
+        from .problems import set_problems
+
+        return set_problems(self, nozzle=nozzle, tool=tool, bed=bed)
+
 
 class SetScad(OpenSCADObject):
     """A set's SCAD, generated: each badge's own SCAD where it stands, and the tabs."""
