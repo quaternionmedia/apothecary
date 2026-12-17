@@ -24,6 +24,14 @@ says what is wrong with it as drawn (``problems``): each badge's or mark's own p
 badges that touch, a join finer than the nozzle, a tool that does not pass between two
 plates, and a set larger than the bed or stock whose size it is handed.
 
+On the router the set is cut from one piece of stock (``cuts``): each badge's or mark's
+own engraving where it stands, turned with it, then the outline. A batch has each badge
+cut round. A joined piece is cut as ``hold`` says: ``drawn``, the piece as it is drawn,
+each plate cut round with the cut rising over every tab so the tab drawn is the tab
+left, or once round the whole edge of bars, overlapping plates or a runner; or ``skin``,
+each plate cut round down to a skin, which holds the pieces, the join not cut. A word is
+not cut, as a single badge's is not.
+
 A list has no editor in the page's Parameters: the lists are for the Badge window, and
 at the command line ``-p`` takes either as JSON.
 """
@@ -31,6 +39,7 @@ at the command line ``-p`` takes either as JSON.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple, Union
@@ -168,6 +177,21 @@ class Params(BaseModel):
     tool: float = Field(
         3.0, ge=0.5, le=12, description="The router's end mill, across", json_schema_extra=MM
     )
+    hold: Literal["drawn", "skin"] = Field(
+        "drawn",
+        description="How the router holds a joined piece: cut as drawn, its tabs left, or "
+        "each plate cut round down to a skin",
+    )
+    skin: float = Field(
+        0.0, ge=0, le=1,
+        description="Left under what is cut round, so it stays in its stock: 0 cuts it "
+        "free (the router's)",
+        json_schema_extra=MM,
+    )  # fmt: skip
+    stock_margin: float = Field(
+        8.0, ge=0, le=50, description="Stock beyond the set on every side (the router's)",
+        json_schema_extra=MM,
+    )  # fmt: skip
     heavy_stroke: float = Field(
         0.15, ge=0, le=1,
         description="On one plate, a face's strokes are said to be heavy past this share "
@@ -265,14 +289,14 @@ def made_of(p: Params) -> Union[Badge, BadgeSet]:
 # Which fields apply (``BadgeSetPart.applies``): what Parameters shows. One plate has its
 # own plate's numbers and its marks; a batch and a joined piece their badges; a joined
 # piece its join, and of the join's numbers those of the join chosen.
-OF_EVERY: Tuple[str, ...] = ("made", "lay", "tool")
+OF_EVERY: Tuple[str, ...] = ("made", "lay", "tool", "skin", "stock_margin")
 OF_MADE: Dict[str, Tuple[str, ...]] = {
     "plate": (
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
         "heavy_stroke", "heavy_gap",
     ),
     "batch": ("badges", "gap"),
-    "joined": ("badges", "join"),
+    "joined": ("badges", "join", "hold"),
 }  # fmt: skip
 OF_JOIN: Dict[str, Tuple[str, ...]] = {
     "tabs": ("gap", "tab_width", "tab_thickness", "pairs"),
@@ -365,6 +389,216 @@ class BadgeSetPart(BasePart):
             problem.model_copy(update={"fields": _fields(p, problem.fields)}) for problem in found
         ]
 
+    def cuts(self, params: Optional[Mapping[str, object]] = None):
+        """The set from one piece of stock: its box and ``stock_margin`` on every side,
+        the work zero at the stock's front-left top corner. Each badge's or mark's own
+        engraving where it stands, then what is cut round: each badge of a batch, a
+        joined piece as ``hold`` says, one plate its own edge; through, or down to
+        ``skin``. A word is refused, as a single badge's is, and so are badges of
+        different thickness, which one piece of stock does not make."""
+        from apothecary.cam.models import Cuts, Disc, Feeds, Groove, Hole, Stock, Tool
+
+        p = Params(**(params or {}))
+        tool = Tool(diameter=p.tool, label=f"{p.tool:g} mm two-flute end mill")
+        made = made_of(p)
+        m = p.stock_margin
+        operations: list = []
+
+        def own(what: str, fields: Mapping[str, object]) -> list:
+            """One badge's own engraving and hanging hole, about its middle: the single
+            badge's cuts but the cut round it. A refusal is said of ``what``."""
+            asked = {**fields, "tool": p.tool, "skin": 0.0, "stock_margin": 0.0}
+            try:
+                cut = single.DEFAULT.cuts(asked)
+            except ValueError as refused:
+                said = (
+                    str(refused).splitlines()[-1]
+                    if "validation error" in str(refused)
+                    else str(refused)
+                )
+                raise Refused(f"{what}: {said}") from None
+            return [op for op in cut.operations if not isinstance(op, Disc)]
+
+        if isinstance(made, Badge):
+            plate = made.plate
+            thickness = plate.thickness
+            cx, cy = m + plate.width / 2, m + plate.height / 2
+            through = thickness - p.skin if p.skin else thickness + 0.5
+            for i, mark in enumerate(made.marks):
+                to = (cx + mark.at[0], cy + mark.at[1])
+                if isinstance(mark, Word):
+                    raise Refused(
+                        f"mark {i + 1}: a word is printed, not cut: its letters are a font's "
+                        "outlines, which the router's one end mill cannot follow"
+                    )
+                if isinstance(mark, Emoji):
+                    ops = [
+                        Groove(points=[(round(x, 3), round(y, 3)) for x, y in line], depth=p.depth)
+                        for line in mark.lines()
+                    ]
+                    operations += _stood(ops, (0.0, 0.0), mark.turn, to)
+                else:
+                    fields = {
+                        "kind": "face", "face": mark.face, "diameter": mark.size,
+                        "stroke": mark.stroke, "thickness": thickness, "depth": p.depth,
+                    }  # fmt: skip
+                    r = mark.size / 2
+                    operations += _stood(own(f"mark {i + 1}", fields), (r, r), mark.turn, to)
+            if plate.hang_hole:
+                if plate.hang_hole < p.tool - 1e-6:
+                    raise Refused(
+                        f"the hanging hole is {plate.hang_hole:g} mm across, narrower than the "
+                        f"{p.tool:g} mm tool: a hole of {p.tool:g} mm or more, or a smaller tool"
+                    )
+                hx, hy = plate.hole_at()
+                operations.append(
+                    Hole(x=round(cx + hx, 3), y=round(cy + hy, 3), diameter=plate.hang_hole,
+                         depth=thickness + 0.5)
+                )  # fmt: skip
+            if plate.shape == "round":
+                operations.append(Disc(x=cx, y=cy, diameter=plate.width, depth=through))
+            else:
+                operations += _round_a_free_edge(plate.outline(), p.tool, through, (cx, cy))
+            wide, deep = plate.width, plate.height
+        else:
+            thick = sorted({s.badge.plate.thickness for s in made.badges})
+            if len(thick) != 1:
+                raise Refused(
+                    f"badges {' and '.join(f'{t:g}' for t in thick)} mm thick are not cut "
+                    "from one piece of stock: one thickness for all, or a batch for each"
+                )
+            thickness = thick[0]
+            through = thickness - p.skin if p.skin else thickness + 0.5
+            stands = [(x + m, y + m) for x, y in made.stands()]
+            for i, (item, stood) in enumerate(zip(p.badges, made.badges, strict=True)):
+                fields = item.model_dump(exclude={"at", "turn", "tool", "skin", "stock_margin"})
+                r = stood.badge.plate.width / 2
+                operations += _stood(own(f"badge {i + 1}", fields), (r, r), stood.turn, stands[i])
+            ox, oy = made.origin
+            if not made.joined or p.hold == "skin":
+                if made.joined and not p.skin:
+                    raise Refused(
+                        "held by a skin of 0, the pieces are cut free and nothing holds them: "
+                        "a skin, or hold `drawn`"
+                    )
+                for i, stood in enumerate(made.badges):
+                    operations.append(
+                        Disc(x=stands[i][0], y=stands[i][1], diameter=stood.badge.plate.width,
+                             depth=through)
+                    )  # fmt: skip
+            elif made.join == "tabs":
+                over = thickness - made.tab_thickness
+                for i, stood in enumerate(made.badges):
+                    radius = stood.badge.plate.width / 2 + p.tool / 2
+                    half = math.degrees(
+                        math.asin(min(1.0, (made.tab_width / 2 + p.tool / 2) / radius))
+                    )
+                    toward = sorted(
+                        math.degrees(
+                            math.atan2(
+                                stands[b if a == i else a][1] - stands[i][1],
+                                stands[b if a == i else a][0] - stands[i][0],
+                            )
+                        )
+                        % 360
+                        for a, b in made.joins()
+                        if i in (a, b)
+                    )
+                    if not toward:
+                        operations.append(
+                            Disc(x=stands[i][0], y=stands[i][1],
+                                 diameter=stood.badge.plate.width, depth=through)
+                        )  # fmt: skip
+                        continue
+                    for k, angle in enumerate(toward):
+                        following = toward[(k + 1) % len(toward)] + (
+                            360 if k + 1 == len(toward) else 0
+                        )
+                        if following - half <= angle + half:
+                            raise Refused(
+                                f"badge {i + 1}: its tabs leave no room to cut round it with "
+                                f"the {p.tool:g} mm tool: fewer or narrower tabs, or a smaller tool"
+                            )
+                        operations.append(
+                            Groove(points=_arc(stands[i], radius, angle + half, following - half),
+                                   depth=through)
+                        )  # fmt: skip
+                        operations.append(
+                            Groove(points=_arc(stands[i], radius, angle - half, angle + half),
+                                   depth=over)
+                        )  # fmt: skip
+            else:
+                operations += _round_a_free_edge(made.edge(), p.tool, through, (ox + m, oy + m))
+            box = made.bounds().max_point
+            wide, deep = box.x, box.y
+        share = min(1.0, p.tool / 6.0)
+        return Cuts(
+            stock=Stock(x=wide + 2 * m, y=deep + 2 * m, thickness=thickness),
+            tool=tool,
+            feeds=Feeds(
+                cut=round(800.0 * max(share, 0.25)), plunge=round(300.0 * max(share, 0.25))
+            ),
+            operations=operations,
+            step_down=min(2.0, p.tool / 2),
+        )
+
+
+class Refused(ValueError):
+    """A set the router does not cut, saying why."""
+
+
+# How far apart the points of a cut round a plate stand, in degrees at most.
+ARC_STEP = 5.0
+
+
+def _arc(centre: Tuple[float, float], radius: float, start: float, end: float) -> List[tuple]:
+    """Points round ``centre`` at ``radius`` from angle ``start`` to ``end``, degrees,
+    anticlockwise, ``ARC_STEP`` apart at most."""
+    steps = max(1, math.ceil((end - start) / ARC_STEP))
+    return [
+        (
+            round(
+                centre[0] + radius * math.cos(math.radians(start + (end - start) * k / steps)), 3
+            ),
+            round(
+                centre[1] + radius * math.sin(math.radians(start + (end - start) * k / steps)), 3
+            ),
+        )
+        for k in range(steps + 1)
+    ]
+
+
+def _stood(operations, centre: Tuple[float, float], turn: float, to: Tuple[float, float]):
+    """Operations drawn about ``centre`` turned ``turn`` degrees about it and moved so
+    that it stands at ``to``."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+
+    def at(x: float, y: float) -> Tuple[float, float]:
+        dx, dy = x - centre[0], y - centre[1]
+        return (round(to[0] + dx * c - dy * s, 3), round(to[1] + dx * s + dy * c, 3))
+
+    moved = []
+    for op in operations:
+        if hasattr(op, "points"):
+            moved.append(op.model_copy(update={"points": [at(x, y) for x, y in op.points]}))
+        else:
+            x, y = at(op.x, op.y)
+            moved.append(op.model_copy(update={"x": x, "y": y}))
+    return moved
+
+
+def _round_a_free_edge(edge, tool: float, depth: float, shift: Tuple[float, float]) -> list:
+    """Cuts round an edge of any shape: a closed groove along the edge set out by the
+    tool's radius, and one along each opening in it the tool goes into."""
+    from apothecary.cam.models import Groove
+
+    grooves = []
+    for shape in edge.inset(-tool / 2, rounded=True).shapes():
+        for line in (shape.outer, *shape.holes):
+            points = [(round(x + shift[0], 3), round(y + shift[1], 3)) for x, y in line]
+            grooves.append(Groove(points=[*points, points[0]], depth=depth))
+    return grooves
+
 
 def _fields(p: Params, named: List[str]) -> List[str]:
     """The part's own fields for a badge's or a set's numbers: a mark's or a badge's
@@ -391,7 +625,7 @@ def create(root: Path) -> BasePart:
         "joined into one piece (Python parametric)",
         params_model=Params,
         category="misc",
-        tags=["badges", "emoji", "text", "python"],
+        tags=["badges", "emoji", "text", "router", "cnc", "python"],
         readme_path=root / "parts" / "badge_set" / "README.md",
         preview_color=Color.from_hex("#f2c230"),
         # printer_1's nozzle and layers; three lines to a wall.

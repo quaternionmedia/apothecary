@@ -4,13 +4,24 @@ plate, a batch of separate badges, or badges joined into one piece."""
 from __future__ import annotations
 
 import json
+import math
 
 import pytest
 from click.testing import CliRunner
 
 from apothecary.badges import Badge, BadgeSet, Emoji, Face, Word
+from apothecary.cam import toolpath
+from apothecary.cam.models import Disc, Groove, Hole
+from apothecary.machine_plans import kinds_that_make
 from apothecary.projects.parts import badge, badge_set
-from apothecary.projects.parts.badge_set import DEFAULT, PRESETS, Params, joined, made_of
+from apothecary.projects.parts.badge_set import (
+    DEFAULT,
+    PRESETS,
+    Params,
+    Refused,
+    joined,
+    made_of,
+)
 from apothecary.projects.parts.base import scad_variables
 from apothecary.projects.parts.drafts import editable
 from apothecary.projects.parts.params import applying
@@ -155,13 +166,13 @@ def test_a_list_is_given_as_json_text_too_and_pairs_as_they_are_written():
 
 def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     shown = {name: set(applying(DEFAULT, DEFAULT.preset(name))) for name in PRESETS}
-    every = {"made", "lay", "tool"}
+    every = {"made", "lay", "tool", "skin", "stock_margin"}
     assert shown["batch"] == every | {"badges", "gap"}
     assert shown["plate"] == every | {
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
         "heavy_stroke", "heavy_gap",
     }  # fmt: skip
-    joined_ = every | {"badges", "join"}
+    joined_ = every | {"badges", "join", "hold"}
     assert shown["tabs"] == joined_ | {"gap", "tab_width", "tab_thickness", "pairs"}
     assert shown["bars"] == joined_ | {"gap", "bar_width", "pairs"}
     assert shown["overlap"] == joined_ | {"overlap"}
@@ -222,3 +233,177 @@ def test_a_set_larger_than_the_bed_it_is_handed_is_said():
     corner = [((0, 0, 0), (1, 0, 0), (0, 1, 0)), ((0, 0, 0), (0, 1, 0), (0, 0, 1))]
     assert kinds(said(mesh=corner)) == ["not_closed"]
     assert badge_set.footprint(Face(size=36, stroke=3)) == (36, 36)
+
+
+# --- on the router ---------------------------------------------------------------------
+
+
+def closed(op) -> bool:
+    return isinstance(op, Groove) and op.points[0] == op.points[-1]
+
+
+def far(op, centre) -> list:
+    """How far each point of a groove is from ``centre``."""
+    return [math.dist(point, centre) for point in op.points]
+
+
+def test_a_printer_and_a_router_make_it_and_a_batch_is_each_badge_engraved_and_cut_round():
+    """One piece of stock, the set's box and its margin on every side. Each badge's own
+    engraving stands where the badge does, then each badge is cut round, through."""
+    assert kinds_that_make("badge_set") == ("printer", "router")
+    cuts = DEFAULT.cuts({"made": "batch"})
+    assert (cuts.stock.x, cuts.stock.y, cuts.stock.thickness) == (98 + 16, 30 + 16, 3)
+    assert cuts.tool.diameter == 3 and cuts.step_down == 1.5
+    discs = [op for op in cuts.operations if isinstance(op, Disc)]
+    assert [(d.x, d.y, d.diameter, d.depth) for d in discs] == [
+        (23, 23, 30, 3.5),
+        (57, 23, 30, 3.5),
+        (91, 23, 30, 3.5),
+    ]
+    assert cuts.operations[-3:] == discs  # cut round last
+    grooves = [op for op in cuts.operations if isinstance(op, Groove)]
+    own = [len(badge.emoji_lines(b)) for b in Params().badges]
+    assert len(grooves) == sum(own) and all(closed(g) and g.depth == 1 for g in grooves)
+    # Each badge's lines are inside its own plate.
+    at = 0
+    for count, disc in zip(own, discs, strict=True):
+        for groove in grooves[at : at + count]:
+            assert max(far(groove, (disc.x, disc.y))) < 15
+        at += count
+    written = toolpath.write(cuts, "badge_set")
+    assert written.messages == [] and len(written.operations) == len(cuts.operations)
+    assert DEFAULT.cuts({"made": "batch", "skin": 0.3}).operations[-1].depth == pytest.approx(2.7)
+
+
+def test_a_badge_moved_and_turned_is_engraved_where_it_stands_turned_with_it():
+    """The middle badge turned a quarter and nudged: its engraving is the single badge's
+    own, turned about its middle and standing where the badge does."""
+    star = {"kind": "emoji", "emoji": "⭐", **SMALL}
+    rocket = {"kind": "emoji", "emoji": "🚀", **SMALL, "turn": 90, "at": [0, 5]}
+    cuts = DEFAULT.cuts({"badges": [star, rocket, star]})
+    alone = [
+        op
+        for op in badge.DEFAULT.cuts(
+            {"kind": "emoji", "emoji": "🚀", **SMALL, "stock_margin": 0}
+        ).operations
+        if isinstance(op, Groove)
+    ]
+    stars = len(badge.emoji_lines(badge.Params(**star)))
+    turned = cuts.operations[stars : stars + len(alone)]
+    centre = (8 + 30 + 4 + 15, 8 + 15 + 5)  # the margin, its place in the row, the nudge
+    disc = [op for op in cuts.operations if isinstance(op, Disc)][1]
+    assert (disc.x, disc.y) == pytest.approx(centre)
+    for was, now in zip(alone, turned, strict=True):
+        for (x, y), (u, v) in zip(was.points, now.points, strict=True):
+            # A quarter turn anticlockwise about the badge's middle, (15, 15) alone.
+            assert (u, v) == pytest.approx((centre[0] - (y - 15), centre[1] + (x - 15)), abs=2e-3)
+
+
+def test_joined_by_tabs_each_plate_is_cut_round_with_the_cut_rising_over_every_tab():
+    """The tool's middle goes round each plate a radius off it. Between tabs it goes
+    through; over a tab it stops at the tab's top, so the tab drawn is the tab left. The
+    end badges have one tab and the middle one two."""
+    cuts = DEFAULT.cuts({"made": "joined", "join": "tabs"})
+    assert not [op for op in cuts.operations if isinstance(op, Disc)]
+    arcs = [op for op in cuts.operations if isinstance(op, Groove) and not closed(op)]
+    assert [round(a.depth, 3) for a in arcs] == [3.5, 2.4, 3.5, 2.4, 3.5, 2.4, 3.5, 2.4]
+    centres = [(23, 23), (23, 23), (57, 23), (57, 23), (57, 23), (57, 23), (91, 23), (91, 23)]
+    for arc, centre in zip(arcs, centres, strict=True):
+        assert far(arc, centre) == pytest.approx([16.5] * len(arc.points), abs=2e-3)
+    # The first badge's tab is toward the second: its shallow arc straddles +X, as wide
+    # as the tab and the tool together.
+    over = arcs[1]
+    angles = [math.degrees(math.atan2(y - 23, x - 23)) for x, y in over.points]
+    half = math.degrees(math.asin((1 + 1.5) / 16.5))
+    assert (min(angles), max(angles)) == pytest.approx((-half, half), abs=0.01)
+    # And the deep arc is all the rest of the way round.
+    around = [math.degrees(math.atan2(y - 23, x - 23)) % 360 for x, y in arcs[0].points]
+    assert (min(around), max(around)) == pytest.approx((half, 360 - half), abs=0.01)
+    written = toolpath.write(cuts, "badge_set")
+    assert written.messages == [] and len(written.operations) == len(cuts.operations)
+    wide = DEFAULT.cuts({"made": "joined", "join": "tabs", "tab_thickness": 1.0, "skin": 0.2})
+    depths = {
+        round(op.depth, 3) for op in wide.operations if isinstance(op, Groove) and not closed(op)
+    }
+    assert depths == {2.8, 2.0}  # down to the skin, and to the tab's top
+
+
+def test_joined_by_bars_overlap_or_a_runner_the_tool_goes_once_round_the_whole_edge():
+    for join in ("bars", "overlap", "runner"):
+        values = {"made": "joined", "join": join}
+        cuts = DEFAULT.cuts(values)
+        made = made_of(Params(**values))
+        around = cuts.operations[-1]
+        engraved = [op for op in cuts.operations[:-1]]
+        assert closed(around) and around.depth == 3.5, join
+        assert all(closed(op) and op.depth == 1 for op in engraved), join
+        assert not [op for op in cuts.operations if isinstance(op, Disc)]
+        # Every point of it is the tool's radius outside the piece's edge.
+        ox, oy = made.origin
+        edge = made.edge()
+        outside = edge.inset(-1.5 - 0.02, rounded=True)
+        inside = edge.inset(-1.5 + 0.02, rounded=True)
+        for x, y in around.points[::7]:
+            point = (x - 8 - ox, y - 8 - oy)
+            assert outside.holds(point) and not inside.holds(point), (join, point)
+        assert toolpath.write(cuts, "badge_set").messages == []
+    assert DEFAULT.cuts({"made": "joined", "join": "runner"}).stock.y == 38 + 16
+
+
+def test_held_by_a_skin_each_plate_is_cut_round_down_to_it_and_the_join_is_not_cut():
+    for join in ("tabs", "bars", "overlap", "runner"):
+        cuts = DEFAULT.cuts({"made": "joined", "join": join, "hold": "skin", "skin": 0.3})
+        discs = [op for op in cuts.operations if isinstance(op, Disc)]
+        assert len(discs) == 3 and all(d.depth == pytest.approx(2.7) for d in discs), join
+        assert all(closed(op) for op in cuts.operations if isinstance(op, Groove))
+    with pytest.raises(Refused, match="held by a skin of 0"):
+        DEFAULT.cuts({"made": "joined", "hold": "skin"})
+
+
+def test_one_plate_s_marks_are_engraved_where_they_stand_and_the_plate_cut_round():
+    """A face and an emoji on one round plate with a hanging hole: the face's eyes bored
+    and its mouth a groove, the emoji's lines grooves, the hole through, then the plate
+    cut round. A plate with rounded corners is cut round by a groove along its edge."""
+    marks = [
+        {"kind": "face", "face": "smile", "size": 30, "stroke": 3},
+        {"kind": "emoji", "emoji": "⭐", "size": 24},
+    ]
+    values = {"made": "plate", "plate": "round", "width": 90, "marks": marks, "hang_hole": 4}
+    cuts = DEFAULT.cuts(values)
+    assert (cuts.stock.x, cuts.stock.y, cuts.stock.thickness) == (106, 106, 4)
+    holes = [op for op in cuts.operations if isinstance(op, Hole)]
+    eyes, hang = holes[:2], holes[2]
+    made = made_of(Params(**values))
+    face_at = (53 + made.marks[0].at[0], 53 + made.marks[0].at[1])
+    assert [(h.x, h.y) for h in eyes] == [
+        pytest.approx((face_at[0] - 0.35 * 15, face_at[1] + 0.3 * 15)),
+        pytest.approx((face_at[0] + 0.35 * 15, face_at[1] + 0.3 * 15)),
+    ]
+    assert hang.depth == 4.5 and (hang.x, hang.y) == (53, 53 + 45 - 2 - 2)
+    assert isinstance(cuts.operations[-1], Disc) and cuts.operations[-1].diameter == 90
+    assert toolpath.write(cuts, "badge_set").messages == []
+    slab = DEFAULT.cuts({**values, "plate": "rounded", "width": 100, "height": 50, "hang_hole": 0})
+    around = slab.operations[-1]
+    assert closed(around) and around.depth == 4.5
+    xs, ys = [x for x, _ in around.points], [y for _, y in around.points]
+    assert (min(xs), max(xs)) == pytest.approx((8 - 1.5, 108 + 1.5), abs=0.01)
+    assert (min(ys), max(ys)) == pytest.approx((8 - 1.5, 58 + 1.5), abs=0.01)
+
+
+def test_what_the_router_does_not_cut_is_refused_of_the_mark_or_badge_it_is():
+    with pytest.raises(Refused, match="mark 2: a word is printed, not cut"):
+        DEFAULT.cuts({"made": "plate"})
+    word = {"kind": "word", "width": 50, "height": 20, "text_size": 10, "thickness": 3, "depth": 1}
+    with pytest.raises(Refused, match="badge 2: a word is printed, not cut"):
+        DEFAULT.cuts({"badges": [{"kind": "emoji", **SMALL}, word]})
+    thin = {"kind": "emoji", "diameter": 30.0, "thickness": 2.0, "depth": 1.0}
+    with pytest.raises(Refused, match="badges 2 and 3 mm thick are not cut from one piece"):
+        DEFAULT.cuts({"badges": [{"kind": "emoji", **SMALL}, thin]})
+    face = {"kind": "face", "diameter": 30, "stroke": 2, "thickness": 3, "depth": 1}
+    with pytest.raises(Refused, match="badge 1: a face's strokes are 2 mm wide"):
+        DEFAULT.cuts({"badges": [face]})
+    crowded = {"made": "joined", "tab_width": 20, "tool": 6, "pairs": "1-2 1-3"}
+    three = [{"kind": "emoji", **SMALL, "at": at} for at in ([0, 0], [0, 0], [-34, 20])]
+    with pytest.raises(Refused, match="badge 1: its tabs leave no room to cut round it"):
+        DEFAULT.cuts({**crowded, "badges": three})
+    assert issubclass(Refused, ValueError)

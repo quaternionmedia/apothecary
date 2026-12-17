@@ -54,6 +54,26 @@ has, said of the mark or the badge it is of by its place in the list, and of the
 | `too_fine` | a tab, a bar or a stub finer than the nozzle that prints it |
 | `off_bed` | the set is larger than the bed or the stock it is made on, where that size is named |
 
+## On the router
+
+The set is cut from one piece of stock, its box and `stock_margin` on every side, with
+the end mill it names (`tool`). First each badge's or mark's own engraving where it
+stands, turned with it: a face's eyes bored and its strokes grooves, an emoji's lines
+grooves, a hanging hole through. Then what is cut round, through, or down to `skin`
+where one is asked for:
+
+| | |
+|---|---|
+| a batch | each badge cut round |
+| one plate | the plate cut round: a round one as a disc, one with rounded corners by a groove along its edge set out by the tool's radius |
+| joined, `hold` `drawn` | the piece as it is drawn. Tabs: each plate cut round, the cut rising over every tab to the tab's top, so the tab drawn is the tab left. Bars, overlap, a runner: the tool once round the whole edge |
+| joined, `hold` `skin` | each plate cut round down to the skin, which holds the pieces; the join is not cut |
+
+A word is not cut, as a single badge's is not, and the refusal names the mark or the
+badge. Badges of different thickness are not cut from one piece of stock. A face's
+strokes are the tool's width, as a single badge's are. The router has no cut that
+leaves a tab of its own making: the cut over a tab is the same groove stopped short.
+
 ## The lists
 
 `marks` and `badges` are lists, and the page's Parameters has no editor for a list: they
