@@ -162,6 +162,12 @@
            does not move the row under the pointer. */
         .panel { background: #1e1e1e; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
         .panel-body-slot { padding: 0.75rem 1rem; overflow: auto; flex: 1 1 auto; min-height: 0; }
+        /* A window that does not apply to what is selected (panels.js setApplies): it says
+           why in one sentence, in place of its own content, or over it where that is kept. */
+        .panel > .panel-off { margin: 0; padding: 0.6rem 1rem 0.2rem; color: #8a929e; font-size: 0.78rem; font-style: italic; flex: 0 0 auto; }
+        .panel.off:not(.off-keeps) > .panel-pinned, .panel.off:not(.off-keeps) > .panel-body-slot { display: none; }
+        .lm_header .lm_tab.off .lm_title { opacity: 0.55; font-style: italic; }
+        .window-item.off { opacity: 0.6; font-style: italic; }
         /* The tabs, in the page's own type and colours. A name too long for its tab is
            cut, never wrapped; the whole of it is the tab's tooltip. Only the tab in front
            wears its ✕, so four tabs -- Pictures, the Bench, Settings and a Machine -- fit
@@ -5701,6 +5707,7 @@
                 this.liftPieceSections();
                 this.placeStageBar();
                 this.showPartSections();
+                this.askWindows();
                 this.refocus(focused);
                 // Models follows the shape chosen on a mat, while it is shown.
                 if (this.modelsWidget && this.panels.isShown('models')) this.modelsWidget.follow();
@@ -6505,55 +6512,87 @@
             // verbs): the ring's script carries the verb, then asks for these.
             openSectionsFor(action) { openFor(this.panels, SYSTEMS, action); }
 
+            // ---- the Part's windows that apply ----------------------------------------
+            //
+            // A window of the Part's that does not apply to the piece selected is greyed,
+            // saying why in one sentence (panels.js setApplies): in ⊞ Windows and a
+            // stack's +, on its tab, and in the window, which says the sentence and
+            // nothing of its own. Motion, Feedback, the Badge and Circuit are answered by
+            // the server (GET /menu/windows, apothecary/menu.py part_windows), which the
+            // rings grey their cells by too, so each place says the same. The Part's
+            // sections are answered here, by whether Selected drew their block.
+
+            // The server asked about the piece selected, once as it changes.
+            askWindows() {
+                const key = this.selectedName && this.selectedName !== FLOOR_KEY ? this.selectedName : '';
+                const asked = `${this.siteName ?? ''}|${key}`;
+                if (asked === this.windowsAsked) return;
+                this.windowsAsked = asked;
+                const query = new URLSearchParams({ site: this.siteName ?? '', ...(key ? { path: key } : {}) });
+                fetch(`${BASE_URL}/menu/windows?${query}`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((answer) => { if (answer && this.windowsAsked === asked) this.applyWindows(answer); })
+                    .catch(() => {});
+            }
+
+            // The answer taken: Motion and the Badge greyed by it, and the Part's sections.
+            applyWindows(answer) {
+                this.windowsAnswer = answer;
+                for (const id of ['motion', 'badge']) {
+                    const why = this.whyNot(id);
+                    this.panels.setApplies(id, why);
+                    this.panels.setEmpty(id, !!why);
+                }
+                this.showPartSections();
+            }
+
+            // Why a window does not apply to the piece selected, by the server's answer;
+            // null where it does, and where no answer has come.
+            whyNot(id) {
+                const verdict = this.windowsAnswer?.[id];
+                return verdict && !verdict.ok ? verdict.why || 'it does not apply to the piece selected' : null;
+            }
+
             // The Part's sections (apothecary/systems.py): each window shows its block of
             // the editor in Selected, or, with nothing being edited or a piece without
-            // that section, says so. Called whenever Selected is drawn.
+            // that section, is greyed and says so. Called whenever Selected is drawn.
             showPartSections() {
                 const part = this.systems?.part;
                 if (!part) return;
                 const editing = this.partSection && this.selectedBodyEl.contains(this.partSection) ? this.partSection : null;
+                const titleOf = (id) => SYSTEMS.find((sys) => sys.id === 'part').sections.find((sec) => sec.id === id).title;
                 for (const [id, host] of Object.entries(part.sections)) {
-                    // Feedback is filled by its own widget, on the part it was asked for: it has
-                    // nothing to show, and its stack gives its room away, until a part is shown.
-                    if (id === 'feedback') { part.setEmpty(id, !this.feedback?.part()); continue; }
-                    // Circuit the same: empty until a part with a board is shown.
-                    if (id === 'circuit') { part.setEmpty(id, !this.circuit?.part()); continue; }
+                    const win = `part-${id}`;
+                    // Feedback and Circuit are filled by their own widgets, each on the part
+                    // it shows. Showing none, it has nothing to show and its stack gives its
+                    // room away; and where it does not apply to the piece selected it says
+                    // why, over its own list of every part's, which is kept.
+                    if (id === 'feedback' || id === 'circuit') {
+                        const shows = !!(id === 'feedback' ? this.feedback : this.circuit)?.part();
+                        part.setEmpty(id, !shows);
+                        this.panels.setApplies(win, shows ? null : this.whyNot(win), { keep: true });
+                        continue;
+                    }
                     // The piece's own: its block lifted here as Selected was drawn, or none.
                     const lifted = PIECE_SECTIONS.find(([own]) => own === id);
                     if (lifted) {
                         const has = !!host.querySelector(lifted[1]);
                         part.setEmpty(id, !has);
-                        if (has) continue;
-                        const title = SYSTEMS.find((sys) => sys.id === 'part').sections.find((sec) => sec.id === id).title;
                         const piece = this.selectedName === FLOOR_KEY ? 'the floor' : this.selectedName;
                         // Not lifted: this window shares Selected's own stack.
-                        const said = !piece ? 'Nothing is selected.'
-                            : this.selectedBodyEl.querySelector(lifted[1]) ? `${piece}'s ${title} is in Selected, which this window shares a stack with.`
-                            : `No ${title} for ${piece}.`;
-                        if (host.firstChild?.dataset?.said !== said) {
-                            const note = document.createElement('p');
-                            note.className = 'section-empty';
-                            note.dataset.said = said;
-                            note.textContent = said;
-                            host.replaceChildren(note);
-                        }
+                        this.panels.setApplies(win, has ? null
+                            : !piece ? 'nothing is selected'
+                            : this.selectedBodyEl.querySelector(lifted[1]) ? `${piece}'s ${titleOf(id)} is in Selected, which this window shares a stack with`
+                            : `${piece} has no ${titleOf(id)}`);
                         continue;
                     }
                     const block = editing?.parts?.[id];
                     // Nothing to show: its stack gives its room away (panels.js) until it has.
                     part.setEmpty(id, !block);
-                    if (block) { if (host.firstChild !== block) host.replaceChildren(block); continue; }
-                    const title = SYSTEMS.find((sys) => sys.id === 'part').sections.find((sec) => sec.id === id).title;
-                    const said = editing
-                        ? `No ${title} for ${editing.label}.`
-                        : 'Nothing is being edited: select a part, a piece made from a picture or a camera, and Part › Edit.';
-                    if (host.firstChild?.dataset?.said !== said) {
-                        const note = document.createElement('p');
-                        note.className = 'section-empty';
-                        note.dataset.said = said;
-                        note.textContent = said;
-                        host.replaceChildren(note);
-                    }
+                    this.panels.setApplies(win, block ? null
+                        : editing ? `${editing.label} has no ${titleOf(id)}`
+                        : 'nothing is being edited: select a part, a piece made from a picture or a camera, and Part › Edit');
+                    if (block) { if (host.firstChild !== block) host.replaceChildren(block); } else host.replaceChildren();
                 }
                 this.placeParameterActs();
             }

@@ -48,6 +48,11 @@
  * one of them has something to show, is opened, or has its tab pressed. What is
  * remembered is the height it had.
  *
+ * A window that does not apply to what is selected (setApplies, the page's answer)
+ * is greyed, saying why, in one sentence: its tab, its entry in ⊞ Windows and in a
+ * stack's +, which is pressed and opens it all the same, and the window itself, which
+ * says the sentence in place of its own content, or over it where the page keeps that.
+ *
  * A view is a named arrangement of windows, written in their ids (resolveView), and
  * may name the window it cannot be laid out without (`requires`). Every stack but the
  * world's wears a + listing every window by its group; fillMenu draws the same into
@@ -208,6 +213,9 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     // simulated machines' banner and the status line, and the layout follows it.
     layout.resizeWithContainerAutomatically = true;
 
+    // What a window's tab says of it: its hint, and while it is greyed, why first.
+    const tipOf = (r) => (r.off ? `Greyed: ${r.off}. ${r.hint || r.title}` : r.hint || r.title);
+
     function record(id) {
         let r = records.get(id);
         if (r) return r;
@@ -219,7 +227,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         const slot = document.createElement("div");
         slot.className = "panel-body-slot";
         el.append(pinned, slot);
-        r = { id, title: id, tab: null, hint: null, flag: null, home: null, after: null, group: null, loud: false, empty: false, least: 0, ask: null, askScroll: false, opened: 0, waitsLeave: false, el, slot, mount: null, filled: true, open: false,
+        r = { id, title: id, tab: null, hint: null, flag: null, home: null, after: null, group: null, loud: false, empty: false, off: null, least: 0, ask: null, askScroll: false, opened: 0, waitsLeave: false, el, slot, mount: null, filled: true, open: false,
               registered: false, container: null, onClose: null, onOpen: null, releasing: false };
         records.set(id, r);
         return r;
@@ -246,8 +254,9 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             wearGroup(tab.element, r.group);
             tab.element.classList.toggle("loud", r.loud);
             tab.element.classList.toggle("empty", r.empty);
+            tab.element.classList.toggle("off", !!r.off);
             if (r.flag) tab.element.classList.add(r.flag);
-            tab.element.title = r.hint || r.title;
+            tab.element.title = tipOf(r);
             if (!tab.element.dataset.maximises) {
                 tab.element.dataset.maximises = "dblclick";
                 tab.element.addEventListener("dblclick", () => tab.contentItem?.parentItem?.toggleMaximise());
@@ -1432,6 +1441,16 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
     function wearGroup(el, group) {
         if (group) el.dataset.group = group; else delete el.dataset.group;
     }
+    // A window's entry in ⊞ Windows or a stack's +, greyed or not as the window is: one
+    // that does not apply to what is selected says why (can.js), and is pressed all the
+    // same, since it opens and says so itself. So it is disabled to assistive technology
+    // alone, as a view that cannot be laid out is. Marked again when the answer changes
+    // while a list is open (setApplies), so a list never holds an older answer.
+    function markEntry(b, r) {
+        b.classList.toggle("off", !!r.off);
+        setReason(b, r.off || null, b.dataset.tip ?? b.title);
+        b.disabled = false;
+    }
     function windowButton(r, into) {
         const b = document.createElement("button");
         b.type = "button";
@@ -1442,6 +1461,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
         b.classList.toggle("open", open);
         b.textContent = (open ? "● " : "○ ") + (r.tab || r.title);
         b.title = `${r.hint || r.title} · ${open ? "open: brought in front" : into ? "opens here" : "opens at its place"}`;
+        markEntry(b, r);
         return b;
     }
     function spawnInto(stack, button) {
@@ -1644,7 +1664,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             const ci = item(id);
             if (ci) {
                 ci.setTitle(r.tab || r.title);
-                r.container?.tab && (r.container.tab.element.title = r.hint || r.title);
+                r.container?.tab && (r.container.tab.element.title = tipOf(r));
                 if (r.container?.tab) wearGroup(r.container.tab.element, r.group);
                 if (r.container) wearGroup(r.container.element, r.group);
                 r.container?.element.classList.toggle("loud", r.loud);
@@ -1736,6 +1756,29 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
             fitEmpty(stack);
             return true;
         },
+        /* The window does not apply to what is selected, and `why` says so in one
+         * sentence with no full stop; or it applies again (`why` null). Greyed, it says
+         * the sentence in place of its own content -- over it, with `keep`, where the
+         * window has something of its own to offer still -- and its tab and its entry
+         * in ⊞ Windows and a stack's + are greyed with it. It opens all the same. */
+        setApplies(id, why = null, { keep = false } = {}) {
+            const r = records.get(id);
+            if (!r) return false;
+            why = why || null;
+            if (r.off === why && !!r.offKeeps === !!(why && keep)) return false;
+            r.off = why; r.offKeeps = !!(why && keep);
+            r.el.classList.toggle("off", !!why);
+            r.el.classList.toggle("off-keeps", r.offKeeps);
+            if (why) {
+                if (!r.note) { r.note = document.createElement("p"); r.note.className = "panel-off"; }
+                r.note.textContent = `${why}.`;
+                if (r.note.parentElement !== r.el) r.el.insertBefore(r.note, r.slot);
+            } else r.note?.remove();
+            const element = r.container?.tab?.element;
+            if (element) { element.classList.toggle("off", !!why); element.title = tipOf(r); }
+            for (const b of document.querySelectorAll(".window-item[data-window]")) if (b.dataset.window === id) markEntry(b, r);
+            return true;
+        },
         /* A panel's tab says something new -- a count -- and wears `flag` as a class
          * while it is given (Problems' count, red). */
         retitle(id, title, { flag = null } = {}) {
@@ -1800,7 +1843,7 @@ export function mountPanels({ host, world, storageKey = "apothecary.layout", kno
                 id, title: r ? r.title : "World", home: r ? r.home : "world", group: r ? r.group : null, loud: !!(r && r.loud),
                 // A window a remembered layout names is known before it is registered.
                 registered: r ? r.registered : true,
-                empty: !!(r && r.empty), minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)), inUse: !!(stack && stack === inUse), asking: !!(r && r.ask), moved: moved.get(id)?.at || null, held: !!(stack && held.has(stack)), lent: stack ? lent.get(stack) || 0 : 0,
+                empty: !!(r && r.empty), off: r ? r.off || null : null, minimised: !!(ci && isLow(ci.parentItem)), aside: !!(ci && aside.has(ci.parentItem)), inUse: !!(stack && stack === inUse), asking: !!(r && r.ask), moved: moved.get(id)?.at || null, held: !!(stack && held.has(stack)), lent: stack ? lent.get(stack) || 0 : 0,
                 open: !!ci, shown: this.isShown(id), where: ci ? "layout" : "closed",
                 stack: stack ? stack.contentItems.map((c) => c.id) : [],
             };

@@ -154,7 +154,7 @@ def test_the_word_is_typed_drawn_and_greyed_for_the_router_in_the_part_s_words(
 def test_another_piece_selected_before_the_controls_rest_stays_selected(page: Page, url: str):
     """A diameter typed, then another piece selected before the controls rest: what
     waited to be drawn is let go, so the selection stays where the person put it and the
-    window says what that piece is built from."""
+    window, greyed, says why it has nothing for that piece."""
     errors: list = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     window = _badge_window(page, url)
@@ -165,7 +165,10 @@ def test_another_piece_selected_before_the_controls_rest_stays_selected(page: Pa
     select(page, "dust_port")
     page.wait_for_timeout(1500)  # past the window's rest, 700 ms
     assert page.evaluate("() => window.fractalViewer.selectedName") == "dust_port"
-    expect(window.locator(".badge-none")).to_contain_text("dust_port is built from")
+    expect(window.locator(".panel-off")).to_have_text(
+        "dust_port is no badge: the Badge window composes parts/badge."
+    )
+    expect(window.locator(".badge-none")).to_be_hidden()
     assert errors == [], errors
 
 

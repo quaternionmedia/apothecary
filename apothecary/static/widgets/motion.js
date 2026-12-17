@@ -318,9 +318,12 @@ export function mountMotion(root, world) {
             if (!r.ok) {
                 const detail = await r.json().then((b) => b.detail).catch(() => r.statusText);
                 if (subject !== asked) return dropped();
-                note = r.status === 404 ? `${asked.ref} declares no motion: its pieces do not move against one another.` : `${asked.ref}: ${detail}`;
+                // A part with no motion: the window is greyed and says so, by the page's
+                // one answer for every window (panels.js setApplies). The verb is refused
+                // in the server's words, and nothing is written here.
+                note = r.status === 404 ? "" : `${asked.ref}: ${detail}`;
                 paint();
-                return { refused: note };
+                return { refused: note || String(detail) };
             }
             const answer = await r.json();
             if (subject !== asked) return dropped();

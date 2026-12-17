@@ -90,6 +90,7 @@ AREAS = {
             "test_window_manager.py",
             "test_windows_over_a_reload.py",
             "test_focused_systems.py",
+            "test_a_window_greyed.py",
             "test_ring.py",
             "test_ring_search.py",
             "test_ring_ask.py",

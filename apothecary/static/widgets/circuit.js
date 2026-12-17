@@ -607,7 +607,9 @@ export function mountCircuit(root, { base = "", say = null, onShown = null } = {
         drawParts();
         $("circuit-board-row").hidden = $("circuit-map-row").hidden = !c;
         if (!c) {
-            $("circuit-empty").textContent = st.part ? `${st.part} has no circuit kept.` : "A piece's ring, Part › View › Circuit, shows its part's board here.";
+            // A part with no circuit kept is said by the window's greying (panels.js
+            // setApplies), in the page's one answer: here, only how one is shown.
+            $("circuit-empty").textContent = "A piece's ring, Part › View › Circuit, shows its part's board here.";
             for (const id of ["circuit-chosen", "circuit-said", "circuit-probes", "circuit-next", "circuit-modes-head", "circuit-modes", "circuit-ruled-head", "circuit-ruled", "circuit-readings-head", "circuit-readings", "circuit-view-row", "circuit-sheet-row", "circuit-tally", "circuit-copy-row"]) $(id).hidden = true;
             return;
         }
