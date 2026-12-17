@@ -27,6 +27,8 @@ parts/
 │   └── router_emoji.scad    a 😮 cut on the router, measured to calibrate it (its cuts in the wrapper)
 ├── badge/
 │   └── badge.scad           a face, a word or an emoji engraved in a plate, composed in the Badge window (built in Python: the SCAD is what it generates)
+├── badge_set/
+│   └── badge_set.scad       several badges as one part: marks on one plate, a batch, or badges joined (built in Python)
 ├── print_coupon/
 │   └── print_coupon.scad   a plate, blocks, pockets, a window and a fin, measured to tune a printer (its plan in the wrapper)
 ├── bed_shims/

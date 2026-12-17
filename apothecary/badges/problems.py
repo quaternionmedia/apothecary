@@ -463,16 +463,19 @@ def set_problems(
     nozzle: Optional[float] = None,
     tool: Optional[float] = None,
     bed: Optional[Tuple[float, float]] = None,
+    rules: Optional[Sequence[dict]] = None,
 ) -> List[Problem]:
     """What is wrong with a set of badges as drawn (a ``BadgeSet``): each badge's own
     problems, said of that badge and placed in the set's frame, then badge against
     badge, then the set against its bed. ``bed`` is how wide and how deep the bed or the
-    stock it is made on is, in millimetres; nothing is said of it where none is named."""
+    stock it is made on is, in millimetres; nothing is said of it where none is named.
+    ``rules`` are each badge's own numbers for what is heavy, in the badges' order."""
     found: List[Problem] = []
     stands = made.stands()
     for i, stood in enumerate(made.badges):
         cx, cy = stood.badge.middle
-        for problem in problems(stood.badge, nozzle=nozzle, tool=tool):
+        own = rules[i] if rules else {}
+        for problem in problems(stood.badge, nozzle=nozzle, tool=tool, **own):
             where = problem.where
             if where is not None:
                 corners = Ink(
