@@ -150,3 +150,216 @@ def test_every_part_answers_at_its_own_numbers_and_each_preset(part):
     for params in [None, *(preset.params for preset in part.presets.values())]:
         said = applying(part, params)
         assert said is None or set(said) <= paths
+
+
+# ---- the two parts that say ---------------------------------------------------------------
+#
+# What a part leaves out is held to what it computes: a field that does not apply is moved
+# to another value it accepts, and nothing the part computes from its numbers changes.
+
+
+def _moved(field):
+    """Another value the field accepts: a different choice, the other tick, a number
+    part way to the end of its range it is furthest from, or other words."""
+    was = field.default
+    if field.options:
+        return next(o.value for o in field.options if o.value != was)
+    if field.type == "boolean":
+        return not was
+    if field.type == "number":
+        far = field.max if field.max - was >= was - field.min else field.min
+        moved = (was + far) / 2
+        if field.integer:
+            moved = round(moved) if round(moved) != was else int(far)
+        assert moved != was, field.name
+        return moved
+    return {"emoji": "🚀", "layout": "A+ B-", "custom_stations": "A: 0:50"}.get(field.name, "OTHER")
+
+
+def _fields(part):
+    """Each field by its path, a nested model's as ``group.field``."""
+    out = {}
+    for field in params_spec(part).fields:
+        out[field.name] = field
+        for sub in field.fields:
+            out[f"{field.name}.{sub.name}"] = sub
+    return out
+
+
+def _with(params, path, value):
+    """``params`` with the field at ``path`` set to ``value``, a group's inside its group."""
+    out = {key: (dict(v) if isinstance(v, dict) else v) for key, v in params.items()}
+    group, _, name = path.rpartition(".")
+    if group:
+        out.setdefault(group, {})[name] = value
+    else:
+        out[path] = value
+    return out
+
+
+def _idle(part, params):
+    """The fields of ``part`` that do not apply at ``params``, groups aside."""
+    said = set(applying(part, params))
+    fields = _fields(part)
+    return [path for path in fields if path not in said and not fields[path].fields]
+
+
+class TestTheBadge:
+    from apothecary.projects.parts.badge import DEFAULT as BADGE
+
+    KINDS = ("face", "emoji", "word")
+
+    def test_each_kind_has_its_fields(self):
+        by_kind = {kind: applying(self.BADGE, {"kind": kind}) for kind in self.KINDS}
+        assert by_kind == {
+            "face": [
+                "kind",
+                "face",
+                "diameter",
+                "thickness",
+                "depth",
+                "stroke",
+                "tool",
+                "hang_hole",
+                "skin",
+                "stock_margin",
+            ],
+            "emoji": [
+                "kind",
+                "emoji",
+                "diameter",
+                "thickness",
+                "depth",
+                "tool",
+                "hang_hole",
+                "skin",
+                "stock_margin",
+            ],
+            "word": [
+                "kind",
+                "text",
+                "font",
+                "width",
+                "height",
+                "text_size",
+                "thickness",
+                "depth",
+                "hang_hole",
+            ],
+        }
+
+    def test_every_field_applies_to_some_kind(self):
+        """A field added to the model and to no kind would never be shown."""
+        shown = {name for kind in self.KINDS for name in applying(self.BADGE, {"kind": kind})}
+        assert shown == set(field_paths(self.BADGE.params_model))
+
+    def test_its_spec_answers_for_a_face(self):
+        assert params_spec(self.BADGE).applies == applying(self.BADGE, {"kind": "face"})
+
+    @pytest.mark.parametrize("kind", KINDS)
+    def test_a_field_that_does_not_apply_changes_nothing_computed(self, kind):
+        from apothecary.projects.parts.badge import Refused
+
+        def computed(params):
+            try:
+                cuts = self.BADGE.cuts(params)
+            except Refused as refused:
+                cuts = str(refused)
+            return self.BADGE.get_bounds(params), cuts
+
+        base = {"kind": kind}
+        idle = _idle(self.BADGE, base)
+        assert idle, kind
+        for path in idle:
+            moved = _with(base, path, _moved(_fields(self.BADGE)[path]))
+            assert computed(moved) == computed(base), f"{path} changes a {kind}"
+
+    def test_a_field_that_applies_is_seen_to_change_something(self):
+        """The check above is not blind: a face's diameter moved changes what is computed."""
+        wide = _with({"kind": "face"}, "diameter", 120.0)
+        assert self.BADGE.get_bounds(wide) != self.BADGE.get_bounds({"kind": "face"})
+
+
+class TestTheAirgap:
+    from apothecary.projects.parts.airgap import DEFAULT as AIRGAP
+
+    # The part's own numbers, then sets that turn its other curves, features and windings on.
+    SETS = [
+        pytest.param({}, id="its own numbers"),
+        pytest.param(
+            {
+                "rotor": {"rotor_base_form": "superellipse", "rotor_teeth_n": 6},
+                "stator": {"stator_base_form": "polygon", "stator_teeth_n": 0},
+                "windings": {"topology": "lap", "slots": 12},
+            },
+            id="a superellipse in a polygon, lap wound",
+        ),
+        pytest.param(
+            {
+                "rotor": {"rotor_base_form": "constwidth", "rotor_rib_k": 0, "rotor_spiral_b": 0},
+                "stator": {"stator_base_form": "ellipse", "stator_rib_k": 3},
+                "windings": {"topology": "sinusoidal"},
+            },
+            id="a constant-width rotor in an ellipse, a sinusoidal sheet",
+        ),
+        pytest.param(
+            {"windings": {"topology": "wave", "pattern": "custom", "layout": "A+ B- C+"}},
+            id="wave wound to a custom layout",
+        ),
+        pytest.param(
+            {"windings": {"topology": "custom", "custom_stations": "A: 0:50 90:-50; B: 30:50"}},
+            id="explicit stations",
+        ),
+    ]
+
+    @staticmethod
+    def _computed(params):
+        from apothecary.projects.parts.airgap import Params, build_paths, build_surfaces
+
+        p = Params(**params)
+        surfaces = build_surfaces(p, nt=360, m=1440)
+        return surfaces, build_paths(p, surfaces)
+
+    @pytest.mark.parametrize("params", SETS)
+    def test_a_field_that_does_not_apply_changes_nothing_computed(self, params):
+        base = self._computed(params)
+        idle = _idle(self.AIRGAP, params)
+        assert idle
+        for path in idle:
+            moved = _with(params, path, _moved(_fields(self.AIRGAP)[path]))
+            assert self._computed(moved) == base, f"{path} changes the airgap"
+
+    def test_a_field_that_applies_is_seen_to_change_something(self):
+        """The check above is not blind: the rotor's ribbon reach moved changes its surface."""
+        moved = _with({}, "rotor.rotor_rib_w", 0.3)
+        assert self._computed(moved) != self._computed({})
+
+    def test_a_base_curves_ratio_is_an_ellipses_and_a_superellipses(self):
+        for form, shown in (("circle", False), ("ellipse", True), ("superellipse", True)):
+            said = applying(self.AIRGAP, {"rotor": {"rotor_base_form": form}})
+            assert ("rotor.rotor_base_ratio" in said) is shown, form
+
+    def test_a_feature_with_none_shows_its_count_alone(self):
+        said = applying(self.AIRGAP, {"stator": {"stator_teeth_n": 0}})
+        assert "stator.stator_teeth_n" in said
+        assert not {"stator.stator_teeth_h", "stator.stator_teeth_shape"} & set(said)
+        said = applying(self.AIRGAP, {"stator": {"stator_teeth_n": 12}})
+        assert {"stator.stator_teeth_h", "stator.stator_teeth_shape"} <= set(said)
+
+    def test_every_field_applies_at_some_numbers(self):
+        """A field no set shows would never be shown."""
+        shown = set()
+        for forms in ("circle", "ellipse", "superellipse", "polygon", "constwidth"):
+            side = {"base_form": forms, "spiral_b": 0.3, "rib_k": 3, "teeth_n": 6}
+            for topology in ("tooth", "lap", "sinusoidal", "custom"):
+                shown |= set(
+                    applying(
+                        self.AIRGAP,
+                        {
+                            "rotor": {f"rotor_{k}": v for k, v in side.items()},
+                            "stator": {f"stator_{k}": v for k, v in side.items()},
+                            "windings": {"topology": topology, "pattern": "custom"},
+                        },
+                    )
+                )
+        assert shown == set(field_paths(self.AIRGAP.params_model))
