@@ -548,6 +548,7 @@ GROUPS = {
             "test_every_command.py",
             "test_first_commands.py",
             "test_lighting_cli.py",
+            "test_machine_cli.py",
             "test_parts_cli.py",
             "test_preflight_staging.py",
             "test_stamped.py",
