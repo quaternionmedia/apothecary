@@ -732,6 +732,9 @@
         #part-params .param > .caption, #part-params .param-group > .caption { display: none; }
         #part-params .param.captioned > .caption, #part-params .param.captioned > .param-group > .caption { display: block; }
         #part-params .param fieldset.param-group .param.sub { margin: 2px 0; }
+        /* A field that does not apply at the part's numbers (showApplying): not drawn.
+           After the rule that lays a field out as a grid, which it has to win over. */
+        #part-params .param[hidden] { display: none; }
         /* Parameters' pinned bar: the preset, and Apply and Revert while it is in front. */
         /* The acts are never cut: however short the window, the fields scroll under them. */
         .panel[data-panel="part-parameters"] > .panel-pinned { padding: 4px 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-height: none; overflow: visible; }
@@ -1007,7 +1010,7 @@
         import { mountCircuit } from '/static/widgets/circuit.js';
         import { knownWindows, transientWindows, mountSystems, defineJourneyViews, openFor } from '/static/systems.js';
         import { mountScadEditor, variantChoices, historyRows, trashRows, madeOf, madeApart } from '/static/widgets/scad_editor.js';
-        import { buildParamControl, captionsFollowFocus, described, sameValue, shown, focusedControl, refocus } from '/static/widgets/part_controls.js';
+        import { buildParamControl, captionsFollowFocus, described, sameValue, shown, focusedControl, refocus, showApplying } from '/static/widgets/part_controls.js';
         import { parseAssignments, lastOf, literalText, writeValues } from '/static/widgets/assignments.js';
         import { makeMachineMarks, makeBoardBadge, sayBoard, toolPosition as toolPositionOf, makeBedGrid } from '/static/machine_marks.js';
         import { sceneAt, siteAt, toScene as marksToScene, volumeToSite, bedOffsetAt } from '/static/frames.js';
@@ -6688,8 +6691,10 @@
                     this.editorFocusWanted = null;
                     return;
                 }
-                const first = this.partEl('#part-params input, #part-params select, #part-params button');
-                if (!first) return;  // not built yet: loadPartParams calls again
+                const any = this.partEl('#part-params input, #part-params select, #part-params button');
+                if (!any) return;  // not built yet: loadPartParams calls again
+                // The first of a field that applies: a hidden one takes no focus.
+                const first = [...any.closest('#part-params').querySelectorAll('input, select, button')].find((el) => !el.closest('.param[hidden]')) ?? any;
                 this.editorFocusWanted = null;
                 first.focus();
             }
@@ -6827,6 +6832,7 @@
                     this.greyed(apply, this.cannotBuild(target));
                     apply.textContent = 'Apply: the saved part';
                     this.envelopeFor = 'drawn';
+                    this.askAppliesSoon(target);
                     return;
                 }
                 if (!count) {
@@ -6839,6 +6845,7 @@
                     this.envelopeFor = 'drawn';
                     this.markEnvelope();
                     this.followGenerated(target);
+                    this.askAppliesSoon(target);
                     return;
                 }
 
@@ -6882,6 +6889,13 @@
                 // A slower validation must not overwrite a newer one.
                 if (seq !== this._stageSeq) return;
 
+                // The fields that apply at what is staged, where the part says and the set
+                // is valid: one that is not keeps the fields it had.
+                if (stage?.says && report.valid) {
+                    stage.applies = report.applies ?? null;
+                    stage.appliesFor = this.appliesKey(stage);
+                    this.showApplies(target);
+                }
                 this.stagedValid = Boolean(report.valid);
                 if (!report.valid) {
                     summary.className = 'invalid';
@@ -6905,6 +6919,58 @@
                 this.envelopeFor = 'staged';
                 this.showEnvelope(report.bounds);
                 this.followGenerated(target);
+            }
+
+            // ---- the fields that apply ---------------------------------------------------
+            //
+            // A part may answer which of its fields apply at a set of numbers (a badge's
+            // stroke for a face, its font for a word: `applies` in its spec, at its own
+            // numbers, and in each check's answer, for the set checked). Parameters shows
+            // those and hides the rest, each hidden control standing where it is with the
+            // value it holds: staged, applied and saved with the others, and shown again
+            // when it applies. The answer is the server's, so the fields come and go
+            // once a check has answered. A part that does not say shows every field.
+
+            // What the model is asked of: a tied part's text has parameters it does not name.
+            modelParams(stage) {
+                const named = stage?.tied && stage.spec ? new Set(stage.spec.fields.map((f) => f.name)) : null;
+                return named ? Object.fromEntries(Object.entries(stage.staged).filter(([k, v]) => named.has(k) && v !== undefined)) : stage.staged;
+            }
+            appliesKey(stage) { return JSON.stringify(this.modelParams(stage)); }
+
+            // The controls shown or hidden by the newest answer.
+            showApplies(target) {
+                const stage = this.partStages[target?.key], host = this.partEl('#part-params');
+                if (!stage || !host || this.editorTarget?.key !== target.key) return;
+                showApplying(host, stage.modelFields ?? [], stage.says ? stage.applies ?? null : null);
+            }
+
+            // The part asked which fields apply at what is staged, where it says and the
+            // newest answer is for another set: its check, read for that alone.
+            async askApplies(target) {
+                const stage = this.partStages[target?.key];
+                if (!stage?.says || !target.validateUrl) return;
+                const key = this.appliesKey(stage);
+                if (stage.appliesFor === key) { this.showApplies(target); return; }
+                const report = await fetch(target.validateUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: `{"params":${key}}`,
+                }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+                // Staged again meanwhile: the answer is for an older set.
+                if (!report?.valid || this.appliesKey(stage) !== key) return;
+                stage.applies = report.applies ?? null;
+                stage.appliesFor = key;
+                this.showApplies(target);
+            }
+
+            // Asked once the controls rest, where nothing is staged against what is drawn
+            // and so nothing is checked: a kind put back to the one drawn.
+            askAppliesSoon(target) {
+                const stage = this.partStages[target?.key];
+                if (!stage?.says) return;
+                if (stage.appliesFor === this.appliesKey(stage)) { this.showApplies(target); return; }
+                this._validateTimer = setTimeout(() => this.askApplies(target), VALIDATE_QUIET_MS);
             }
 
             // A part whose SCAD its Python generates (the snowplow) stays one way: its
@@ -7524,6 +7590,18 @@
                         stage.committed[field.name] ??= field.default;
                         stage.staged[field.name] ??= stage.committed[field.name];
                     }
+                    // Which of them apply, where the part says: asked of what is staged
+                    // before the controls are drawn, so none is shown and then taken away.
+                    stage.says = Array.isArray(spec.applies);
+                    stage.modelFields = spec.fields;
+                    if (stage.says) {
+                        stage.applies ??= spec.applies;
+                        // The spec's answer is for the part's own numbers: nothing to ask
+                        // where those are what is staged.
+                        if (stage.appliesFor === undefined && spec.fields.every((f) => sameValue(stage.staged[f.name], f.default))) stage.appliesFor = this.appliesKey(stage);
+                        await this.askApplies(target);
+                        if (this.editorTarget?.key !== target.key) return;
+                    }
                     // The same fields as the controls already standing: their values set
                     // where they are, so the focus stays where a person left it (after an
                     // Apply, an undo); else built afresh, the focus put back on the same one.
@@ -7544,6 +7622,7 @@
                         host.dataset.built = built;
                         refocus(host, was);
                     }
+                    this.showApplies(target);
                     this.showMeasured(stage.measured?.box, stage.measured?.from, stage.measured?.pose);
                     if (target.part) this.showDrawn(target.part);
                     this.showCommittedEnvelope(target, stage, spec);
@@ -7594,6 +7673,15 @@
                 stage.defaults = this.valuesOfText(stage, scad.own);
                 this.replaceStaged(stage, this.valuesOfText(stage, scad.text));
                 this.replaceCommitted(stage, this.valuesOfText(stage, scad.drawnText ?? scad.text));
+                // Which of the model's fields apply at what the text says, where the part
+                // says: asked before the controls are drawn.
+                stage.says = Array.isArray(stage.spec?.applies);
+                stage.modelFields = stage.spec?.fields ?? [];
+                if (stage.says) {
+                    stage.applies ??= stage.spec.applies;
+                    await this.askApplies(target);
+                    if (this.editorTarget?.key !== target.key) return;
+                }
                 this.buildControls(target, stage);
                 // A computed value no check has given yet: the text checked once, now, for it.
                 if (!scad.check && this.canBuild(target) && stage.fields.some((f) => f.computed && f.readOnly)) {
@@ -7739,6 +7827,7 @@
                 }
                 host.dataset.built = built;
                 refocus(host, was);
+                this.showApplies(target);
             }
 
             // What a control is beside the plain ones: computed, with its expression; an

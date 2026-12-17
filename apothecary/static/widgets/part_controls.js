@@ -21,6 +21,11 @@
  *
  *   buildParamControl(field, value, { onStage }) -> the field's element (.param),
  *       with setValue(value) on it.
+ *
+ * A part may answer which of its fields apply at a set of numbers (params.py's
+ * `applying`: a badge's stroke for a face, its font for a word). Every control is
+ * built whatever the answer, and showApplying(host, fields, names) hides those of the
+ * part's fields the answer leaves out, so what a hidden one holds is kept where it is.
  */
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -291,6 +296,35 @@ export function buildParamControl(field, value, { onStage }) {
         wrap.contested?.();
     }
     return wrap;
+}
+
+// Each field's path under `host`: its name, after its groups' names, joined by dots.
+function pathOf(host, wrap) {
+    const path = [];
+    for (let p = wrap; p && p !== host; p = p.parentElement?.closest(".param[data-field]")) path.unshift(p.dataset.field);
+    return path.join(".");
+}
+
+// Every path the part's own `fields` have, a nested model's field as "group.field".
+function pathsOf(fields, under = "") {
+    return (fields || []).flatMap((f) => [under + f.name, ...pathsOf(f.fields, `${under}${f.name}.`)]);
+}
+
+// The controls in `host` shown or hidden by the server's answer: `names` is the fields
+// that apply (a nested model's as "group.field"), null where every field does. Only the
+// part's own `fields` are judged; a control for anything else -- a parameter its text
+// has and its model does not -- is always shown. The fields hidden, by their paths.
+export function showApplying(host, fields, names) {
+    const judged = new Set(pathsOf(fields));
+    const applies = names ? new Set(names) : null;
+    const hidden = [];
+    for (const wrap of host.querySelectorAll(".param[data-field]")) {
+        const path = pathOf(host, wrap);
+        const off = !!applies && judged.has(path) && !applies.has(path);
+        if (wrap.hidden !== off) wrap.hidden = off;
+        if (off) hidden.push(path);
+    }
+    return hidden;
 }
 
 // A field's caption is drawn under it while one of its controls has the focus: the
