@@ -82,6 +82,13 @@ def pytest_addoption(parser):
         help="Also run tests marked slow: full CGAL renders, accuracy benches. CI passes it.",
     )
     parser.addoption(
+        "--whole-font",
+        action="store_true",
+        default=False,
+        help="Also render a badge of every emoji of the font (tests marked whole_font): some "
+        "minutes, by hand. No run passes it by itself.",
+    )
+    parser.addoption(
         "--generate-docs",
         action="store_true",
         default=False,
@@ -100,11 +107,17 @@ def pytest_addoption(parser):
 # the tests around it, and it is the default run's check that OpenSCAD takes
 # what the renderer writes.
 def pytest_collection_modifyitems(config, items):
+    # `whole_font` marks a render of every emoji of the font: by hand, whatever --slow says.
+    if not config.getoption("--whole-font"):
+        by_hand = pytest.mark.skip(reason="the whole font: run with --whole-font")
+        for item in items:
+            if "whole_font" in item.keywords:
+                item.add_marker(by_hand)
     if config.getoption("--slow"):
         return
     skip = pytest.mark.skip(reason="slow: run with --slow")
     for item in items:
-        if "slow" in item.keywords:
+        if "slow" in item.keywords and "whole_font" not in item.keywords:
             item.add_marker(skip)
 
 
