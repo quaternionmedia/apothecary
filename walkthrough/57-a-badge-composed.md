@@ -98,8 +98,8 @@ A face too small for the tool it names is refused, saying what would cut it:
 
 ## A word, printed
 
-A word is drawn in one of the fonts OpenSCAD's manual says it includes, so it draws the
-same wherever the part renders:
+A word is drawn in one of the Liberation fonts, read from the copies in
+`apothecary/fonts/liberation`, so it draws the same wherever the part renders:
 
     >>> FONTS
     ('Liberation Sans:style=Bold', 'Liberation Sans', 'Liberation Serif:style=Bold', 'Liberation Serif:style=Italic', 'Liberation Mono:style=Bold')
@@ -116,6 +116,38 @@ router refuses it, and ⚒ Cut in the Badge window is greyed with the same words
     Traceback (most recent call last):
     apothecary.projects.parts.badge.Refused: a word is printed, not cut: its letters are a font's outlines, which the router's one end mill cannot follow -- choose a face to cut, or make the word on a printer
 
+## What is wrong with it as drawn
+
+A badge is drawn as asked, and nothing is refused for how it would look. What is wrong
+with it is said, with the fields that would change it. Here the 80 mm face is made 12 mm
+by its diameter alone, so its strokes stay 6 mm wide:
+
+    >>> small = DEFAULT.problems({"diameter": 12})
+    >>> for problem in small:
+    ...     print(problem.kind, "|", problem.says, "|", ", ".join(problem.fields))
+    merged | the left eye and the mouth of the face run into one another | stroke, diameter
+    merged | the right eye and the mouth of the face run into one another | stroke, diameter
+    off_plate | the face leaves the plate | diameter, stroke
+
+Each has its place on the plate, a box in the part's frame, for a page to mark:
+
+    >>> (small[0].where.min, small[0].where.max)
+    ((3.326, 6.899), (4.223, 7.106))
+
+With the numbers that go with that size, nothing is said:
+
+    >>> DEFAULT.problems(sized(12.0))
+    []
+
+A word wider than its plate is drawn running off it, and said with both widths:
+
+    >>> for problem in DEFAULT.problems({**word, "text": "HELLO WORLD AGAIN", "text_size": 20}):
+    ...     print(problem.says)
+    the word is 299.2 mm wide and runs off its plate, 120 mm wide
+
+A badge with problems is still made. What the
+router refuses so that a tool does not break stays refused, as above.
+
 ## Who makes it
 
 A printer makes either, and a router makes a face. ⚒ Print and ⚒ Cut take it to the
@@ -126,5 +158,7 @@ From there *Print a part* and *Cut a part* go on:
     >>> kinds_that_make("badge")
     ('printer', 'router')
 
-This page does not show the badge drawn. OpenSCAD draws it, and the Badge window's
-browser test (`tests/e2e/test_badge.py`) watches the page draw it.
+This page does not show the badge drawn. OpenSCAD draws it from the SCAD the part
+generates: `tests/test_badge_renders.py` renders a set of badges and reads each mesh,
+under `--slow`, and the Badge window's browser test (`tests/e2e/test_badge.py`) watches
+the page draw one.

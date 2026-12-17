@@ -1,53 +1,80 @@
 # Badge
 
-A face or a word engraved in a plate, composed in the page's Badge window. A
-face is drawn after its emoji -- 😮 open, 🙂 smile, 😐 neutral, 😉 wink, 🙁
-frown, 😀 grin -- from circles and strokes: its eyes and an open mouth round
-holes, a smile, a frown, a line or a winking eye a stroke as wide as `stroke`.
-A word is drawn in a font's outlines, `text` in `font`, one of OpenSCAD's own
-Liberation family, on a rounded plate `width` by `height`. Either is engraved
-`depth` into a plate `thickness` thick.
+A face, a word or an emoji engraved in a plate, composed in the page's Badge window. A
+face is drawn after its emoji -- 😮 open, 🙂 smile, 😐 neutral, 😉 wink, 🙁 frown, 😀 grin
+-- from circles and strokes: its eyes and an open mouth round holes, a smile, a frown, a
+line or a winking eye a stroke as wide as `stroke`. A word is `text` in `font`, on a
+rounded plate `width` by `height`. An emoji is `emoji`, any one emoji, on a face's round
+plate. Each is engraved `depth` into a plate `thickness` thick.
 
-In the page the Badge window composes it: a face picked, or the word typed
-and its font chosen, and ⚒ Print or ⚒ Cut; on the badge's ring, Part › View ›
-Badge. The faces and the word are also the part's presets, each its numbers
-over the part's defaults, which `apothecary parts info badge` lists.
+In the page the Badge window composes it: a face picked, or the word typed and its font
+chosen, and ⚒ Print or ⚒ Cut; on the badge's ring, Part › View › Badge. The faces and
+the word are also the part's presets, each its numbers over the part's defaults, which
+`apothecary parts info badge` lists.
 
-A face is printed, or cut on the router. The wrapper,
-`apothecary/projects/parts/badge.py`, places every eye, mouth and stroke as
-`badge.scad` does, as shares of the face's radius, and says the cuts that
-make it from its stock: the eyes and an open mouth bored to the depth, each
-stroke a groove its centre runs along, then the face cut around, through. A
-stroke on the router is its tool's width, so a `stroke` of any other width
-is refused there. The stock is the face's square plus `stock_margin` on
-every side, its front-left top corner the work zero.
+## Built in Python
 
-A badge is made from a charm 10 mm across to a sign 200 mm across. It names
-the router's end mill (`tool`), so a small face is cut with a small one: an
-eye narrower than the tool is refused, saying which tool or which face would
-cut it. `hang_hole` bores a hole through the plate to hang it by, at a
-face's top or a word's left end. `skin` leaves that much under a face when
-it is cut around, so the router does not throw a small one as it comes free.
-`sized` in the wrapper gives the numbers that go with a diameter, and the
-Badge window offers four of them: tiny, small, medium and large.
+The badge is built by its wrapper, `apothecary/projects/parts/badge.py`, from
+`apothecary/badges`: its fields say one mark on one plate, and the mark is ink, closed
+lines with what is inside them said by a fill rule. A face's holes and strokes are
+closed lines, a word's letters are read from the Liberation fonts copied into
+`apothecary/fonts/liberation`, and an emoji's shapes from Noto Emoji in
+`apothecary/fonts/noto-emoji`, each under the SIL Open Font License. So a badge is drawn
+the same on every machine, whatever fonts it has, and a word's size is known before
+anything renders. A word stands where OpenSCAD's own `text()` drew it in the same font.
 
-A word is printed alone: its letters are a font's outlines, which the
-router's one end mill cannot follow, and its toolpath is refused, saying so.
+`badge.scad` is what the wrapper generates at the defaults, for a reader and the
+registry: polygons of points, the plate's edge with its hanging hole and the ink joined
+as its font fills it. It is read and downloaded, and not edited: the badge's numbers are
+what to change. `apothecary parts render badge -o parts/badge/badge.scad` rewrites it.
 
-An emoji is the third kind: `kind` emoji and `emoji` any one emoji, on a
-face's round plate `diameter` across. Its shapes are read from Noto Emoji, a
-monochrome font copied into `apothecary/fonts/noto-emoji` under the SIL Open
-Font License, by `apothecary/emoji_outline.py`. The wrapper hands them to
-`badge.scad` as points, with what is ink said as the font's own rule has it,
-so the emoji is drawn the same on every machine. A line of an emoji that
-crosses itself is filled as OpenSCAD fills one, which in a few emoji differs
-from the font by a sliver.
-OpenSCAD's own `text()` draws no emoji where a colour emoji font is
-installed. Printed, the emoji's shape is engraved `depth` into the plate. On
-the router the tool follows each closed line of the emoji, its edges, then
-cuts the plate around. The lines are the tool's width, so a small tool keeps
-an emoji's detail and a wide one closes it. One emoji is one character: a
-flag, a family or another joined from several is refused, saying so.
+Shapes of an emoji that touch at one point are drawn two micrometres apart, so the mesh
+has two faces at every edge.
+
+## What is wrong with it as drawn
+
+A badge is drawn as asked. Nothing is refused for how it would look, and no number
+follows another by itself. What is wrong with it is said, and it is still made:
+
+| | |
+|---|---|
+| `merged` | two parts of the mark run into one another: an eye and the mouth, two letters |
+| `off_plate` | the mark leaves the plate, or the hanging hole breaks the plate's edge |
+| `too_wide`, `too_tall` | a word wider or taller than its plate, with both sizes |
+| `at_edge`, `at_hole` | ink within a nozzle's line of the plate's edge or the hanging hole, or into the hole |
+| `too_fine` | ink finer than the nozzle that prints it, or than the end mill the badge names |
+| `undrawn` | a character of the word its font has no shape for |
+| `not_closed` | a render whose mesh has an edge two faces do not share |
+
+Each says what is wrong in words, the fields that would change it, and the box round its
+place on the plate, in the part's frame. What is too fine is what a round tool of that width does not reach: a whole piece it
+does not go into, or a line it leaves at least as large as its own square. A corner's tip
+is not counted.
+
+## Made
+
+A face is printed, or cut on the router. The wrapper places every eye, mouth and stroke
+as shares of the face's radius (`apothecary/badges/faces.py`), for the ink and for the
+cuts alike, and says the cuts that make it from its stock: the eyes and an open mouth
+bored to the depth, each stroke a groove its centre runs along, then the face cut
+around, through. A stroke on the router is its tool's width, so a `stroke` of any other
+width is refused there. The stock is the face's square plus `stock_margin` on every
+side, its front-left top corner the work zero.
+
+A badge is made from a charm 10 mm across to a sign 200 mm across. It names the router's
+end mill (`tool`), so a small face is cut with a small one: an eye narrower than the
+tool is refused, saying which tool or which face would cut it. `hang_hole` bores a hole
+through the plate to hang it by, at a face's top or a word's left end. `skin` leaves
+that much under a face when it is cut around, so the router does not throw a small one
+as it comes free. `sized` in the wrapper gives the numbers that go with a diameter, and
+the Badge window offers four of them: tiny, small, medium and large.
+
+A word is printed alone, and its toolpath is refused, saying so.
+
+An emoji is printed as its shape engraved. On the router the tool follows each closed
+line of the emoji, its edges, then cuts the plate around. The lines are the tool's
+width, so a small tool keeps an emoji's detail and a wide one closes it. One emoji is
+one character: a flag, a family or another joined from several is refused, saying so.
 
 A grid of emoji badges is the Cut window's tiles row
 ([docs/cam.md](../../docs/cam.md#tiles)): `kind=emoji; emoji: 😀, 🤖, 🚀` is

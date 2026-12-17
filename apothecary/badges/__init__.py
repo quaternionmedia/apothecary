@@ -8,7 +8,8 @@ plate, its marks and how deep they are engraved (``badge.py``); its geometry
 (``scad.py``) and what is wrong with it as drawn (``problems.py``) are read from the
 same ink.
 
-A part says a badge in fields of its own.
+A part says a badge in fields of its own: ``apothecary/projects/parts/badge.py`` is one
+mark on one plate.
 """
 
 from .badge import Badge

@@ -32,7 +32,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Iterable, List, Literal, Optional, Sequence, Tuple
 
-from pydantic import BaseModel
+from pydantic import BaseModel, computed_field
 
 from .badge import Badge
 from .ink import Ink
@@ -65,6 +65,7 @@ class Where(BaseModel):
     min: Tuple[float, float]
     max: Tuple[float, float]
 
+    @computed_field
     @property
     def at(self) -> Tuple[float, float]:
         """Its middle."""
