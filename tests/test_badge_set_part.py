@@ -235,6 +235,61 @@ def test_a_set_larger_than_the_bed_it_is_handed_is_said():
     assert badge_set.footprint(Face(size=36, stroke=3)) == (36, 36)
 
 
+def test_the_bed_reaches_the_problems_by_the_route_and_the_command(monkeypatch):
+    """`bed=X,Y` on the route and `--bed X,Y` at the command line; or `site`, whose
+    pinned printer's bed is taken. What is no two lengths is refused in words, and so is
+    a site with no printer to take a bed from."""
+    from fastapi.testclient import TestClient
+
+    from apothecary import api
+    from apothecary.cli import cli
+
+    client = TestClient(api.app)
+    eight = json.dumps({"badges": [{"kind": "emoji", **SMALL}] * 8})
+    small = client.get("/parts/badge_set/problems", params={"params": eight, "bed": "220,220"})
+    assert small.status_code == 200 and small.json()["bed"] == [220, 220]
+    assert small.json()["bed_of"] == "as given"
+    assert "off_bed" in [p["kind"] for p in small.json()["problems"]]
+    roomy = client.get("/parts/badge_set/problems", params={"params": eight, "bed": "300,300"})
+    assert "off_bed" not in [p["kind"] for p in roomy.json()["problems"]]
+    none = client.get("/parts/badge_set/problems", params={"params": eight})
+    assert none.json()["bed"] is None and "off_bed" not in [
+        p["kind"] for p in none.json()["problems"]
+    ]
+    for bad in ("220", "a,b", "220,220,250", "0,220"):
+        refused = client.get("/parts/badge_set/problems", params={"bed": bad})
+        assert refused.status_code == 422 and "bed wants X,Y" in refused.json()["detail"], bad
+    monkeypatch.setattr(
+        api,
+        "pinned_build_volume",
+        lambda site, printer=None: ((220, 220, 250), "printer_1 in garage"),
+    )
+    pinned = client.get("/parts/badge_set/problems", params={"params": eight, "site": "garage"})
+    assert pinned.json()["bed"] == [220, 220] and pinned.json()["bed_of"] == "printer_1 in garage"
+    assert "off_bed" in [p["kind"] for p in pinned.json()["problems"]]
+    monkeypatch.setattr(
+        api,
+        "pinned_build_volume",
+        lambda site, printer=None: (None, ("no printer is pinned in x", "pin one")),
+    )
+    unpinned = client.get("/parts/badge_set/problems", params={"site": "x"})
+    assert unpinned.status_code == 422 and "no printer is pinned in x" in unpinned.json()["detail"]
+    # The single badge is said the same way.
+    one = client.get("/parts/badge/problems", params={"bed": "60,60"})
+    assert [(p["kind"], p["fields"]) for p in one.json()["problems"]] == [("off_bed", ["diameter"])]
+    run = CliRunner().invoke
+    out = run(cli, ["parts", "problems", "badge", "--bed", "60,60"])
+    assert out.output.splitlines()[0] == (
+        "off_bed: the plate is 80 by 80 mm, larger than the 60 by 60 mm it is made on"
+    )
+    assert (
+        run(cli, ["parts", "problems", "badge", "--bed", "300,300"])
+        .output.strip()
+        .endswith("nothing is wrong with it as drawn")
+    )
+    assert "--bed wants X,Y" in run(cli, ["parts", "problems", "badge", "--bed", "60"]).output
+
+
 # --- on the router ---------------------------------------------------------------------
 
 

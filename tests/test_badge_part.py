@@ -388,7 +388,15 @@ def test_its_problems_are_served_beside_its_parameters():
     model refuses are 422, and a variant the cache does not hold is 404."""
     none = client.get("/parts/badge/problems")
     assert none.status_code == 200
-    assert none.json() == {"part": "badge", "params": {}, "says": True, "mesh": None, "problems": []}
+    assert none.json() == {
+        "part": "badge",
+        "params": {},
+        "says": True,
+        "mesh": None,
+        "bed": None,
+        "bed_of": None,
+        "problems": [],
+    }
     small = client.get("/parts/badge/problems", params={"params": json.dumps({"diameter": 12})})
     assert small.status_code == 200 and small.json()["params"] == {"diameter": 12.0}
     first = small.json()["problems"][0]

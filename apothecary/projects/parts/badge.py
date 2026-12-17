@@ -343,6 +343,7 @@ class BadgePart(BasePart):
         params: Optional[Mapping[str, Any]] = None,
         nozzle: Optional[float] = None,
         mesh=None,
+        bed: Optional[Tuple[float, float]] = None,
     ) -> List[Problem]:
         """What is wrong with the badge as drawn at ``params``, each naming the part's
         own fields: read from its ink, for the nozzle that prints it (``nozzle``, across;
@@ -356,6 +357,16 @@ class BadgePart(BasePart):
         )
         if mesh is not None:
             found = [*found, *mesh_problems(mesh)]
+        box = self.get_bounds(p.model_dump()).max_point
+        if bed is not None and (box.x > bed[0] + 1e-6 or box.y > bed[1] + 1e-6):
+            found.append(
+                Problem(
+                    kind="off_bed",
+                    says=f"the plate is {box.x:g} by {box.y:g} mm, larger than the "
+                    f"{bed[0]:g} by {bed[1]:g} mm it is made on",
+                    fields=["plate.width", "plate.height"],
+                )
+            )
         return [
             problem.model_copy(
                 update={

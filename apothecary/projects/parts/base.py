@@ -517,13 +517,15 @@ class BasePart(BaseModel):
         params: Optional[Mapping[str, Any]] = None,
         nozzle: Optional[float] = None,
         mesh: Any = None,
+        bed: Optional[Tuple[float, float]] = None,
     ) -> List[Any]:
         """What is wrong with the part as drawn at already-validated ``params``: each a
         model with a ``kind``, what is wrong in words (``says``), the part's own
         ``fields`` that would change it and ``where`` on the part it is
         (``apothecary.badges.Problem``). ``nozzle`` is the bore of the nozzle that prints
         it, the part's own where none is named; ``mesh`` the triangles it rendered to,
-        where they are to be read too. A part with problems is still drawn and still
+        where they are to be read too; ``bed`` how wide and how deep the bed or the stock
+        it is made on is, where a part larger than it is to be said. A part with problems is still drawn and still
         made: nothing here refuses. Empty for a part that says none, which is most of
         them."""
         return []

@@ -593,8 +593,21 @@ def parts_fields(name: str, param_pairs: tuple[str, ...], json_out: bool):
     default=None,
     help="The bore of the nozzle that prints it, mm. Default: the part's own.",
 )
+@click.option(
+    "--bed",
+    metavar="X,Y",
+    default=None,
+    help="How wide and how deep the bed or the stock it is made on is, mm: a part larger "
+    "than it is said.",
+)
 @click.option("--json-out/--text", default=False, help="As JSON, for a script.")
-def parts_problems(name: str, param_pairs: tuple[str, ...], nozzle: float | None, json_out: bool):
+def parts_problems(
+    name: str,
+    param_pairs: tuple[str, ...],
+    nozzle: float | None,
+    bed: str | None,
+    json_out: bool,
+):
     """What is wrong with a part as drawn, for a part that says (a badge): each
     problem in words, the parameters that would change it, and where on the part it is,
     in the part's own frame. A part with problems is still drawn and still made, so this
@@ -609,8 +622,16 @@ def parts_problems(name: str, param_pairs: tuple[str, ...], nozzle: float | None
         else:
             click.echo(f"{part.name} does not say what is wrong with it as drawn")
         return
+    size = None
+    if bed:
+        try:
+            size = tuple(float(v) for v in bed.split(","))
+        except ValueError:
+            size = ()
+        if len(size) != 2 or min(size) <= 0:
+            raise click.ClickException("--bed wants X,Y: two lengths in mm")
     try:
-        found = part.problems(part.validate_overrides(params), nozzle=nozzle)
+        found = part.problems(part.validate_overrides(params), nozzle=nozzle, bed=size)
     except (ValidationError, ValueError) as exc:
         raise click.ClickException(str(exc)) from None
     if json_out:
