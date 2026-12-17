@@ -1,11 +1,12 @@
 # Liberation
 
-The fonts a badge's word is drawn in, copied in so that a word can be read as outlines,
-as an emoji's shapes are, and drawn the same on a machine that has the fonts installed
-and on one that has not.
+The fonts a badge's word is drawn from (`apothecary/badges/words.py`). A word's letters
+are read as outlines, as an emoji's shapes are, so a word is drawn the same on a machine
+that has the fonts installed and on one that has not, and its size is known before
+anything renders.
 
-These are five of the Liberation Fonts, version 2.1.5: the ones the badge offers
-(`FONTS` in `apothecary/projects/parts/badge.py`).
+These are five of the Liberation Fonts, version 2.1.5: the ones a word is offered in
+(`FONTS` in `apothecary/badges/words.py`).
 
 | File | SHA-256 |
 |---|---|

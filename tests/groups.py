@@ -221,6 +221,7 @@ GROUPS = {
             "test_badge_part.py",
             "test_badge_fonts.py",
             "test_badge_ink.py",
+            "test_badge_marks.py",
             "test_emoji_outline.py",
             "test_preview.py",
             "test_print_tuning.py",
