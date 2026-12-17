@@ -22,7 +22,7 @@ here: run `apothecary problems`.
 - A piece larger than the router's table cut as several files: planned and
   decided, not built ([the plan](docs/plans/split-cuts-2026-12-13.md)). Its
   spoilboard's pin pitch is left to the building.
-- A plan of many pieces is read and no further: pieces placed on sheets, cuts ordered,
+- A plan of many pieces is read and nested and no further: cuts ordered,
   files grouped by end mill and setup, printed pieces on plates and stock kept for a
   site are planned, not built ([the plan](docs/plans/job-planner-2026-12-17.md),
   [docs/planner.md](docs/planner.md#not-built)).

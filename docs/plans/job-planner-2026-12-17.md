@@ -1,6 +1,6 @@
 # A job of many pieces, planned before it is made: a plan
 
-*A plan, dated. Built: slice 1, a plan read ([planner.md](../planner.md)). Built beside it: tiles, one part cut several times
+*A plan, dated. Built: slices 1 and 2, a plan read and nested ([planner.md](../planner.md)). Built beside it: tiles, one part cut several times
 on one piece of stock ([cam.md](../cam.md#tiles)), and a set of badges laid out a gap
 apart ([the badges plan](badges-2026-12-17.md)). Decided: the answers under
 [Decided](#decided).*
@@ -67,6 +67,8 @@ Not there:
 3. **A plan is optimised four ways.** Pieces are nested onto sheets. A file's cuts are
    ordered. Files are grouped by bit and setup. Printed pieces fill plates.
 4. **The plan is read before anything is built.** This document is the first draft.
+5. **Pieces are placed outline against outline**, not as rows of the squares round
+   them.
 
 ## How it goes
 
@@ -84,15 +86,15 @@ A plan is data, kept by the server and never in source.
 ### Nesting onto sheets
 
 Each piece has an outline. A badge's is its plate, as `Ink`. Any other part's is its
-bounds. The outline is set out by half the bit and a gap, and the pieces are placed on
-the fewest sheets of their thickness. A piece is turned where the sheet has no grain and
+bounds. The bit cuts a kerf its own width outside the outline. The pieces are placed on
+the fewest sheets of their thickness, a gap of sheet between two kerfs. A piece is turned where the sheet has no grain and
 the part allows it.
 
 The plan says the share of each sheet used. It says each offcut left as a rectangle,
 since a rectangle is what a later job can use.
 
-Two ways to place are compared in [Open](#open-for-the-slice-that-reaches-it): rows of
-bounds, and outline against outline.
+A piece goes where it touches what is already laid, and a round piece settles into the
+hollow between two others. Where rows of squares hold more, the rows are kept.
 
 ### The order of cuts
 
@@ -157,10 +159,6 @@ is the first to touch a page file.
 
 Each is laid out with its costs and asked, not settled in passing.
 
-- **How pieces are placed.** Rows of bounds are simple to build and to test, and waste
-  the corners round every round ornament. Outline against outline is tighter. It is
-  slower, it has more to test, and it needs the outline of every part and not a badge's
-  alone.
 - **A set of badges.** The planner places each badge of a set itself, or it takes a set
   as one piece laid out by its part.
 - **The hold on a nested sheet.** Tabs, or a skin left under every piece. The badges

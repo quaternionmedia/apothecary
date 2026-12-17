@@ -66,6 +66,14 @@ class Machine(BaseModel):
     y: float = Field(..., gt=0)
 
 
+class Lay(BaseModel):
+    """How cut pieces are laid on a sheet: the sheet left standing between two cuts, and
+    between a cut and the sheet's edge."""
+
+    gap: float = Field(2.0, ge=0, le=50)
+    margin: float = Field(5.0, ge=0, le=100)
+
+
 class Plan(BaseModel):
     """One job of many pieces."""
 
@@ -73,3 +81,4 @@ class Plan(BaseModel):
     pieces: List[Piece] = Field(default_factory=list, max_length=MOST_PIECES)
     stock: Stock = Field(default_factory=Stock)
     machines: List[Machine] = Field(default_factory=list)
+    lay: Lay = Field(default_factory=Lay)

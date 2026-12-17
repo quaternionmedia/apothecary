@@ -3,9 +3,10 @@
 A job makes one part (``apothecary.jobs``). A plan names many pieces, the sheets and the
 filament they may be made from, and the machines that make them. ``models`` is the plan
 as data, ``reading`` says what a plan holds and what is wrong with it before anything is
-placed, and ``example`` is the worked example, a job of emoji ornaments.
+placed, ``example`` is the worked example, a job of emoji ornaments, ``nesting`` lays
+the cut pieces on their sheets and ``drawing`` draws them there.
 
-Nothing here nests, orders or starts anything: docs/plans/job-planner-2026-12-17.md has
+Nothing here orders or starts anything: docs/plans/job-planner-2026-12-17.md has
 the slices that do.
 """
 

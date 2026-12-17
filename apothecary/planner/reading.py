@@ -41,6 +41,8 @@ Kind = Literal[
     "no_filament",  # the plan names no filament
     # What the piece's own part says is wrong with it as drawn.
     "of_the_part",
+    # Nested (nesting.py): pieces the sheets of their thickness have no room left for.
+    "left_over",
 ]
 
 
@@ -54,6 +56,15 @@ class Problem(BaseModel):
     piece: Optional[int] = None
     # Of a part's own problem: the part's name for it.
     of_the_part: Optional[str] = None
+
+
+class Shape(BaseModel):
+    """A cut piece's outline, as its part's cuts cut it round: a circle ``x`` across, or
+    a rectangle ``x`` by ``y``."""
+
+    round: bool
+    x: float
+    y: float
 
 
 class PieceRead(BaseModel):
@@ -72,6 +83,8 @@ class PieceRead(BaseModel):
     # Cut: the end mill its cuts name, across, and the thickness of the stock they name.
     tool: Optional[float] = None
     thickness: Optional[float] = None
+    # Cut: its outline, which the sheet is cut round.
+    outline: Optional[Shape] = None
 
 
 class Thickness(BaseModel):
@@ -113,8 +126,20 @@ def _on(x: float, y: float, machine: Machine) -> bool:
     return (x <= machine.x and y <= machine.y) or (y <= machine.x and x <= machine.y)
 
 
-def _mm(value: float) -> str:
+def mm(value: float) -> str:
+    """A length in words: no more figures than it has."""
     return f"{value:g}"
+
+
+def _outline(cuts, x: float, y: float) -> Shape:
+    """A cut piece's outline: the last of its cuts that cuts it round, a circle or a
+    rectangle. Its size ``x`` by ``y`` where its cuts cut nothing round."""
+    for operation in reversed(cuts.operations):
+        if operation.kind == "disc":
+            return Shape(round=True, x=operation.diameter, y=operation.diameter)
+        if operation.kind == "outline":
+            return Shape(round=False, x=operation.w, y=operation.h)
+    return Shape(round=False, x=x, y=y)
 
 
 def _cut(
@@ -145,27 +170,28 @@ def _cut(
     found: List[Problem] = []
     routers = [m for m in plan.machines if m.kind == "router"]
     x, y = read.x or cuts.stock.x, read.y or cuts.stock.y
+    read.outline = _outline(cuts, x, y)
     if not routers:
         found.append(Problem(kind="no_router", says=f"{read.name}: the plan names no router"))
     elif not any(_on(x, y, router) for router in routers):
         found.append(
             Problem(
                 kind="off_table",
-                says=f"{read.name}: {_mm(x)} by {_mm(y)} mm is larger than every router's table",
+                says=f"{read.name}: {mm(x)} by {mm(y)} mm is larger than every router's table",
             )
         )
     sheets = [s for s in plan.stock.sheets if abs(s.thickness - thickness) < SAME]
     if not sheets:
         found.append(
-            Problem(kind="no_sheet", says=f"{read.name}: no sheet is {_mm(thickness)} mm thick")
+            Problem(kind="no_sheet", says=f"{read.name}: no sheet is {mm(thickness)} mm thick")
         )
     elif not any(_fits(x, y, sheet) for sheet in sheets):
         found.append(
             Problem(
                 kind="too_large",
                 says=(
-                    f"{read.name}: {_mm(x)} by {_mm(y)} mm is larger than every "
-                    f"{_mm(thickness)} mm sheet"
+                    f"{read.name}: {mm(x)} by {mm(y)} mm is larger than every "
+                    f"{mm(thickness)} mm sheet"
                 ),
             )
         )
@@ -183,7 +209,7 @@ def _printed(read: PieceRead, plan: Plan) -> List[Problem]:
             Problem(
                 kind="off_bed",
                 says=(
-                    f"{read.name}: {_mm(read.x)} by {_mm(read.y)} mm is larger than every "
+                    f"{read.name}: {mm(read.x)} by {mm(read.y)} mm is larger than every "
                     "printer's bed"
                 ),
             )
@@ -252,7 +278,7 @@ def _piece(piece: Piece, plan: Plan, root: Path) -> Tuple[PieceRead, List[Proble
         found.extend(problem for way in asked_ways for problem in stops[way])
     if "cut" not in read.ways and piece.made == "either":
         # Its cuts are not the plan's while it cannot be cut.
-        read.tool = read.thickness = None
+        read.tool = read.thickness = read.outline = None
     found.extend(_own(part, numbers, read))
     return read, found
 
@@ -296,8 +322,8 @@ def held(plan: Plan, root: Path = ROOT) -> Held:
                 Problem(
                     kind="sheets_short",
                     says=(
-                        f"the {_mm(row.thickness)} mm pieces cover more than the "
-                        f"{_mm(row.thickness)} mm sheet there is, before any is placed"
+                        f"the {mm(row.thickness)} mm pieces cover more than the "
+                        f"{mm(row.thickness)} mm sheet there is, before any is placed"
                     ),
                 )
             )
@@ -319,7 +345,7 @@ def _made(read: PieceRead) -> str:
     if not read.ways:
         return "not made"
     if read.ways == ["cut"]:
-        return f"cut with a {_mm(read.tool)} mm end mill from {_mm(read.thickness)} mm sheet"
+        return f"cut with a {mm(read.tool)} mm end mill from {mm(read.thickness)} mm sheet"
     if read.ways == ["printed"]:
         return "printed"
     return "cut or printed"
@@ -329,20 +355,20 @@ def lines(found: Held, plan: Plan) -> List[str]:
     """``found`` in words, a line each, as the command prints it."""
     said = [f"{found.name}: {found.count} pieces, {found.cut} cut and {found.printed} printed"]
     for read in found.pieces:
-        size = f" {_mm(read.x)} by {_mm(read.y)} by {_mm(read.z)} mm" if read.x else ""
+        size = f" {mm(read.x)} by {mm(read.y)} by {mm(read.z)} mm" if read.x else ""
         said.append(f"  {read.count} x {read.name}, a {read.part}{size}: {_made(read)}")
     if found.bits:
-        said.append("end mills: " + ", ".join(f"{_mm(bit)} mm" for bit in found.bits))
+        said.append("end mills: " + ", ".join(f"{mm(bit)} mm" for bit in found.bits))
     for row in found.thicknesses:
         share = f"{row.needed / row.there:.0%} of it by area" if row.there else "none of it there"
         said.append(
-            f"{_mm(row.thickness)} mm sheet: {row.pieces} pieces on {row.sheets} "
+            f"{mm(row.thickness)} mm sheet: {row.pieces} pieces on {row.sheets} "
             f"{'sheet' if row.sheets == 1 else 'sheets'}, {share}"
         )
     for filament in plan.stock.filament:
-        said.append(f"filament: {_mm(filament.grams)} g of {filament.profile}")
+        said.append(f"filament: {mm(filament.grams)} g of {filament.profile}")
     for machine in plan.machines:
-        said.append(f"{machine.kind}: {machine.name}, {_mm(machine.x)} by {_mm(machine.y)} mm")
+        said.append(f"{machine.kind}: {machine.name}, {mm(machine.x)} by {mm(machine.y)} mm")
     if found.problems:
         said.append(f"{len(found.problems)} wrong:")
         said.extend(f"  {problem.says}" for problem in found.problems)

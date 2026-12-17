@@ -7,8 +7,9 @@ the value the run computed, and a run that computes another fails here.
 A job makes one part. A **plan** is one job of many pieces of several parts, worked out
 before anything is made ([docs/planner.md](../docs/planner.md)). This page reads a plan:
 what its pieces are as their parts answer for them, what they need, and what is wrong
-before anything is placed. Nothing is nested, ordered or started here.
-[The plan](../docs/plans/job-planner-2026-12-17.md) has the slices that do.
+before anything is placed. It then lays the cut pieces on their sheets. Nothing is
+ordered or started here. [The plan](../docs/plans/job-planner-2026-12-17.md) has the
+slices that do.
 
 ## The ornament job
 
@@ -126,10 +127,75 @@ a file of it back:
     >>> print(CliRunner().invoke(cli, ["plan", "read", file]).output.splitlines()[0])
     ornaments: 12 pieces, 6 cut and 6 printed
 
+## Nested onto sheets
+
+`nest` lays the cut pieces on the sheets of their thickness. A piece's outline is what
+its part's cuts cut it round: a badge's is a circle.
+
+    >>> from apothecary.planner.nesting import nest
+    >>> from apothecary.planner import nesting
+    >>> found.pieces[0].outline
+    Shape(round=True, x=20.0, y=20.0)
+    >>> nested = nest(plan)
+    >>> print("\n".join(nesting.lines(nested)[:5]))
+    2 mm birch plywood, 300 by 200 mm, sheet 1: 2 pieces, 1% of it
+      🎄 small at 17, 17
+      🎄 small at 17, 43.056
+      left: 271 by 200 mm from 29, 0
+      left: 29 by 144.94 mm from 0, 55.06
+
+The first tree's middle is 17 mm in from the sheet's front-left corner: half its 20 mm,
+the 2 mm kerf its end mill cuts round it, and the plan's 5 mm margin. The second is a
+tree, two kerfs and the plan's 2 mm gap farther back, and a hair more: a circle is laid
+as a polygon that holds it, so two round pieces are never nearer than asked.
+
+    >>> (plan.lay.gap, plan.lay.margin)
+    (2.0, 5.0)
+    >>> a, b = nested.sheets[0].placed
+    >>> round(b.y - a.y - (20 + 2 + 2 + 2), 3)
+    0.056
+
+What is left of a sheet is said as rectangles no kerf reaches, since a rectangle is
+what a later job can use.
+
+Pieces are laid outline against outline. Sixty trees settle into one another's hollows,
+and reach less far across the sheet than straight rows of them would:
+
+    >>> sixty = Plan.model_validate(plan.model_dump())
+    >>> sixty.pieces[0].count = 60
+    >>> sheet = nest(sixty).sheets[0]
+    >>> (len(sheet.placed), [(o.x0, o.x, o.y) for o in sheet.offcuts])
+    (60, [(222.28, 77.72, 200.0)])
+    >>> rows = nesting.lay(sixty, held(sixty), squares=True).sheets[0]
+    >>> max(p.x + p.w / 2 + p.tool for p in rows.placed)
+    237.0
+
+Hollows are not always closer. On a sheet that holds an exact number of rows, rows hold
+more, so the pieces are laid both ways and the closer laying is kept
+([docs/planner.md](../docs/planner.md#nested-onto-sheets)).
+
+Two hundred trees are more than the sheet holds. What has no room is left over, and
+said:
+
+    >>> many_nested = nest(many)
+    >>> (len(many_nested.sheets[0].placed), [p.says for p in many_nested.problems])
+    (84, ['🎄 small: 116 left over, with no room on a 2 mm sheet'])
+
+`apothecary plan nest FILE` prints a nest, and with `--svg` draws it: each sheet with
+its pieces, the kerf round each, and its offcuts.
+
+    >>> picture = os.path.join(os.path.dirname(file), "ornaments.svg")
+    >>> done = CliRunner().invoke(cli, ["plan", "nest", file, "--svg", picture])
+    >>> done.output.splitlines()[1]
+    '  🎄 small at 17, 17'
+    >>> with open(picture, encoding="utf-8") as drawn:
+    ...     drawn.read().count('class="piece"')
+    6
+
 ## What this does not show
 
-Pieces placed on their sheets, a file's cuts in order, the files grouped by end mill
+A file's cuts in order, the files grouped by end mill
 and setup, and printed pieces on their plates: each is a slice of
 [the plan](../docs/plans/job-planner-2026-12-17.md) not built. A piece made either way
-is not yet given to one machine. A machine is named on the plan by its size, and a
+is not yet given to one machine, and is not placed on a sheet. A machine is named on the plan by its size, and a
 site's own machines are not read.

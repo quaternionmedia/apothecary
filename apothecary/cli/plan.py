@@ -2,7 +2,8 @@
 
 ``apothecary plan example`` writes the worked example, a job of emoji ornaments, as the
 JSON a plan is kept as. ``apothecary plan read FILE`` says what a plan holds and what is
-wrong with it before anything is placed (``apothecary/planner``).
+wrong with it before anything is placed, and ``apothecary plan nest FILE`` lays its cut
+pieces on its sheets (``apothecary/planner``).
 """
 
 from __future__ import annotations
@@ -13,7 +14,8 @@ from pathlib import Path
 import click
 from pydantic import ValidationError
 
-from ..planner import Plan, held, lines, ornaments
+from ..planner import Plan, held, lines, nesting, ornaments
+from ..planner.drawing import svg
 from .utils import safe_echo
 
 EXAMPLES = {"ornaments": ornaments}
@@ -36,6 +38,16 @@ def plan_example(name: str):
     safe_echo(EXAMPLES[name]().model_dump_json(indent=2))
 
 
+def _plan_in(file: Path) -> Plan:
+    """The plan in ``file``, or the command stopped saying which field is no plan's."""
+    try:
+        return Plan.model_validate_json(file.read_text(encoding="utf-8"))
+    except ValidationError as refused:
+        first = refused.errors()[0]
+        where = ".".join(str(step) for step in first["loc"]) or "the file"
+        raise click.ClickException(f"{file} is no plan: {where}: {first['msg']}") from None
+
+
 @plan.command("read", short_help="What a plan holds, and what is wrong with it.")
 @click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--json-out/--text", default=False, help="As JSON, for a script.")
@@ -44,15 +56,36 @@ def plan_read(file: Path, json_out: bool):
     mills and the sheet its cut pieces need, and what is wrong before anything is
     placed. A plan with problems is still read, so this exits 0 whatever it lists. A
     file that is no plan is refused."""
-    try:
-        read = Plan.model_validate_json(file.read_text(encoding="utf-8"))
-    except ValidationError as refused:
-        first = refused.errors()[0]
-        where = ".".join(str(step) for step in first["loc"]) or "the file"
-        raise click.ClickException(f"{file} is no plan: {where}: {first['msg']}") from None
+    read = _plan_in(file)
     found = held(read)
     if json_out:
         click.echo(json.dumps(found.model_dump(mode="json"), indent=2, ensure_ascii=False))
         return
     for line in lines(found, read):
+        safe_echo(line)
+
+
+@plan.command("nest", short_help="A plan's cut pieces laid on its sheets.")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--json-out/--text", default=False, help="As JSON, for a script.")
+@click.option(
+    "--svg",
+    "drawn",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=None,
+    help="Also draw the sheets with their pieces to this file.",
+)
+def plan_nest(file: Path, json_out: bool, drawn: Path | None):
+    """Lay the cut pieces of the plan in FILE on its sheets, outline against outline:
+    each sheet with its pieces and where each lies from the sheet's front-left corner,
+    the share of the sheet they cover, and the offcuts left. Pieces no sheet has room
+    for are said, and this exits 0 whatever it lists. Nothing is cut."""
+    read = _plan_in(file)
+    nested = nesting.nest(read)
+    if drawn is not None:
+        drawn.write_text(svg(nested), encoding="utf-8")
+    if json_out:
+        click.echo(json.dumps(nested.model_dump(mode="json"), indent=2, ensure_ascii=False))
+        return
+    for line in nesting.lines(nested):
         safe_echo(line)
