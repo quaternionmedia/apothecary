@@ -202,10 +202,14 @@ def test_read_again_reads_a_reading_filed_at_the_bench_since(page: Page, url: st
 
 
 @pytest.mark.e2e
-def test_a_part_with_no_circuit_has_no_circuit_cell(page: Page, url: str):
+def test_a_part_with_no_circuit_has_its_circuit_cell_greyed_saying_so(page: Page, url: str):
+    """The cell is in its seat on every part of the parts folder, and greyed where no
+    circuit is kept beside the part, with the sentence the window says."""
     open_garage(page, url)
     rings.on_row(page, "printer_1", "Part", "View")
-    assert "Circuit" not in rings.labels(page)
+    seats, greyed = rings.by_label(page), rings.greyed(page)
+    assert "Circuit" in seats
+    assert "ender3 has no circuit kept" in greyed[str(seats["Circuit"])]
 
 
 @pytest.mark.e2e

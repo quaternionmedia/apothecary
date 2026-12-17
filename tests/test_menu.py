@@ -2356,8 +2356,9 @@ def test_part_holds_the_loop_edit_keeping_its_address():
 
 def test_a_part_whose_pieces_move_has_its_motion_under_view_after_fit():
     """Told by the server that the part declares a motion (``PartSeen.motion``), its
-    ring's Part › View ends in Motion: the window, then its controls (widgets/motion.js).
-    After Fit, so no cell of View moves; a part told nothing has none."""
+    ring's Part › View has Motion after Fit: the window, then its controls
+    (widgets/motion.js). A part told nothing has the cell in the same seat, greyed, with
+    why, and none of the controls: no cell of View moves with what a part has."""
     from apothecary.menu import PartSeen, PictureContext, carried_by
 
     garage = _garage()
@@ -2372,8 +2373,10 @@ def test_a_part_whose_pieces_move_has_its_motion_under_view_after_fit():
         "Fit",
         "Motion",
         "Feedback",
+        "Badge",
+        "Circuit",
     ]
-    assert [(c.label, c.action) for c in view.children[-2].children] == [
+    assert [(c.label, c.action) for c in view.children[4].children] == [
         ("Motion", "part:motion:open"),
         ("Play", "part:motion:play"),
         ("Back", "part:motion:back"),
@@ -2384,16 +2387,27 @@ def test_a_part_whose_pieces_move_has_its_motion_under_view_after_fit():
     assert address_of(moving, "part:fit") == address_of(still, "part:fit")
     assert address_of(moving, "part:motion:play") == address_of(moving, "part:fit")[:-1] + "96"
     assert "part:motion:play" not in set(every_action([still]))
+    greyed = next(c for c in still.options[-1].children if c.label == "View").children[4]
+    assert (greyed.label, greyed.id, greyed.enabled, greyed.children) == (
+        "Motion",
+        "part:motion",
+        False,
+        None,
+    )
+    assert greyed.why == (
+        "footpedal declares no motion: its pieces do not move against one another"
+    )
+    assert greyed.cell == view.children[4].cell
     for verb in ("open", "play", "back", "step", "reset", "bought"):
         assert carried_by(f"part:motion:{verb}").name == "VIEWER"
 
 
 def test_a_part_that_is_made_has_its_cabinet_under_view_after_motion():
     """Part › View › Feedback, on a part that is made: the part's cabinet in Part › Feedback,
-    then what is done to the piece chosen there. After Motion, so no cell of View moves; a
-    part's View has room for it however full its ring is. A camera, a board, a machine
-    drawn as a part, anything inside a printer, and a piece made from a picture -- no part's
-    -- have none."""
+    then what is done to the piece chosen there. After Motion, in the same seat on every
+    part of the parts folder: a board, a machine drawn as a part and anything inside a
+    printer have it greyed, with why. A camera and a piece made from a picture, no part's,
+    have none."""
     from apothecary.menu import PartSeen, PictureContext, carried_by
 
     garage = _garage()
@@ -2405,7 +2419,7 @@ def test_a_part_that_is_made_has_its_cabinet_under_view_after_motion():
 
     ring = on("footpedal", printers=["printer_1"])
     view = next(c for c in _group(ring, "Part").children if c.label == "View")
-    feedback = view.children[-1]
+    feedback = view.children[5]
     assert (feedback.label, feedback.id) == ("Feedback", "feedback")
     assert [(c.label, c.action) for c in feedback.children] == [
         ("Feedback", "feedback:open"),
@@ -2425,21 +2439,43 @@ def test_a_part_that_is_made_has_its_cabinet_under_view_after_motion():
     assert all(carried_by(c.action).name == "VIEWER" for c in acts)
     still = on("footpedal", part=PartSeen(editable=True, motion=True))
     assert address_of(still, "part:fit") == address_of(ring, "part:fit")
-    assert address_of(still, "feedback:open")[:-2] == address_of(ring, "feedback:open")[:-2]
+    assert address_of(still, "feedback:open") == address_of(ring, "feedback:open")
     # With no printer pinned it is there all the same: the cabinet holds what was made
     # wherever, and Feedback is the door to it.
     assert "feedback:open" in set(every_action([on("footpedal")]))
+
+    def cabinet(ring):
+        view = next(c for c in _group(ring, "Part").children if c.label == "View")
+        return next((c for c in view.children if c.label == "Feedback"), None)
+
+    # No piece of these is made: the cell is in its seat, greyed, and says why.
+    for path, told, why in (
+        (
+            "printer_1",
+            {"printers": ["printer_1"]},
+            "printer_1 is a machine: no piece is made of it",
+        ),
+        (
+            "printer_1.frame_system.mainboard",
+            {"printers": ["printer_1"]},
+            "mainboard is part of a printer: no piece is made of it",
+        ),
+        ("cnc_router", {}, "cnc_router is a machine: no piece is made of it"),
+        (
+            "footpedal",
+            {"part": PartSeen(editable=True, board=True)},
+            "footpedal is a board: it is bought, not made",
+        ),
+    ):
+        greyed = cabinet(on(path, **told))
+        assert (greyed.enabled, greyed.why, greyed.children) == (False, why, None), path
+        assert greyed.cell == feedback.cell, path
+    # A camera and a piece made from a picture are no part of the parts folder.
     for path, told in (
-        ("printer_1", {"printers": ["printer_1"]}),
-        ("printer_1.frame_system.mainboard", {"printers": ["printer_1"]}),
         ("footpedal", {"camera_parts": ["footpedal"]}),
-        ("cnc_router", {}),
         ("disc_1", {"made": ["disc_1"], "words": ["disc"], "printers": ["printer_1"]}),
     ):
         assert "feedback:open" not in set(every_action([on(path, **told)])), path
-    assert "feedback:open" not in set(
-        every_action([on("footpedal", part=PartSeen(editable=True, board=True))])
-    )
 
 
 def test_a_part_s_ring_holds_its_scad_editor_too():
@@ -2466,8 +2502,14 @@ def test_a_part_s_ring_holds_its_scad_editor_too():
         ("Fullscreen", "part:fullscreen"),
         ("Ghost", "part:ghost"),
         ("Fit", "part:fit"),
+        # The windows that are for some pieces only, always in these seats: the pedal's
+        # cabinet, and the three it has nothing for, each greyed with the act that opens it.
+        ("Motion", "part:motion:open"),
         ("Feedback", "feedback"),
+        ("Badge", "part:badge:open"),
+        ("Circuit", "circuit:open"),
     ]
+    assert [c.enabled for c in view.children[4:]] == [False, True, False, False]
     assert [(c.label, c.action or c.id) for c in history.children] == [
         ("Undo", "part:undo"),
         ("Redo", "part:redo"),

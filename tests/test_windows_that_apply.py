@@ -204,3 +204,62 @@ class TestTheCanvasRing:
 
 def test_a_verdict_that_does_not_apply_is_a_refusal_with_words():
     assert Verdict(ok=False, why=NOTHING_SELECTED).why.startswith("nothing is selected")
+
+
+def _view(ring):
+    part = next(o for o in ring.options if o.label == "Part")
+    return next(c for c in part.children if c.label == "View").children
+
+
+class TestAPiecesRing:
+    """Part › View on a part of the parts folder: Motion, Feedback, the Badge and Circuit
+    are cells always, in their seats, and one whose window does not apply is greyed with
+    the sentence the window says."""
+
+    SEATS = [
+        ("SCAD editor", 8),
+        ("Fullscreen", 6),
+        ("Ghost", 2),
+        ("Fit", 4),
+        ("Motion", 9),
+        ("Feedback", 3),
+        ("Badge", 1),
+        ("Circuit", 7),
+    ]
+
+    @staticmethod
+    def _on(site: str, path: str, part: PartSeen, **told):
+        on = Context(pointing=Pointing.NODE, targets=[path])
+        return resolve(on, sites.store.get(site), picture=PictureContext(part=part, **told))
+
+    @pytest.mark.parametrize("motion", [False, True])
+    @pytest.mark.parametrize("badge", [False, True])
+    @pytest.mark.parametrize("circuit", [False, True])
+    def test_no_cell_moves_with_what_the_part_has(self, motion, badge, circuit):
+        seen = PartSeen(motion=motion, badge=badge, circuit=circuit)
+        cells = _view(self._on(UNIVERSE, "dust_port", seen))
+        assert [(c.label, c.cell) for c in cells] == self.SEATS
+        assert [c.enabled for c in cells[4:]] == [motion, True, badge, circuit]
+
+    def test_a_greyed_cell_says_what_the_window_says(self):
+        """One answer: the cell's why is the answer's, for the same piece told the same."""
+        seen = PartSeen(circuit=True)
+        about = PictureContext(part=seen, printers=["printer_1"])
+        node = next(n for n in sites.store.get(GARAGE).children if n.name == "cnc_router")
+        answer = part_windows("cnc_router", node, about)
+        cells = {
+            c.label: c for c in _view(self._on(GARAGE, "cnc_router", seen, printers=["printer_1"]))
+        }
+        for label, window in zip(
+            ("Motion", "Feedback", "Badge", "Circuit"), PART_WINDOWS, strict=True
+        ):
+            assert cells[label].enabled is answer[window].ok, label
+            assert cells[label].why == answer[window].why, label
+        assert cells["Circuit"].children, "a window that applies keeps its ring"
+        assert cells["Motion"].children is None and cells["Motion"].action == "part:motion:open"
+
+    def test_a_camera_and_a_made_piece_have_none_of_the_four_greyed(self):
+        """Neither is a part of the parts folder: its View has no cell for a window it
+        could never have."""
+        camera = self._on(GARAGE, "esp32_blink", PartSeen(), camera_parts=["esp32_blink"])
+        assert [c.label for c in _view(camera)] == ["Fit"]

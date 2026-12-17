@@ -2239,6 +2239,19 @@ def _airgap(show: Option) -> Option:
     )
 
 
+def _where_it_applies(cell: Option, verdict: Verdict) -> Option:
+    """``cell``, a window's ring under Part › View, as it stands where the window applies
+    to the piece; where it does not, a cell of its id and label in its seat that cannot
+    be chosen and says why. Its act is the one that opens the window, the first of the
+    ring it stands for."""
+    if verdict.ok:
+        return cell
+    opens = cell
+    while opens.children:
+        opens = opens.children[0]
+    return Option(id=cell.id, label=cell.label, action=opens.action, enabled=False, why=verdict.why)
+
+
 def _motion() -> Option:
     """Part › View › Motion: the Motion window opened on the part, then its controls,
     which the page hands to it (widgets/motion.js): Play plays the motion and pauses
@@ -3105,23 +3118,22 @@ def _node_ring(
         if part_of_the_folder:
             view.append(Option(id="part:ghost", label="Ghost", action="part:ghost"))
         view.append(Option(id="part:fit", label="Fit", action="part:fit"))
-        # A part whose pieces move: its Motion window and the window's controls
-        # (widgets/motion.js). After Fit, so no cell of View moves.
-        if seen is not None and seen.motion:
-            view.append(_motion())
-        # The part's cabinet, Part › Feedback, on a part that is made -- not a camera, a
-        # board, a machine, or anything inside a printer. After Motion, so no cell of View
-        # moves.
-        if part and not in_a_printer:
+        # The Part's windows that are for some pieces only, after Fit: Motion, a part's
+        # pieces moved (widgets/motion.js); Feedback, the cabinet of a part that is made;
+        # the Badge and its buttons (widgets/badge.js); and Circuit, the board of a part
+        # a circuit is kept beside. On a part of the parts folder all four are cells,
+        # always, in these seats, so none moves with what the part has: one whose
+        # window does not apply is greyed and says why, in the sentence ⊞ Windows and
+        # the window itself say (``part_windows``). A camera or a piece made from a
+        # picture has Feedback alone, where it is made.
+        if seen is not None:
+            applies = part_windows(path, node, picture)
+            for cell, window in zip(
+                (_motion(), _feedback(), _badge(), _circuit()), PART_WINDOWS, strict=True
+            ):
+                view.append(_where_it_applies(cell, applies[window]))
+        elif part and not in_a_printer:
             view.append(_feedback())
-        # The badge: its Badge window and the window's buttons (widgets/badge.js). After
-        # Feedback, so no cell of View moves.
-        if seen is not None and seen.badge:
-            view.append(_badge())
-        # The part's board, Part › Circuit, on a part a circuit is kept beside. After
-        # Badge, so no cell of View moves.
-        if seen is not None and seen.circuit:
-            view.append(_circuit())
         verbs.append(Option(id="part:view", label="View", children=view))
         verbs.append(
             Option(
