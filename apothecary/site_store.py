@@ -168,14 +168,17 @@ class SiteStore:
         where the site's code puts it; its device and its lens stay, and so do
         the pictures it took (``apothecary/vision/cameras.py``). A node a person
         renamed keeps its name: what was kept under it moved with it
-        (``apothecary/renames.py``)."""
+        (``apothecary/renames.py``). A piece kept at numbers of its own, and what a
+        machine is fitted with, stay as kept (``apothecary/as_built.py``): they are
+        how the piece is built, not where it was put."""
         factory, _validator = self._entry(name)
-        from . import renames
+        from . import as_built, renames
         from .vision.cameras import stand
         from .vision.views import forget_made
 
         site = factory()
         renames.stand(name, site)
+        as_built.stand(name, site)
         forget_made(name)
         stand(name, site, back=True)
         self._sites[name] = site

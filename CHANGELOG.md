@@ -378,6 +378,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- A site reset leaves what is kept for its pieces as built: a machine stood back where the site's code puts it still has the tool, nozzle and axis kept for it, and its guards read them. Reset built the site with its parts' own numbers while the kept ones stayed on disk, until a restart ([doc](docs/cnc.md#the-machines-size-and-changing-it)).
 - Every print's start sets the feed rate and the flow to the file's own (`M220 S100`, `M221 S100`), so a percentage left on the printer does not carry into the next print.
 - A print cancelled or paused while it lays plastic draws the plastic back and raises the nozzle off the part before the heat goes or the hold begins, and a resume puts it back. The nozzle was left hot on the part.
 - A slice that probes the bed first no longer holds the nozzle at its temperature through the bed's wait and the probe: the nozzle stands by and is heated after the probe. The head goes back where the start had it after the probe, so the first prime line is drawn at the bed's edge and not where the probe ended.
