@@ -191,6 +191,22 @@ class Params(BaseModel):
         description="Stock beyond the face on every side (the router's)",
         json_schema_extra=MM,
     )
+    heavy_stroke: float = Field(
+        0.15,
+        ge=0,
+        le=1,
+        description="A face's strokes are said to be heavy past this share of the face "
+        "across: an eye's width as it starts, 0 for never",
+        examples=[0.05],
+    )
+    heavy_gap: float = Field(
+        1.0,
+        ge=0,
+        le=5,
+        description="Two parts of a face are said to be crowded closer than this many "
+        "strokes: 0 for never",
+        examples=[3.0],
+    )
 
     @field_validator("text")
     @classmethod
@@ -230,8 +246,10 @@ class Params(BaseModel):
 # three; a word is printed alone.
 OF_EVERY_KIND: Tuple[str, ...] = ("kind", "thickness", "depth", "hang_hole")
 OF_A_CUT: Tuple[str, ...] = ("tool", "skin", "stock_margin")
+# What is said of a face's strokes, each a number a person sets.
+OF_A_STROKE: Tuple[str, ...] = ("heavy_stroke", "heavy_gap")
 OF_KIND: Dict[str, Tuple[str, ...]] = {
-    "face": ("face", "diameter", "stroke", *OF_A_CUT),
+    "face": ("face", "diameter", "stroke", *OF_A_CUT, *OF_A_STROKE),
     "emoji": ("emoji", "diameter", *OF_A_CUT),
     "word": ("text", "font", "width", "height", "text_size"),
 }
@@ -333,7 +351,9 @@ class BadgePart(BasePart):
         p = Params(**(params or {}))
         bore = nozzle or (self.print_settings.nozzle_diameter if self.print_settings else None)
         names = {**_FIELD[p.kind], **_FIELD_OF_ANY, "tool": "tool"}
-        found = badge_of(p).problems(nozzle=bore, tool=p.tool)
+        found = badge_of(p).problems(
+            nozzle=bore, tool=p.tool, heavy_stroke=p.heavy_stroke, heavy_gap=p.heavy_gap
+        )
         if mesh is not None:
             found = [*found, *mesh_problems(mesh)]
         return [

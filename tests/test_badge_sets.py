@@ -165,19 +165,17 @@ def test_each_badge_s_own_problems_are_said_of_that_badge_where_it_stands():
     )
     made = BadgeSet(badges=[disc(), blob], gap=4)
     found = made.problems(nozzle=0.4)
-    assert kinds(found) == ["merged", "merged", "off_plate"]
+    assert kinds(found) == ["merged", "merged", "heavy", "off_plate"]
     assert all(p.badge == 1 and p.mark == 0 for p in found)
-    assert found[0].says == (
-        "badge 2: the left eye and the mouth of the face run into one another"
-    )
+    assert found[0].says == ("badge 2: the left eye and the mouth of the face run into one another")
     assert found[0].fields == ["badges.1.marks.0.stroke", "badges.1.marks.0.size"]
     middle = made.stands()[1]
     assert middle == (40, 15)
-    off = found[2].where
+    off = found[3].where
     assert off.min[0] > middle[0] and off.max[0] > middle[0] + 6  # past its plate's right edge
     assert off.min[1] < middle[1] < off.max[1]
     # The same face alone and level leaves its plate below.
-    alone = blob.badge.problems(nozzle=0.4)[2].where
+    alone = blob.badge.problems(nozzle=0.4)[3].where
     assert alone.min[1] < 0 and alone.min[0] < 6 < alone.max[0]
 
 

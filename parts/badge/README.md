@@ -39,6 +39,7 @@ follows another by itself. What is wrong with it is said, and it is still made:
 | | |
 |---|---|
 | `merged` | two parts of the mark run into one another: an eye and the mouth, two letters |
+| `heavy` | a face's strokes are heavy for it, before anything runs together: wider than an eye, or a stroke closer to another part of the face than it is wide |
 | `off_plate` | the mark leaves the plate, or the hanging hole breaks the plate's edge |
 | `too_wide`, `too_tall` | a word wider or taller than its plate, with both sizes |
 | `at_edge`, `at_hole` | ink within a nozzle's line of the plate's edge or the hanging hole, or into the hole |
@@ -53,6 +54,12 @@ serves them; with `variant` naming a render the cache holds, that render's mesh 
 too. What is too fine is what a round tool of that width does not reach: a whole piece it
 does not go into, or a line it leaves at least as large as its own square. A corner's tip
 is not counted.
+
+Where a stroke starts to be heavy is the badge's own to set, in two fields that draw
+nothing: `heavy_stroke`, the share of the face across past which a stroke is heavy (an
+eye's width as it starts), and `heavy_gap`, how many strokes of room a stroke keeps to
+another part of the face (one as it starts). Nought turns either off. A face at the
+numbers `sized` gives is never heavy, and an open face has no stroke to be.
 
 ## Made
 

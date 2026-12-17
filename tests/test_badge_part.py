@@ -66,13 +66,15 @@ def test_it_is_built_in_python_and_its_tracked_scad_is_that_at_the_defaults():
     } <= built
 
 
-def test_its_sixteen_fields_say_one_mark_on_one_plate():
-    """The fields are what they were, so a badge kept before is still drawn: a face as
-    wide as its round plate, an emoji a share of it, a word in the middle of what its
-    plate has right of the hanging hole."""
+def test_its_fields_say_one_mark_on_one_plate_and_the_sixteen_it_had_are_as_they_were():
+    """The sixteen fields a badge had are what they were, so a badge kept before is still
+    drawn: a face as wide as its round plate, an emoji a share of it, a word in the
+    middle of what its plate has right of the hanging hole. Two more say where a face's
+    stroke starts to be heavy, and draw nothing."""
     assert list(Params.model_fields) == [
         "kind", "face", "emoji", "text", "font", "diameter", "width", "height", "text_size",
         "thickness", "depth", "stroke", "tool", "hang_hole", "skin", "stock_margin",
+        "heavy_stroke", "heavy_gap",
     ]  # fmt: skip
     smile = badge_of(Params())
     assert smile.plate == Plate.round(80, 6) and smile.depth == 2
@@ -314,9 +316,10 @@ def test_a_badge_is_drawn_as_asked_and_what_is_wrong_is_said_in_its_own_fields()
     values = DEFAULT.validate_overrides({"diameter": 12})
     assert "polygon(" in geometry_scad(DEFAULT, values)
     found = DEFAULT.problems(values)
-    assert kinds(found) == ["merged", "merged", "off_plate"]
+    assert kinds(found) == ["merged", "merged", "heavy", "off_plate"]
     assert found[0].says == "the left eye and the mouth of the face run into one another"
-    assert found[0].fields == ["stroke", "diameter"] and found[2].fields == ["diameter", "stroke"]
+    assert found[0].fields == ["stroke", "diameter"] and found[3].fields == ["diameter", "stroke"]
+    assert found[2].fields == ["stroke", "diameter"]
     assert found[0].where.at == pytest.approx((3.77, 7.0), abs=0.1)
     assert DEFAULT.problems() == [] and DEFAULT.has_problems
     for diameter in badge.SIZES.values():
@@ -326,6 +329,23 @@ def test_a_badge_is_drawn_as_asked_and_what_is_wrong_is_said_in_its_own_fields()
     assert kinds(wide) == ["too_wide"] and wide[0].fields == ["text_size", "text", "width", "font"]
     tall = DEFAULT.problems({"kind": "word", "text_size": 60})
     assert kinds(tall) == ["too_wide", "too_tall"] and tall[1].fields == ["text_size", "height"]
+
+
+def test_a_heavy_stroke_is_said_by_the_part_and_its_two_numbers_are_fields_of_its_own():
+    """The 80 mm face made 20 mm by its diameter alone reads as a blob, and the part says
+    so three times over: its strokes wider than an eye, and the mouth crowding each eye.
+    Where each rule starts is a field, shown for a face, and nought turns it off."""
+    heavy = [p for p in DEFAULT.problems({"diameter": 20}) if p.kind == "heavy"]
+    assert len(heavy) == 3 and all(p.fields == ["stroke", "diameter"] for p in heavy)
+    assert all(p.machine is None and p.where is not None for p in heavy)
+    quiet = {"diameter": 20, "heavy_stroke": 0, "heavy_gap": 0}
+    assert "heavy" not in kinds(DEFAULT.problems(quiet))
+    assert len([p for p in DEFAULT.problems({"diameter": 20, "heavy_gap": 0}) if p.kind == "heavy"]) == 1
+    assert {"heavy_stroke", "heavy_gap"} <= DEFAULT.applies({"kind": "face"})
+    assert not {"heavy_stroke", "heavy_gap"} & DEFAULT.applies({"kind": "word"})
+    assert Params().heavy_stroke == 0.15 and Params().heavy_gap == 1.0
+    # They draw nothing and cut nothing.
+    assert geometry_scad(DEFAULT, quiet) == geometry_scad(DEFAULT, {"diameter": 20})
 
 
 def test_a_hanging_hole_that_reaches_what_is_drawn_is_said_and_the_badge_still_drawn():
@@ -356,7 +376,7 @@ def test_what_is_too_fine_is_said_for_the_part_s_nozzle_and_the_tool_it_names():
     assert "0.4 mm nozzle" in found[0].says and found[0].fields == ["diameter"]
     assert "1 mm tool" in found[1].says and found[1].fields == ["diameter", "tool"]
     assert "0.8 mm nozzle" in DEFAULT.problems(tiny, nozzle=0.8)[0].says
-    (eyes,) = DEFAULT.problems({"diameter": 20})
+    (eyes,) = [p for p in DEFAULT.problems({"diameter": 20}) if p.kind == "too_fine"]
     assert (eyes.machine, eyes.fields) == ("router", ["diameter", "stroke", "tool"])
     with pytest.raises(Refused, match="narrower than the 6 mm tool"):
         DEFAULT.cuts({"diameter": 20})
@@ -411,7 +431,7 @@ def test_a_render_the_cache_holds_has_its_mesh_read_for_its_problems(tmp_path, m
     assert answer.status_code == 200 and answer.json()["mesh"] == key
     assert answer.json()["params"] == {"diameter": 12.0}
     assert [p["kind"] for p in answer.json()["problems"]] == [
-        "merged", "merged", "off_plate", "not_closed",
+        "merged", "merged", "heavy", "off_plate", "not_closed",
     ]  # fmt: skip
     assert "4 edges of it are not shared by two faces" in answer.json()["problems"][-1]["says"]
 

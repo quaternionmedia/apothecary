@@ -9,6 +9,12 @@ The kinds:
 
 - ``merged``: two marks run into one another, or two parts of one mark do (a face's eye
   and its mouth, two letters).
+- ``heavy``: a face's strokes are heavy for the face, so that it reads as a blob before
+  anything runs together. Two rules say so, each with a number a person may set and
+  each on as it starts: the stroke is wider than ``heavy_stroke`` of the face across,
+  which as it starts is an eye's width; or a stroke stands closer to another part of
+  the face than ``heavy_gap`` strokes, which as it starts is one. Nought turns either
+  off.
 - ``off_plate``: a mark's ink leaves the plate. ``too_wide`` and ``too_tall`` say the
   same of a word, with its width or its height beside its plate's.
 - ``at_edge``, ``at_hole``: ink comes closer to the plate's edge, or to its hanging
@@ -44,12 +50,14 @@ from typing import Iterable, List, Literal, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, computed_field
 
+from . import faces
 from .badge import Badge
 from .ink import Ink
 from .marks import Face, Word
 
 Kind = Literal[
     "merged",
+    "heavy",
     "off_plate",
     "too_wide",
     "too_tall",
@@ -70,6 +78,10 @@ REACH = 0.4
 TOUCH = 0.001
 # A line as wide as its tool is cut by it: only one narrower by more than this share is fine.
 SPARE = 0.002
+# A face's stroke is heavy past this share of the face across, as it starts: as wide as
+# an eye. And two parts of a face are crowded closer than this many strokes.
+HEAVY_STROKE = faces.EYE / 2
+HEAVY_GAP = 1.0
 
 
 class Where(BaseModel):
@@ -158,12 +170,17 @@ def _fine(ink: Ink, width: float) -> Ink:
 
 
 def problems(
-    badge: Badge, nozzle: Optional[float] = None, tool: Optional[float] = None
+    badge: Badge,
+    nozzle: Optional[float] = None,
+    tool: Optional[float] = None,
+    heavy_stroke: float = HEAVY_STROKE,
+    heavy_gap: float = HEAVY_GAP,
 ) -> List[Problem]:
     """What is wrong with ``badge`` as drawn, a mark at a time, then mark against mark.
     ``nozzle`` is the bore of the nozzle that prints it, ``tool`` the end mill that cuts
     it, each across in millimetres: the lines too fine for either are said where it is
-    named."""
+    named. ``heavy_stroke`` and ``heavy_gap`` are where a face's stroke starts to be
+    heavy (``HEAVY_STROKE``, ``HEAVY_GAP``); nought for either is never."""
     found: List[Problem] = []
     plate = badge.plate
     edge = plate.outline()
@@ -223,6 +240,9 @@ def problems(
                         where=_where(badge, both),
                     )
                 )
+
+        if isinstance(mark, Face):
+            found.extend(_heavy(badge, i, parts, heavy_stroke, heavy_gap))
 
         # Ink off the plate; else ink that comes too near its edge.
         off = ink.less(edge)
@@ -294,6 +314,70 @@ def problems(
                     )
                 )
     return found
+
+
+def _heavy(badge: Badge, i: int, parts, share: float, room: float) -> List[Problem]:
+    """A face whose strokes are heavy for it: wider than ``share`` of the face across,
+    or a stroke and another part of the face closer than ``room`` strokes and not yet
+    run together (which is ``merged``). A face with no stroke, the open one, is never
+    heavy."""
+    mark, name = badge.marks[i], _called(badge, i)
+    stroked = faces.strokes(mark.size / 2, mark.face)
+    if not stroked:
+        return []
+    found: List[Problem] = []
+    fields = _of(i, "stroke", "size")
+    limit = share * mark.size
+    if share and mark.stroke > limit * (1 + SPARE):
+        drawn = Ink()
+        for part in parts:
+            if not _round(part, mark):
+                drawn = drawn.also(part.ink)
+        found.append(
+            Problem(
+                kind="heavy",
+                says=f"the strokes of {name} are {mark.stroke:g} mm wide, heavy for a face "
+                f"{mark.size:g} mm across: over {limit:g} mm they are wider than "
+                + ("an eye" if abs(share - HEAVY_STROKE) < 1e-9 else f"{share:g} of the face"),
+                fields=fields,
+                mark=i,
+                where=_where(badge, drawn),
+            )
+        )
+    reach = room * mark.stroke
+    if room:
+        for k, a in enumerate(parts):
+            for b in parts[k + 1 :]:
+                if _round(a, mark) and _round(b, mark):
+                    continue  # two holes: no stroke stands between them
+                if a.ink.inset(-TOUCH).meet(b.ink):
+                    continue  # run together already: that is said as merged
+                near = a.ink.inset(-reach * (1 - SPARE)).meet(b.ink)
+                if near:
+                    between = near.also(b.ink.inset(-reach * (1 - SPARE)).meet(a.ink))
+                    found.append(
+                        Problem(
+                            kind="heavy",
+                            says=f"{a.name} and {b.name} of {name} stand closer than "
+                            + ("a stroke is wide" if room == 1 else f"{room:g} strokes are wide")
+                            + f", {mark.stroke:g} mm: they read as one",
+                            fields=fields,
+                            mark=i,
+                            where=_where(badge, between),
+                        )
+                    )
+    return found
+
+
+def _round(part, mark) -> bool:
+    """Whether a part of a face is a hole and no stroke: an eye that does not wink, an
+    open mouth."""
+    box = part.ink.box()
+    if box is None:
+        return True
+    wide, high = box[2] - box[0], box[3] - box[1]
+    across = faces.MOUTH if part.name == "the mouth" else faces.EYE
+    return abs(wide - high) < 1e-6 and abs(wide - across * mark.size / 2) < 1e-6
 
 
 def _off_plate(badge: Badge, i: int, ink: Ink, off: Ink) -> List[Problem]:

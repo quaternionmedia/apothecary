@@ -59,8 +59,12 @@ class Badge(BaseModel):
 
         return BadgeScad(badge=self)
 
-    def problems(self, nozzle: Optional[float] = None, tool: Optional[float] = None):
-        """What is wrong with the badge as drawn (``apothecary/badges/problems.py``)."""
+    def problems(
+        self, nozzle: Optional[float] = None, tool: Optional[float] = None, **rules: float
+    ):
+        """What is wrong with the badge as drawn (``apothecary/badges/problems.py``).
+        ``rules`` are the numbers a person may set for it: ``heavy_stroke``,
+        ``heavy_gap``."""
         from .problems import problems
 
-        return problems(self, nozzle=nozzle, tool=tool)
+        return problems(self, nozzle=nozzle, tool=tool, **rules)

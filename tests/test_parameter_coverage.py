@@ -83,9 +83,15 @@ def _cut(part, params):
         return str(refused)
 
 
+def _said(part, params):
+    """What is said to be wrong with the part at ``params``, for a part that says."""
+    return [p.model_dump() for p in part.problems(params)] if part.has_problems else None
+
+
 def _reaches(part, field: str) -> bool:
     """Whether moving ``field`` changes the SCAD a part built by Python geometry
-    generates, the interfaces it declares or how it is cut, from its defaults or from
+    generates, the interfaces it declares, how it is cut or what is said to be wrong
+    with it (a number that sets where a problem starts draws nothing), from its defaults or from
     one of its presets, or from either with one of its choices chosen otherwise (a field
     that applies to one kind of the part, where no preset is of that kind): a move the
     part refuses there is no move, a number is tried a step either side of one, for a
@@ -114,10 +120,16 @@ def _reaches(part, field: str) -> bool:
                 moved = part.validate_overrides({**at, field: move})
             except ValueError:
                 continue
-            if (geometry_scad(part, moved), part.interfaces(moved or None), _cut(part, moved)) != (
+            if (
+                geometry_scad(part, moved),
+                part.interfaces(moved or None),
+                _cut(part, moved),
+                _said(part, moved),
+            ) != (
                 geometry_scad(part, before),
                 part.interfaces(before or None),
                 _cut(part, before),
+                _said(part, before),
             ):
                 return True
     return False

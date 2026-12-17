@@ -62,8 +62,8 @@ def test_a_face_made_smaller_by_its_diameter_alone_runs_together_and_off_its_pla
     mouth leaves the plate. Each is said with the numbers that would change it and where
     it is, in the badge's frame: the plate's box from (0, 0)."""
     found = face(across=12).problems(nozzle=0.4)
-    assert kinds(found) == ["merged", "merged", "off_plate"]
-    left, right, off = found
+    assert kinds(found) == ["merged", "merged", "heavy", "off_plate"]
+    left, right, _, off = found
     assert left.says == "the left eye and the mouth of the face run into one another"
     assert right.says == "the right eye and the mouth of the face run into one another"
     assert left.fields == ["marks.0.stroke", "marks.0.size"] and left.mark == 0
@@ -133,9 +133,65 @@ def test_ink_finer_than_the_nozzle_or_the_tool_is_said_of_the_machine_it_matters
     assert face().problems(tool=6) == []
     (thin,) = face(stroke=3).problems(tool=6)
     assert thin.says == "the face is finer than the 6 mm tool that cuts it in 1 place"
-    (eyes,) = face(across=20, stroke=6).problems(tool=6)
+    (eyes,) = [p for p in face(across=20, stroke=6).problems(tool=6) if p.kind == "too_fine"]
     assert eyes.says == "the face is finer than the 6 mm tool that cuts it in 2 places"
     assert word(size=4, width=40, height=12).problems(tool=6) == []
+
+
+def test_a_face_s_strokes_heavy_for_it_are_said_before_anything_runs_together():
+    """The 80 mm face's strokes on a 20 mm face: nothing runs together and nothing leaves
+    the plate, and it reads as a blob. Two rules say so, each on as it starts: the
+    stroke is wider than an eye, and the mouth stands closer to each eye than a stroke
+    is wide. Each names the stroke and the face's size, is no machine's alone, and has
+    its place."""
+    found = face(across=20).problems(nozzle=0.4)
+    assert kinds(found) == ["heavy", "heavy", "heavy"]
+    wide, left, right = found
+    assert wide.says == (
+        "the strokes of the face are 6 mm wide, heavy for a face 20 mm across: over 3 mm "
+        "they are wider than an eye"
+    )
+    assert left.says == (
+        "the left eye and the mouth of the face stand closer than a stroke is wide, 6 mm: "
+        "they read as one"
+    )
+    assert all(p.fields == ["marks.0.stroke", "marks.0.size"] for p in found)
+    assert all(p.machine is None and p.mark == 0 for p in found)
+    assert wide.where.max[1] < 10 < left.where.max[1]  # the mouth; up to the eye
+    assert left.where.at[0] < 10 < right.where.at[0]
+    # Each rule has its number, and nought turns it off.
+    assert kinds(face(across=20).problems(heavy_stroke=0)) == ["heavy", "heavy"]
+    assert kinds(face(across=20).problems(heavy_gap=0)) == ["heavy"]
+    assert face(across=20).problems(heavy_stroke=0, heavy_gap=0) == []
+    assert face(across=20).problems(heavy_stroke=0.4, heavy_gap=0.25) == []
+    loose = face(across=60).problems(heavy_gap=3)
+    assert kinds(loose) == ["heavy", "heavy"]
+    assert "closer than 3 strokes are wide" in loose[0].says
+    assert "wider than 0.05 of the face" in face().problems(heavy_stroke=0.05)[0].says
+
+
+def test_where_a_stroke_turns_heavy_is_each_face_s_own_and_an_open_face_s_never():
+    """A stroke exactly an eye wide is not heavy, and a hair more is. By the gap, the grin
+    is said first and the frown last. A face with no stroke is never heavy, however its
+    numbers stand, and two eyes are never crowded by a stroke that is not between them."""
+    assert face(across=40).problems() == []  # 6 of 40: an eye's width exactly
+    assert kinds(face(across=39).problems(heavy_gap=0)) == ["heavy"]
+
+    def crowded(which: str, share: float) -> bool:
+        badge = face(across=40, stroke=share * 40, which=which)
+        return bool(badge.problems(heavy_stroke=0))
+
+    first = {}
+    for which in ("grin", "wink", "smile", "neutral", "frown"):
+        first[which] = next(s / 1000 for s in range(80, 260, 2) if crowded(which, s / 1000))
+    assert first == pytest.approx(
+        {"grin": 0.114, "wink": 0.134, "smile": 0.158, "neutral": 0.184, "frown": 0.20},
+        abs=0.003,
+    )
+    assert face(across=20, which="open").problems() == []
+    assert "the left eye and the right eye" not in " ".join(
+        p.says for p in face(across=20).problems()
+    )
 
 
 def test_a_character_the_font_has_no_shape_for_is_said():
