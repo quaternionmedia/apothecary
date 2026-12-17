@@ -80,8 +80,8 @@ include = ["apothecary*"]
 
 [tool.setuptools.package-data]
 # The viewer's scripts, styles and vendored three.js are served from the package;
-# the wiring's catalogue entries are read from it, and the emoji font a badge is drawn
-# from (apothecary/fonts/noto-emoji, under its own licence).
+# the wiring's catalogue entries are read from it, and the fonts a badge is drawn from
+# (apothecary/fonts, each under its own licence).
 apothecary = ["static/**/*", "wiring/catalogue/*.json", "fonts/**/*"]
 
 [tool.pytest.ini_options]
