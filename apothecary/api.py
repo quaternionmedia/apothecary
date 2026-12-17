@@ -46,6 +46,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
 from . import as_built, cabinet, jobs, layer_settings, renames, sites, switching
+from .cam import service as cam_service
 from .cam.api import router as cam_router
 from .core import OpenSCADObject
 from .docs_site import router as docs_router
@@ -2945,6 +2946,25 @@ def _controller_said(site_name: str, path: str, thing: str) -> Optional[dict]:
     return said if isinstance(said, dict) and "set" in said else None
 
 
+def _file_written_for(file_id: str) -> Optional[Dict[str, Dict[str, Any]]]:
+    """What a kept file was written for, by slot: a toolpath's end mill, a slice's nozzle,
+    from the record kept beside it. Registered on ``firmware.devices.WRITTEN_FOR``."""
+    cut = cam_service.get_record(file_id)
+    if cut is not None:
+        return {"tool": {"diameter": float(cut.tool.diameter), "flutes": int(cut.tool.flutes)}}
+    sliced = slicing.get_record(file_id)
+    if sliced is not None:
+        bore = next((s.value for s in sliced.settings if s.name == "nozzle_diameter"), None)
+        bore = bore[0] if isinstance(bore, (list, tuple)) and bore else bore
+        try:
+            return {"nozzle": {"diameter": float(bore)}}
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+firmware_devices.WRITTEN_FOR.append(_file_written_for)
+cam_service.MACHINE_ON_PORT.append(machine_on_port)
 switching.BUSY.append(_job_on_machine)
 switching.CONTROLLER.append(_controller_said)
 

@@ -115,6 +115,7 @@ GROUPS = {
             "test_board_by_part.py",
             "test_rotary_module.py",
             "test_firmware_rotary.py",
+            "test_written_for.py",
             "test_can_js.py",
             "test_can_now.py",
             "test_control_loops.py",

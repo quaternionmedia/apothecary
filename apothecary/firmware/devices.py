@@ -1039,6 +1039,24 @@ FittedOnPort = Callable[[str, str], Optional[dict]]
 FITTED_ON_PORT: List[FittedOnPort] = []
 
 
+# What a kept file was written for, by slot: api.py registers the toolpath's and the
+# slice's records, as it does the site's answers. A file's id to the numbers of each slot
+# it was written with (``{"tool": {"diameter": 6.0, "flutes": 2}}``), or None for a file
+# nothing recorded: one a person uploaded.
+WrittenFor = Callable[[str], Optional[Dict[str, Dict[str, object]]]]
+WRITTEN_FOR: List[WrittenFor] = []
+
+
+def written_for(file_id: str) -> Dict[str, Dict[str, object]]:
+    """What the kept file ``file_id`` was written for, by slot (``WRITTEN_FOR``); empty
+    where nothing recorded it."""
+    for answer in WRITTEN_FOR:
+        said = answer(file_id)
+        if said:
+            return said
+    return {}
+
+
 def fitted_on_port(port: str, slot: str) -> Optional[dict]:
     """What fills ``slot`` of the machine on ``port``, as the site says (``FITTED_ON_PORT``);
     None where nothing says."""
@@ -2814,6 +2832,7 @@ def _start_print(
     cached = state.cached_device(port)
     _file_fits(file, port, machine_kind(cached))
     can.raise_for(can.turns_unfitted(file, port), "file")
+    can.raise_for(can.written_for_another(file, port), "file")
     if machine_kind(cached) == grbl.MACHINE:
         unplaced = grbl.not_placed(link)
         if unplaced:

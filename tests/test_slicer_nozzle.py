@@ -99,6 +99,11 @@ def test_a_slice_takes_the_slicers_machine_for_the_nozzle_fitted(fake_orcaslicer
     assert "the profile's own is for 0.4 mm" in machine["note"]
     assert _setting(wide, "process profile")["value"] == "0.20mm Standard @Creality Ender3 0.6"
     assert _setting(wide, "nozzle_diameter")["value"] in ("0.6", ["0.6"], 0.6)
+    # The file says which nozzle it was written for, and a job reads that before it
+    # starts (firmware/can.py, written_for_another).
+    from apothecary import api
+
+    assert api._file_written_for(wide["file_id"]) == {"nozzle": {"diameter": 0.6}}
     said = client.get("/slicer/nozzle", params=WHERE).json()
     assert said["machine"] == "Creality Ender-3 0.6 nozzle"
     assert said["process"] == "0.20mm Standard @Creality Ender3 0.6"

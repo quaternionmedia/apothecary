@@ -177,6 +177,48 @@ def turns_unfitted(file: Any, port: str) -> Optional[str]:
     return None
 
 
+def _differs(written: Any, fitted: Any) -> bool:
+    if isinstance(written, (int, float)) and isinstance(fitted, (int, float)):
+        return abs(float(written) - float(fitted)) > 1e-6
+    return written != fitted
+
+
+def written_for_another(file: Any, port: str) -> Optional[str]:
+    """A file written for one tool or nozzle, where the machine on ``port`` has another
+    fitted now, as its site says: its passes, feeds and lines were worked out for what
+    is no longer there. Each slot the file's record names (``devices.written_for``) is
+    set beside what fills it. A file nothing recorded, and a board pinned to no machine,
+    have nothing said of them and are let through."""
+    from . import devices
+
+    if file is None:
+        return None
+    for slot, numbers in devices.written_for(file.id).items():
+        fitted = devices.fitted_on_port(port, slot)
+        if fitted is None:
+            continue
+        if not fitted.get("fitted", True):
+            return (
+                f"{file.name} was written for a {slot} the machine has not fitted now: fit "
+                "it and switch the machine to it (Switch), or write the file again"
+            )
+        other = {k: v for k, v in numbers.items() if k in fitted and _differs(v, fitted[k])}
+        if other:
+            was = ", ".join(
+                f"{k} {v:g}" if isinstance(v, float) else f"{k} {v}" for k, v in other.items()
+            )
+            now = ", ".join(
+                f"{k} {fitted[k]:g}" if isinstance(fitted[k], float) else f"{k} {fitted[k]}"
+                for k in other
+            )
+            return (
+                f"{file.name} was written for a {slot} of {was}, and the machine has "
+                f"{now} fitted now: switch the machine back to it (Switch), or write the "
+                "file again for what is fitted"
+            )
+    return None
+
+
 def file_problem(file: Any, file_id: str) -> Optional[str]:
     """A file that may not be sent at all, on any machine."""
     if file is None:
@@ -411,7 +453,11 @@ def start_refusal(f: Facts, file: Any = None, file_id: Optional[str] = None):
     if why:
         return Refusal("held", why)
     if file is not None:
-        why = misfit(file, f.port, f.kind) or turns_unfitted(file, f.port)
+        why = (
+            misfit(file, f.port, f.kind)
+            or turns_unfitted(file, f.port)
+            or written_for_another(file, f.port)
+        )
         if why:
             return Refusal("file", why)
     if f.kind == grbl.MACHINE and f.link is not None:

@@ -167,6 +167,9 @@ def load(
     before = ([*kept.before, kept.loaded] if kept else [])[-HISTORY:]
     record = LoadedFile(site=site, printer=printer, loaded=now, before=before)
     write_whole(_path(site, printer), record.model_dump_json(indent=2))
+    from .. import as_built
+
+    as_built.told(site, printer)
     return record
 
 

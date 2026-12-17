@@ -50,7 +50,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from . import as_built, rack, renames
+from . import as_built, rack, renames, surfaces
 from .hierarchy import Assembly, find_node_by_path
 from .state_folder import state_dir, write_whole
 
@@ -812,3 +812,27 @@ def switch(
     fitted_now = not isinstance(now.value, dict) or now.value.get("fitted", True)
     said["settle"] = now.settle if now.settle and fitted_now and now.now != thing.now else None
     return said
+
+
+def _snapshot(asked: Dict[str, str]) -> Dict[str, Any]:
+    """The ``switches`` surface read: the machine at ``path`` of ``site`` as it is
+    switched, as ``describe`` answers."""
+    from . import sites
+
+    name = asked["site"]
+    return describe(name, sites.store.get(name), sites.store.programmed(name), asked["path"])
+
+
+surfaces.register(
+    surfaces.Surface(
+        name=as_built.SWITCHES,
+        frame="none",
+        about="what a machine is switched between by hand, what each thing is now and its "
+        "setups; told when anything of a machine is kept",
+        snapshot=_snapshot,
+        takes=("site", "path"),
+        needs=("site", "path"),
+        tells=True,
+        owner=__name__,
+    )
+)

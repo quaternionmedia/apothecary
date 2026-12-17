@@ -423,3 +423,75 @@ def test_a_setup_of_a_printer_holds_its_filament_and_a_plate_that_has_a_name():
     back = _set_up("printer_1", "petg-glass").json()
     assert [line["thing"] for line in back["switched"]] == ["filament"]
     assert _setups("printer_1")["petg-glass"]["now"] is True
+
+
+def test_a_toolpath_and_a_job_follow_the_switch_by_the_board_s_pin(family_bench, monkeypatch):
+    """The readers a switch must reach on a real bench: a toolpath asked with a port alone
+    is written for the machine that port drives, the file it writes is started only while
+    that tool is fitted, and a machine with a job running is not switched."""
+    from apothecary import api
+    from apothecary.firmware import can, devices
+    from apothecary.simulated import ROUTER as PORT
+
+    _rack("three-mm", ROUTER, "tool", diameter=3, flutes=1)
+    _switch("cnc_router", thing="tool", option="rack:three-mm")
+    cut = client.post("/cam/cut", json={"part": "router_coupon", "port": PORT})
+    assert cut.status_code == 200, cut.text
+    record = cut.json()
+    assert (record["tool"]["diameter"], record["tool"]["flutes"]) == (3.0, 1)
+    assert (record["router"]["site"], record["router"]["path"]) == ("garage", "cnc_router")
+    assert api._file_written_for(record["file_id"]) == {"tool": {"diameter": 3.0, "flutes": 1}}
+    assert devices.written_for(record["file_id"])["tool"]["diameter"] == 3.0
+
+    kept = devices.print_file(record["file_id"])
+    assert can.written_for_another(kept, PORT) is None
+    _switch("cnc_router", thing="tool", option="shipped")
+    said = can.written_for_another(kept, PORT)
+    assert "written for a tool of diameter 3, flutes 1" in said
+    assert "the machine has diameter 6, flutes 2 fitted now" in said
+
+    class Running:
+        finished, kind = None, "cut"
+
+    monkeypatch.setitem(devices._PRINTS, PORT, Running())
+    assert "a cut is running on it" in _said()["busy"]
+    assert _switch("cnc_router", thing="rotary", option="on").status_code == 409
+    assert _switch("printer_1", thing="probe", option="off").status_code == 200
+    Running.finished = "ended"
+    assert _said()["busy"] is None
+
+
+def test_every_keeper_tells_the_pages_that_follow_a_machine_was_switched():
+    """A page holds what it read of a machine. Whoever keeps something of one says so on
+    the ``switches`` surface, whichever route it was kept through, and the page reads the
+    machine again."""
+    import asyncio
+
+    from apothecary import bed_shims, surfaces
+
+    async def follow():
+        following = surfaces.subscribe(["switches"])
+        try:
+            _switch("cnc_router", thing="rotary", option="on")
+            # Selected's Keep here, which is no switch, is told the same.
+            client.put(
+                "/sites/garage/nodes/cnc_router/built", json={"params": {"tool_diameter": 3}}
+            )
+            client.delete("/sites/garage/nodes/cnc_router/built")
+            _switch("printer_1", thing="filament", option="Creality Generic PETG")
+            bed_shims.keep_position("garage", "printer_1", "plate_front_left", 5, 5)
+            got, _missed = await following.next(1.0)
+            return [(e["key"], e["body"]["path"]) for e in got]
+        finally:
+            following.close()
+
+    assert asyncio.run(follow()) == [
+        ("garage", "cnc_router"),
+        ("garage", "cnc_router"),
+        ("garage", "cnc_router"),
+        ("garage", "printer_1"),
+        ("garage", "printer_1"),
+    ]
+    read = client.get("/surfaces/switches", params={"site": "garage", "path": "cnc_router"})
+    assert read.status_code == 200, read.text
+    assert [t["id"] for t in read.json()["snapshot"]["things"]][0] == "tool"

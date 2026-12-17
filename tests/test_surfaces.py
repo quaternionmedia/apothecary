@@ -37,6 +37,7 @@ OWNED = {
     "pictures": ("none", "apothecary.routes.pictures"),
     "projector": ("bed_mm", "apothecary.routes.projector"),
     "recordings": ("none", "apothecary.routes.recordings"),
+    "switches": ("none", "apothecary.switching"),
     "tune": ("none", "apothecary.firmware.loops"),
     "whiteboard_marks": ("picture_fractions", "apothecary.routes.marks"),
 }

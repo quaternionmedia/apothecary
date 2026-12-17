@@ -945,6 +945,7 @@ def keep_position(site: str, printer: str, what: str, x: float, y: float) -> dic
     mine[group] = now
     held[f"{site}/{printer}"] = mine
     write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
     label = next((s.label for s in bed.screws if s.name == what), None)
     said = (
         f"{label} kept at X {x:.2f}, Y {y:.2f}"
@@ -964,6 +965,14 @@ def plate_json(plate: Mapping) -> Optional[dict]:
         out["width"] = round(br["x"] - fl["x"], 2)
         out["depth"] = round(br["y"] - fl["y"], 2)
     return out
+
+
+def _told(site: str, printer: str) -> None:
+    """A printer's plate or screws were kept: said on the ``switches`` surface, so a page
+    showing what the printer has reads it again (``as_built.told``)."""
+    from . import as_built
+
+    as_built.told(site, printer)
 
 
 PLATE_ID = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,39}$")
@@ -1029,6 +1038,7 @@ def name_plate(site: str, printer: str, plate_id: str, name: str) -> dict:
     mine["plates"] = named
     held[f"{site}/{printer}"] = mine
     write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
     return named[plate_id]
 
 
@@ -1045,6 +1055,7 @@ def use_plate(site: str, printer: str, plate_id: str) -> dict:
     mine["plate"] = {c: dict(named[c]) for c in PLATE_CORNERS}
     held[f"{site}/{printer}"] = mine
     write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
     return named
 
 
@@ -1059,6 +1070,7 @@ def forget_plate(site: str, printer: str, plate_id: str) -> bool:
     mine["plates"] = named
     held[f"{site}/{printer}"] = mine
     write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
     return True
 
 

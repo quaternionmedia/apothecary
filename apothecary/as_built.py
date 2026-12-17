@@ -31,9 +31,22 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from . import renames
+from . import renames, surfaces
 from .hierarchy import Assembly, find_node_by_path
 from .state_folder import state_dir, write_whole
+
+# The surface that says a machine was switched (``apothecary/switching.py`` declares it):
+# what it is fitted with kept or let go here, a filament loaded, a plate put on it.
+SWITCHES = "switches"
+
+
+def told(site: str, path: str) -> None:
+    """Say that what the machine at ``path`` of ``site`` has was changed, to every page
+    following the ``switches`` surface: each then reads the machine again instead of
+    holding what it read before. Said by whoever keeps it; nothing where no server
+    declared the surface (a command writing the state folder by itself)."""
+    if SWITCHES in surfaces.names():
+        surfaces.changed(SWITCHES, key=site, body={"site": site, "path": path})
 
 
 class Refused(ValueError):
@@ -225,6 +238,7 @@ def keep(
     pieces[key] = held
     _write(site_name, pieces)
     apply(node, checked, find_node_by_path(programmed, path))
+    told(site_name, path)
     return held
 
 
