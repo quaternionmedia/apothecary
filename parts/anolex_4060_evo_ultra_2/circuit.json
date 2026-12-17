@@ -789,7 +789,7 @@
       "kind": "act",
       "power": "on",
       "between": [],
-      "words": "With no cable plugged in, look for the controller on Wi-Fi and open its page: on a network of its own where it makes one, or at its address on the house's network where it joins that.",
+      "words": "With no cable plugged in, look for the controller on Wi-Fi and open its page: on a network of its own where it makes one, or at its address on the house's network where it joins that. Leave this check untaken where the radio is turned off, as its `$I` said when it last answered (No Wifi): no page opens then on a sound board.",
       "outcomes": [
         {
           "name": "up",

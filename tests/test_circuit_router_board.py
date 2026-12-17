@@ -95,3 +95,10 @@ def test_the_router_s_wifi_check_looks_on_the_house_s_network_too():
     # A controller that joins the house's network makes none of its own.
     wifi = record.of(ROUTER).check("wifi")
     assert "house's network" in wifi.words
+
+
+def test_the_router_s_wifi_check_is_left_untaken_where_the_radio_is_off():
+    # No page opens on a sound board whose radio is off, and absent would rule it out.
+    board_ = record.of(ROUTER)
+    assert "untaken where the radio is turned off" in board_.check("wifi").words
+    assert "absent" not in board_.mode("board-sound").allows["wifi"]
