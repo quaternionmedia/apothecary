@@ -47,7 +47,10 @@ follows another by itself. What is wrong with it is said, and it is still made:
 | `not_closed` | a render whose mesh has an edge two faces do not share |
 
 Each says what is wrong in words, the fields that would change it, and the box round its
-place on the plate, in the part's frame. What is too fine is what a round tool of that width does not reach: a whole piece it
+place on the plate, in the part's frame. `apothecary parts problems badge -p diameter=12`
+says them at the command line, and `GET /parts/badge/problems?params={"diameter":12}`
+serves them; with `variant` naming a render the cache holds, that render's mesh is read
+too. What is too fine is what a round tool of that width does not reach: a whole piece it
 does not go into, or a line it leaves at least as large as its own square. A corner's tip
 is not counted.
 

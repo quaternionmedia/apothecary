@@ -577,6 +577,58 @@ def parts_fields(name: str, param_pairs: tuple[str, ...], json_out: bool):
         click.echo("every field applies at these numbers")
 
 
+@parts.command("problems", short_help="What is wrong with a part as drawn, at its values.")
+@click.argument("name", metavar="NAME[@PRESET]")
+@click.option(
+    "--param",
+    "-p",
+    "param_pairs",
+    multiple=True,
+    metavar="NAME=VALUE",
+    help="Override a part parameter first. Repeatable.",
+)
+@click.option(
+    "--nozzle",
+    type=click.FloatRange(min=0, min_open=True),
+    default=None,
+    help="The bore of the nozzle that prints it, mm. Default: the part's own.",
+)
+@click.option("--json-out/--text", default=False, help="As JSON, for a script.")
+def parts_problems(name: str, param_pairs: tuple[str, ...], nozzle: float | None, json_out: bool):
+    """What is wrong with a part as drawn, for a part that says (a badge): each
+    problem in words, the parameters that would change it, and where on the part it is,
+    in the part's own frame. A part with problems is still drawn and still made, so this
+    exits 0 whatever it lists; `apothecary problems` is the other thing, everything open
+    in the repository. ``NAME@PRESET`` stands the part at one of its presets, which
+    ``-p`` goes over."""
+    part, params, _ = _named_at(name)
+    params.update(parse_param_overrides(part, param_pairs))
+    if not part.has_problems:
+        if json_out:
+            click.echo("[]")
+        else:
+            click.echo(f"{part.name} does not say what is wrong with it as drawn")
+        return
+    try:
+        found = part.problems(part.validate_overrides(params), nozzle=nozzle)
+    except (ValidationError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from None
+    if json_out:
+        click.echo(json.dumps([p.model_dump(mode="json") for p in found], indent=2))
+        return
+    if not found:
+        click.echo(f"{part.name}: nothing is wrong with it as drawn")
+        return
+    for problem in found:
+        whose = f" ({problem.machine})" if problem.machine else ""
+        click.echo(f"{problem.kind}{whose}: {problem.says}")
+        if problem.fields:
+            click.echo(f"    change {', '.join(problem.fields)}")
+        if problem.where:
+            (x0, y0), (x1, y1) = problem.where.min, problem.where.max
+            click.echo(f"    at {x0:g},{y0:g} to {x1:g},{y1:g}")
+
+
 def _interfaces_named(spec: str):
     """(``part[@preset]``, [interfaces]) for ``part[@preset]`` or ``part[@preset].interface``."""
     part, params, interface = _named_at(spec)

@@ -145,7 +145,8 @@ A word wider than its plate is drawn running off it, and said with both widths:
     ...     print(problem.says)
     the word is 299.2 mm wide and runs off its plate, 120 mm wide
 
-A badge with problems is still made. What the
+`apothecary parts problems badge -p diameter=12` says the same at the command line, and
+`GET /parts/badge/problems` serves it. A badge with problems is still made. What the
 router refuses so that a tool does not break stays refused, as above.
 
 ## Who makes it

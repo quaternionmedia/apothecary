@@ -9,11 +9,13 @@ the command line."""
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from pathlib import Path
 
 import pytest
+from click.testing import CliRunner
 from fastapi.testclient import TestClient
 
 from apothecary.api import app
@@ -358,6 +360,84 @@ def test_what_is_too_fine_is_said_for_the_part_s_nozzle_and_the_tool_it_names():
     assert (eyes.machine, eyes.fields) == ("router", ["diameter", "stroke", "tool"])
     with pytest.raises(Refused, match="narrower than the 6 mm tool"):
         DEFAULT.cuts({"diameter": 20})
+
+
+def test_its_problems_are_served_beside_its_parameters():
+    """`GET /parts/badge/problems`: the values as Parameters stages them, and each
+    problem with its fields and its place. A part that says none answers none, values the
+    model refuses are 422, and a variant the cache does not hold is 404."""
+    none = client.get("/parts/badge/problems")
+    assert none.status_code == 200
+    assert none.json() == {"part": "badge", "params": {}, "says": True, "mesh": None, "problems": []}
+    small = client.get("/parts/badge/problems", params={"params": json.dumps({"diameter": 12})})
+    assert small.status_code == 200 and small.json()["params"] == {"diameter": 12.0}
+    first = small.json()["problems"][0]
+    assert first["kind"] == "merged" and first["fields"] == ["stroke", "diameter"]
+    assert first["mark"] == 0 and first["machine"] is None
+    assert set(first["where"]) == {"min", "max", "at"} and len(first["where"]["at"]) == 2
+    # An emoji at its defaults is finer than the 6 mm tool it names, and than a 2 mm nozzle.
+    emoji = json.dumps({"kind": "emoji"})
+    own = client.get("/parts/badge/problems", params={"params": emoji})
+    assert [p["machine"] for p in own.json()["problems"]] == ["router"]
+    coarse = client.get("/parts/badge/problems", params={"params": emoji, "nozzle": 2})
+    assert [p["machine"] for p in coarse.json()["problems"]] == ["printer", "router"]
+    assert client.get("/parts/rotary_text/problems").json()["says"] is False
+    assert client.get("/parts/badge/problems", params={"params": "{"}).status_code == 400
+    assert client.get("/parts/badge/problems", params={"params": "[1]"}).status_code == 400
+    through = client.get("/parts/badge/problems", params={"params": json.dumps({"depth": 9})})
+    assert through.status_code == 422 and "goes through it" in through.json()["detail"]
+    unknown = client.get("/parts/badge/problems", params={"params": json.dumps({"radius": 9})})
+    assert unknown.status_code == 422 and "unknown parameter(s): radius" in unknown.json()["detail"]
+    missing = client.get("/parts/badge/problems", params={"variant": "0123456789abcdef01234567"})
+    assert missing.status_code == 404 and "is cached" in missing.json()["detail"]
+    assert client.get("/parts/no_such_part/problems").status_code == 404
+
+
+def test_a_render_the_cache_holds_has_its_mesh_read_for_its_problems(tmp_path, monkeypatch):
+    """With `variant`, the render's values are the ones asked about and its mesh is
+    read: an edge of it two faces do not share is a problem of its own."""
+    from apothecary.meshes import write_stl
+    from apothecary.projects.parts import variants
+
+    key = "0123456789abcdef01234567"
+    corner = [((0, 0, 0), (1, 0, 0), (0, 1, 0)), ((0, 0, 0), (0, 1, 0), (0, 0, 1))]
+    stl = tmp_path / f"{key}.stl"
+    write_stl(corner, stl)
+    monkeypatch.setattr(
+        variants, "read_variant", lambda part, k, *a, **kw: {"params": {"diameter": 12}}
+    )
+    monkeypatch.setattr(variants, "variant_paths", lambda part, k, *a, **kw: (stl, stl))
+    answer = client.get("/parts/badge/problems", params={"variant": key})
+    assert answer.status_code == 200 and answer.json()["mesh"] == key
+    assert answer.json()["params"] == {"diameter": 12.0}
+    assert [p["kind"] for p in answer.json()["problems"]] == [
+        "merged", "merged", "off_plate", "not_closed",
+    ]  # fmt: skip
+    assert "4 edges of it are not shared by two faces" in answer.json()["problems"][-1]["says"]
+
+
+def test_apothecary_parts_problems_says_them_at_the_command_line():
+    from apothecary.cli import cli as main
+
+    run = CliRunner().invoke
+    small = run(main, ["parts", "problems", "badge", "-p", "diameter=12"])
+    assert small.exit_code == 0, small.output
+    assert small.output.splitlines()[:3] == [
+        "merged: the left eye and the mouth of the face run into one another",
+        "    change stroke, diameter",
+        "    at 3.326,6.899 to 4.223,7.106",
+    ]
+    assert "off_plate: the face leaves the plate" in small.output
+    fine = run(main, ["parts", "problems", "badge"])
+    assert fine.output.strip() == "badge: nothing is wrong with it as drawn" and fine.exit_code == 0
+    word = run(main, ["parts", "problems", "badge@word", "-p", "text_size=60", "--json-out"])
+    assert [p["kind"] for p in json.loads(word.output)] == ["too_wide", "too_tall"]
+    coarse = run(main, ["parts", "problems", "badge", "-p", "kind=emoji", "--nozzle", "2"])
+    assert coarse.output.startswith("too_fine (printer): the emoji is finer than the 2 mm nozzle")
+    other = run(main, ["parts", "problems", "rotary_text"])
+    assert other.output.strip() == "rotary_text does not say what is wrong with it as drawn"
+    refused = run(main, ["parts", "problems", "badge", "-p", "depth=9"])
+    assert refused.exit_code != 0 and "goes through it" in refused.output
 
 
 def test_a_hanging_hole_is_bored_where_the_plate_has_it():

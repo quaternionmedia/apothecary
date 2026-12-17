@@ -416,7 +416,9 @@ render and fails on drift, and `apothecary parts interfaces NAME` lists them.
 that can say. It returns a list, each a `kind`, what is wrong in words (`says`), the
 part's own `fields` that would change it, and `where` on the part it is, as a box in the
 part's frame. Nothing is refused for having problems: the part is drawn as asked and
-still made. The badge is the one that says so far
+still made. `GET /parts/{name}/problems` serves it for a set of values, with a cached
+render's mesh read too where `variant` names one, and `apothecary parts problems
+NAME[@PRESET]` says it. The badge is the one that says so far
 ([parts/badge](../parts/badge/README.md#what-is-wrong-with-it-as-drawn)).
 
 **`bought(params)`** is what the part needs and does not print. It returns a list of

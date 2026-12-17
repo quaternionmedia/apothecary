@@ -152,6 +152,7 @@ from .routes.machines import router as machines_router
 from .routes.marks import router as marks_router
 from .routes.motion import router as motion_router
 from .routes.part_edits import router as part_edits_router
+from .routes.part_problems import router as part_problems_router
 from .routes.pictures import router as pictures_router
 from .routes.procedures import router as procedures_router
 from .routes.projector import router as projector_router
@@ -354,6 +355,8 @@ app.include_router(part_edits_router)
 app.include_router(interfaces_router)
 # A part's motion, sampled into the table the page plays (apothecary/motion.py).
 app.include_router(motion_router)
+# What is wrong with a part as drawn, for a set of its values (apothecary/badges).
+app.include_router(part_problems_router)
 # A site's layers as they were set: each one's colour and opacity (layer_settings.py).
 app.include_router(layer_settings_router)
 # A printer's bed readings and the shims that level it, and what they fit (docs/bed-shims.md).
