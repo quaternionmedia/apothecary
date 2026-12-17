@@ -90,6 +90,9 @@ class Thing(BaseModel):
     options: List[Option] = Field(default_factory=list)
     settle: Optional[str] = None
     needs: Tuple[str, ...] = ()
+    # Whether what it is now can be kept as an option of it under a name
+    # (``Provider.name_now``): a tool to the rack, a plate by its corners.
+    names: bool = False
     # What the machine's controller said of it when last read, where it says anything
     # (``CONTROLLER``): ``set`` whether it is set for the thing, and ``gap`` the words
     # where that and what is fitted now disagree.
@@ -128,6 +131,15 @@ class Provider:
     def keep(self, machine: Machine, thing: Thing, value: Any) -> None:
         """``value``, as ``checked`` answered it, kept as what the thing is now."""
         raise NotImplementedError
+
+    def name_now(self, machine: Machine, thing: Thing, option_id: str, name: str) -> None:
+        """What the thing is now kept as an option of it, under a name, so it is
+        switched back to. ``Refused`` where the thing's options are not a person's."""
+        raise Refused(f"{thing.name}'s options are not kept by name")
+
+    def forget(self, machine: Machine, thing: Thing, option_id: str) -> bool:
+        """An option a person kept by name let go. Whether there was one."""
+        return False
 
 
 def _said(value: Any) -> str:
@@ -211,6 +223,7 @@ class Slots(Provider):
                     options=options,
                     settle=slot.get("settle"),
                     needs=tuple(slot.get("needs") or ()),
+                    names=bool(said),
                 )
             )
         return out
@@ -244,8 +257,214 @@ class Slots(Provider):
         except as_built.Refused as exc:
             raise Refused(str(exc)) from exc
 
+    def name_now(self, machine: Machine, thing: Thing, option_id: str, name: str) -> None:
+        # A tool fitted is kept by name on the site's rack, where the Tool's windows
+        # keep one: the rack is the tools a slot is switched to.
+        _part, slot = self._slot(machine, thing)
+        numbers = {k: v for k, v in (thing.value or {}).items() if k in slot.params}
+        try:
+            rack.keep(machine.site_name, option_id, name, machine.node.part_ref, thing.id, numbers)
+        except rack.Refused as exc:
+            raise Refused(str(exc)) from exc
 
-PROVIDERS: List[Provider] = [Slots()]
+    def forget(self, machine: Machine, thing: Thing, option_id: str) -> bool:
+        tool = rack.get(machine.site_name, option_id.removeprefix("rack:"))
+        if tool is None or tool.part != machine.node.part_ref or tool.slot != thing.id:
+            return False
+        return rack.forget(machine.site_name, tool.id)
+
+
+def _profile(machine: Machine):
+    """The slicer profile the machine's part keeps; None for a machine that slices
+    nothing."""
+    from .slicer.modules import SlicerError
+    from .slicer.profiles import load_profile
+
+    try:
+        return load_profile(machine.node.part_ref)
+    except (SlicerError, KeyError, LookupError, ValueError):
+        return None
+
+
+class Filament(Provider):
+    """The filament loaded on a machine whose slices choose one: kept for the printer
+    (``slicer/filaments.py``), and every slice made for it is made with it."""
+
+    kind = "filament"
+
+    def _choices(self, machine: Machine, profile) -> Tuple[list, Optional[str]]:
+        """The filaments the machine can load with the nozzle fitted to it, and why none
+        are listed where the slicer that names them is not here."""
+        from .slicer import filaments, nozzle
+        from .slicer.modules import SlicerError
+
+        try:
+            applied = nozzle.applied(profile, machine.site_name, machine.path, nozzle.MODULE)
+            return filaments.choices(applied), None
+        except SlicerError as exc:  # NotInstalled is one
+            return [], str(exc)
+
+    def things(self, machine: Machine) -> List[Thing]:
+        from .slicer import filaments
+
+        profile = _profile(machine)
+        if profile is None or not filaments.chooses(profile):
+            return []
+        found, why = self._choices(machine, profile)
+        kept = filaments.loaded(machine.site_name, machine.path)
+        own = next((c.name for c in found if c.profile_default), None)
+        now = kept.loaded.filament if kept else own
+        options = [
+            Option(
+                id=choice.name,
+                label=choice.name,
+                words=" · ".join(
+                    x
+                    for x in (
+                        choice.type,
+                        f"{choice.nozzle_temperature} °C" if choice.nozzle_temperature else None,
+                    )
+                    if x
+                ),
+                value=choice.name,
+                now=choice.name == now,
+            )
+            for choice in found
+        ]
+        if now and not any(o.now for o in options):
+            options.insert(0, Option(id=now, label=now, value=now, now=True))
+        return [
+            Thing(
+                id="filament",
+                name="Filament",
+                kind=self.kind,
+                feeds="Every slice made for this printer is made with the filament loaded "
+                "on it: its temperatures and its flow. The choices are those the slicer has "
+                "for the nozzle fitted." + (f" {why}" if why else ""),
+                now=(now or "none said") if kept else f"{now or 'none'}, the profile's own",
+                value=now,
+                options=options,
+            )
+        ]
+
+    def checked(self, machine: Machine, thing: Thing, value: Any) -> str:
+        if not isinstance(value, str) or not value:
+            raise Refused("Filament is switched to a filament by its name")
+        profile = _profile(machine)
+        found, why = self._choices(machine, profile)
+        if why:
+            raise Refused(why)
+        names = [c.name for c in found]
+        if value not in names:
+            raise Refused(
+                f"{value!r} is no filament {machine.name} can load with the nozzle fitted: "
+                + ", ".join(names)
+            )
+        return value
+
+    def keep(self, machine: Machine, thing: Thing, value: Any) -> None:
+        from .slicer import filaments, nozzle
+        from .slicer.modules import SlicerError
+
+        try:
+            profile = nozzle.applied(
+                _profile(machine), machine.site_name, machine.path, nozzle.MODULE
+            )
+            filaments.load(profile, machine.site_name, machine.path, value, "switched")
+        except (filaments.Refused, SlicerError) as exc:
+            raise Refused(str(exc)) from exc
+
+
+class Plate(Provider):
+    """The plate on a machine that slices: its corners as kept for the printer
+    (``bed_shims.keep_position``), which its slices are laid on, and the plates a person
+    kept by name to change it for (``bed_shims.plates``)."""
+
+    kind = "plate"
+
+    @staticmethod
+    def _size(plate: Optional[dict]) -> str:
+        from . import bed_shims
+
+        said = bed_shims.plate_json(plate or {}) or {}
+        if "width" not in said:
+            return ""
+        return f"{said['width']:g} x {said['depth']:g} mm"
+
+    def things(self, machine: Machine) -> List[Thing]:
+        from . import bed_shims
+
+        if _profile(machine) is None:
+            return []
+        site, path = machine.site_name, machine.path
+        plate = bed_shims.positions(site, path).get("plate") or {}
+        named, on = bed_shims.plates(site, path), bed_shims.plate_named(site, path)
+        options = [
+            Option(id=k, label=v.get("name") or k, words=self._size(v), value=k, now=k == on)
+            for k, v in named.items()
+        ]
+        size = self._size(plate)
+        if on:
+            now = f"{named[on].get('name') or on} · {size}"
+        elif size:
+            now = f"{size}, kept with Here and not named"
+        else:
+            now = "no plate kept: the profile's own area"
+        return [
+            Thing(
+                id="plate",
+                name="Plate",
+                kind=self.kind,
+                feeds="Every slice made for this printer is laid on the plate kept for it, "
+                "between its two corners. A plate named is switched back to without its "
+                "corners being found again.",
+                now=now,
+                value=on,
+                options=options,
+                names=bool(size),
+            )
+        ]
+
+    def checked(self, machine: Machine, thing: Thing, value: Any) -> str:
+        from . import bed_shims
+
+        named = bed_shims.plates(machine.site_name, machine.path)
+        if not isinstance(value, str) or value not in named:
+            raise Refused(
+                f"{machine.name} keeps no plate {value!r}: it keeps {', '.join(named) or 'none'}"
+            )
+        if thing.names and thing.value is None:
+            # Its corners were found by hand, the nozzle stood over each: another plate
+            # put in their place would lose them.
+            raise Refused(
+                f"the plate on {machine.name} now has corners kept and no name: name it "
+                "first, so it is switched back to"
+            )
+        return value
+
+    def keep(self, machine: Machine, thing: Thing, value: Any) -> None:
+        from . import bed_shims
+
+        try:
+            bed_shims.use_plate(machine.site_name, machine.path, value)
+        except bed_shims.ShimError as exc:
+            raise Refused(str(exc)) from exc
+
+    def name_now(self, machine: Machine, thing: Thing, option_id: str, name: str) -> None:
+        from . import bed_shims
+
+        try:
+            bed_shims.name_plate(machine.site_name, machine.path, option_id, name)
+        except bed_shims.ShimError as exc:
+            raise Refused(str(exc)) from exc
+
+    def forget(self, machine: Machine, thing: Thing, option_id: str) -> bool:
+        from . import bed_shims
+
+        return bed_shims.forget_plate(machine.site_name, machine.path, option_id)
+
+
+PROVIDERS: List[Provider] = [Slots(), Filament(), Plate()]
 """Everyone who says what a machine is switched between, in the order it is listed."""
 
 # Who says a job runs on a machine: ``(site, path)`` to why it is not switched now, or
@@ -341,6 +560,21 @@ def _thing(found: Machine, thing_id: str) -> Tuple[Provider, Thing]:
     raise Refused(f"{found.name} has no {thing_id} to switch: it has {names}")
 
 
+def name_now(found: Machine, thing_id: str, option_id: str, name: str) -> None:
+    """What ``thing_id`` of the machine is now kept as an option of it, under
+    ``option_id`` and a name, by its keeper."""
+    provider, thing = _thing(found, thing_id)
+    if not thing.names:
+        raise Refused(f"{thing.name} as it is now is not kept by name")
+    provider.name_now(found, thing, option_id, name)
+
+
+def forget_option(found: Machine, thing_id: str, option_id: str) -> bool:
+    """An option of ``thing_id`` a person kept by name let go. Whether there was one."""
+    provider, thing = _thing(found, thing_id)
+    return provider.forget(found, thing, option_id)
+
+
 def _is(now: Any, value: Any) -> bool:
     """Whether a thing that is ``now`` is at ``value``: each number ``value`` says, for
     one kept by name."""
@@ -386,7 +620,10 @@ def setups(found: Machine) -> List[Dict[str, Any]]:
     out = []
     for source, held in (("part", _shipped_setups(found)), ("kept", kept)):
         for setup_id, setup in held.items():
-            sets = setup.get("sets") or {}
+            held_sets = setup.get("sets") or {}
+            # In the machine's own order, which is the order they are switched in.
+            sets = {t: held_sets[t] for t in have if t in held_sets}
+            sets.update({t: v for t, v in held_sets.items() if t not in have})
             missing = [thing for thing in sets if thing not in have]
             said = "; ".join(
                 f"{have[thing].name}: "
@@ -431,12 +668,20 @@ def keep_setup(
             f"{found.node.part_ref} ships a setup called {setup_id}: keep this one under another id"
         )
     have = {thing.id: thing for _provider, thing in things(found)}
-    chosen = list(have) if only is None else list(only)
+    # A thing with nothing to switch back to, a plate never named, is left out of a
+    # setup of everything, and refused where it is asked for by name.
+    chosen = [t for t in have if have[t].value is not None] if only is None else list(only)
     unknown = [thing for thing in chosen if thing not in have]
     if unknown or not chosen:
         raise Refused(
             f"{found.name} switches {', '.join(have) or 'nothing'}"
             + (f", not {', '.join(unknown)}" if unknown else ": a setup sets one of them at least")
+        )
+    unnamed = [have[thing].name for thing in chosen if have[thing].value is None]
+    if unnamed:
+        raise Refused(
+            f"{', '.join(unnamed)} as it is now has no name to be switched back to: keep it "
+            "by name first"
         )
     machines = _kept_setups(found.site_name)
     key = renames.written(found.site_name, found.path)
@@ -489,14 +734,24 @@ def set_up(
     if why:
         raise Refused(f"{found.name} is not switched now: {why}")
     before = {thing.id: (provider, thing) for provider, thing in things(found)}
-    checked = {
-        thing_id: before[thing_id][0].checked(found, before[thing_id][1], value)
-        for thing_id, value in setup["sets"].items()
-    }
-    for thing_id, value in checked.items():
-        provider, thing = before[thing_id]
-        if not _is(thing.value, value):
-            provider.keep(found, thing, value)
+    # Each thing in the machine's own order, checked as the machine then stands and
+    # kept: what one thing may be can follow from another before it, as the filaments a
+    # printer loads follow from its nozzle. One refused, those kept before it are put
+    # back as they were, last first, and the refusal is the answer.
+    checked: Dict[str, Any] = {}
+    kept: List[str] = []
+    try:
+        for thing_id, value in setup["sets"].items():
+            provider, thing = _thing(found, thing_id)
+            checked[thing_id] = provider.checked(found, thing, value)
+            if not _is(thing.value, checked[thing_id]):
+                provider.keep(found, thing, checked[thing_id])
+                kept.append(thing_id)
+    except Refused:
+        for thing_id in reversed(kept):
+            provider, was = before[thing_id]
+            provider.keep(found, _thing(found, thing_id)[1], was.value)
+        raise
     after = {thing.id: thing for _provider, thing in things(found)}
     said = describe(site_name, site, programmed, path)
     said["setup"] = setup_id

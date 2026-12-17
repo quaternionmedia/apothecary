@@ -18,6 +18,10 @@
   it is now kept as a setup of this site's, every thing it switches or ``only`` those.
   ``DELETE`` lets one go; a setup the machine's part ships is not let go (404).
 
+- ``PUT /sites/{s}/nodes/{path}/switches/{thing}/options/{id}`` ``{name}``: what the thing
+  is now kept as an option of it under a name, by its keeper: a tool on the site's rack,
+  a plate by its corners. ``DELETE`` lets one go (404 where there is none such).
+
 A switch records what a person did at the machine. Nothing here moves a machine or
 sends a line to a board.
 """
@@ -109,5 +113,35 @@ def forget_setup(name: str, path: str, setup: str):
     if not switching.forget_setup(found, setup):
         raise HTTPException(
             status_code=404, detail=f"{found.name} keeps no setup {setup!r} of this site's"
+        )
+    return switching.describe(name, site, programmed, path)
+
+
+class OptionKept(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+@router.put("/sites/{name}/nodes/{path}/switches/{thing}/options/{option}")
+def name_option(name: str, path: str, thing: str, option: str, body: OptionKept):
+    site, programmed = _site(name)
+    try:
+        found = switching.machine(name, site, programmed, path)
+        switching.name_now(found, thing, option, body.name)
+        return switching.describe(name, site, programmed, path)
+    except switching.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.delete("/sites/{name}/nodes/{path}/switches/{thing}/options/{option}")
+def forget_option(name: str, path: str, thing: str, option: str):
+    site, programmed = _site(name)
+    try:
+        found = switching.machine(name, site, programmed, path)
+        gone = switching.forget_option(found, thing, option)
+    except switching.Refused as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not gone:
+        raise HTTPException(
+            status_code=404, detail=f"{thing} has no option {option!r} kept by name"
         )
     return switching.describe(name, site, programmed, path)

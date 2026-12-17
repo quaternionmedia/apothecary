@@ -19,7 +19,7 @@ ROUTER, PRINTER = "anolex_4060_evo_ultra_2", "ender3"
 
 
 @pytest.fixture(autouse=True)
-def garage(tmp_path, monkeypatch):
+def garage(tmp_path, monkeypatch, fake_orcaslicer):
     monkeypatch.setenv("APOTHECARY_STATE_DIR", str(tmp_path / "state"))
     sites.store.reset("garage")
     yield sites.store.get("garage")
@@ -58,7 +58,7 @@ def test_what_a_machine_switches_is_what_its_part_names_and_no_board():
     # Each slot that can stand empty or has numbers of its own, in the part's order; the
     # controller and the mainboard are told by their pin and are not switched.
     assert list(router) == ["tool", "spindle", "touch_plate", "rotary"]
-    assert list(printer) == ["nozzle", "probe"]
+    assert list(printer) == ["nozzle", "probe", "filament", "plate"]
     assert [o["id"] for o in router["spindle"]["options"]] == ["on", "off"]
     assert [(o["id"], o["now"]) for o in router["tool"]["options"]] == [("shipped", True)]
     assert router["tool"]["now"] == "diameter 6, flutes 2, length 20"
@@ -67,7 +67,7 @@ def test_what_a_machine_switches_is_what_its_part_names_and_no_board():
     # Nothing in the mechanism names a machine: what it answers is each part's slots.
     for path, part in (("cnc_router", ROUTER), ("printer_1", PRINTER)):
         slots = {s.id for s in as_built.part_of(part).slots if s.fitted or s.params}
-        assert set(_things(path)) == slots
+        assert {k for k, t in _things(path).items() if t["kind"] == "slot"} == slots
 
 
 def test_a_piece_that_is_no_machine_has_nothing_to_switch():
@@ -243,13 +243,13 @@ def test_a_site_keeps_setups_of_its_own_from_what_a_machine_is_now():
     assert kept.status_code == 200, kept.text
     mine = {s["id"]: s for s in kept.json()["setups"]}["rotary-3mm"]
     assert mine["from"] == "kept" and mine["now"] is True
-    assert list(mine["sets"]) == ["rotary", "tool"]
+    assert list(mine["sets"]) == ["tool", "rotary"]  # the machine's own order
 
     _set_up("cnc_router", "flat")
     _switch("cnc_router", thing="tool", option="shipped")
     assert _setups()["rotary-3mm"]["now"] is False
     back = _set_up("cnc_router", "rotary-3mm").json()
-    assert [line["thing"] for line in back["switched"]] == ["rotary", "tool"]
+    assert [line["thing"] for line in back["switched"]] == ["tool", "rotary"]
     assert _fitted("cnc_router", "tool")["diameter"] == 3
     assert _fitted("cnc_router", "rotary")["fitted"] is True
     # It outlasts the site being built again, and is this machine's alone.
@@ -286,6 +286,13 @@ def test_a_setup_a_machine_cannot_take_whole_changes_nothing(tmp_path):
     assert refused.status_code == 400 and "End mill" in refused.text
     # The rotary, which it could have switched off, is as it was.
     assert _fitted("cnc_router", "rotary")["fitted"] is True
+    # A thing refused after another was kept: the one kept is put back as it was.
+    held["machines"]["cnc_router"]["both"]["sets"]["tool"]["diameter"] = 3
+    held["machines"]["cnc_router"]["both"]["sets"]["touch_plate"]["fitted"] = "maybe"
+    file.write_text(json.dumps(held))
+    refused = _set_up("cnc_router", "both")
+    assert refused.status_code == 400 and "Touch plate" in refused.text
+    assert _fitted("cnc_router", "tool")["diameter"] == 6
     assert _set_up("cnc_router", "nope").status_code == 400
 
 
@@ -302,3 +309,117 @@ def test_a_part_refuses_a_setup_that_is_not_of_its_slots():
     ):
         with pytest.raises(ValueError, match=why):
             type(part).model_validate({**part.model_dump(), "setups": {"odd": Setup(fits=fits)}})
+
+
+def test_a_printer_s_filament_is_switched_through_its_own_keeper():
+    filament = _things("printer_1")["filament"]
+    assert "filament" not in _things("cnc_router")  # a router slices nothing
+    assert filament["now"] == "Creality Generic PLA, the profile's own"
+    assert [(o["id"], o["now"]) for o in filament["options"]] == [
+        ("Creality Generic PLA", True),
+        ("Creality Generic PETG", False),
+    ]
+    done = _switch("printer_1", thing="filament", option="Creality Generic PETG")
+    assert done.status_code == 200, done.text
+    assert done.json()["switched"]["now"] == "Creality Generic PETG"
+    # One place: what the slicer's own route says is loaded, and so what a slice takes.
+    loaded = client.get("/slicer/filaments", params={"site": "garage", "printer": "printer_1"})
+    assert loaded.json()["loaded"]["loaded"]["filament"] == "Creality Generic PETG"
+    odd = _switch("printer_1", thing="filament", value="Creality Generic PLA @K1")
+    assert odd.status_code == 400 and "is no filament printer_1 can load" in odd.text
+
+
+def test_a_printer_s_plate_is_named_and_switched_back_to():
+    from apothecary import bed_shims
+    from apothecary.slicer import print_area
+
+    assert _things("printer_1")["plate"]["now"] == "no plate kept: the profile's own area"
+    unnamed = client.put(
+        "/sites/garage/nodes/printer_1/switches/plate/options/glass", json={"name": "Glass"}
+    )
+    assert unnamed.status_code == 400 and "not kept by name" in unnamed.text
+
+    bed_shims.keep_position("garage", "printer_1", "plate_front_left", 5, 5)
+    bed_shims.keep_position("garage", "printer_1", "plate_back_right", 295, 295)
+    assert _things("printer_1")["plate"]["now"] == "290 x 290 mm, kept with Here and not named"
+    named = client.put(
+        "/sites/garage/nodes/printer_1/switches/plate/options/glass", json={"name": "Glass"}
+    )
+    assert named.status_code == 200, named.text
+    bed_shims.keep_position("garage", "printer_1", "plate_back_right", 225, 225)
+    client.put("/sites/garage/nodes/printer_1/switches/plate/options/pei", json={"name": "PEI"})
+    plate = _things("printer_1")["plate"]
+    assert plate["now"] == "PEI · 220 x 220 mm"
+    assert [(o["id"], o["words"], o["now"]) for o in plate["options"]] == [
+        ("glass", "290 x 290 mm", False),
+        ("pei", "220 x 220 mm", True),
+    ]
+
+    # A plate whose corners were found and never named is not written over.
+    bed_shims.keep_position("garage", "printer_1", "plate_back_right", 250, 250)
+    lost = _switch("printer_1", thing="plate", option="glass")
+    assert lost.status_code == 400 and "has corners kept and no name" in lost.text
+    assert print_area.area("garage", "printer_1") == (5.0, 5.0, 250.0, 250.0)
+    bed_shims.keep_position("garage", "printer_1", "plate_back_right", 225, 225)
+
+    done = _switch("printer_1", thing="plate", option="glass")
+    assert done.json()["switched"]["now"] == "Glass · 290 x 290 mm"
+    # One place: the corners a slice's print area is read from.
+    assert print_area.area("garage", "printer_1") == (5.0, 5.0, 295.0, 295.0)
+    assert _switch("printer_1", thing="plate", value="steel").status_code == 400
+
+    gone = client.delete("/sites/garage/nodes/printer_1/switches/plate/options/pei")
+    assert gone.status_code == 200
+    assert (
+        client.delete("/sites/garage/nodes/printer_1/switches/plate/options/pei").status_code == 404
+    )
+    assert print_area.area("garage", "printer_1") == (5.0, 5.0, 295.0, 295.0)  # the one on it stays
+
+
+def test_a_tool_fitted_is_kept_on_the_rack_by_name_and_let_go():
+    _switch("cnc_router", thing="tool", value={"diameter": 3, "flutes": 1})
+    kept = client.put(
+        "/sites/garage/nodes/cnc_router/switches/tool/options/three", json={"name": "3 mm single"}
+    )
+    assert kept.status_code == 200, kept.text
+    tool = {t["id"]: t for t in kept.json()["things"]}["tool"]
+    assert [(o["id"], o["now"]) for o in tool["options"]] == [
+        ("rack:three", True),
+        ("shipped", False),
+    ]
+    # It is the site's rack, where the Tool's windows keep theirs.
+    assert [t["id"] for t in client.get("/sites/garage/rack").json()["tools"]] == ["three"]
+    no = client.put("/sites/garage/nodes/cnc_router/switches/spindle/options/x", json={"name": "x"})
+    assert no.status_code == 400 and "not kept by name" in no.text
+    assert (
+        client.delete("/sites/garage/nodes/cnc_router/switches/tool/options/rack:three").status_code
+        == 200
+    )
+    assert client.get("/sites/garage/rack").json()["tools"] == []
+
+
+def test_a_setup_of_a_printer_holds_its_filament_and_a_plate_that_has_a_name():
+    from apothecary import bed_shims
+
+    client.put("/sites/garage/nodes/printer_1/setups/all", json={"name": "All of it"})
+    sets = _setups("printer_1")["all"]["sets"]
+    # A plate never named has nothing to be switched back to, and is left out.
+    assert list(sets) == ["nozzle", "probe", "filament"]
+    asked = client.put(
+        "/sites/garage/nodes/printer_1/setups/plated", json={"name": "Plated", "only": ["plate"]}
+    )
+    assert asked.status_code == 400 and "has no name to be switched back to" in asked.text
+
+    bed_shims.keep_position("garage", "printer_1", "plate_front_left", 5, 5)
+    bed_shims.keep_position("garage", "printer_1", "plate_back_right", 295, 295)
+    client.put("/sites/garage/nodes/printer_1/switches/plate/options/glass", json={"name": "Glass"})
+    _switch("printer_1", thing="filament", option="Creality Generic PETG")
+    client.put(
+        "/sites/garage/nodes/printer_1/setups/petg-glass",
+        json={"name": "PETG on glass", "only": ["filament", "plate"]},
+    )
+    _switch("printer_1", thing="filament", option="Creality Generic PLA")
+    assert _setups("printer_1")["petg-glass"]["now"] is False
+    back = _set_up("printer_1", "petg-glass").json()
+    assert [line["thing"] for line in back["switched"]] == ["filament"]
+    assert _setups("printer_1")["petg-glass"]["now"] is True
