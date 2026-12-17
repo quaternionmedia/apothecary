@@ -287,6 +287,7 @@ AREAS = {
             "test_assignments_in_the_page.py",
             "test_airgap.py",
             "test_badge.py",
+            "test_badge_emoji_in_parameters.py",
         ),
     },
     "lighting": {
