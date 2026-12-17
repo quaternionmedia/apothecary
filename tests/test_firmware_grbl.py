@@ -476,6 +476,16 @@ def test_a_cut_holds_when_paused_and_a_cancel_holds_and_resets(
     assert st.job is None and not st.spindle.on
 
 
+def test_a_status_report_is_asked_for_through_the_query_route(
+    fake_arduino_cli, fresh_task_runner, router_links
+):
+    c = TestClient(app)
+    r = c.post("/firmware/printers/query", json={"port": PORT, "command": "?"})
+    assert r.status_code == 200, r.text
+    assert grbl.is_status_line(r.json()["lines"][-1])
+    assert c.post("/firmware/printers/query", json={"port": PORT, "command": ""}).status_code == 422
+
+
 def test_a_router_poll_drives_cnc_router_and_is_kept_as_evidence(
     fake_arduino_cli, fresh_task_runner, router_links, garage
 ):

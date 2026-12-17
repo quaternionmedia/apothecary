@@ -789,7 +789,7 @@
       "kind": "act",
       "power": "on",
       "between": [],
-      "words": "With no cable plugged in, look for the controller's own Wi-Fi and open its page.",
+      "words": "With no cable plugged in, look for the controller on Wi-Fi and open its page: on a network of its own where it makes one, or at its address on the house's network where it joins that.",
       "outcomes": [
         {
           "name": "up",
@@ -797,7 +797,7 @@
         },
         {
           "name": "absent",
-          "words": "no Wi-Fi of the controller's appears"
+          "words": "no page of the controller's opens, on a network of its own or on the house's"
         }
       ]
     },
@@ -856,6 +856,30 @@
           "safe"
         ]
       }
+    },
+    {
+      "name": "answers",
+      "kind": "act",
+      "power": "cabled",
+      "between": [
+        "USB.1"
+      ],
+      "words": "With the cable in and the CH340 listed, ask the controller what it is: Identify on its Machine window, or `apothecary firmware printer PORT --query '$I'`.",
+      "outcomes": [
+        {
+          "name": "answers",
+          "words": "it says its version: the processor runs and the USB chip carries its words"
+        },
+        {
+          "name": "silent",
+          "words": "it is listed and says nothing"
+        }
+      ],
+      "needs": {
+        "usb": [
+          "listed"
+        ]
+      }
     }
   ],
   "modes": [
@@ -874,6 +898,9 @@
         "rail-24v": [
           "missing",
           "low"
+        ],
+        "answers": [
+          "silent"
         ]
       },
       "fix": "Find the part that reads shorted across the supply and replace it, or replace the board."
@@ -987,6 +1014,9 @@
         ],
         "wifi": [
           "absent"
+        ],
+        "answers": [
+          "silent"
         ]
       },
       "fix": "Replace the board."
@@ -1056,6 +1086,9 @@
         ],
         "logic-load": [
           "clear"
+        ],
+        "answers": [
+          "answers"
         ]
       },
       "fix": "Keep the cable that worked."
