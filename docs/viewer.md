@@ -807,7 +807,8 @@ holds:
 
 - Edit, Defaults, Apply, Revert, Save;
 - View › SCAD editor, Fullscreen, Ghost and Fit, then Motion, Feedback, Badge and
-  Circuit where the part has them;
+  Circuit on a part of the parts folder, each in its own seat on every part and greyed
+  where its window does not apply ([below](#the-windows-that-apply));
 - History › Undo and Redo;
 - Variants › each saved variant, and Variants › Deleted;
 - where the ring has room, Presets › each preset, and Adapter.
@@ -1032,8 +1033,9 @@ the block's height without taking any from the window in use. While its window
 is open, the block is in that window and Selected holds what the piece is. While the
 window is closed, with no room for it or closed by its ✕, the block stands in Selected
 as it did, so what a piece has is never out of reach. A window a person closes stays
-closed until another piece is selected. With a piece that has none, the window says so,
-and gives its room away as any window with nothing to show does. A stage of the tour
+closed until another piece is selected. With a piece that has none, the window is
+greyed and says so ([below](#the-windows-that-apply)), and gives its room away as any
+window with nothing to show does. A stage of the tour
 that keeps Selected keeps these three with it. A piece made from a picture says where it
 came from in Selected itself.
 
@@ -1058,6 +1060,40 @@ it.
 - **⚒ Print** and **⚒ Cut** make the badge drawn on the first printer or router of any
   site that makes it, as ⚒ Make does. ⚒ Cut is greyed for a word, which the router does
   not cut ([parts/badge](../parts/badge/README.md)).
+
+### The windows that apply
+
+**A window of the Part's that does not apply to the piece selected is greyed, and says
+why.** Motion is for a part whose pieces move, the Badge for a badge, Circuit for a part
+a circuit is kept beside, and Feedback for a piece that is made. The server answers
+which apply to a piece (`GET /menu/windows?site=&path=`), and every place says its one
+sentence, such as `dust_port declares no motion: its pieces do not move against one
+another`.
+
+| Place | What it does |
+|---|---|
+| ⊞ Windows and a stack's + | The entry is greyed, with the sentence in its tooltip. Pressed, the window opens all the same |
+| The window's tab | It is greyed, with the sentence first in its tooltip |
+| The window | It says the sentence in place of its own content. Feedback and Circuit keep theirs under it, since each lists every part's from a drop-down of its own |
+| Panels › Part on the canvas ring | Motion's and the Badge's cells are greyed with the sentence |
+| Part › View on a piece's ring | Motion, Feedback, Badge and Circuit are cells on every part of the parts folder, always in the same seats. One that does not apply is greyed with the sentence |
+
+A greyed cell of the ring says the sentence when pressed and opens nothing, as every
+greyed cell does. With nothing selected Motion and the Badge are greyed. Feedback and
+Circuit are not, since each opens on any part from its own list. The piece's own three
+windows and the editor's are greyed the same way, by whether the piece has that block.
+
+**The windows follow the piece selected.** The page says the selection once, as it
+changes, and Motion, the Badge, Feedback and Circuit follow it. Circuit shows the board
+of the piece selected. Where the piece has none it lets go of the board it showed, and
+says why. Feedback shows the cabinet of the piece selected, with two exceptions:
+
+- A part asked for stays until another piece is selected. A print's end asks for one,
+  and so do the window's own drop-down and its ring.
+- While something typed in Feedback is not filed, it stays on its piece, and a line in
+  it says which piece is selected.
+
+With nothing selected each keeps what it shows.
 
 ### The windows of the page's own layout
 
@@ -1218,6 +1254,15 @@ While Parameters is the front of its stack, the preset, Apply and Revert are in 
 pinned bar over the fields, and do not scroll with them. However short the window is
 made, the bar keeps them whole and the fields give way under it. Behind another tab, the two
 buttons are back in the bar of what is staged, in Selected.
+
+**Parameters shows the fields that apply.** A part may say which of its fields apply at
+its numbers ([parts-authoring.md](parts-authoring.md#hooks-for-a-part-the-scad-file-does-not-fully-describe)).
+The badge shows a face's fields for a face and a word's for a word. Change its `kind`,
+and the fields change once the check of what is staged has answered. A field that does
+not apply is hidden and keeps the number it holds. That number is staged, applied and
+saved with the others, and the field shows it again when it applies. Parameters says
+nothing of a hidden field, so the bar can count a change that is not in view. A part
+that does not say shows every field.
 
 **The parameters and the SCAD are one draft.** A part's values are the top-level
 assignments in its SCAD, read as

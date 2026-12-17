@@ -9,6 +9,9 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- Parameters shows the fields that apply to a part at its numbers, and hides the rest with the numbers they hold. A part's wrapper answers them (`applies`), `GET /parts/{name}/params` and `POST /parts/{name}/validate` carry the answer, and `apothecary parts fields NAME` lists it. The badge shows a face's fields for a face and a word's for a word. The airgap leaves out a base curve's own numbers for another curve, and a feature's other numbers while it has none ([docs/parts-authoring.md](docs/parts-authoring.md#hooks-for-a-part-the-scad-file-does-not-fully-describe)).
+- A window of the Part's that does not apply to the piece selected is greyed and says why in one sentence: its entry in ⊞ Windows and a stack's +, which opens it all the same, its tab, and the window. `GET /menu/windows` gives the answer, and Panels › Part on the canvas ring greys Motion and the Badge by it ([docs/viewer.md](docs/viewer.md#the-windows-that-apply)).
+- The page says the piece selected once, as the event `apothecary:selected`, and Motion, the Badge, Feedback and Circuit follow it. Feedback stays on its piece while something typed in it is not filed, and says which piece is selected ([docs/viewer.md](docs/viewer.md#the-windows-that-apply)).
 - **Switch**, a window of the Tool's, and Panels › Machine › Switch on the ring (⇧M 4 4 1): the machine in front switched between what is changed on it by hand. The window has a button for each thing each can be and for each setup, a name box that keeps the machine as it is now as a setup, and the offer of the controller's own act where one sets it, which opens the Machine and writes nothing. The ring has a cell for each setup and each option, built from the server's answer and carried by the server. A page hears a switch made anywhere and reads its site again ([docs/switching.md](docs/switching.md#on-the-page), walkthrough [65](walkthrough/65-a-machine-switched.md)).
 - The `switches` surface tells every page following it that something of a machine was kept, whichever route kept it: a switch, a setup, Selected's ⇩ Keep here, a filament loaded, a plate kept ([docs/surfaces.md](docs/surfaces.md)).
 - A job is started only on a machine fitted with what its file was written for. A toolpath's record names its end mill and a slice's its nozzle; where the machine has another fitted now, the start is refused before a line is sent, saying both and to switch back or write the file again. A file nothing recorded, and a board pinned to no machine, are let through ([docs/switching.md](docs/switching.md#who-reads-a-switch)).
@@ -292,6 +295,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Changed
 
+- Motion, Feedback, Badge and Circuit are cells of Part › View on every part of the parts folder, greyed where the window does not apply, where each was a cell only on a part that has it. Their ring addresses changed on most parts: Feedback is View's sixth cell where it was the fifth on a part with no motion, the Badge the seventh where it was the sixth, and Circuit the eighth ([docs/viewer.md](docs/viewer.md#the-windows-that-apply)).
 - A site's rack takes one tool of any numbers for a slot: a second alike is refused, naming the one there, since a machine keeps its tool's numbers and not which rack tool they came from. ([docs/tool.md](docs/tool.md#the-rack)).
 - The lines the page says from a badge composed to its cut or print, and through *Level a bed*, are written to docs/voice.md: one idea to a sentence, the thing named again, no colon or semicolon chaining clauses. They are the status lines of ⚒ Make, Slice and Toolpath, a machine that is not connected, leaving a journey, the Badge window, and the Runs, Differences, Fixes and History windows. *Fit* ends on ▤ Probe hot, as *Probe* does.
 
@@ -364,6 +368,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Removed
 
+- The lines a window of the Part's wrote for a piece it had nothing to say about: the Badge window's "is built from", Motion's "declares no motion", Circuit's "has no circuit kept" and a section's "No Device for". The window is greyed and says the one sentence ([docs/viewer.md](docs/viewer.md#the-windows-that-apply)).
 - Members' New token and Copy and hide. joe and alfred are handed a token from their windows, straight from the hub, so none is shown to be copied. Another member's is made by `apothecary family token NAME`, shown once at the command line. *Watch a print* starts at Tokens, in the members' windows, rather than at a token copied out of Members. ([docs/family.md](docs/family.md#a-members-window))
 
 - The Print view in ⚙ View and the ring's Panels › Windows. A journey is chosen in the Tour box alone, which lays its windows out, so *Print a part*'s view is listed nowhere else, as no other journey's is. It lays out the windows its stages name, not Pictures, the Bench and Settings. Panels › Windows › Tour takes its cell 1 (⌗491, the Tour box ⌗4918). ([doc](docs/viewer.md#journeys))
