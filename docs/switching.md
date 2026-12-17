@@ -101,7 +101,7 @@ board pinned to no machine have nothing said of them and are let through.
 
 **Every open page hears a switch.** Whoever keeps something of a machine says so on the
 `switches` surface ([surfaces.md](surfaces.md)): a switch, a setup, Selected's ⇩ Keep
-here, a filament loaded, a plate kept, a tool put on the rack or taken off it. A page following it reads the site again.
+here, a filament loaded, a plate kept. A page following it reads the site again.
 
 **While a machine is at work what it is fitted with is not changed.** What it is cutting
 or printing was written for what it has, and the guards its lines pass read it as they
@@ -179,5 +179,9 @@ the server started again.
   changes what is kept.
 - No key of the keyboard is bound to a setup. The ring's digits are the shortcut.
 - A first-layer offset is kept for each bore of nozzle and not for each plate.
+- A tool put on the site's rack or taken off it tells no page: a Switch window open
+  elsewhere lists it once that page next reads its machine. Telling it was tried and
+  taken out, since the page's redraw replaced the rack's photograph chooser while a
+  photograph was being chosen.
 - The tour has no journey through it. *Change a tool* and *Upgrade a machine* keep a
   tool and an axis through Parameters and ⇩ Keep here, which keep the same record.

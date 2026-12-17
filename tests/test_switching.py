@@ -723,21 +723,3 @@ def test_two_tools_alike_are_one_option_and_a_second_is_not_kept_by_name():
         "/sites/garage/nodes/printer_1/switches/plate/options/pei", json={"name": "PEI"}
     )
     assert twice.status_code == 400 and "is already kept as Glass" in twice.text
-
-
-def test_a_tool_put_on_the_rack_or_taken_off_is_told_to_the_pages_that_follow():
-    import asyncio
-
-    from apothecary import surfaces
-
-    async def follow():
-        following = surfaces.subscribe(["switches"])
-        try:
-            _rack("three-mm", ROUTER, "tool", diameter=3, flutes=1)
-            client.delete("/sites/garage/rack/three-mm")
-            got, _missed = await following.next(1.0)
-            return [e["key"] for e in got]
-        finally:
-            following.close()
-
-    assert asyncio.run(follow()) == ["garage", "garage"]

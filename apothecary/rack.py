@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from . import as_built, renames
+from . import renames
 from .state_folder import private_folder, state_dir, write_whole
 
 ID = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,63}$")
@@ -81,9 +81,6 @@ def tools(site: str) -> List[Tool]:
 def _write(site: str, held: List[Tool]) -> None:
     body = {"site": site, "tools": [t.model_dump(mode="json") for t in held]}
     write_whole(_file(site), json.dumps(body, indent=2))
-    # A machine's tool is switched to what the rack holds (apothecary/switching.py): a
-    # page following what its machines switch reads them again.
-    as_built.told(site, "")
 
 
 def get(site: str, tool_id: str) -> Optional[Tool]:

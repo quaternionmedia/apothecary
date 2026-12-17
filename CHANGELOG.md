@@ -292,7 +292,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Changed
 
-- A site's rack takes one tool of any numbers for a slot: a second alike is refused, naming the one there, since a machine keeps its tool's numbers and not which rack tool they came from. A tool put on the rack or taken off is told on the `switches` surface ([docs/tool.md](docs/tool.md#the-rack)).
+- A site's rack takes one tool of any numbers for a slot: a second alike is refused, naming the one there, since a machine keeps its tool's numbers and not which rack tool they came from. ([docs/tool.md](docs/tool.md#the-rack)).
 - The lines the page says from a badge composed to its cut or print, and through *Level a bed*, are written to docs/voice.md: one idea to a sentence, the thing named again, no colon or semicolon chaining clauses. They are the status lines of ⚒ Make, Slice and Toolpath, a machine that is not connected, leaving a journey, the Badge window, and the Runs, Differences, Fixes and History windows. *Fit* ends on ▤ Probe hot, as *Probe* does.
 
 - *Print a part* starts at the part chosen, at the numbers *Design a part* gave it, and its Choose owns Parameters and Selected. Its Shape stage, the same windows and the same walkthrough steps as Design a part's Numbers, is gone, so going round the chain sets a part's numbers once. ([doc](docs/viewer.md#journeys))
