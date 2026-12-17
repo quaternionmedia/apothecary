@@ -24,6 +24,10 @@ dependencies = [
     # The family contract and its coordinator; apothecary is the irl family's hub.
     "qm-hearth",
     "fonttools>=4.50",
+    # A badge's ink: closed lines joined and cut by the font's own fill rule, inset and
+    # measured (apothecary/badges/ink.py). MIT, over Clipper (Boost 1.0); no dependency
+    # of its own.
+    "pyclipper>=1.4.0",
 ]
 
 [project.optional-dependencies]

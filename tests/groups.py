@@ -194,7 +194,8 @@ GROUPS = {
             "parts/rotary_text/*",
             "parts/router_emoji/*",
             "parts/badge/*",
-            # What a badge is drawn from: the fonts copied in.
+            # What a badge is drawn from: its ink, and the fonts copied in.
+            "apothecary/badges/*",
             "apothecary/fonts/*",
             "parts/ender3/*",
             "tests/slicer_helpers.py",
@@ -219,6 +220,7 @@ GROUPS = {
             "test_cam_measured.py",
             "test_badge_part.py",
             "test_badge_fonts.py",
+            "test_badge_ink.py",
             "test_emoji_outline.py",
             "test_preview.py",
             "test_print_tuning.py",
