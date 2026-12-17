@@ -123,7 +123,15 @@ def test_the_ring_shows_a_part_s_board_and_what_its_readings_say(page: Page, url
         "Rules out: A part on the logic side failed shorted"
     )
     expect(window.locator("#circuit-next code")).to_contain_text("apothecary circuit read bench ")
-    expect(window.locator("#circuit-next .held")).to_contain_text("usb waits for rail-5v")
+    # Two checks wait on another's answer, each on a line of its own: the cable's on the
+    # 5 V rail, and whether the controller says what it is on the cable.
+    held = window.locator("#circuit-next .held")
+    expect(held.filter(has_text="usb waits")).to_have_text(
+        "Later: usb waits for rail-5v to read good"
+    )
+    expect(held.filter(has_text="answers waits")).to_have_text(
+        "Later: answers waits for usb to read listed"
+    )
     # The next check's two places are lettered on the map, each letter outside the board
     # with a line to its mark, and are a button each over the drawing.
     expect(window.locator("#circuit-map .probe text")).to_have_text(["A", "B"])
