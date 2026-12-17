@@ -263,3 +263,25 @@ class TestAPiecesRing:
         could never have."""
         camera = self._on(GARAGE, "esp32_blink", PartSeen(), camera_parts=["esp32_blink"])
         assert [c.label for c in _view(camera)] == ["Fit"]
+
+
+class TestOneWayOfFollowing:
+    """The page says the piece selected in one place, and the windows that show it listen
+    for that: none watches the Selected window to learn it."""
+
+    from apothecary.projects.parts.skeleton import ROOT
+
+    PAGE = (ROOT / "templates" / "fractal_viewer.html.j2").read_text(encoding="utf-8")
+
+    def test_the_hub_says_the_piece_selected_in_one_place(self):
+        assert self.PAGE.count("new CustomEvent('apothecary:selected'") == 1
+
+    def test_motion_and_the_badge_listen_for_it(self):
+        heard = "window.addEventListener('apothecary:selected', () => "
+        assert self.PAGE.count(heard) == 2
+        assert f"{heard}this.motion.follow());" in self.PAGE
+        assert f"{heard}{{ if (this.panels.isShown('badge')) this.badge.follow(); }});" in self.PAGE
+
+    def test_no_window_watches_selected_to_follow(self):
+        assert ".follow()).observe(this.selectedBodyEl" not in self.PAGE
+        assert ".follow(); }).observe(this.selectedBodyEl" not in self.PAGE
