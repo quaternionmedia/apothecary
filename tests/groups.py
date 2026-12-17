@@ -187,6 +187,9 @@ GROUPS = {
             # A machine switched between what a person changes on it by hand.
             "apothecary/switching.py",
             "apothecary/routes/switching.py",
+            # One job of many pieces, read as a plan.
+            "apothecary/planner/*",
+            "apothecary/cli/plan.py",
             "apothecary/static/widgets/tool.*",
             "apothecary/static/widgets/tool_switch.js",
             "parts/router_coupon/*",
@@ -211,6 +214,7 @@ GROUPS = {
             "walkthrough/52-*",
             "walkthrough/57-*",
             "walkthrough/67-*",
+            "walkthrough/68-*",
         ),
         "tests": (
             "test_bed_shims.py",
@@ -250,6 +254,7 @@ GROUPS = {
             "test_slicer_nozzle.py",
             "test_rack.py",
             "test_switching.py",
+            "test_planner.py",
             "test_tool_js.py",
             "test_slicer_parking.py",
             "test_print_area.py",

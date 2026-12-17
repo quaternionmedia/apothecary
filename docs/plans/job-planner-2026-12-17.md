@@ -1,6 +1,6 @@
 # A job of many pieces, planned before it is made: a plan
 
-*A plan, dated. Nothing here is built. Built beside it: tiles, one part cut several times
+*A plan, dated. Built: slice 1, a plan read ([planner.md](../planner.md)). Built beside it: tiles, one part cut several times
 on one piece of stock ([cam.md](../cam.md#tiles)), and a set of badges laid out a gap
 apart ([the badges plan](badges-2026-12-17.md)). Decided: the answers under
 [Decided](#decided).*

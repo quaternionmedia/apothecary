@@ -91,6 +91,7 @@ that. Served, `/walkthrough` lists the pages in order.
 | [65 — A machine switched](../walkthrough/65-a-machine-switched.md) | The garage's router switched to a bit from the rack and to its rotary axis, a setup of both kept and switched back to in one act, the ring's cells for it, and a file refused on a machine fitted with another bit |
 | [66 — The fields and windows that apply](../walkthrough/66-the-fields-and-windows-that-apply.md) | A part's answer for which of its fields apply at a set of numbers, held to what the part computes, in the routes and at the command line; which of the Part's windows apply to a piece, and the rings' cells greyed with the same sentence |
 | [67 — Several badges as one part](../walkthrough/67-several-badges-as-one-part.md) | parts/badge_set at the command line: a batch arranged by the part, badges moved and turned by hand, the four joins, what is wrong with a set, and its cuts for the router |
+| [68 — A job of many pieces, read](../walkthrough/68-a-job-of-many-pieces-read.md) | A job of a dozen emoji ornaments read as a plan: each piece as the badge answers for it, the end mills and sheet they need, and what is wrong when a sheet is taken away or too many are asked for |
 
 ## The checklists
 
@@ -136,6 +137,7 @@ hold everything else.
 | [The slicer](slicer.md) | OrcaSlicer installed and pinned, the printer's profile kept with its part, and a part sliced for the pinned printer |
 | [The tool](tool.md) | A machine's bit or nozzle: the site's rack of those not fitted, what a toolpath or a slice takes from the one fitted, and the Tool's windows |
 | [Switching a machine](switching.md) | What a machine is switched between by hand, its setups, the one act that keeps a switch, who reads it, the Switch window, the ring's cells and `apothecary machine` |
+| [A plan](planner.md) | One job of many pieces read before anything is made: what a plan names, what reading it says of each piece, each thing wrong with a plan, and `apothecary plan` |
 | [The Airgap](airgap.md) | The `airgap` part, a rotor and stator pair computed in its SCAD, and the Airgap window that models it |
 | [The cabinet](cabinet.md) | A part's cabinet, with a drawer for each piece made of it: the Feedback window, `/cabinet` and `apothecary cabinet` |
 | [Circuits](circuits.md) | A board's circuit kept beside its part with where each fact came from, the readings taken on it, the diagnosis that says what they rule out and which check is next, `apothecary circuit`, and the graph document written for codecarto |

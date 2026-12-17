@@ -19,6 +19,7 @@ from .machine import machine
 from .openscad import openscad
 from .parts import parts
 from .photo import photo
+from .plan import plan
 from .preflight import preflight
 from .release import release
 from .render import render_scene, render_scene_jscad, template_generate, validate
@@ -104,6 +105,7 @@ cli.add_command(watch)
 
 # Register command groups
 cli.add_command(parts)
+cli.add_command(plan)
 cli.add_command(preflight)
 cli.add_command(release)
 cli.add_command(photo)
