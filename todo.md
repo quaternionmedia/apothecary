@@ -22,6 +22,12 @@ here: run `apothecary problems`.
 - A piece larger than the router's table cut as several files: planned and
   decided, not built ([the plan](docs/plans/split-cuts-2026-12-13.md)). Its
   spoilboard's pin pitch is left to the building.
+- A plan of many pieces is read, nested and written as a file for each sheet, and no
+  further. A plan's files pass the check of the router's dialect, and none has been cut, on
+  the simulated router or the real one.
+  Files grouped by end mill and setup, printed pieces on plates and stock kept for a
+  site are planned, not built ([the plan](docs/plans/job-planner-2026-12-17.md),
+  [docs/planner.md](docs/planner.md#not-built)).
 - An emoji badge has no place in the Badge window: it is reached by `kind` and
   `emoji` in Parameters, and by the Cut window's tiles box
   ([parts/badge](parts/badge/README.md)).
