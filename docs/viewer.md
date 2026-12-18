@@ -1075,7 +1075,9 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
   ⚠ mark over it, which opens to the problem's words. A problem with no place of its
   own, a piece larger than its bed, is listed and not drawn.
 - **⚒ Print** and **⚒ Cut** make the badge drawn on the first printer or router of any
-  site that makes it, as ⚒ Make does, whatever is listed as wrong. ⚒ Cut is greyed for
+  site that makes it, as ⚒ Make does, whatever is listed as wrong. That machine's Print
+  or Cut window says what is wrong again under the slice or the toolpath: the problems
+  that are that machine's, and those of either. ⚒ Cut is greyed for
   a word, which the router does not cut
   ([parts/badge](../parts/badge/README.md)).
 

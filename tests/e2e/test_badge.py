@@ -840,3 +840,57 @@ def test_the_ring_s_emoji_cell_asks_characters_and_print_and_cut_are_cells(page:
     expect(page.locator("#status")).to_contain_text("drawn", timeout=DRAWN_MS)
     expect(window.locator(".badge-size")).to_have_count(4)
     assert "⌗" not in window.locator(".badge-size[data-size='small']").get_attribute("title")
+
+
+@pytest.mark.e2e
+def test_cut_goes_ahead_with_an_emoji_and_its_cut_window_says_the_router_s_problem_again(
+    page: Page, url: str
+):
+    """An emoji is too fine for its tool, the router's problem alone. ⚒ Cut is not
+    refused for it: the toolpath is written, and cnc_router's Cut window says the
+    problem again under the toolpath, in the part's own words."""
+    window = _badge_window(page, url)
+    window.locator(".badge-kind[data-kind='emoji']").click()
+    expect(page.locator("#status")).to_contain_text("badge: the emoji 🤖 drawn", timeout=DRAWN_MS)
+    fine = window.locator(".badge-problem[data-kind='too_fine']")
+    expect(fine).to_have_count(1, timeout=20000)
+    listed = fine.inner_text().removeprefix("⚠ ").split(" · the router's")[0]
+    variant = page.evaluate(VARIANT)
+    window.locator(".badge-make[data-make='router']").click()
+    _in_the_garage(page)
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=DRAWN_MS)
+    said = windows.machine(page).locator("#print-slice-said")
+    expect(said).to_contain_text(f"badge (the variant {variant[:8]}) toolpath for cnc_router")
+    again = said.locator(".slice-problems")
+    expect(again).to_have_count(1, timeout=20000)
+    expect(again.locator(".slice-problems-head")).to_have_text(
+        "As drawn, badge has one thing wrong for a router. It is made all the same:"
+    )
+    expect(again.locator(".warn")).to_have_text(f"⚠ {listed}")
+
+
+@pytest.mark.e2e
+def test_print_goes_ahead_with_a_heavy_face_and_says_a_printer_s_problems_and_not_the_router_s(
+    page: Page, url: str
+):
+    """A face made small by its diameter alone has heavy strokes, which either machine
+    has, and is too fine for the router's tool. ⚒ Print slices it all the same, and
+    printer_1's Print window says the three heavy strokes again and not the router's."""
+    window = _badge_window(page, url)
+    before = page.evaluate(VARIANT)
+    _typed(window, "diameter", "24")
+    page.wait_for_function(
+        f"(before) => ({VARIANT})() && ({VARIANT})() !== before", arg=before, timeout=DRAWN_MS
+    )
+    expect(window.locator(".badge-problem")).to_have_count(4, timeout=20000)
+    variant = page.evaluate(VARIANT)
+    window.locator(".badge-make[data-make='printer']").click()
+    _in_the_garage(page)
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=DRAWN_MS)
+    said = windows.machine(page).locator("#print-slice-said")
+    expect(said).to_contain_text(f"badge (the variant {variant[:8]}) sliced")
+    again = said.locator(".slice-problems")
+    expect(again).to_have_count(1, timeout=20000)
+    expect(again.locator(".slice-problems-head")).to_contain_text("3 things wrong for a printer")
+    kinds = again.locator(".warn").evaluate_all("(all) => all.map((x) => x.dataset.kind)")
+    assert kinds == ["heavy", "heavy", "heavy"]
