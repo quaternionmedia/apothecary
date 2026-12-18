@@ -300,6 +300,7 @@ GROUPS = {
             "test_bought.py",
             "test_calibration_cube.py",
             "test_camera_parts.py",
+            "test_chess.py",
             "test_contested_values.py",
             "test_customizer_params.py",
             "test_cycloidal_disc_part.py",

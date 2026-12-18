@@ -1,6 +1,7 @@
 # Chess on the rotary: a plan
 
-*A plan, dated. Nothing here is built, and nothing of it has been asked of a machine.
+*A plan, dated. Built: slice 1, the source brought in
+([parts/chess](../../parts/chess/README.md)). Nothing of it has been asked of a machine.
 Built beside it: the rotary's indexed and wrapped toolpaths
 ([cam.md](../cam.md#on-the-rotary)), a machine switched between setups
 ([switching.md](../switching.md)), and a plan read and nested
@@ -30,8 +31,8 @@ One pawn is a demo. A side is the same demo with harder pieces.
 
 `quaternionmedia/scad-chess` is the one OpenSCAD chess set in the organisation
 (`gh search code --owner quaternionmedia chess`). It is under CC BY 4.0, and its README
-names the people it builds on. It was read through GitHub at `ff6c6266`. It has not been
-cloned, rendered or measured here.
+names the people it builds on. It is a submodule at `parts/chess/scad-chess`, pinned at
+`ff6c6266`.
 
 `chess_set.scad` lays one side on squares of 32 mm. It has `SCALE` for the whole set,
 `$fn` for how many sides every piece has, and `CUTOUTS` for the rook. Each piece is a
@@ -55,8 +56,9 @@ Three things follow from the source as it is.
   hexagonal and 64 or more as round. `chess_set.scad` is committed with `$fn = 6`, so
   the set as its source draws it is six-sided.
 - **Its size is what OpenSCAD makes of its SVGs.** Its README says the pieces changed
-  size between OpenSCAD versions. The size is read from a render by the OpenSCAD pinned
-  here (`apothecary parts info`), once the source is brought in.
+  size between OpenSCAD versions. Each part's box is measured from a render by the
+  OpenSCAD pinned here, and a test holds a render to it (`apothecary parts info
+  chess_pawn`).
 
 ## What is there to build on
 
@@ -94,11 +96,10 @@ Not there:
 
 1. **The source comes in as a submodule.** scad-chess stands under `parts/` as
    `parts/gridfinity` has its library: pinned to a commit, with a wrapper here for each
-   piece. Its licence stays in its own repository. The slice that brings it in fetches
-   it, and this plan fetches nothing.
+   piece. Its licence stays in its own repository.
 2. **A body is turned, round.** A turns without stopping while the tool follows the
    profile. It is a new kind of cut, and the first the demo builds.
-3. **The size is the source's, and it stays a number.** A piece is cut at `SCALE` 1 from
+3. **The size is the source's, and it stays a number.** A piece is cut at `scale` 1 from
    a bar a little over 20 mm across. The scale and the bar are numbers of the piece, so a
    larger set from a wider bar is the same part at other numbers.
 4. **What no turning makes is simplified, by an optional parameter.** The knight's horse
@@ -158,9 +159,10 @@ reversed. With the tailstock it holds 20 to 195 mm of length. These are its manu
 figures, and none is checked at the machine. The manual's own sample job is cut from a
 bar 18 mm across with a ball-nose bit 2 mm across.
 
-**What the source asks.** A profile's page is 10 mm by 40 mm, so a piece at `SCALE` 1 is
-about 20 mm across and about 40 mm tall at most. The king stands taller by its cross.
-The bar is a little wider than the piece, and the jaws are mounted forward.
+**What the source asks.** A profile's page is 10 mm by 40 mm, so a piece at `scale` 1 is
+about 20 mm across. The pawn is the shortest and the king, with its cross, the tallest
+(`apothecary parts info chess_king`). The bar is a little wider than the piece, and the
+jaws are mounted forward.
 
 **The bar is the piece's own.** A part cut on the rotary names its bar among its
 numbers, as the rotary coupon does. The garage keeps the rotary as fitted, with stock
@@ -260,9 +262,9 @@ bar used and left, and the problems.
 
 Each is a short stack of its own, smallest demo first.
 
-1. **The source brought in.** scad-chess as a submodule, and each piece a part drawn in
-   the viewer at its own numbers. `apothecary parts info` says each one's size. Nothing
-   is cut.
+1. **The source brought in.** Built. scad-chess is a submodule, and each piece is a part
+   at its own numbers: `scale`, `segments`, and a piece's own. Each part's SCAD calls
+   the source's module. `apothecary parts info` says each one's size. Nothing is cut.
 2. **A pawn's profile read.** The pawn's radius along its axis, from its source, as a
    function a wrapper calls. A walkthrough page prints it.
 3. **A profile turned.** The new cut in the CAM, and the pawn's `cuts` that use it, on
@@ -277,7 +279,7 @@ Each is a short stack of its own, smallest demo first.
    parameter leaves them out.
 9. **A side planned.** One plan of sixteen pieces, read, laid out and made.
 
-Slices 1 to 3 touch no machine. Slice 5 is the first to change the planner, and waits
+Slices 2 and 3 touch no machine. Slice 5 is the first to change the planner, and waits
 for its lane.
 
 ## Open, for the slice that reaches it

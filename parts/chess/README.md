@@ -1,0 +1,36 @@
+# Chess
+
+The six pieces of [scad-chess](https://github.com/quaternionmedia/scad-chess), each a
+part: `chess_pawn`, `chess_rook`, `chess_knight`, `chess_bishop`, `chess_queen` and
+`chess_king`. scad-chess is a submodule at `parts/chess/scad-chess`, under CC BY 4.0. Its
+[README](scad-chess/README.md) names the people who made it.
+
+A piece's shape is the source's own module. Its folder here holds one small SCAD,
+`chess_pawn/chess_pawn.scad`, which uses the source's file and calls that module at the
+numbers set in it. Nothing of a piece is drawn a second time.
+
+## Using it
+
+```bash
+git submodule update --init                     # scad-chess, if the clone was made without it
+uv run apothecary parts list | grep chess
+uv run apothecary parts info chess_king
+```
+
+## Numbers
+
+| Number | As shipped | |
+|---|---|---|
+| `scale` | 1 | The piece's size. 1 is the source's, for a square of 32 mm |
+| `segments` | 64 | How many sides the body has: 4 is square, 6 hexagonal, 64 round |
+| `cutouts` | 6 | The rook's: cuts in its rim |
+| `dfix` | 1 | The knight's: the horse's width against its base, for a body of few sides |
+| `rfix` | 15 | The queen's: its crown turned about the axis, in degrees |
+
+A piece's size is what OpenSCAD makes of the source's SVG profiles. The box a part
+answers is measured from a render (`apothecary/projects/parts/chess.py`), and
+`tests/test_chess.py` renders each piece and holds the box to it.
+
+The knight's horse and the queen's crown are meshes in the source. Every piece prints as
+it is drawn. [The plan](../../docs/plans/chess-on-the-rotary-2026-12-17.md) is to cut
+them on the router's rotary.

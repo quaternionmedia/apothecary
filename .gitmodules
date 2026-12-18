@@ -5,3 +5,6 @@
 [submodule "parts/gridfinity/gridfinity-rebuilt-openscad"]
 	path = parts/gridfinity/gridfinity-rebuilt-openscad
 	url = https://github.com/kennetek/gridfinity-rebuilt-openscad.git
+[submodule "parts/chess/scad-chess"]
+	path = parts/chess/scad-chess
+	url = https://github.com/quaternionmedia/scad-chess.git
