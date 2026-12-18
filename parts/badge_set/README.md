@@ -11,7 +11,7 @@ how:
 
 The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
 two), `ring` (two words round a round plate), `wreath` (an emoji round a word, eight
-times), and the four joins.
+times), `wreaths` (a row of four wreaths, a word each), and the four joins.
 
 ## A grid of cells
 
@@ -66,6 +66,15 @@ drawn the other way round inside another is a hole. An SVG file gives `d` every 
 data it holds, one after the other: the Badge window's **SVG file…** beside `d` reads
 one. A path's transforms, strokes and fills are not read. The router cuts a path's lines
 as it cuts an emoji's (`apothecary/badges/paths.py`).
+
+## A batch of plates
+
+`made` `plates` is a batch whose cells are plates, each laid out as one plate is, round
+a ring: a grid of wreaths. Every plate takes the set's own plate, ring and numbers, so
+the ring's emoji are changed for all of them at once in `words`. `centres` is each
+plate's own middle word, in order, apart by commas, as `ONE, TWO, THREE, FOUR`. The
+preset `wreaths` is a row of four. On the router each plate's own cuts stand where the
+plate does, and each is cut round; a batch of plates is cut for round plates.
 
 ## Engraved or raised
 
@@ -131,8 +140,9 @@ where one is asked for:
 | joined, `hold` `drawn` | the piece as it is drawn. Tabs: each plate cut round, the cut rising over every tab to the tab's top, so the tab drawn is the tab left. Bars, overlap, a runner: the tool once round the whole edge |
 | joined, `hold` `skin` | each plate cut round down to the skin, which holds the pieces; the join is not cut |
 
-A word is not cut, as a single badge's is not, and the refusal names the mark or the
-badge. Badges of different thickness are not cut from one piece of stock. A face's
+One plate's word is cut along its letters' outlines, each a closed groove, as an
+emoji's lines are. A badge's word, the single badge's, is not cut, and the refusal names
+the badge. Badges of different thickness are not cut from one piece of stock. A face's
 strokes are the tool's width, as a single badge's are. The router has no cut that
 leaves a tab of its own making: the cut over a tab is the same groove stopped short.
 

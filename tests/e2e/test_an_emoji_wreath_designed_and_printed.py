@@ -121,3 +121,48 @@ def test_an_emoji_wreath_is_designed_in_the_page_and_printed_on_the_simulated_pr
     start.click()
     expect(status).to_contain_text("ended: done", timeout=PRINTED_MS)
     assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_a_row_of_four_wreaths_a_name_each_is_made_on_the_router(page: Page, simulated):
+    """The preset ⁘ Wreaths in Parameters, applied: four wreaths in the Set window, listed
+    by their middle words. The names typed in `centres` and the ring's emoji swapped in
+    `words`, once for all four; drawn for the 6 mm end mill the router has, ⚒ Make in the
+    header writes the row's toolpath on the garage's router, from one piece of flat
+    stock. Every step a click, a choice or a key."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    status = page.locator("#status")
+    page.goto(f"{simulated}/viewer/sites/apothecary")
+    expect(row(page, "badge_set")).to_be_visible(timeout=30000)
+    edit(page, "badge_set", scad=False)
+    page.select_option("#part-preset", "wreaths")
+    expect(status).to_contain_text("wreaths staged")
+    page.locator("#apply-btn").click()
+    expect(status).to_contain_text("badge_set", timeout=DRAWN_MS)
+    select(page, "badge_set")
+    windows.from_the_windows_menu(page, "set")
+    set_window = windows.panel(page, "set")
+    items = set_window.locator(".set-item")
+    expect(items).to_have_count(4, timeout=DRAWN_MS)
+    expect(items).to_have_text(["ONE1", "TWO2", "THREE3", "FOUR4"])
+    _typed(set_window.locator(".set-fields .param[data-field='centres'] .param-text"), "ANNA, BEN, CLEO, DEV")
+    expect(items).to_have_text(["ANNA1", "BEN2", "CLEO3", "DEV4"], timeout=DRAWN_MS)
+    _typed(set_window.locator(".set-fields .param[data-field='words'] .param-text"), "🌸❤")
+    expect(status).to_contain_text("badge_set", timeout=DRAWN_MS)
+    # The garage's router has its 6 mm end mill fitted, as it ships: the row is drawn
+    # for it in Parameters, and what is finer than it is said, not refused.
+    tool = param(page, "tool").locator(".param-number")
+    tool.fill("6")
+    page.locator("#apply-btn").click()
+    expect(status).to_contain_text("badge_set", timeout=DRAWN_MS)
+    make = page.locator("#make-here")
+    expect(make).to_contain_text("cnc_router", timeout=DRAWN_MS)
+    make.click()
+    expect(status).to_contain_text("kept and chosen", timeout=DRAWN_MS)
+    windows.machine_ready(page, "router")
+    machine = windows.machine(page)
+    expect(machine.locator("#print-part")).to_have_value("badge_set")
+    expect(machine.locator("#print-slice-said")).to_contain_text("badge_set (the variant")
+    expect(machine.locator("#print-slice-said")).to_contain_text("stock 354 x 96")
+    assert errors == [], errors

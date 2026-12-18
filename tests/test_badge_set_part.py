@@ -58,7 +58,8 @@ def test_it_is_a_part_beside_the_badge_built_in_python():
 
 def test_its_presets_are_each_way_of_making_it():
     assert list(PRESETS) == [
-        "plate", "batch", "grid", "ring", "wreath", "tabs", "bars", "overlap", "runner",
+        "plate", "batch", "grid", "ring", "wreath", "wreaths", "tabs", "bars", "overlap",
+        "runner",
     ]  # fmt: skip
     assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2, "emoji": "⭐🌙"}
     assert DEFAULT.preset("plate") == {"made": "plate"}
@@ -70,6 +71,7 @@ def test_its_presets_are_each_way_of_making_it():
         "grid": (4 * 30 + 3 * 4, 2 * 30 + 4, 3),
         "ring": (100, 100, 4),
         "wreath": (100, 100, 4),
+        "wreaths": (4 * 80 + 3 * 6, 80, 4),
         "batch": (98, 30, 3),
         "tabs": (98, 30, 3),
         "bars": (98, 30, 3),
@@ -463,8 +465,11 @@ def test_one_plate_s_marks_are_engraved_where_they_stand_and_the_plate_cut_round
 
 
 def test_what_the_router_does_not_cut_is_refused_of_the_mark_or_badge_it_is():
-    with pytest.raises(Refused, match="mark 2: a word is printed, not cut"):
-        DEFAULT.cuts({"made": "plate"})
+    """One plate's word is cut along its letters' outlines, as the badges plan decided a
+    word is cut; a badge's word, the single badge's, is still refused."""
+    plate = DEFAULT.cuts({"made": "plate"}).operations
+    grooved = [op for op in plate if isinstance(op, Groove) and closed(op)]
+    assert len(grooved) > 3
     word = {"kind": "word", "width": 50, "height": 20, "text_size": 10, "thickness": 3, "depth": 1}
     with pytest.raises(Refused, match="badge 2: a word is printed, not cut"):
         DEFAULT.cuts({"badges": [{"kind": "emoji", **SMALL}, word]})
@@ -612,3 +617,43 @@ def test_a_batch_round_a_ring_is_joined_round_it():
     assert made.joins() == [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (1, 7)]
     middle, top = made.places()[0], made.places()[1]
     assert middle == (0, 0) and top[0] == 0 and top[1] > 30
+
+
+# --- a batch of plates -----------------------------------------------------------------
+
+
+def test_a_row_of_wreaths_shares_its_ring_and_gives_each_its_own_word():
+    """The preset wreaths: four round plates, each a ring of the set's emoji round a word
+    of its own from `centres`; the ring's emoji changed once changes every plate."""
+    wreaths = DEFAULT.preset("wreaths")
+    made = made_of(Params(**wreaths))
+    middles = [s.badge.marks[0].text for s in made.badges]
+    assert middles == ["ONE", "TWO", "THREE", "FOUR"]
+    rings = {"".join(m.emoji for m in s.badge.marks[1:]) for s in made.badges}
+    assert rings == {"⭐🌙" * 3}
+    swapped = made_of(Params(**{**wreaths, "words": "🌸"}))
+    assert {m.emoji for s in swapped.badges for m in s.badge.marks[1:]} == {"🌸"}
+    fewer = made_of(Params(**{**wreaths, "centres": "ANNA, BEN"}))
+    assert [len(s.badge.marks) for s in fewer.badges] == [7, 7, 6, 6]
+    said = DEFAULT.set_of(wreaths)
+    assert (said["field"], said["item"]) == ("plates", "plate")
+    assert [i["label"] for i in said["items"]] == ["ONE", "TWO", "THREE", "FOUR"]
+    assert {"words", "centres", "columns", "rows"} <= set(applying(DEFAULT, wreaths))
+    assert [p.kind for p in DEFAULT.problems(wreaths) if p.machine is None] == []
+
+
+def test_a_row_of_wreaths_is_cut_from_one_piece_each_plate_its_own_cuts_and_round():
+    wreaths = DEFAULT.preset("wreaths")
+    cuts = DEFAULT.cuts(wreaths)
+    assert (cuts.stock.x, cuts.stock.y) == (338 + 16, 80 + 16)
+    rounds = [op for op in cuts.operations if isinstance(op, Disc) and op.diameter == 80]
+    assert [(d.x, d.y) for d in rounds] == [(48, 48), (134, 48), (220, 48), (306, 48)]
+    each = [
+        DEFAULT.cuts({**badge_set.plate_of(Params(**wreaths), i).model_dump(), "stock_margin": 0})
+        for i in range(4)
+    ]
+    assert len(cuts.operations) == sum(len(one.operations) for one in each)
+    with pytest.raises(Refused, match="the router does for round plates"):
+        DEFAULT.cuts({**wreaths, "plate": "rounded"})
+    with pytest.raises(ValueError, match="30 plates: a set holds 24 at most"):
+        Params(**{**wreaths, "columns": 6, "rows": 5})
