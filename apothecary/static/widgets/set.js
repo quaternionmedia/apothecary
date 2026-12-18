@@ -51,7 +51,7 @@ const STYLE = `
 .set-window .set-item { font-size: 16px; min-width: 2.2em; }
 .set-window .set-item sub { font-size: 9px; opacity: 0.7; }
 .set-window .set-items.as-grid { display: grid; grid-template-columns: repeat(var(--set-columns, 3), minmax(2.4em, 3.2em)); }
-.set-window .set-item.held { border-style: dashed; }
+.set-window .set-item[data-held="true"] { border-style: dashed; }
 .set-window .set-paging { margin: 2px 0 6px; }
 .set-window button[aria-pressed="true"] { outline: 2px solid var(--group-part, #a9c868); }
 .set-window .set-fields .param, .set-window .set-placing .param { margin: 4px 0; }
@@ -121,7 +121,7 @@ export function mountSet(root, world) {
         row.classList.toggle("as-grid", grid);
         if (grid) row.style.setProperty("--set-columns", String(Math.max(1, Number(staged.columns) || 1)));
         const held = (i) => set.grid && set.items?.[i]?.held;
-        row.innerHTML = items().slice(shown.start, shown.end).map((item, j) => { const i = shown.start + j; return `<button type="button" class="set-item${held(i) ? " held" : ""}" data-item="${i}" aria-pressed="${i === at}" title="${esc(`${set.item} ${i + 1}${held(i) ? ", changed here" : ""}: chosen, outlined on the piece, and composed in the Badge window`)}">${esc(labelOf(item))}<sub>${i + 1}</sub></button>`; }).join("")
+        row.innerHTML = items().slice(shown.start, shown.end).map((item, j) => { const i = shown.start + j; return `<button type="button" class="set-item" data-held="${held(i) ? "true" : "false"}" data-item="${i}" aria-pressed="${i === at}" title="${esc(`${set.item} ${i + 1}${held(i) ? ", changed here" : ""}: chosen, outlined on the piece, and composed in the Badge window`)}">${esc(labelOf(item))}<sub>${i + 1}</sub></button>`; }).join("")
             + (set.grid ? "" : `<button type="button" class="set-add" title="${esc(`Adds a ${set.item} at the end of the ${items().length} there are; at most ${set.most}`)}">+</button>`
             + `<button type="button" class="set-remove" title="${esc(`Removes the ${set.item} chosen`)}">−</button>`);
         const paging = setEl.querySelector(".set-paging");

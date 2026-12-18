@@ -14293,6 +14293,17 @@
                     else refuse('select a machine with a board pinned to it first');
                     return;
                 }
+                // Panels › Part › Characters: the palette shown, and its page before or
+                // after, or ★ Mark turned (widgets/characters.js); what it did is said.
+                if (action.startsWith('part:characters:')) {
+                    viewer.panels.open('characters');
+                    const palette = viewer.characters;
+                    if (!palette) { refuse('the Characters window did not open'); return; }
+                    const verb = action.slice('part:characters:'.length), now = palette.state();
+                    const done = await palette.act(verb === 'mark' ? `mark:${now.marking ? 'off' : 'on'}` : `page:${now.page + (verb === 'before' ? 0 : 2)}`);
+                    if (done.refused) refuse(done.refused); else viewer.setStatus(`${done.said}${tail}`, 'success');
+                    return;
+                }
                 // Part › View › Badge: the Badge window shown on the badge, and the button
                 // pressed there (widgets/badge.js); what it did, or refused, is said.
                 if (action.startsWith('part:badge:')) {
@@ -14573,6 +14584,8 @@
             for (const el of document.querySelectorAll('.badge-kind[data-kind="word"]')) pairs.push([el, 'part:badge:word']);
             for (const el of document.querySelectorAll('.badge-kind[data-kind="emoji"]')) pairs.push([el, 'part:badge:emoji']);
             for (const el of document.querySelectorAll('.badge-make[data-make]')) pairs.push([el, `part:badge:make:${el.dataset.make}`]);
+            for (const el of document.querySelectorAll('.characters-mark')) pairs.push([el, 'part:characters:mark']);
+            for (const el of document.querySelectorAll('.characters-paging .pager-step')) pairs.push([el, Number(el.dataset.page) < (window.apothecaryCharacters?.state().page ?? 0) ? 'part:characters:before' : 'part:characters:after']);
             for (const [selector, action] of MOTION_VERBS) for (const el of document.querySelectorAll(selector)) pairs.push([el, action]);
             // The Preset drop-down is Part › Presets, the ring of the part's presets; the
             // Stream Deck +'s Open Deck, its ring's Deck.

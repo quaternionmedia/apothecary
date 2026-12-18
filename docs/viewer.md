@@ -1135,6 +1135,8 @@ window and in Parameters.
   and hands it to nobody. A favourite is underlined in gold.
 - **A page at a time.** The characters are shown a page at a time, with ‹ and › under
   them ([Pages](#pages)).
+- **On the ring**, Panels › Part › Characters is Open, then ‹ Page, Page › and ★ Mark,
+  each doing what its button does.
 - **Find** lists the characters whose Unicode name has every word typed, the best
   first: `rocket` finds 🚀. An emoji pasted finds itself. The server does the finding
   (`GET /characters`), in one function that fuzzy search replaces later.

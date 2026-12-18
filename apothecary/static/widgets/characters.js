@@ -50,7 +50,7 @@ const STYLE = `
 .characters-window .characters-kinds { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0; }
 .characters-window .characters-kind { font-size: 11px; padding: 1px 6px; }
 .characters-window .characters-kind[aria-pressed="true"], .characters-window .characters-mark[aria-pressed="true"] { outline: 2px solid var(--group-part, #a9c868); }
-.characters-window .characters-one.favourite { box-shadow: inset 0 -2px 0 #e0c040; }`;
+.characters-window .characters-one[data-favourite="true"] { box-shadow: inset 0 -2px 0 #e0c040; }`;
 
 export function mountCharacters(root, world) {
     if (!document.getElementById("characters-window-style")) {
@@ -100,7 +100,7 @@ export function mountCharacters(root, world) {
         const grid = charactersEl.querySelector(".characters-grid");
         if (!grid) return;
         const favourite = new Set(held.favourites);
-        grid.innerHTML = listed.characters.map((c) => `<button type="button" class="characters-one${favourite.has(c.character) ? " favourite" : ""}" data-character="${esc(c.character)}" title="${esc(`${c.name || "no name"}${favourite.has(c.character) ? " · a favourite" : ""}`)}">${esc(c.character)}</button>`).join("");
+        grid.innerHTML = listed.characters.map((c) => `<button type="button" class="characters-one" data-favourite="${favourite.has(c.character) ? "true" : "false"}" data-character="${esc(c.character)}" title="${esc(`${c.name || "no name"}${favourite.has(c.character) ? " · a favourite" : ""}`)}">${esc(c.character)}</button>`).join("");
         const forEl = charactersEl.querySelector(".characters-for");
         if (forEl) forEl.textContent = marking ? "★ Mark: a character pressed is marked as a favourite, or its mark taken off." : asker ? `For ${asker.what}.` : "For the badge selected.";
         const paging = charactersEl.querySelector(".characters-paging");

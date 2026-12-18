@@ -1388,6 +1388,24 @@ def _panels(
             return lighting()
         return toggle(each, labels[each])
 
+    def characters() -> Option:
+        # Characters: the window opened as before, then the palette's own buttons
+        # (widgets/characters.js): its page before and after, and ★ Mark. The cell keeps
+        # its address, a group now.
+        return Option(
+            id="panel:characters",
+            label=labels["characters"],
+            group=PANEL_GROUPS.get("characters"),
+            children=[
+                Option(
+                    id="panel:characters:open", label="Open", action="panel:toggle:characters"
+                ),
+                Option(id="part:characters:before", label="‹ Page", action="part:characters:before"),
+                Option(id="part:characters:after", label="Page ›", action="part:characters:after"),
+                Option(id="part:characters:mark", label="★ Mark", action="part:characters:mark"),
+            ],
+        )
+
     def of_part(each: str) -> Option:
         cell = toggle(each, labels[each])
         verdict = (windows or {}).get(each)
@@ -1422,7 +1440,7 @@ def _panels(
                 toggle("selected", labels["selected"]),
                 of_part("motion"),
                 of_part("badge"),
-                toggle("characters", labels["characters"]),
+                characters(),
                 of_part("set"),
             ],
         ),

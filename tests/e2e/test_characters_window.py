@@ -12,9 +12,8 @@ Runs against a server of its own. No real port is opened.
 
 from __future__ import annotations
 
-import re
-
 import pytest
+import rings
 import windows
 from garage import row, select, to_site
 from playwright.sync_api import Page, expect
@@ -180,7 +179,7 @@ def test_the_palette_is_paged_by_category_and_keeps_the_recent_and_the_favourite
     octopus = window.locator(".characters-one[data-character='🐙']")
     expect(octopus).to_be_visible(timeout=20000)
     octopus.click()
-    expect(octopus).to_have_class(re.compile("favourite"), timeout=20000)
+    expect(octopus).to_have_attribute("data-favourite", "true", timeout=20000)
     assert page.evaluate(f"() => ({BADGE})().staged.emoji") == "🍕"  # handed to nobody
     kept = page.evaluate("() => fetch('/characters/kept').then((r) => r.json())")
     assert kept["favourites"][-1] == "🐙" and kept["recent"][0] == "🍕"
@@ -190,4 +189,28 @@ def test_the_palette_is_paged_by_category_and_keeps_the_recent_and_the_favourite
     window = windows.panel(page, "characters")
     window.locator(".characters-kind[data-kind='favourites']").click()
     expect(window.locator(".characters-one[data-character='🐙']")).to_be_visible(timeout=20000)
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_the_palette_s_page_and_mark_are_cells_of_panels_part_characters(page: Page, url: str):
+    """Panels › Part › Characters on the canvas ring: Open, then the palette's page before
+    and after and ★ Mark, each doing what its button does."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    _badge_window(page, url)
+    rings.open_on_world(page)
+    rings.press(page, "Panels", "Part", "Characters")
+    assert rings.labels(page) == ["Open", "‹ Page", "Page ›", "★ Mark"]
+    rings.press(page, "Page ›")
+    window = windows.panel(page, "characters")
+    page.wait_for_function(f"() => ({CHARACTERS})()?.page === 1", timeout=20000)
+    expect(window.locator(".characters-paging .pager-said")).to_contain_text("97–192 of")
+    rings.open_on_world(page)
+    rings.press(page, "Panels", "Part", "Characters", "★ Mark")
+    page.wait_for_function(f"() => ({CHARACTERS})().marking === true", timeout=20000)
+    expect(window.locator(".characters-mark")).to_have_attribute("aria-pressed", "true")
+    rings.open_on_world(page)
+    rings.press(page, "Panels", "Part", "Characters", "‹ Page")
+    page.wait_for_function(f"() => ({CHARACTERS})().page === 0", timeout=20000)
     assert errors == [], errors

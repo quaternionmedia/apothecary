@@ -1498,12 +1498,19 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
         ("Selected", "panel:toggle:selected", 8),
         ("Motion", "panel:toggle:motion", 6),
         ("Badge", "panel:toggle:badge", 2),
-        ("Characters", "panel:toggle:characters", 4),
+        ("Characters", None, 4),
         ("Set", "panel:toggle:set", 9),
     ]
     assert address_of(root, "panel:selected") == "468"
     assert address_of(root, "panel:badge") == "462"
     assert address_of(root, "panel:characters") == "464"
+    characters = next(c for c in part.children if c.label == "Characters")
+    assert [(c.label, c.action) for c in characters.children] == [
+        ("Open", "panel:toggle:characters"),
+        ("‹ Page", "part:characters:before"),
+        ("Page ›", "part:characters:after"),
+        ("★ Mark", "part:characters:mark"),
+    ]
     tools = next(c for c in panels.children if c.label == "Tools")
     assert [(c.label, c.action, c.cell) for c in tools.children] == [
         ("Bench", None, 8),
