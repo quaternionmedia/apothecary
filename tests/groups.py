@@ -67,6 +67,13 @@ SHARED = (
 GROUPS = {
     "machines": {
         "sources": (
+            # A board's circuit, the readings taken on it, and what they say is wrong.
+            "apothecary/circuits/*",
+            "apothecary/cli/circuit.py",
+            "apothecary/routes/circuits.py",
+            "apothecary/static/widgets/circuit.*",
+            "parts/*/circuit.json",
+            "parts/*/*/circuit.json",
             "apothecary/firmware/*",
             "apothecary/control_loops.py",
             "apothecary/loop_document.py",
@@ -99,6 +106,12 @@ GROUPS = {
             "tests/projector_helpers.py",
         ),
         "tests": (
+            "test_circuits.py",
+            "test_circuit_records.py",
+            "test_circuit_router_board.py",
+            "test_circuit_cli.py",
+            "test_circuit_routes.py",
+            "test_circuit_schematic.py",
             "test_board_by_part.py",
             "test_rotary_module.py",
             "test_firmware_rotary.py",

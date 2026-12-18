@@ -1,0 +1,1101 @@
+{
+ "part": "arduino_uno",
+ "about": "The Arduino Uno R3's headers pin by pin, how it is powered, and the ways it stops answering, from Arduino's published schematic and board drawing. Nothing here is read from a board on the bench.",
+ "board": {
+  "name": "Arduino Uno R3",
+  "words": "An ATmega328P in a socket, an ATmega16U2 that is its USB serial port, and two regulators.",
+  "wide": 68.58,
+  "deep": 53.34,
+  "source": {
+   "how": "maker",
+   "said": "Arduino Uno R3 schematic"
+  },
+  "placed": {
+   "how": "maker",
+   "said": "Arduino's published board drawing, as this repository's model of the board has it: the headers where every shield expects them"
+  },
+  "edges": {
+   "left": "USB and DC jack",
+   "top": "digital pins",
+   "bottom": "power and analog"
+  }
+ },
+ "nets": [
+  {
+   "name": "5V",
+   "volts": 5,
+   "side": "logic",
+   "words": "What the processor and everything on the 5V pin runs from: the 5 V regulator's output from the DC jack, or USB's 5 V through the fuse and a switch.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "3V3",
+   "volts": 3.3,
+   "side": "logic",
+   "words": "The 3.3 V regulator's output, made from 5V: for what is plugged in, the board itself does not run from it.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "GND",
+   "volts": 0,
+   "side": "logic",
+   "words": "Ground.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "VIN",
+   "side": "logic",
+   "words": "The DC jack's voltage past its diode, 7 to 12 V: the 5 V regulator's input.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "PWRIN",
+   "side": "logic",
+   "words": "The DC jack's centre contact, before the diode.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "VBUS",
+   "volts": 5,
+   "side": "logic",
+   "words": "The USB socket's 5 V, before the fuse.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "USBVCC",
+   "volts": 5,
+   "side": "logic",
+   "words": "USB's 5 V past the fuse. A switch joins it to 5V while nothing is at the DC jack.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "RESET",
+   "volts": 5,
+   "side": "logic",
+   "words": "Held at 5 V; pulled to ground it restarts the processor.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "IOREF",
+   "volts": 5,
+   "side": "logic",
+   "words": "The voltage the board's pins work at, for a shield to read: joined to 5V.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  }
+ ],
+ "connectors": [
+  {
+   "name": "POWER",
+   "words": "The eight-pin header on the edge away from the digital pins, nearer the DC jack.",
+   "first": "at the end nearest the DC jack, a pin with no name",
+   "pins": [
+    {
+     "number": 1,
+     "name": "NC",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 2,
+     "name": "IOREF",
+     "net": "IOREF",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 3,
+     "name": "RESET",
+     "net": "RESET",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 4,
+     "name": "3.3V",
+     "net": "3V3",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 5,
+     "name": "5V",
+     "net": "5V",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 6,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 7,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 8,
+     "name": "VIN",
+     "net": "VIN",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    }
+   ],
+   "at": {
+    "x": 34.29,
+    "y": 1.27
+   },
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "ANALOG",
+   "words": "The six-pin header beside POWER.",
+   "first": "at the end nearest POWER, A0",
+   "pins": [
+    {
+     "number": 1,
+     "name": "A0",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 2,
+     "name": "A1",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 3,
+     "name": "A2",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 4,
+     "name": "A3",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 5,
+     "name": "A4",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 6,
+     "name": "A5",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    }
+   ],
+   "at": {
+    "x": 55.37,
+    "y": 1.27
+   },
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "DIGITAL 0-7",
+   "words": "The eight-pin header on the edge opposite POWER, at the end away from the USB socket.",
+   "first": "at the end furthest from the USB socket, marked RX and 0",
+   "pins": [
+    {
+     "number": 1,
+     "name": "0 RX",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 2,
+     "name": "1 TX",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 3,
+     "name": "2",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 4,
+     "name": "3",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 5,
+     "name": "4",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 6,
+     "name": "5",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 7,
+     "name": "6",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 8,
+     "name": "7",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    }
+   ],
+   "at": {
+    "x": 53.34,
+    "y": 49.529999999999994
+   },
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "DIGITAL 8-13",
+   "words": "The ten-pin header on the edge opposite POWER, nearer the USB socket.",
+   "first": "at the end nearest the middle of the board, marked 8",
+   "pins": [
+    {
+     "number": 1,
+     "name": "8",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 2,
+     "name": "9",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 3,
+     "name": "10",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 4,
+     "name": "11",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 5,
+     "name": "12",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 6,
+     "name": "13",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 7,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 8,
+     "name": "AREF",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 9,
+     "name": "SDA",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    },
+    {
+     "number": 10,
+     "name": "SCL",
+     "net": null,
+     "source": {
+      "how": "silkscreen",
+      "said": "printed beside the header"
+     }
+    }
+   ],
+   "at": {
+    "x": 30.23,
+    "y": 49.529999999999994
+   },
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "ICSP",
+   "words": "The two-by-three header at the end away from the USB socket: the processor's programming port.",
+   "first": "marked with a dot; pins 1, 3 and 5 are one row, 2, 4 and 6 the other",
+   "pins": [
+    {
+     "number": 1,
+     "name": "MISO",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    },
+    {
+     "number": 2,
+     "name": "VCC",
+     "net": "5V",
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    },
+    {
+     "number": 3,
+     "name": "SCK",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    },
+    {
+     "number": 4,
+     "name": "MOSI",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    },
+    {
+     "number": 5,
+     "name": "RESET",
+     "net": "RESET",
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    },
+    {
+     "number": 6,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    }
+   ],
+   "at": {
+    "x": 63.54,
+    "y": 25.81
+   },
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   },
+   "rows": 2
+  },
+  {
+   "name": "USB",
+   "words": "The USB-B socket, overhanging the board's edge.",
+   "first": "as a B plug's: VBUS and D- on the face beside the bevelled corners",
+   "pins": [
+    {
+     "number": 1,
+     "name": "VBUS",
+     "net": "VBUS",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 2,
+     "name": "D-",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 3,
+     "name": "D+",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 4,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    }
+   ],
+   "at": {
+    "x": 3,
+    "y": 37.75
+   },
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "DC jack",
+   "words": "The barrel socket, 2.1 mm, centre positive.",
+   "first": "the centre pin",
+   "pins": [
+    {
+     "number": 1,
+     "name": "centre",
+     "net": "PWRIN",
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    },
+    {
+     "number": 2,
+     "name": "sleeve",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Arduino Uno R3 schematic"
+     }
+    }
+   ],
+   "at": {
+    "x": 5,
+    "y": 7.5
+   },
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  }
+ ],
+ "components": [
+  {
+   "name": "processor",
+   "what": "the ATmega328P, in a socket",
+   "marking": "ATMEGA328P-PU",
+   "nets": [
+    "5V",
+    "GND",
+    "RESET"
+   ],
+   "at": {
+    "x": 44.75,
+    "y": 17.3
+   },
+   "words": "It runs the sketch. It lifts out of its socket and another goes in.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "USB chip",
+   "what": "the ATmega16U2 that is the board's USB serial port",
+   "nets": [
+    "5V",
+    "GND"
+   ],
+   "words": "The computer lists this chip, not the processor. A sketch is uploaded through it.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "5V regulator",
+   "what": "the regulator that makes 5 V from the DC jack",
+   "nets": [
+    "VIN",
+    "5V",
+    "GND"
+   ],
+   "words": "It is not in the way of USB's 5 V: a board with this regulator failed still runs from USB.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "3V3 regulator",
+   "what": "the regulator that makes 3.3 V from 5V",
+   "nets": [
+    "5V",
+    "3V3",
+    "GND"
+   ],
+   "words": "",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "fuse",
+   "what": "a resettable fuse, 500 mA, in USB's 5 V",
+   "nets": [
+    "VBUS",
+    "USBVCC"
+   ],
+   "words": "It opens when the board draws too much from USB and closes again as it cools.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "USB switch",
+   "what": "the transistor that joins USB's 5 V to 5V",
+   "nets": [
+    "USBVCC",
+    "5V"
+   ],
+   "words": "It is on while nothing is at the DC jack, and off when the jack feeds the board.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  },
+  {
+   "name": "jack diode",
+   "what": "the diode after the DC jack",
+   "nets": [
+    "PWRIN",
+    "VIN"
+   ],
+   "words": "It keeps a supply plugged in the wrong way round from the board.",
+   "source": {
+    "how": "maker",
+    "said": "Arduino Uno R3 schematic"
+   }
+  }
+ ],
+ "points": [],
+ "checks": [
+  {
+   "name": "supply-short",
+   "kind": "resistance",
+   "power": "off",
+   "between": [
+    "POWER.5",
+    "POWER.6"
+   ],
+   "words": "With nothing plugged into the board and no shield on it. Ohms from the POWER header's 5V pin to the GND pin beside it, once the reading settles.",
+   "outcomes": [
+    {
+     "name": "shorted",
+     "words": "something across 5V has failed shorted",
+     "most": 10
+    },
+    {
+     "name": "clear",
+     "words": "nothing is shorted across 5V",
+     "least": 10
+    }
+   ]
+  },
+  {
+   "name": "rail-5v-jack",
+   "kind": "voltage",
+   "power": "on",
+   "between": [
+    "POWER.5",
+    "POWER.6"
+   ],
+   "words": "With 7 to 12 V at the DC jack and no USB cable. Volts from the POWER header's 5V pin to GND.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "none",
+     "words": "nothing: the rail is not there",
+     "most": 0.5
+    },
+    {
+     "name": "low",
+     "words": "there, and under what it should be",
+     "least": 0.5,
+     "most": 4.75
+    },
+    {
+     "name": "good",
+     "words": "as it should be",
+     "least": 4.75,
+     "most": 5.25
+    },
+    {
+     "name": "high",
+     "words": "over what it should be: what is fed from it is in danger",
+     "least": 5.25
+    }
+   ]
+  },
+  {
+   "name": "rail-5v-usb",
+   "kind": "voltage",
+   "power": "cabled",
+   "between": [
+    "POWER.5",
+    "POWER.6"
+   ],
+   "words": "With a USB cable to a computer and nothing at the DC jack. Volts from the POWER header's 5V pin to GND.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "none",
+     "words": "nothing: the rail is not there",
+     "most": 0.5
+    },
+    {
+     "name": "low",
+     "words": "there, and under what it should be",
+     "least": 0.5,
+     "most": 4.5
+    },
+    {
+     "name": "good",
+     "words": "as it should be",
+     "least": 4.5,
+     "most": 5.25
+    },
+    {
+     "name": "high",
+     "words": "over what it should be: what is fed from it is in danger",
+     "least": 5.25
+    }
+   ]
+  },
+  {
+   "name": "rail-3v3",
+   "kind": "voltage",
+   "power": "cabled",
+   "between": [
+    "POWER.4",
+    "POWER.6"
+   ],
+   "words": "With a USB cable to a computer. Volts from the POWER header's 3.3V pin to GND.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "none",
+     "words": "nothing: the rail is not there",
+     "most": 0.5
+    },
+    {
+     "name": "low",
+     "words": "there, and under what it should be",
+     "least": 0.5,
+     "most": 3.1
+    },
+    {
+     "name": "good",
+     "words": "as it should be",
+     "least": 3.1,
+     "most": 3.5
+    },
+    {
+     "name": "high",
+     "words": "over what it should be: what is fed from it is in danger",
+     "least": 3.5
+    }
+   ]
+  },
+  {
+   "name": "lists",
+   "kind": "act",
+   "power": "cabled",
+   "between": [],
+   "words": "With a USB cable that carries data to a computer: see whether the computer lists a new serial port.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "listed",
+     "words": "a port appears as the cable goes in"
+    },
+    {
+     "name": "not-listed",
+     "words": "no port appears"
+    }
+   ]
+  },
+  {
+   "name": "upload",
+   "kind": "act",
+   "power": "cabled",
+   "between": [],
+   "words": "Upload the Blink sketch to the port the computer listed.",
+   "needs": {
+    "lists": [
+     "listed"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "blinks",
+     "words": "the upload ends and the light marked L blinks"
+    },
+    {
+     "name": "fails",
+     "words": "the upload ends in an error, or the light does not blink"
+    }
+   ]
+  }
+ ],
+ "modes": [
+  {
+   "name": "shorted",
+   "title": "Something across 5V failed shorted",
+   "words": "A wire slipped, a shield was wrong, or 5V met a higher voltage, and a part across the rail now holds it to ground.",
+   "affects": [
+    "5V",
+    "processor",
+    "USB chip"
+   ],
+   "allows": {
+    "supply-short": [
+     "shorted"
+    ]
+   },
+   "fix": "Lift the processor from its socket and read again: clear now, and a new ATmega328P mends it. Still shorted, replace the board."
+  },
+  {
+   "name": "jack-regulator",
+   "title": "The 5 V regulator has failed",
+   "words": "The board runs from USB and not from the DC jack. Too high a voltage at the jack, or too much drawn from 5V, overheats it.",
+   "affects": [
+    "5V regulator",
+    "VIN",
+    "jack diode"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "rail-5v-jack": [
+     "none",
+     "low",
+     "high"
+    ],
+    "rail-5v-usb": [
+     "good"
+    ],
+    "rail-3v3": [
+     "good"
+    ],
+    "lists": [
+     "listed"
+    ],
+    "upload": [
+     "blinks"
+    ]
+   },
+   "fix": "Run the board from USB, or replace the regulator."
+  },
+  {
+   "name": "usb-power",
+   "title": "USB's 5 V does not reach the board",
+   "words": "The cable carries no power, the port gives none, or the fuse is open. The board runs from the DC jack.",
+   "affects": [
+    "fuse",
+    "USB switch",
+    "USB",
+    "VBUS",
+    "USBVCC"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "rail-5v-jack": [
+     "good"
+    ],
+    "rail-5v-usb": [
+     "none",
+     "low"
+    ],
+    "rail-3v3": [
+     "none",
+     "low"
+    ],
+    "lists": [
+     "not-listed"
+    ]
+   },
+   "fix": "Check the cable first (the USB-A to USB-B cable's own circuit). Then leave the board unplugged a minute for the fuse to close, and take off what draws too much."
+  },
+  {
+   "name": "regulator-3v3",
+   "title": "The 3.3 V regulator has failed",
+   "words": "The 3.3V pin is dead. The board itself runs at 5 V and is otherwise whole.",
+   "affects": [
+    "3V3 regulator",
+    "3V3"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "rail-5v-jack": [
+     "good"
+    ],
+    "rail-5v-usb": [
+     "good"
+    ],
+    "rail-3v3": [
+     "none",
+     "low"
+    ],
+    "lists": [
+     "listed"
+    ],
+    "upload": [
+     "blinks"
+    ]
+   },
+   "fix": "Replace the regulator, or feed what needs 3.3 V from elsewhere."
+  },
+  {
+   "name": "usb-data",
+   "title": "The computer does not see the board",
+   "words": "The board is powered and no port appears. A cable made for charging has no data wires and reads exactly so; else the USB chip or its firmware is at fault.",
+   "affects": [
+    "USB chip",
+    "USB"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "rail-5v-jack": [
+     "good"
+    ],
+    "rail-5v-usb": [
+     "good"
+    ],
+    "rail-3v3": [
+     "good"
+    ],
+    "lists": [
+     "not-listed"
+    ]
+   },
+   "fix": "Check the cable first (the USB-A to USB-B cable's own circuit). With a cable known to carry data, write the USB chip's firmware again over its own six pins beside the USB socket."
+  },
+  {
+   "name": "processor",
+   "title": "The processor does not take a sketch",
+   "words": "A port appears, and an upload fails. The ATmega328P is dead, or has lost its bootloader.",
+   "affects": [
+    "processor"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "rail-5v-jack": [
+     "good"
+    ],
+    "rail-5v-usb": [
+     "good"
+    ],
+    "rail-3v3": [
+     "good"
+    ],
+    "lists": [
+     "listed"
+    ],
+    "upload": [
+     "fails"
+    ]
+   },
+   "fix": "Write the bootloader again over ICSP with another Arduino as the programmer, or put a new ATmega328P that has one into the socket."
+  },
+  {
+   "name": "sound",
+   "title": "The board is sound",
+   "words": "It is powered either way, the computer lists it and it runs a sketch.",
+   "affects": [],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "rail-5v-jack": [
+     "good"
+    ],
+    "rail-5v-usb": [
+     "good"
+    ],
+    "rail-3v3": [
+     "good"
+    ],
+    "lists": [
+     "listed"
+    ],
+    "upload": [
+     "blinks"
+    ]
+   },
+   "fix": "Look to the sketch, the wiring or the shield."
+  }
+ ]
+}

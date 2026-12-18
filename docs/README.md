@@ -134,6 +134,7 @@ hold everything else.
 | [The tool](tool.md) | A machine's bit or nozzle: the site's rack of those not fitted, what a toolpath or a slice takes from the one fitted, and the Tool's windows |
 | [The Airgap](airgap.md) | The `airgap` part, a rotor and stator pair computed in its SCAD, and the Airgap window that models it |
 | [The cabinet](cabinet.md) | A part's cabinet, with a drawer for each piece made of it: the Feedback window, `/cabinet` and `apothecary cabinet` |
+| [Circuits](circuits.md) | A board's circuit kept beside its part with where each fact came from, the readings taken on it, the diagnosis that says what they rule out and which check is next, `apothecary circuit`, and the graph document written for codecarto |
 | [Bed shims](bed-shims.md) | A bed levelled on its solid mounts: the heated pair probed, the least shims computed, the bow no shim fixes, and `apothecary bed` |
 | [Print tuning](print-tuning.md) | A printer tuned from what its prints measure: the error model, the OrcaSlicer settings each term moves, and the `print/tuning/1` document |
 | [Control loops](control-loops.md) | A heater's loop: identification, the named tuning rules, the `control/loop/1` document, and the experiments run on a printer |
@@ -162,6 +163,7 @@ Each open plan says what is decided and what is not built.
 |---|---|
 | [The viewer as a way to explore](plans/viewer-review-2026-11-19.md) | The page reviewed for five aims: what the review found, the order, and the groupings decided with their slices |
 | [A piece larger than the table, cut in parts](plans/split-cuts-2026-12-13.md) | A piece longer than the router's travel cut as several files with the stock moved between: what there is to build on, how it could go, what it costs, what was decided, and the slices. Tiles, which are built, are the other thing |
+| [A board's circuit, and what is wrong with it](plans/circuits-2026-12-14.md) | A controller board's circuit kept with where each fact came from, readings taken on it, and a diagnosis that says which failures a reading rules out and which to take next: what there is to build on, how it goes, what was decided, what it is not, and the slices |
 | [Windows that make room](plans/reactive-windows-2026-12-12.md) | A window keeps the room it opened with while what it holds grows: what the window manager does now, four ways a window could make room with the cost of each, the questions that choose between them, and the slices |
 | [A whiteboard to a model, and round again](plans/whiteboard-loop-2026-11-09.md) | A drawing in marker as a way in, the fifth loop: every slice built ([walkthrough 30](../walkthrough/30-a-whiteboard-round-twice-through-the-page.md)), and what it leaves |
 | [The family's journeys through the viewer](plans/family-journeys-2026-11-07.md) | The page shaped round the paths through the family's work, in four slices |

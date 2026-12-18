@@ -316,11 +316,30 @@ A machine's tool is changed. cnc_router is chosen, and the Tool window draws the
     Change a tool › 5 Again (the tour): The Record has the change, dated. What was found with the old tool is not the new one's. A router's allowance is kept for the width it was measured with: Calibrate a router cuts a face with the new one. A printer's first-layer offset is kept for each bore: print a one-layer square and keep what it shows.
 ```
 
-## 16. Compose a badge: a face or a word, in the Badge window
+## 16. Diagnose a board: its circuit drawn, and what the readings taken on it rule out
+
+A controller that stopped answering is diagnosed. cnc_router is chosen, and Part › Circuit draws its board from the circuit kept beside its part: each socket, part and test point by the side of the board it is on, the board's outline dashed where its places were worked out and not read. Off, On and Cable are the order the checks are taken in: every one with the power off, then those with it on, and a cable last, held back until the rails it would meet have read good. A reading is filed at the command line, and Read again reads it. Fix is the failure left. The picture is Board. The tour files no reading and touches no machine.
+
+![Diagnose a board: its circuit drawn, and what the readings taken on it rule out](screenshots/39-16-diagnose-a-board-its-circuit-drawn-and-what-the-re.png)
+
+```
+1 Board: anolex_4060_evo_ultra_2's board in Part › Circuit, as Part › View › Circuit does; Diagnose a board entered, its windows laid out
+    Diagnose a board › 1 Board (the tour): The router's controller board, drawn from its circuit. Each thing is coloured by the side of the board it is on, and the board's outline is dashed where its places were worked out and not read. Click one to see what it is and where that came from.
+2 Off: nothing more to do
+    Diagnose a board › 2 Off (the tour): Unplug the supply and every cable. Take the check the window names next with a meter, and file what it reads with the command under it. Press Read again. Each reading rules out the failures that do not fit it.
+3 On: nothing more to do
+    Diagnose a board › 3 On (the tour): When no check with the power off is left, the window names one with it on. Plug the supply in with the motor and the USB cable still out, and read the rails it asks for.
+4 Cable: nothing more to do
+    Diagnose a board › 4 Cable (the tour): A cable goes in last. The window holds that check back until both rails and the socket itself have read good, and says what it waits for.
+5 Fix: nothing more to do
+    Diagnose a board › 5 Fix (the tour): One failure left says its fix. Where none is left, what is wrong is nothing written for this board. apothecary circuit export writes the board, its readings and what they say as a graph for codecarto.
+```
+
+## 17. Compose a badge: a face or a word, in the Badge window
 
 A part is composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened as Part › Edit opens it. Pick is the Badge window, which holds six faces, each drawn after its emoji, and the word. Each is staged in the badge's editor and drawn. Shape is the badge's word and font, or its face's size, there, with its other numbers in Parameters. Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick. Choosing a face is left to the reader.
 
-![Compose a badge: a face or a word, in the Badge window](screenshots/39-16-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
+![Compose a badge: a face or a word, in the Badge window](screenshots/39-17-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
 
 ```
 1 Pick: apothecary opened, where Design a part, a badge stands (garage was open); badge's editor opened, as Part › Edit does; Design a part, a badge entered, its windows laid out
@@ -331,11 +350,11 @@ A part is composed in a window of its own. The universe opens, where every part 
     Design a part, a badge › 3 Make (the tour): At the foot of the Badge window, ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
 ```
 
-## 17. Join a hose: two ends, each one part at its numbers, and the adapter between them
+## 18. Join a hose: two ends, each one part at its numbers, and the adapter between them
 
 A part can be made between two others. In the universe, where every part stands, the dust port is chosen and its editor opened. Its presets stand above its numbers in Parameters: a hose's end, a port, a tool's stub. Each is typed over with what calipers read. ⇄ Adapter in Selected keeps one end. At the other end's numbers it asks the server for the adapter between them. Adapter is the adapter's editor, which says each end's fit. Ready is whether the adapter can be printed, and ⚒ Make takes it on. The picture is Ends. Keeping an end and measuring the numbers are left to the reader.
 
-![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-17-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
+![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-18-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
 
 ```
 1 Ends: apothecary opened, where Design a part, a hose stands (garage was open); dust_port's editor opened, as Part › Edit does; Design a part, a hose entered, its windows laid out

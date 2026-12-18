@@ -111,6 +111,8 @@ class Step:
 #             piece's Part › View › Feedback does. A part that no piece of the site
 #             stands for is shown by its name, as the window's pieces reach it. A part a
 #             machine makes is such a part, as the router's 😮 is.
+#   circuit   Chooses a piece, then shows its part's board in Part › Circuit, as the
+#             piece's Part › View › Circuit does.
 #   fit       Chooses a piece and frames it in the world, as f does.
 #   edit      Opens a part's editor, as Part › Edit does.
 #   scad      Shows a part's SCAD in its window, as Part › View › SCAD editor does.
@@ -128,6 +130,7 @@ PUTS = (
     "file",
     "tiles",
     "feedback",
+    "circuit",
     "fit",
     "edit",
     "scad",
@@ -208,6 +211,24 @@ def _machine_view(*beside_the_machine: str, active: str, piece: tuple = ()) -> L
             },
         ]
     }
+
+
+def _part_view_on(front: str) -> Layout:
+    """The Part's view with ``front``, one of the Part's windows, in front of its
+    stack."""
+    import copy
+
+    view = copy.deepcopy(PART.view)
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            if front in node.get("stack", ()):
+                node["active"] = front
+            for child in node.get("row", []) + node.get("column", []):
+                walk(child)
+
+    walk(view)
+    return view
 
 
 # Design a part. The part is chosen among the site's pieces. Its numbers are in
@@ -1623,6 +1644,63 @@ FIRST_LAYER = Journey(
     ),
 )
 
+# Diagnose a board. The router's controller is the board. Its circuit is drawn in Part ›
+# Circuit, and the readings a person takes at the bench are filed at the command line.
+# The window says the check to take next: every one with the power off, then those with
+# it on, and a cable last. The tour files nothing and touches no machine.
+DIAGNOSE = Journey(
+    id="diagnose",
+    title="Diagnose",
+    group="Part",
+    requires="selected",
+    opened_by="a piece's row in Site, then Part › View › Circuit in its ring",
+    view=_part_view_on("part-circuit"),
+    name="Diagnose a board",
+    staged_on=(("circuit", "cnc_router"),),
+    steps=(
+        Step(
+            "board",
+            "Board",
+            "The router's controller board, drawn from its circuit. Each thing is coloured "
+            "by the side of the board it is on, and the board's outline is dashed where its "
+            "places were worked out and not read. Click one to see what it is and where that came from.",
+            forward=("part-circuit",),
+            owns=("part-circuit",),
+        ),
+        Step(
+            "off",
+            "Off",
+            "Unplug the supply and every cable. Take the check the window names next with "
+            "a meter, and file what it reads with the command under it. Press Read again. "
+            "Each reading rules out the failures that do not fit it.",
+            forward=("part-circuit",),
+        ),
+        Step(
+            "on",
+            "On",
+            "When no check with the power off is left, the window names one with it on. "
+            "Plug the supply in with the motor and the USB cable still out, and read the "
+            "rails it asks for.",
+            forward=("part-circuit",),
+        ),
+        Step(
+            "cable",
+            "Cable",
+            "A cable goes in last. The window holds that check back until both rails and the "
+            "socket itself have read good, and says what it waits for.",
+            forward=("part-circuit",),
+        ),
+        Step(
+            "fix",
+            "Fix",
+            "One failure left says its fix. Where none is left, what is wrong is nothing "
+            "written for this board. apothecary circuit export writes the board, its "
+            "readings and what they say as a graph for codecarto.",
+            forward=("part-circuit",),
+        ),
+    ),
+)
+
 JOURNEYS: Tuple[Journey, ...] = (
     DESIGN,
     MAKE,
@@ -1639,6 +1717,7 @@ JOURNEYS: Tuple[Journey, ...] = (
     SETUP,
     UPGRADE,
     RETOOL,
+    DIAGNOSE,
     COMPOSE,
     JOIN,
 )

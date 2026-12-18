@@ -125,6 +125,7 @@ SHOWS = {
     "part-history": "#part-history-none",
     "part-readiness": "#part-checklist",
     "part-feedback": "#feedback-card",
+    "part-circuit": "#circuit-card",
     # The piece's own sections, on a piece that has none of them: each says so.
     "part-device": ".section-empty",
     "part-camera": ".section-empty",

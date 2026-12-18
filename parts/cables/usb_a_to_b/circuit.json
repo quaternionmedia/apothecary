@@ -1,0 +1,679 @@
+{
+ "part": "usb_a_to_b",
+ "about": "USB-A to USB-B cable, as the specification has it: what each contact is, how each wire is checked with a meter, and the ways such a cable fails. A cable is filed under a name of its own, as a board is.",
+ "board": {
+  "name": "USB-A to USB-B cable",
+  "words": "A cable: two plugs and the wires between them.",
+  "source": {
+   "how": "maker",
+   "said": "USB 2.0 specification, the plugs' contact numbering"
+  }
+ },
+ "nets": [
+  {
+   "name": "VBUS",
+   "volts": 5,
+   "side": "logic",
+   "words": "The 5 V wire.",
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  },
+  {
+   "name": "D-",
+   "side": "logic",
+   "words": "One of the data pair.",
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  },
+  {
+   "name": "D+",
+   "side": "logic",
+   "words": "The other of the data pair.",
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  },
+  {
+   "name": "GND",
+   "volts": 0,
+   "side": "logic",
+   "words": "The return wire.",
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  },
+  {
+   "name": "SHIELD",
+   "side": "logic",
+   "words": "The braid about the wires, joined to each plug's metal shell.",
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  }
+ ],
+ "connectors": [
+  {
+   "name": "A plug",
+   "words": "The flat plug that goes into a computer, hub or charger: four contacts on one face of its tongue. The two outer contacts are the longer ones.",
+   "first": "an outer contact, VBUS; the other outer contact, pin 4, is GND, and the inner pair are data",
+   "pins": [
+    {
+     "number": 1,
+     "name": "VBUS",
+     "net": "VBUS",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 2,
+     "name": "D-",
+     "net": "D-",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 3,
+     "name": "D+",
+     "net": "D+",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 4,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    }
+   ],
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  },
+  {
+   "name": "B plug",
+   "words": "The square plug with two bevelled corners that goes into a printer, an Arduino Uno or an audio interface: two contacts on each face of its middle.",
+   "first": "on the face beside the bevelled corners, with pin 2; pins 3 and 4 are on the other face, 3 under 2 and 4 under 1",
+   "pins": [
+    {
+     "number": 1,
+     "name": "VBUS",
+     "net": "VBUS",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 2,
+     "name": "D-",
+     "net": "D-",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 3,
+     "name": "D+",
+     "net": "D+",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    },
+    {
+     "number": 4,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "USB 2.0 specification, the plugs' contact numbering"
+     }
+    }
+   ],
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  }
+ ],
+ "points": [
+  {
+   "name": "A shell",
+   "net": "SHIELD",
+   "words": "The A plug's metal shell.",
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  },
+  {
+   "name": "far shell",
+   "net": "SHIELD",
+   "words": "The B plug's metal shell.",
+   "source": {
+    "how": "maker",
+    "said": "USB 2.0 specification, the plugs' contact numbering"
+   }
+  }
+ ],
+ "checks": [
+  {
+   "name": "power-short",
+   "kind": "resistance",
+   "power": "off",
+   "between": [
+    "A plug.1",
+    "A plug.4"
+   ],
+   "words": "With the cable out of everything at both ends. Ohms between the A plug's two outer contacts.",
+   "outcomes": [
+    {
+     "name": "shorted",
+     "words": "the 5 V wire touches the return: it must not be plugged in",
+     "most": 1000
+    },
+    {
+     "name": "clear",
+     "words": "the 5 V wire and the return are apart",
+     "least": 1000
+    }
+   ]
+  },
+  {
+   "name": "ground-through",
+   "kind": "continuity",
+   "power": "off",
+   "between": [
+    "A plug.4",
+    "B plug.4"
+   ],
+   "words": "With the cable out of everything at both ends. Continuity from the A plug's GND contact to the B plug's. A B plug's contacts are reached with a fine probe.",
+   "outcomes": [
+    {
+     "name": "joined",
+     "words": "the meter beeps: the wire is whole"
+    },
+    {
+     "name": "open",
+     "words": "no beep: the wire is broken, or was never there"
+    }
+   ]
+  },
+  {
+   "name": "vbus-through",
+   "kind": "continuity",
+   "power": "off",
+   "between": [
+    "A plug.1",
+    "B plug.1"
+   ],
+   "words": "With the cable out of everything at both ends. Continuity from the A plug's VBUS contact to the B plug's.",
+   "outcomes": [
+    {
+     "name": "joined",
+     "words": "the meter beeps: the wire is whole"
+    },
+    {
+     "name": "open",
+     "words": "no beep: the wire is broken, or was never there"
+    }
+   ]
+  },
+  {
+   "name": "dminus-through",
+   "kind": "continuity",
+   "power": "off",
+   "between": [
+    "A plug.2",
+    "B plug.2"
+   ],
+   "words": "With the cable out of everything at both ends. Continuity from the A plug's D- contact to the B plug's.",
+   "outcomes": [
+    {
+     "name": "joined",
+     "words": "the meter beeps: the wire is whole"
+    },
+    {
+     "name": "open",
+     "words": "no beep: the wire is broken, or was never there"
+    }
+   ]
+  },
+  {
+   "name": "dplus-through",
+   "kind": "continuity",
+   "power": "off",
+   "between": [
+    "A plug.3",
+    "B plug.3"
+   ],
+   "words": "With the cable out of everything at both ends. Continuity from the A plug's D+ contact to the B plug's.",
+   "outcomes": [
+    {
+     "name": "joined",
+     "words": "the meter beeps: the wire is whole"
+    },
+    {
+     "name": "open",
+     "words": "no beep: the wire is broken, or was never there"
+    }
+   ]
+  },
+  {
+   "name": "shield-through",
+   "kind": "continuity",
+   "power": "off",
+   "between": [
+    "A shell",
+    "far shell"
+   ],
+   "words": "With the cable out of everything at both ends. Continuity from one plug's metal shell to the other's.",
+   "outcomes": [
+    {
+     "name": "joined",
+     "words": "the meter beeps: the braid runs from shell to shell"
+    },
+    {
+     "name": "open",
+     "words": "no beep: the cable has no braid, or it is not joined to a shell"
+    }
+   ]
+  },
+  {
+   "name": "flexed",
+   "kind": "act",
+   "power": "off",
+   "between": [
+    "A plug.4",
+    "B plug.4"
+   ],
+   "words": "With the cable out of everything at both ends. With the meter on a wire that reads joined, bend the cable where it enters each plug, and along its length.",
+   "outcomes": [
+    {
+     "name": "steady",
+     "words": "the beep holds however it is bent"
+    },
+    {
+     "name": "drops",
+     "words": "the beep cuts out as it is bent: a wire is broken inside its jacket"
+    }
+   ]
+  },
+  {
+   "name": "carries",
+   "kind": "act",
+   "power": "cabled",
+   "between": [],
+   "words": "Plug it between a port and a device that both work with another cable.",
+   "needs": {
+    "power-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "data",
+     "words": "the device is powered and the computer lists it"
+    },
+    {
+     "name": "power-only",
+     "words": "the device is powered and the computer does not list it"
+    },
+    {
+     "name": "dead",
+     "words": "the device is not powered"
+    }
+   ]
+  }
+ ],
+ "modes": [
+  {
+   "name": "shorted",
+   "title": "The 5 V wire touches the return",
+   "words": "Crushed, cut or badly made: the two power wires meet inside the cable or a plug.",
+   "affects": [
+    "VBUS",
+    "GND"
+   ],
+   "allows": {
+    "power-short": [
+     "shorted"
+    ],
+    "ground-through": [
+     "joined",
+     "open"
+    ],
+    "vbus-through": [
+     "joined",
+     "open"
+    ],
+    "dminus-through": [
+     "joined",
+     "open"
+    ],
+    "dplus-through": [
+     "joined",
+     "open"
+    ],
+    "shield-through": [
+     "joined",
+     "open"
+    ],
+    "flexed": [
+     "steady",
+     "drops"
+    ]
+   },
+   "fix": "Throw it away. Plugged in, it shorts the port that feeds it."
+  },
+  {
+   "name": "charge-only",
+   "title": "A charging cable: it was made without data wires",
+   "words": "Only the two power wires are in it. It powers a device and no computer ever lists one through it.",
+   "affects": [
+    "D-",
+    "D+"
+   ],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "joined"
+    ],
+    "vbus-through": [
+     "joined"
+    ],
+    "dminus-through": [
+     "open"
+    ],
+    "dplus-through": [
+     "open"
+    ],
+    "shield-through": [
+     "joined"
+    ],
+    "flexed": [
+     "steady"
+    ],
+    "carries": [
+     "power-only"
+    ]
+   },
+   "fix": "Nothing is broken. Mark it as charge only, and use a data cable where a computer must see the device."
+  },
+  {
+   "name": "dminus-broken",
+   "title": "The D- wire is broken",
+   "words": "One of the data pair is open. The device is powered, and is not listed or drops out.",
+   "affects": [
+    "D-"
+   ],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "joined"
+    ],
+    "vbus-through": [
+     "joined"
+    ],
+    "dminus-through": [
+     "open"
+    ],
+    "dplus-through": [
+     "joined"
+    ],
+    "shield-through": [
+     "joined"
+    ],
+    "flexed": [
+     "steady"
+    ],
+    "carries": [
+     "power-only"
+    ]
+   },
+   "fix": "Replace the cable."
+  },
+  {
+   "name": "dplus-broken",
+   "title": "The D+ wire is broken",
+   "words": "One of the data pair is open. The device is powered, and is not listed or drops out.",
+   "affects": [
+    "D+"
+   ],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "joined"
+    ],
+    "vbus-through": [
+     "joined"
+    ],
+    "dminus-through": [
+     "joined"
+    ],
+    "dplus-through": [
+     "open"
+    ],
+    "shield-through": [
+     "joined"
+    ],
+    "flexed": [
+     "steady"
+    ],
+    "carries": [
+     "power-only"
+    ]
+   },
+   "fix": "Replace the cable."
+  },
+  {
+   "name": "vbus-broken",
+   "title": "The 5 V wire is broken",
+   "words": "No power reaches the far plug.",
+   "affects": [
+    "VBUS"
+   ],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "joined"
+    ],
+    "vbus-through": [
+     "open"
+    ],
+    "dminus-through": [
+     "joined"
+    ],
+    "dplus-through": [
+     "joined"
+    ],
+    "shield-through": [
+     "joined"
+    ],
+    "flexed": [
+     "steady"
+    ],
+    "carries": [
+     "dead"
+    ]
+   },
+   "fix": "Replace the cable."
+  },
+  {
+   "name": "ground-broken",
+   "title": "The return wire is broken",
+   "words": "Power has no way back, so nothing is powered through it. Current may return by the braid instead, which is not made to carry it.",
+   "affects": [
+    "GND"
+   ],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "open"
+    ],
+    "vbus-through": [
+     "joined"
+    ],
+    "dminus-through": [
+     "joined"
+    ],
+    "dplus-through": [
+     "joined"
+    ],
+    "shield-through": [
+     "joined"
+    ],
+    "flexed": [
+     "steady"
+    ],
+    "carries": [
+     "dead",
+     "power-only"
+    ]
+   },
+   "fix": "Replace the cable."
+  },
+  {
+   "name": "intermittent",
+   "title": "A wire is broken inside its jacket and touches as the cable lies",
+   "words": "It works until it is moved. Where the cable enters a plug is the usual place.",
+   "affects": [
+    "VBUS",
+    "GND",
+    "D-",
+    "D+"
+   ],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "joined",
+     "open"
+    ],
+    "vbus-through": [
+     "joined",
+     "open"
+    ],
+    "dminus-through": [
+     "joined",
+     "open"
+    ],
+    "dplus-through": [
+     "joined",
+     "open"
+    ],
+    "shield-through": [
+     "joined"
+    ],
+    "flexed": [
+     "drops"
+    ],
+    "carries": [
+     "data",
+     "power-only",
+     "dead"
+    ]
+   },
+   "fix": "Replace the cable."
+  },
+  {
+   "name": "unshielded",
+   "title": "The braid is missing, or not joined to a shell",
+   "words": "The cable carries power and data. Over a long run or beside a motor's wiring, what it carries is more easily upset.",
+   "affects": [
+    "SHIELD",
+    "A shell",
+    "far shell"
+   ],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "joined"
+    ],
+    "vbus-through": [
+     "joined"
+    ],
+    "dminus-through": [
+     "joined"
+    ],
+    "dplus-through": [
+     "joined"
+    ],
+    "shield-through": [
+     "open"
+    ],
+    "flexed": [
+     "steady"
+    ],
+    "carries": [
+     "data"
+    ]
+   },
+   "fix": "Keep it for short runs away from motors. Use a shielded cable to a machine."
+  },
+  {
+   "name": "sound",
+   "title": "The cable is sound",
+   "words": "Every wire runs from plug to plug, nothing is shorted, and it carries data.",
+   "affects": [],
+   "allows": {
+    "power-short": [
+     "clear"
+    ],
+    "ground-through": [
+     "joined"
+    ],
+    "vbus-through": [
+     "joined"
+    ],
+    "dminus-through": [
+     "joined"
+    ],
+    "dplus-through": [
+     "joined"
+    ],
+    "shield-through": [
+     "joined"
+    ],
+    "flexed": [
+     "steady"
+    ],
+    "carries": [
+     "data"
+    ]
+   },
+   "fix": "Keep it. Look to the port, or to the device."
+  }
+ ]
+}

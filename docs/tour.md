@@ -32,6 +32,7 @@ the chain the page manages, and each journey hands the next what it made.
 | Set up a machine | A machine standing in a site is chosen, pinned, asked and measured, and its numbers are kept for it as it is built |
 | Upgrade a machine | A machine that changed has its new numbers kept in place of the old, and what was measured on it before is measured again. An axis fitted, the router's rotary, has its controller set, is turned and is zeroed on itself |
 | Change a tool | A router's end mill or a printer's nozzle is described, what follows from it is read, and it is racked, staged and kept |
+| Diagnose a board | A controller board that stopped answering is drawn from its circuit, and the readings taken on it at the bench rule its failures out one by one, power off before power on and a cable last |
 
 **Worked examples.** A journey can have worked examples: the same journey on one
 particular thing, with stages of its own. The box shows an example inside the journey it is

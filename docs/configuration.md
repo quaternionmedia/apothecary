@@ -20,6 +20,7 @@ each has a default.
 | `APOTHECARY_SKIP_STL_GENERATION` | With `1`, `true` or `yes`, `serve` builds no missing STL as it starts | Unset. `serve` builds them in the background | [README](../README.md) |
 | `APOTHECARY_VARIANTS_REPO` | Another repository a saved variant is committed to, a clone of the checkout | The repository that tracks the part | [parts-authoring.md](parts-authoring.md#editing-a-parts-scad-drafts-and-saves-as-variants-in-git) |
 | `APOTHECARY_ORCASLICER` | The OrcaSlicer a slice runs. `none` means none | The installed release, else `orca-slicer` on `PATH` | [slicer.md](slicer.md#installing-it) |
+| `APOTHECARY_KICAD_CLI` | KiCad's command line, which reads a circuit's schematic back. `none` means none | `kicad-cli` on `PATH`, else the Flatpak `org.kicad.KiCad` | [circuits.md](circuits.md#as-a-schematic-and-in-kicad) |
 | `APOTHECARY_SLICER` | The slicer module a slice uses, when the command or route names none | The printer profile's `slicer` line | [slicer.md](slicer.md#another-slicer) |
 | `APOTHECARY_CAUTION` | `read` takes [the caution](firmware.md#the-caution-before-a-machines-first-arming) as read for every machine, so no Machine asks before its first arming. The browser tests' servers set it, where every machine is scripted. `serve --simulated` does not | unset | [firmware.md](firmware.md#the-caution-before-a-machines-first-arming) |
 | `APOTHECARY_SERIAL_ENGINE` | The byte transport under the printer seam and the Rust module's ports: `pyserial` or `simulated` | `pyserial` | [firmware.md](firmware.md#serial-engines) |

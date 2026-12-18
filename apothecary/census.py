@@ -881,6 +881,53 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
     "print-pause": (WIDGET, WHAT_IS_THERE, "a button that stops feeding the print from here"),
     "print-resume": (WIDGET, WHAT_IS_THERE, "a button that feeds the print from here again"),
     "print-cancel": (WIDGET, WHAT_IS_THERE, "a button that ends the print from here, heaters off"),
+    # ---- Part › Circuit, apothecary/static/widgets/circuit.js -----------------
+    # A part's board drawn from its circuit, and what the readings filed at the bench say.
+    # Readings are filed at the command line: nothing here files one.
+    "circuit-board": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a drop-down of the boards readings are filed under for the part",
+    ),
+    "circuit-again": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that asks for the board's readings again",
+    ),
+    "circuit-view-map": (WIDGET, WHAT_YOU_SEE, "a button that shows the board from above"),
+    "circuit-view-schematic": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that shows the circuit as one schematic sheet",
+    ),
+    "circuit-kicad": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a link that saves the schematic as a KiCad file",
+    ),
+    "circuit-name": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per thing on the board's map that chooses it by its number and name, "
+        "and lets it go",
+    ),
+    "circuit-part": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a drop-down of every part a circuit is kept beside, a cable among them, that "
+        "shows the one chosen",
+    ),
+    "circuit-copy": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that copies the command that files the next check's reading",
+    ),
+    "circuit-probe": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per place of the next check, A and B, that chooses the place on the "
+        "drawing shown",
+    ),
     # ---- Part › Feedback, apothecary/static/widgets/feedback.js ---------------
     # A part's cabinet: a drawer for each piece made of it, and what is said of a piece
     # filed there. Its acts are the cells of a part's piece's Feedback (RING_BACKED).
@@ -1462,6 +1509,12 @@ RING_BACKED: Dict[str, str] = {
     # A part's piece's Feedback › Measure is Keep: what is typed and chosen under measured,
     # seen and note filed, or a person taken to the first field when nothing is. Note files
     # the note alone, or takes a person to its field; Take turn and Undo turn are the buttons'.
+    "circuit-again": "circuit:again",
+    "circuit-view-map": "circuit:map",
+    "circuit-view-map:click:verb": "circuit:map",
+    "circuit-view-schematic": "circuit:schematic",
+    "circuit-view-schematic:click:verb": "circuit:schematic",
+    "circuit-again:click:verb": "circuit:again",
     "feedback-measure": "feedback:measure",
     "measure-read": "feedback:measure",
     "feedback-keep": "feedback:measure",
@@ -2238,6 +2291,106 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_IS_THERE,
         "filing what is typed and chosen in a piece's drawer, by Enter in one of its fields",
+    ),
+    "circuit-board:change:load": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "showing the readings filed under the board chosen, and what they say",
+    ),
+    "circuit-again:click:verb": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "asking for the board's readings again",
+    ),
+    "circuit-map:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a connector, component or test point chosen on the board's map: what it is, where "
+        "that came from and what was read there",
+    ),
+    "circuit-nets:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a net lit on the drawing shown, its pins on the schematic and the marks on it on "
+        "the map, and let go",
+    ),
+    "circuit-probes:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a place of the next check chosen on the drawing shown and brought into view",
+    ),
+    "circuit-view-map:click:verb": (WIDGET, WHAT_YOU_SEE, "showing the board from above"),
+    "circuit-view-schematic:click:verb": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "showing the circuit as one schematic sheet",
+    ),
+    "circuit-sheet:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "a net's name pressed on the schematic, lighting every pin on it, or a box chosen "
+        "as its mark on the map is",
+    ),
+    "circuit-names:click:closest": (
+        LIST,
+        WHAT_YOU_SEE,
+        "the same, by its button in the list of names under the map; again lets it go",
+    ),
+    "circuit-part:change:show": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "showing the circuit of the part chosen in the Circuit window's drop-down",
+    ),
+    "circuit-copy:click:copyCommand": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "copying the command that files the next check's reading",
+    ),
+    "root:keydown:light": (
+        LIST,
+        WHAT_YOU_SEE,
+        "in the Circuit window, Escape letting go of the net lit or the thing chosen, and "
+        "the arrow keys going along its lists of nets, names and places",
+    ),
+    "circuit-names:pointerover:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a name under the pointer rings its mark or box on the drawing",
+    ),
+    "circuit-names:pointerleave:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a name no longer under the pointer takes that ring off",
+    ),
+    "circuit-names:focusin:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a name holding the keys rings its mark or box on the drawing",
+    ),
+    "circuit-names:focusout:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a name no longer holding the keys takes that ring off",
+    ),
+    "circuit-probes:pointerover:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check under the pointer rings its mark or box on the drawing",
+    ),
+    "circuit-probes:pointerleave:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check no longer under the pointer takes that ring off",
+    ),
+    "circuit-probes:focusin:point": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check holding the keys rings its mark or box on the drawing",
+    ),
+    "circuit-probes:focusout:unpoint": (
+        AUTOMATIC,
+        NOTHING,
+        "a place of the next check no longer holding the keys takes that ring off",
     ),
     # the page reacting to itself
     "window:resize:onResize": (AUTOMATIC, NOTHING, "the window changed size on its own"),

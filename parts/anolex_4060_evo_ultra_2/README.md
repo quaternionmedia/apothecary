@@ -42,3 +42,12 @@ emergency stop, a limit switch touched, the Macro button, the WebUI. The manual 
 maker's and is not kept here: the profile names it by its title, version and SHA-256. It
 is the 4030's manual, read for the 4060, and its last section sets what it says beside
 what this machine's controller says for itself.
+
+## The controller's circuit
+
+[`circuit.json`](circuit.json) is the control board's circuit, the board marked A-X5.8.6:
+the sockets and pins a fault is traced through, its supply and logic rails, the parts
+between them, the checks a person takes with a meter and the ways the board fails. The
+maker publishes no schematic. Each fact says where it came from, and what is taken from
+the maker's photograph of the board is confirmed by a reading. `apothecary circuit` reads
+it ([docs/circuits.md](../../docs/circuits.md)).

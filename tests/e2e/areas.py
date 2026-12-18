@@ -231,6 +231,7 @@ AREAS = {
             "test_projector_page.py",
             "test_make.py",
             "test_a_piece_against_its_design.py",
+            "test_circuit_window.py",
             "test_bench.py",
             "test_deck.py",
             "test_deck_jog.py",

@@ -25,7 +25,9 @@ from apothecary.journeys import manifest
 
 # The controls buried across every stage, at the page's ordinary size. A change that
 # buries more says so here; one that buries fewer brings the number down with it.
-BURIED_CEILING = 355
+# The Circuit window's list of names, a button for each mark under its drawing, is under
+# the fold in each of Diagnose a board's five stages: fifteen names, seventy-five in all.
+BURIED_CEILING = 430
 
 PIECE_WINDOWS = ("part-device", "part-camera", "part-pictures")
 

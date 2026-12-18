@@ -258,6 +258,19 @@ PART = System(
             home="part-parameters",
             verbs=("feedback:",),
         ),
+        # The part's board (apothecary/circuits): filled by its own widget
+        # (widgets/circuit.js), on the part a piece's ring opened it on.
+        Section(
+            "circuit",
+            "Circuit",
+            "the part's board, or any circuit kept, drawn from its circuit: a map where its "
+            "things have places, each by the side of the board it is on, and a schematic; "
+            "and what the readings filed at the bench say: the failures that remain, those "
+            "ruled out, and the check to take next",
+            # Beside the world, as tall as it: a map and what to do next want the room.
+            home="beside",
+            verbs=("circuit:",),
+        ),
     ),  # fmt: skip
     view={
         "row": [
@@ -275,6 +288,7 @@ PART = System(
                             "part-history",
                             "part-readiness",
                             "part-feedback",
+                            "part-circuit",
                         ],
                         "size": 54,
                         "active": "part-parameters",

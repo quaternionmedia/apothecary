@@ -806,8 +806,8 @@ pieces the piece holds. Then come the cells for what the piece is:
 holds:
 
 - Edit, Defaults, Apply, Revert, Save;
-- View › SCAD editor, Fullscreen, Ghost and Fit, then Motion, Feedback and Badge where
-  the part has them;
+- View › SCAD editor, Fullscreen, Ghost and Fit, then Motion, Feedback, Badge and
+  Circuit where the part has them;
 - History › Undo and Redo;
 - Variants › each saved variant, and Variants › Deleted;
 - where the ring has room, Presets › each preset, and Adapter.
@@ -984,7 +984,7 @@ tests all read.
 
 | System | Main window | Sections |
 |---|---|---|
-| Part | Selected: the piece, its place and facts, its part, what it is drawn from, its envelope, and the staged changes' bar | Parameters, Variants, History, Readiness, Feedback, and the SCAD editor; Device, Camera and Picture views, the piece's own |
+| Part | Selected: the piece, its place and facts, its part, what it is drawn from, its envelope, and the staged changes' bar | Parameters, Variants, History, Readiness, Feedback, Circuit, and the SCAD editor; Device, Camera and Picture views, the piece's own |
 | Machine | The board's head (its link verbs, the control latch, ⏹ E-STOP), what it is and its state | Status, Temperature, Print, Bed level (a printer's); Status, Cut, Table map (a router's); Sketch, Flashing (a devkit's); Log |
 | Airgap | The machine drawn at its angle, its scrub and its verbs | Metrics, the field, gap map, inductance, torque, harmonics, run-up, orbit, vibration, Rig, Sweep ([airgap.md](airgap.md#the-window)) |
 | Family | The Procedure: the site's steps and GO | Members and Deliveries ([family.md](family.md#a-procedure)); joe and alfred, each the member driven from here ([family.md](family.md#a-members-window)) |
@@ -1195,6 +1195,7 @@ Windows › Part view lays them out together.
 | **History** | This tab's applies of the part |
 | **Readiness** | Whether the part is ready to build |
 | **Feedback** | The part's cabinet: a drawer for each piece made of the part ([cabinet.md](cabinet.md)) |
+| **Circuit** | The part's board drawn from its circuit, or any circuit kept chosen from its drop-down, and what the readings filed at the bench say is wrong with it ([circuits.md](circuits.md#on-the-page)) |
 
 ### The parameters
 

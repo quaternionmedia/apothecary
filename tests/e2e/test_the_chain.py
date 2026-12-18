@@ -227,6 +227,18 @@ PICTURED = {
         "Record, and hands on to Calibrate a router, since an allowance is its bit's own. "
         "The picture is Describe. The tour describes no tool and keeps none.",
     ),
+    "diagnose": (
+        "board",
+        "Diagnose a board: its circuit drawn, and what the readings taken on it rule out",
+        "A controller that stopped answering is diagnosed. cnc_router is chosen, and Part "
+        "› Circuit draws its board from the circuit kept beside its part: each socket, "
+        "part and test point by the side of the board it is on, the board's outline dashed "
+        "where its places were worked out and not read. Off, On and Cable are the order the checks are taken in: every "
+        "one with the power off, then those with it on, and a cable last, held back until "
+        "the rails it would meet have read good. A reading is filed at the command line, "
+        "and Read again reads it. Fix is the failure left. The picture is Board. The tour "
+        "files no reading and touches no machine.",
+    ),
     "compose": (
         "pick",
         "Compose a badge: a face or a word, in the Badge window",
@@ -485,6 +497,18 @@ STANDS = {
         expect(page.locator("#keep-here-btn")).to_be_visible(),
     ),
     ("retool", "again"): lambda page: _says(page, "tool-record", "has not been changed here"),
+    # The router's board as its circuit has it, nothing read on it yet.
+    ("diagnose", "board"): lambda page: (
+        _selected("cnc_router")(page),
+        _says(page, "part-circuit", "Circuit: anolex_4060_evo_ultra_2, A-X5.8.6"),
+    ),
+    ("diagnose", "off"): lambda page: (
+        _says(page, "part-circuit", "POWER OFF"),
+        _says(page, "part-circuit", "(supply-short)"),
+    ),
+    ("diagnose", "on"): lambda page: _says(page, "part-circuit", "apothecary circuit read bench"),
+    ("diagnose", "cable"): lambda page: _says(page, "part-circuit", "usb waits for rail-5v"),
+    ("diagnose", "fix"): lambda page: _says(page, "part-circuit", "7 of 7 remain."),
     ("compose", "pick"): lambda page: (
         _selected("badge")(page),
         _says(page, "badge", "printed, or cut on the router"),
@@ -560,6 +584,9 @@ DID = {
     "upgrade": ["cnc_router framed in the world, as f does"],
     # The router is chosen and its editor open already, from Upgrade a machine before it.
     "retool": ["Machines closed: Change a tool has no machine in it"],
+    "diagnose": [
+        "anolex_4060_evo_ultra_2's board in Part › Circuit, as Part › View › Circuit does"
+    ],
     "compose": [
         "apothecary opened, where Design a part, a badge stands (garage was open)",
         "badge's editor opened, as Part › Edit does",

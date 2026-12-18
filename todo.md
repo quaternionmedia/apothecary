@@ -5,6 +5,20 @@ here: run `apothecary problems`.
 
 ## Open in this repository
 
+- A circuit's KiCad schematic joins pins by their nets' names, with no wire drawn from
+  one box to another, and a KiCad schematic is not read into a record. KiCad is not
+  among what `apothecary check` lists ([docs/circuits.md](docs/circuits.md#as-a-schematic-and-in-kicad)).
+- The Uno's and the Pi's circuits are from their makers' documents, with nothing read
+  from a board on the bench, and what is past the Pi's header is from what people who
+  mend them report. A cable has no drawn part: its circuit is reached from the
+  Circuit window of a part that has one, by the window's drop-down ([docs/circuits.md](docs/circuits.md#cables)).
+- A board's circuit is written out for codecarto and nothing there reads it: the
+  reader of the seam, its routes and its panel are codecarto's own change
+  ([docs/circuits.md](docs/circuits.md#written-out-for-codecarto)).
+- The router's board is kept from its maker's photograph, not from the board on the
+  bench. No reading is filed of it: `pin-order` confirms its A-CLM socket, and a
+  ruler its size. On the Circuit window's map, marks that stand close
+  together touch.
 - A piece larger than the router's table cut as several files: planned and
   decided, not built ([the plan](docs/plans/split-cuts-2026-12-13.md)). Its
   spoilboard's pin pitch is left to the building.

@@ -1,0 +1,925 @@
+{
+ "part": "raspberry_pi_4",
+ "about": "The Raspberry Pi 4 Model B's 40-pin header pin by pin, how it is powered, and the ways it fails to start, from Raspberry Pi's documentation and mechanical drawing. The maker publishes no schematic of the whole board, so what is past the header is what people who mend them report. Nothing here is read from a board on the bench.",
+ "board": {
+  "name": "Raspberry Pi 4 Model B",
+  "words": "A computer on one board: fed 5 V by USB-C, started from a microSD card under the end away from the USB ports.",
+  "wide": 85,
+  "deep": 56,
+  "source": {
+   "how": "maker",
+   "said": "Raspberry Pi documentation, the 40-pin header"
+  },
+  "placed": {
+   "how": "maker",
+   "said": "Raspberry Pi 4 Model B mechanical drawing, as this repository's model of the board has it"
+  },
+  "edges": {
+   "left": "card end",
+   "right": "USB and Ethernet",
+   "top": "40-pin header",
+   "bottom": "power, HDMI, audio"
+  },
+  "landmarks": [
+   {
+    "name": "USB 2.0",
+    "at": {
+     "x": 78.25,
+     "y": 8.1
+    },
+    "wide": 13.5,
+    "deep": 13.2
+   },
+   {
+    "name": "USB 3.0",
+    "at": {
+     "x": 78.25,
+     "y": 25.1
+    },
+    "wide": 13.5,
+    "deep": 13.2
+   },
+   {
+    "name": "Ethernet",
+    "at": {
+     "x": 75.25,
+     "y": 44
+    },
+    "wide": 19.5,
+    "deep": 16
+   },
+   {
+    "name": "HDMI 0",
+    "at": {
+     "x": 26,
+     "y": 2
+    },
+    "wide": 8,
+    "deep": 4
+   },
+   {
+    "name": "HDMI 1",
+    "at": {
+     "x": 39.5,
+     "y": 2
+    },
+    "wide": 8,
+    "deep": 4
+   },
+   {
+    "name": "audio",
+    "at": {
+     "x": 53,
+     "y": 4
+    },
+    "wide": 6,
+    "deep": 8
+   },
+   {
+    "name": "card slot under",
+    "at": {
+     "x": 7,
+     "y": 28
+    },
+    "wide": 12,
+    "deep": 12
+   },
+   {
+    "name": "memory",
+    "at": {
+     "x": 48,
+     "y": 31
+    },
+    "wide": 12,
+    "deep": 12
+   }
+  ]
+ },
+ "nets": [
+  {
+   "name": "5V",
+   "volts": 5,
+   "side": "logic",
+   "words": "What the USB-C socket brings in: on the header's pins 2 and 4, and the feed of the USB ports.",
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi documentation, the 40-pin header"
+   }
+  },
+  {
+   "name": "3V3",
+   "volts": 3.3,
+   "side": "logic",
+   "words": "Made on the board from 5V: the header's pins 1 and 17, and what every GPIO pin works at. A GPIO pin given 5 V is destroyed.",
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi documentation, the 40-pin header"
+   }
+  },
+  {
+   "name": "GND",
+   "volts": 0,
+   "side": "logic",
+   "words": "Ground.",
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi documentation, the 40-pin header"
+   }
+  }
+ ],
+ "connectors": [
+  {
+   "name": "J8",
+   "rows": 2,
+   "words": "The 40-pin header, two rows of twenty along one long edge.",
+   "first": "at the end nearest the card, in the row nearer the middle of the board; pin 2 is beside it in the row at the edge, and the odd pins run along the inner row",
+   "pins": [
+    {
+     "number": 1,
+     "name": "3V3",
+     "net": "3V3",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 2,
+     "name": "5V",
+     "net": "5V",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 3,
+     "name": "GPIO2 SDA",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 4,
+     "name": "5V",
+     "net": "5V",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 5,
+     "name": "GPIO3 SCL",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 6,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 7,
+     "name": "GPIO4",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 8,
+     "name": "GPIO14 TXD",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 9,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 10,
+     "name": "GPIO15 RXD",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 11,
+     "name": "GPIO17",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 12,
+     "name": "GPIO18",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 13,
+     "name": "GPIO27",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 14,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 15,
+     "name": "GPIO22",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 16,
+     "name": "GPIO23",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 17,
+     "name": "3V3",
+     "net": "3V3",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 18,
+     "name": "GPIO24",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 19,
+     "name": "GPIO10 MOSI",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 20,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 21,
+     "name": "GPIO9 MISO",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 22,
+     "name": "GPIO25",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 23,
+     "name": "GPIO11 SCLK",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 24,
+     "name": "GPIO8 CE0",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 25,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 26,
+     "name": "GPIO7 CE1",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 27,
+     "name": "GPIO0 ID_SD",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 28,
+     "name": "GPIO1 ID_SC",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 29,
+     "name": "GPIO5",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 30,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 31,
+     "name": "GPIO6",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 32,
+     "name": "GPIO12",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 33,
+     "name": "GPIO13",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 34,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 35,
+     "name": "GPIO19",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 36,
+     "name": "GPIO16",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 37,
+     "name": "GPIO26",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 38,
+     "name": "GPIO20",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 39,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    },
+    {
+     "number": 40,
+     "name": "GPIO21",
+     "net": null,
+     "source": {
+      "how": "maker",
+      "said": "Raspberry Pi documentation, the 40-pin header"
+     }
+    }
+   ],
+   "at": {
+    "x": 32.5,
+    "y": 51.86
+   },
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi documentation, the 40-pin header"
+   }
+  },
+  {
+   "name": "USB-C",
+   "words": "The power socket. Only its power contacts and the two that tell a supply to give 5 V are named here.",
+   "first": "no one end: the plug goes in either way up",
+   "pins": [
+    {
+     "number": 1,
+     "name": "VBUS",
+     "net": "5V",
+     "source": {
+      "how": "community",
+      "said": "what people who mend these boards report; no schematic of the whole board is published"
+     }
+    },
+    {
+     "number": 2,
+     "name": "GND",
+     "net": "GND",
+     "source": {
+      "how": "community",
+      "said": "what people who mend these boards report; no schematic of the whole board is published"
+     }
+    },
+    {
+     "number": 3,
+     "name": "CC1",
+     "net": null,
+     "source": {
+      "how": "community",
+      "said": "what people who mend these boards report; no schematic of the whole board is published"
+     }
+    },
+    {
+     "number": 4,
+     "name": "CC2",
+     "net": null,
+     "source": {
+      "how": "community",
+      "said": "what people who mend these boards report; no schematic of the whole board is published"
+     }
+    }
+   ],
+   "at": {
+    "x": 12.2,
+    "y": 2.4
+   },
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi 4 Model B mechanical drawing, as this repository's model of the board has it"
+   }
+  }
+ ],
+ "components": [
+  {
+   "name": "processor",
+   "what": "the BCM2711, under its metal lid",
+   "nets": [
+    "3V3",
+    "GND"
+   ],
+   "at": {
+    "x": 32.5,
+    "y": 31.5
+   },
+   "words": "",
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi 4 Model B mechanical drawing, as this repository's model of the board has it"
+   }
+  },
+  {
+   "name": "power chip",
+   "what": "the chip that makes 3.3 V and the processor's own voltages from 5V",
+   "nets": [
+    "5V",
+    "3V3",
+    "GND"
+   ],
+   "words": "Near the USB-C socket. A short on the 3.3 V pin, or 5 V put onto a GPIO pin, is what kills it.",
+   "source": {
+    "how": "community",
+    "said": "what people who mend these boards report; no schematic of the whole board is published"
+   }
+  },
+  {
+   "name": "power light",
+   "what": "the red light",
+   "nets": [],
+   "words": "Lit while 5V is high enough. It goes out, or flickers, when the supply sags.",
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi documentation, the 40-pin header"
+   }
+  },
+  {
+   "name": "activity light",
+   "what": "the green light",
+   "nets": [],
+   "words": "It flickers as the card is read. A count of blinks that repeats is the board saying why it cannot start.",
+   "source": {
+    "how": "maker",
+    "said": "Raspberry Pi documentation, the 40-pin header"
+   }
+  }
+ ],
+ "points": [],
+ "checks": [
+  {
+   "name": "supply-short",
+   "kind": "resistance",
+   "power": "off",
+   "between": [
+    "J8.2",
+    "J8.6"
+   ],
+   "words": "With nothing plugged into the board. Ohms from the header's pin 2 to pin 6, once the reading settles.",
+   "outcomes": [
+    {
+     "name": "shorted",
+     "words": "something across 5V has failed shorted",
+     "most": 5
+    },
+    {
+     "name": "clear",
+     "words": "nothing is shorted across 5V",
+     "least": 5
+    }
+   ]
+  },
+  {
+   "name": "power-light",
+   "kind": "look",
+   "power": "on",
+   "between": [],
+   "words": "With its supply plugged in and nothing else. Look at the red light.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "lit",
+     "words": "red and steady"
+    },
+    {
+     "name": "flickers",
+     "words": "red, and it goes out now and then"
+    },
+    {
+     "name": "dark",
+     "words": "not lit"
+    }
+   ]
+  },
+  {
+   "name": "rail-5v",
+   "kind": "voltage",
+   "power": "on",
+   "between": [
+    "J8.2",
+    "J8.6"
+   ],
+   "words": "With its supply plugged in. Volts from the header's pin 2 to pin 6.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "none",
+     "words": "nothing: the rail is not there",
+     "most": 0.5
+    },
+    {
+     "name": "low",
+     "words": "there, and under what it should be",
+     "least": 0.5,
+     "most": 4.75
+    },
+    {
+     "name": "good",
+     "words": "as it should be",
+     "least": 4.75,
+     "most": 5.3
+    },
+    {
+     "name": "high",
+     "words": "over what it should be: what is fed from it is in danger",
+     "least": 5.3
+    }
+   ]
+  },
+  {
+   "name": "rail-3v3",
+   "kind": "voltage",
+   "power": "on",
+   "between": [
+    "J8.1",
+    "J8.6"
+   ],
+   "words": "With its supply plugged in. Volts from the header's pin 1 to pin 6.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "none",
+     "words": "nothing: the rail is not there",
+     "most": 0.5
+    },
+    {
+     "name": "low",
+     "words": "there, and under what it should be",
+     "least": 0.5,
+     "most": 3.2
+    },
+    {
+     "name": "good",
+     "words": "as it should be",
+     "least": 3.2,
+     "most": 3.45
+    },
+    {
+     "name": "high",
+     "words": "over what it should be: what is fed from it is in danger",
+     "least": 3.45
+    }
+   ]
+  },
+  {
+   "name": "activity-light",
+   "kind": "look",
+   "power": "on",
+   "between": [],
+   "words": "With a card that starts another board in the slot, plug in its supply and watch the green light for half a minute.",
+   "needs": {
+    "supply-short": [
+     "clear"
+    ]
+   },
+   "outcomes": [
+    {
+     "name": "busy",
+     "words": "it flickers unevenly, as a card being read does"
+    },
+    {
+     "name": "counts",
+     "words": "it blinks a count that repeats"
+    },
+    {
+     "name": "dark",
+     "words": "it never lights"
+    }
+   ]
+  }
+ ],
+ "modes": [
+  {
+   "name": "shorted",
+   "title": "Something across 5V failed shorted",
+   "words": "A part across the 5 V input holds it to ground.",
+   "affects": [
+    "5V",
+    "USB-C"
+   ],
+   "allows": {
+    "supply-short": [
+     "shorted"
+    ]
+   },
+   "fix": "Replace the board."
+  },
+  {
+   "name": "no-supply",
+   "title": "No power reaches the board",
+   "words": "The supply is dead, or its cable carries nothing.",
+   "affects": [
+    "USB-C",
+    "5V"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "power-light": [
+     "dark"
+    ],
+    "rail-5v": [
+     "none"
+    ],
+    "rail-3v3": [
+     "none"
+    ],
+    "activity-light": [
+     "dark"
+    ]
+   },
+   "fix": "Try another supply and cable. A cable is checked as its own circuit."
+  },
+  {
+   "name": "supply-wrong",
+   "title": "The supply sags, or gives too much",
+   "words": "A phone charger or a long thin cable drops under what the board draws, and it restarts or spoils its card. The board asks for 5.1 V at 3 A.",
+   "affects": [
+    "5V",
+    "power light"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "power-light": [
+     "lit",
+     "flickers",
+     "dark"
+    ],
+    "rail-5v": [
+     "low",
+     "high"
+    ],
+    "rail-3v3": [
+     "good",
+     "low",
+     "none"
+    ],
+    "activity-light": [
+     "busy",
+     "counts",
+     "dark"
+    ]
+   },
+   "fix": "Use a supply made for it, 5.1 V at 3 A, on a short cable."
+  },
+  {
+   "name": "power-chip",
+   "title": "The power chip has failed",
+   "words": "5 V arrives and 3.3 V is not made from it. Nothing starts.",
+   "affects": [
+    "power chip",
+    "3V3"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "power-light": [
+     "lit"
+    ],
+    "rail-5v": [
+     "good"
+    ],
+    "rail-3v3": [
+     "none",
+     "low",
+     "high"
+    ],
+    "activity-light": [
+     "dark"
+    ]
+   },
+   "fix": "Replace the board."
+  },
+  {
+   "name": "cannot-start",
+   "title": "The board is powered and cannot start",
+   "words": "Both rails are good and nothing is read from the card: the card, its contents, or the board's own start-up code.",
+   "affects": [
+    "activity light"
+   ],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "power-light": [
+     "lit"
+    ],
+    "rail-5v": [
+     "good"
+    ],
+    "rail-3v3": [
+     "good"
+    ],
+    "activity-light": [
+     "counts",
+     "dark"
+    ]
+   },
+   "fix": "Write a card afresh and try it. Then write the bootloader recovery image to a card with Raspberry Pi Imager and start the board from that once."
+  },
+  {
+   "name": "sound",
+   "title": "The board is sound",
+   "words": "It is powered and reads its card.",
+   "affects": [],
+   "allows": {
+    "supply-short": [
+     "clear"
+    ],
+    "power-light": [
+     "lit"
+    ],
+    "rail-5v": [
+     "good"
+    ],
+    "rail-3v3": [
+     "good"
+    ],
+    "activity-light": [
+     "busy"
+    ]
+   },
+   "fix": "Look to the screen and its cable, the software, or what is wired to the header."
+  }
+ ]
+}
