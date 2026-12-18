@@ -314,7 +314,7 @@ last box.
       no `$` setting but the rotary's three, `$103`, `$113` and `$123`. Read each back with `--query '$$'`.
 - [ ] Set `$13=0` and `$32=0`. Set `$10=3`, so a status report carries `Bf:` (or
       `$10=1`, and the host streams by `ok`).
-- [ ] Check that `$130` to `$132` read 400, 600 and 80, and `$110` to `$112` against the
+- [ ] Check that `$130` to `$132` read 400, 600 and 130, and `$110` to `$112` against the
       feed cap. Where the travel reads otherwise, open `cnc_router`'s Machine: the status
       line says the controller's travel and the site's, the wire box is drawn at the
       controller's, and Selected says so under the working area. Measure the table and
@@ -326,8 +326,8 @@ last box.
       `$102` against the 4 mm lead.
 - [ ] Press **Home**. Note the corner and the machine position after the pull-off. Then
       set `$20=1`.
-- [ ] Set `$21=1`, then run the spindle at full speed for a minute with no tool. No
-      `ALARM:1` appears. If one does, go back to `$21=0`.
+- [ ] Check that `$21` reads 1, as the controller keeps it, then run the spindle at full
+      speed for a minute with no tool. No `ALARM:1` appears. If one does, set `$21=0`.
 - [ ] Touch the probe plate by hand. The pins show `Pn:P`. Press **Probe Z** at the four
       corners and the centre, and keep each `[PRB:…]`. More than 0.2 mm between them is
       the Z plate to tram.

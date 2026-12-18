@@ -43,7 +43,7 @@ no kind's answer would never be shown.
     True
 
 A part that does not say answers nothing, and every field of it applies. That is every
-part but the two on this page.
+part but the two on this page and the set of badges, `badge_set`.
 
     >>> applying(load_part_wrapper("datum_core")) is None
     True

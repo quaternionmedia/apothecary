@@ -783,7 +783,7 @@ its group's windows and their verbs.
 | Group | Cells |
 |---|---|
 | Site | Site, Problems, Pinned, Jobs, SCAD, Workspace ([working-space.md](working-space.md)), Lighting (greyed on a site without a rig, [lighting.md](lighting.md)) and Layers |
-| Part | Selected, Motion and Badge |
+| Part | Selected, Motion, Badge, Characters and Set |
 | Pictures | Pictures, Models, Gather and Marks. Models is the Models window, then Ask and the reader's Colour and Material ([models-checklist.md](models-checklist.md)). Marks is the Marks window, then the reader's word on the mark chosen in it, Earlier, Later and Place ([pictures.md](pictures.md#the-marks-window)) |
 | Machine | Machine (the selected board's), Control pad, Loops, Bed, Rename, Tool and Switch. Tool is the Tool window, What follows, Rack with its verbs, Record, Tool view, Stage and Revert ([tool.md](tool.md#the-windows)). Switch is its window, Setups and a cell for each thing the machine in front switches, each with what it can be switched to ([switching.md](switching.md#on-the-page)). Control pad is the pad's ⧉ Pop out and ⇥ Put back. Loops is the Loops window, then its verbs ([control-loops.md](control-loops.md#the-loops-window)). Bed is Runs, Differences, Fixes and History, then Keep mount, Make these, Probe hot and Here ([bed-shims.md](bed-shims.md#in-the-page)). Loops and Bed act on the printer whose Machine is open |
 | Windows | World alone (as `~`), Reset layout, Part view, Machine view, Airgap view, Family view, Tour (the [tour](tour.md#the-ring)'s box, then its buttons) and Dock tour |
@@ -1039,9 +1039,9 @@ window with nothing to show does. A stage of the tour
 that keeps Selected keeps these three with it. A piece made from a picture says where it
 came from in Selected itself.
 
-### Two windows of the Part group
+### Windows of the Part group
 
-Both open in the column beside the world, and are closed until asked for.
+Each opens in the column beside the world, and are closed until asked for.
 
 **A part that moves.** The Motion window plays the selected part's motion when its
 wrapper declares one. Part › View › Motion on the part's ring, or ⊞ Windows, opens it.
@@ -1115,8 +1115,8 @@ Parameters.
 ### The windows that apply
 
 **A window of the Part's that does not apply to the piece selected is greyed, and says
-why.** Motion is for a part whose pieces move, the Badge for a badge, Circuit for a part
-a circuit is kept beside, and Feedback for a piece that is made. The server answers
+why.** Motion is for a part whose pieces move, the Badge for a badge, Set for a part that is a
+set, Circuit for a part a circuit is kept beside, and Feedback for a piece that is made. The server answers
 which apply to a piece (`GET /menu/windows?site=&path=`), and every place says its one
 sentence, such as `dust_port declares no motion: its pieces do not move against one
 another`.
@@ -1126,16 +1126,16 @@ another`.
 | ⊞ Windows and a stack's + | The entry is greyed, with the sentence in its tooltip. Pressed, the window opens all the same |
 | The window's tab | It is greyed, with the sentence first in its tooltip |
 | The window | It says the sentence in place of its own content. Feedback and Circuit keep theirs under it, since each lists every part's from a drop-down of its own |
-| Panels › Part on the canvas ring | Motion's and the Badge's cells are greyed with the sentence |
+| Panels › Part on the canvas ring | Motion's, the Badge's and Set's cells are greyed with the sentence |
 | Part › View on a piece's ring | Motion, Feedback, Badge and Circuit are cells on every part of the parts folder, always in the same seats. One that does not apply is greyed with the sentence |
 
 A greyed cell of the ring says the sentence when pressed and opens nothing, as every
-greyed cell does. With nothing selected Motion and the Badge are greyed. Feedback and
+greyed cell does. With nothing selected Motion, the Badge and Set are greyed. Feedback and
 Circuit are not, since each opens on any part from its own list. The piece's own three
 windows and the editor's are greyed the same way, by whether the piece has that block.
 
 **The windows follow the piece selected.** The page says the selection once, as it
-changes, and Motion, the Badge, Feedback and Circuit follow it. Circuit shows the board
+changes, and Motion, the Badge, Set, Feedback and Circuit follow it. Circuit shows the board
 of the piece selected. Where the piece has none it lets go of the board it showed, and
 says why. Feedback shows the cabinet of the piece selected, with two exceptions:
 

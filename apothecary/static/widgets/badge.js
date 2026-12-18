@@ -1,5 +1,5 @@
 /* Badge: a face, a word or an emoji engraved in a plate, composed in a window of the Part
- * group (parts/badge; docs/viewer.md, Two windows of the Part group).
+ * group (parts/badge; docs/viewer.md, Windows of the Part group).
  *
  * The window holds no table of its own. What a badge can be is the server's answer
  * (GET /parts/{part}/composing): its kinds, each with the fields that apply to it and
