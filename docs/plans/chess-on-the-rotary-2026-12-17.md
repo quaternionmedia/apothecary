@@ -1,8 +1,9 @@
 # Chess on the rotary: a plan
 
 *A plan, dated. Built: slice 1, the source brought in
-([parts/chess](../../parts/chess/README.md)), and slice 2, a pawn's profile read
-([walkthrough page 69](../../walkthrough/69-a-pawns-profile-read.md)). Nothing of it has been asked of a machine.
+([parts/chess](../../parts/chess/README.md)), slice 2, a pawn's profile read
+([walkthrough page 69](../../walkthrough/69-a-pawns-profile-read.md)), and slice 3, a
+profile turned ([walkthrough page 70](../../walkthrough/70-a-pawn-turned.md)). Nothing of it has been asked of a machine.
 Built beside it: the rotary's indexed and wrapped toolpaths
 ([cam.md](../cam.md#on-the-rotary)), a machine switched between setups
 ([switching.md](../switching.md)), and a plan read and nested
@@ -79,7 +80,6 @@ Three things follow from the source as it is.
 
 Not there:
 
-- **A turned profile.** [cnc.md](../cnc.md#not-built) lists it.
 - **A toolpath from a mesh**, and a ball-nose bit. A tool is one end mill with a
   diameter and flutes ([cam.md](../cam.md#not-built)).
 - **A second tool in one file.**
@@ -113,6 +113,11 @@ Not there:
    installed. So a toolpath is written with no OpenSCAD, and the walkthrough stays
    hermetic.
 
+6. **Everything is doable with a 1 mm end mill.** A piece names its end mill among its
+   numbers, 1 mm as shipped, and a cut is planned so that a bit that narrow makes it. A
+   wider bit is a number changed.
+7. **The end that faces the tailstock is a number of the piece**, the base as shipped.
+
 ## A body, turned
 
 A body is its profile turned about the bar's axis.
@@ -131,8 +136,8 @@ source at `$fn` 64.
   fine as X is stepped.
 - **The preview** draws any file that turns A, and the simulated router has an A.
 
-The nearest thing built is `Helix`, which keeps one depth. A turned profile is a helix
-whose depth follows the profile.
+It is built as `Turned` ([cam.md](../cam.md#on-the-rotary)): a helix whose depth follows
+the profile.
 
 Two other ways were weighed, and each stays possible beside it.
 
@@ -140,7 +145,7 @@ Two other ways were weighed, and each stays possible beside it.
 |---|---|---|---|
 | How | A turns under the tool | The rotary turns to each face and stands still while the tool follows the profile | Cylinders, each a `Helix` at one depth with a `Ring` at each shoulder |
 | What it makes | The round set | The six-sided set, the source as it is committed | A stepped likeness |
-| In the CAM | A new kind of cut | A new kind of cut | Nothing new |
+| In the CAM | Built | A new kind of cut | Nothing new |
 | How A moves | With X, under load | Alone, the tool clear | With X, under load |
 | What it asks of the rotary | A feed held across X and A | An angle turned to and held | A feed held across X and A |
 
@@ -199,8 +204,11 @@ length. The site's rack holds no other (`apothecary machine show cnc_router`). S
 second bit is put on the rack before a plan can name it ([tool.md](../tool.md#the-rack)).
 
 - **A body's hollows** are no narrower than the bit that cuts them. At the source's
-  size, the hollow under a pawn's head is narrower than the 6 mm bit
-  ([walkthrough page 69](../../walkthrough/69-a-pawns-profile-read.md)).
+  size, a 1 mm end mill reaches every hollow of the pawn but the bottom of the crease
+  under its head ([walkthrough page 70](../../walkthrough/70-a-pawn-turned.md)).
+- **A narrow bit is slow and short.** The toolpath says its time. The pawn's deepest cut
+  is far past the cutting length a 1 mm end mill usually has, and the router refuses a
+  cut deeper than the cutting length kept for the bit fitted.
 - **A slot** is as wide as its bit: the rook's slots, the bishop's slab, the cross's
   inside corners. At the source's size the slab is 2 mm thick, and the others are not
   much wider.
@@ -279,8 +287,11 @@ Each is a short stack of its own, smallest demo first.
    69](../../walkthrough/69-a-pawns-profile-read.md) reads the pawn's. A section is of
    the piece whole, so a body alone, without a rook's cuts or a knight's horse, is for
    the slice that turns one.
-3. **A profile turned.** The new cut in the CAM, and the pawn's `cuts` that use it, on
-   the simulated router and in the toolpath preview. One bar, one bit, one file.
+3. **A profile turned.** Built. `Turned` is the cut, and the pawn says its `cuts`: its
+   profile, a neck, its bar and its end mill. [Walkthrough page
+   70](../../walkthrough/70-a-pawn-turned.md) writes the file and draws it, and the
+   simulated router runs it to its end. With a 1 mm end mill the crease under the pawn's
+   head is left a little proud, and the file says so.
 4. **A pawn at the bench.** The bench checklist's rotary section, then the pawn.
 5. **Pawns along a bar.** Necks, the grip and the land. The planner taught bars: a plan
    of eight pawns read and laid along its bars.
@@ -291,7 +302,7 @@ Each is a short stack of its own, smallest demo first.
    parameter leaves them out.
 9. **A side planned.** One plan of sixteen pieces, read, laid out and made.
 
-Slice 3 touches no machine. Slice 5 is the first to change the planner, and waits
+Slice 4 is the first at a machine. Slice 5 is the first to change the planner, and waits
 for its lane.
 
 ## Open, for the slice that reaches it
@@ -323,24 +334,22 @@ does not make yet.
   cross. Slice 8 is not built, and the pieces are further from the source.
 - *It carries the meshes alone.* Each other cut is built, and drawn as it is cut.
 
-**4. The bit a body is turned with.**
+**4. A bit that is not flat.** A flat end mill leaves the crease under the pawn's head
+proud, and cuts a slope in steps.
 
-- *A flat end mill*, the tool the CAM knows. A hollow's corners are square and a slope
-  is in steps.
-- *A ball-nose bit*, as the kit's own sample is cut with. A hollow is round. It is a new
+- *Flat end mills alone*, the tool the CAM knows. What a bit cannot reach is said.
+- *A ball-nose or a V bit*, as the kit's own sample is cut with a ball-nose. It is a new
   tool for the CAM, the rack and the preview.
 
 Which bits are on hand is named on the job.
 
-**5. Which end faces the tailstock**, as [The stock](#the-stock) lays out.
-
-**6. The first cut on the real rotary.**
+**5. The first cut on the real rotary.**
 
 - *The coupon first.* Its flats say what is wrong with a setup: Z, Y or the steps a
   degree. The pawn comes later.
 - *The pawn first.* The demo is sooner. A pawn cut wrong does not say why.
 
-**7. The planner's second example.** The job planner is decided to plan the ornament
+**6. The planner's second example.** The job planner is decided to plan the ornament
 job on every page and in every test. Chess is a second example for it, or a job it reads
 without being an example.
 

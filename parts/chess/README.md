@@ -27,6 +27,20 @@ uv run apothecary parts info chess_king
 | `dfix` | 1 | The knight's: the horse's width against its base, for a body of few sides |
 | `rfix` | 15 | The queen's: its crown turned about the axis, in degrees |
 
+The pawn is turned from a bar on the router's rotary
+([docs/cam.md](../../docs/cam.md#on-the-rotary)), and has the bar and the cut among its
+numbers. They draw nothing:
+
+| Number | As shipped | |
+|---|---|---|
+| `bar` | 22 | The round bar it is turned from, across |
+| `tool` | 1 | The end mill it is turned with, across. It is cut only where that one is fitted |
+| `toward_tailstock` | base | The end of the piece that faces the tailstock: `base` or `head` |
+| `neck`, `neck_length` | 4, 3 | The neck left to hold the piece to the bar |
+| `grip` | 20 | The bar left in the chuck past the neck |
+
+[Walkthrough page 70](../../walkthrough/70-a-pawn-turned.md) writes its file.
+
 A piece's size is what OpenSCAD makes of the source's SVG profiles. The box a part
 answers is measured from a render (`apothecary/projects/parts/chess.py`), and
 `tests/test_chess.py` renders each piece and holds the box to it.

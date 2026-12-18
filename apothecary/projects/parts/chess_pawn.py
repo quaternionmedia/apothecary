@@ -5,6 +5,6 @@ from __future__ import annotations
 from . import chess
 from .skeleton import ROOT
 
-Params = chess.Params
+Params = chess.TurnedParams
 
-DEFAULT = chess.create(ROOT, "pawn")
+DEFAULT = chess.create(ROOT, "pawn", Params)

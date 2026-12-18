@@ -26,6 +26,8 @@ millimetres, and no more than the kit's rate in degrees.
 - **A helix** is X and A moved together, ``pitch`` along X each turn.
 - **Wrapped lines** are lines on the surface: a flat part's own cuts as their centre
   lines (``wrapped_of``), engraved to one depth, the part's Y turned into A round the top.
+- **A profile turned** is a helix whose depth follows the profile: X, Z and A move
+  together, the stock roughed a pass at a time and each place finished at its radius.
 """
 
 from __future__ import annotations
@@ -48,6 +50,7 @@ from .models import (
     RoundStock,
     Stock,
     Toolpath,
+    Turned,
     WrapOf,
     Wrapped,
 )
@@ -193,6 +196,136 @@ def _wrapped(w: _RotaryWriter, op: Wrapped, label: str, messages: List[str]) -> 
             unrolled = unrolled * 2  # a plunge where it stands
         passes += _wrapped_path(w, unrolled, op.depth, label, f"line {k}/{len(op.paths)} of {said}")
     return passes, True
+
+
+# A turned profile is written in straight lines, each this much of a turn.
+TURNED_STEP_DEG = 30.0
+# What a flat end mill leaves proud of a profile before it is said.
+PROUD_SAID = 0.05
+
+
+def radius_on(profile: List[Tuple[float, float]], along: float) -> float:
+    """A profile's radius at a distance along it, between its points."""
+    if along <= profile[0][0]:
+        return profile[0][1]
+    for (a0, r0), (a1, r1) in zip(profile, profile[1:], strict=False):
+        if along <= a1:
+            return r0 + (r1 - r0) * (along - a0) / (a1 - a0)
+    return profile[-1][1]
+
+
+def tool_over(profile: List[Tuple[float, float]], along: float, tool_r: float) -> float:
+    """How near the axis a flat end mill's bottom comes with its centre at ``along``: the
+    most the profile stands anywhere under it, so nothing of the profile is cut away."""
+    low, high = along - tool_r, along + tool_r
+    reach = max(radius_on(profile, low), radius_on(profile, high))
+    return max([reach] + [r for a, r in profile if low <= a <= high])
+
+
+def _turned(w: _RotaryWriter, op: Turned, label: str, messages: List[str]) -> Tuple[int, bool]:
+    stock = w.rotary.stock
+    r = stock.diameter / 2
+    tool_r = w.d / 2
+    long = op.profile[-1][0] - op.profile[0][0]
+    said = f"profile turned from x {fmt(op.x)} for {fmt(long)}"
+    if op.x + op.profile[-1][0] > stock.length + EPS:
+        messages.append(f"{said}: past the stock's {fmt(stock.length)} mm: not cut")
+        return 0, False
+    if long < 2 * tool_r - EPS:
+        messages.append(f"{said}: shorter than the {fmt(w.cuts.tool.diameter)} mm tool: not cut")
+        return 0, False
+    if max(radius for _, radius in op.profile) > r + EPS:
+        messages.append(
+            f"{said}: stands {fmt(max(radius for _, radius in op.profile))} from the axis, past "
+            f"stock {fmt(stock.diameter)} mm round: not cut"
+        )
+        return 0, False
+    pitch = op.pitch or max(w.d * w.cuts.stepover, EPS)
+    if pitch > w.d + EPS:
+        messages.append(
+            f"{said}: {fmt(pitch)} a turn leaves a ridge the {fmt(w.d)} mm tool misses: not cut"
+        )
+        return 0, False
+    # The tool's centre, along the profile, a step of a turn at a time, and how near the
+    # axis it may come at each.
+    start, end = op.profile[0][0] + tool_r, op.profile[-1][0] - tool_r
+    step = pitch * TURNED_STEP_DEG / 360.0
+    count = max(1, math.ceil((end - start) / step - EPS))
+    alongs = [start + (end - start) * i / count for i in range(count + 1)]
+    floor = [min(r, tool_over(op.profile, a, tool_r)) for a in alongs]
+    # What is left at a place is the lowest the tool's bottom came with that place under
+    # it: every centre within the tool's radius of it.
+    # A wall is cut to the nearest of these steps, so a place is held to the profile a
+    # step either side of it.
+    gap = (end - start) / count if end > start else tool_r
+    reach = max(1, math.floor(tool_r / gap + EPS))
+    proud = 0.0
+    for k, a in enumerate(alongs):
+        left = min(floor[max(0, k - reach) : k + reach + 1])
+        drawn = max(tool_over(op.profile, a, gap), radius_on(op.profile, a))
+        proud = max(proud, left - drawn)
+    if proud > PROUD_SAID:
+        messages.append(
+            f"{said}: a hollow narrower than the {fmt(w.cuts.tool.diameter)} mm tool is left "
+            f"up to {fmt(round(proud, 2))} mm proud"
+        )
+    depth = r - min(floor)
+    if depth < EPS:
+        messages.append(
+            f"{said}: nothing stands proud of it on stock {fmt(stock.diameter)} mm round"
+        )
+        return 0, False
+    levels = [round(r + z, 3) for z in toolpath.passes(depth, w.cuts.step_down)]
+    w.origin = (0.0, 0.0, 0.0)
+    before = r
+    for n, level in enumerate(levels, 1):
+        # Where this pass cuts: every place the last pass left above its own radius.
+        cutting = [f < before - EPS for f in floor]
+        spans, i = [], 0
+        while i <= count:
+            if not cutting[i]:
+                i += 1
+                continue
+            j = i
+            while j < count and cutting[j + 1]:
+                j += 1
+            spans.append((i, j))
+            i = j + 1
+        w.comment(f"{label} pass {n}/{len(levels)}: {said} to z {fmt(level)}")
+        for i, j in spans:
+            zs = [round(max(level, floor[k]), 3) for k in range(i, j + 1)]
+            w.clear()
+            w.rapid(x=round(op.x + alongs[i], 3), y=0.0)
+            w.plunge(zs[0])
+            # Once round where it begins and where it ends, so each span's ends are square.
+            _turn_cut(w, None, zs[0], 360.0)
+            for k in range(i + 1, j + 1):
+                _turn_cut(w, round(op.x + alongs[k], 3), zs[k - i], TURNED_STEP_DEG)
+            if j > i:
+                _turn_cut(w, None, zs[-1], 360.0)
+        before = level
+    w.clear()
+    return len(levels), True
+
+
+def _turn_cut(w: _RotaryWriter, x: Optional[float], z: float, da: float) -> None:
+    """One line of a turned cut: A on by ``da`` degrees, with X to ``x`` and Z to ``z``
+    where they change, at the F that holds the cut feed along the surface."""
+    x0, z0 = w.at[0], w.at[2]
+    dx = 0.0 if x is None else x - x0
+    a1 = round(w.a + da, 3)
+    f = wrapped_feed(dx, da, max(z, z0), w.cuts.feeds.cut)
+    words = ["G1"]
+    if abs(dx) > EPS:
+        words.append(f"X{fmt(x)}")
+    if abs(z - z0) > EPS:
+        words.append(f"Z{fmt(z)}")
+    words += [f"A{fmt(a1)}", f"F{fmt(round(f, 1))}"]
+    w.lines.append(" ".join(words))
+    w.cut_mm += math.hypot(dx, math.radians(da) * max(z, z0), z - z0)
+    w.time_s += math.hypot(dx, da) / f * 60.0
+    w.at = (x0 + dx, w.at[1], z)
+    w.a = a1
 
 
 def _centre_lines(op, tool: float) -> List[List[Tuple[float, float]]]:
@@ -371,7 +504,8 @@ def on_faces_of(cuts: Cuts, where: FacesOf) -> RotaryCuts:
 def write(cuts: RotaryCuts, name: str = "part", allowance: float = 0.0) -> Toolpath:
     """The toolpath for ``cuts`` on the rotary, as ``toolpath.write`` writes a flat
     part's: a header saying the stock and the zero, the spindle started, each operation
-    announced, and the rotary back at A 0 at the end."""
+    announced, and the rotary standing at the end as it began: back at A 0, or on to
+    the whole turn it is in where it has gone round more than once."""
     stock = cuts.stock
     if stock.diameter > kit.CHUCK_REVERSE_MM[1] + EPS:
         raise ValueError(
@@ -425,6 +559,11 @@ def write(cuts: RotaryCuts, name: str = "part", allowance: float = 0.0) -> Toolp
         elif isinstance(op, Wrapped):
             n, cut = _wrapped(w, op, label, messages)
             words = f"{len(op.paths)} lines wrapped from x {fmt(op.x)}, {fmt(op.depth)} deep"
+        elif isinstance(op, Turned):
+            n, cut = _turned(w, op, label, messages)
+            words = (
+                f"profile turned from x {fmt(op.x)} for {fmt(op.profile[-1][0] - op.profile[0][0])}"
+            )
         else:
             n, cut = _on_faces(w, op, label, messages)
             words = f"{len(op.operations)} cuts on each of {op.faces} faces {fmt(op.across)} across, from x {fmt(op.x)}"
@@ -433,7 +572,9 @@ def write(cuts: RotaryCuts, name: str = "part", allowance: float = 0.0) -> Toolp
                 index=i, kind=op.kind, words=words, passes=n, lines=len(w.lines) - before, cut=cut
             )
         )
-    w.turn(0.0)
+    # Back to A 0, or where the rotary has gone round more than once, on to the whole
+    # turn it is in: the chuck stands as it began, and nothing is unwound.
+    w.turn(0.0 if abs(w.a) <= 360.0 + EPS else math.ceil(w.a / 360.0 - EPS) * 360.0)
     # A face's cuts are said once, not once a face.
     messages = list(dict.fromkeys(messages))
     w.lines.append("M5")

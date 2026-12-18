@@ -191,7 +191,31 @@ class Wrapped(BaseModel):
     name: Optional[str] = Field(None, pattern=FEATURE_NAME)
 
 
-RotaryOperation = Union[Flats, OnFaces, Ring, Helix, Wrapped]
+class Turned(BaseModel):
+    """A profile turned: the rotary turns without stopping while the tool, over the axis,
+    steps along X and Z follows ``profile``, each point a distance along the stock from
+    ``x`` and the radius left there. The stock is roughed a pass at a time and each place
+    is finished at its radius. ``pitch`` is how far along X each turn goes: the tool's
+    stepover where none is given. A flat end mill reaches no hollow narrower than itself,
+    and what it leaves proud is said."""
+
+    kind: Literal["turned"] = "turned"
+    x: float = Field(0.0, ge=0)
+    profile: List[Tuple[float, float]] = Field(..., min_length=2)
+    pitch: Optional[float] = Field(None, gt=0)
+    name: Optional[str] = Field(None, pattern=FEATURE_NAME)
+
+    @model_validator(mode="after")
+    def _a_profile_runs_along(self) -> "Turned":
+        along = [a for a, _ in self.profile]
+        if along[0] < 0 or any(b <= a for a, b in zip(along, along[1:], strict=False)):
+            raise ValueError("a profile's points run along the stock, each past the last, from 0")
+        if any(r < 0 for _, r in self.profile):
+            raise ValueError("a profile's radius is never less than nothing")
+        return self
+
+
+RotaryOperation = Union[Flats, OnFaces, Ring, Helix, Wrapped, Turned]
 
 
 class RotaryCuts(BaseModel):
@@ -217,6 +241,8 @@ class RotaryCuts(BaseModel):
                 out = max(out, r - op.across / 2)
             elif isinstance(op, (Ring, Helix, Wrapped)):
                 out = max(out, op.depth)
+            elif isinstance(op, Turned):
+                out = max(out, r - min(radius for _, radius in op.profile))
             else:
                 face = max((o.depth for o in op.operations), default=0.0)
                 out = max(out, r - op.across / 2 + face)

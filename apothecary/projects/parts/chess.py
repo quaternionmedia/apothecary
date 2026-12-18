@@ -30,12 +30,13 @@ import re
 import tempfile
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Type
+from typing import Any, Dict, List, Literal, Mapping, Optional, Tuple, Type
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from apothecary.models import BoundingBox3D, Color, Vector3D
 
+from . import anolex_rotary_module as kit
 from .base import BasePart
 from .skeleton import ROOT
 
@@ -93,10 +94,100 @@ class ChessPiece(BasePart):
         return super().can_generate_stl(openscad)
 
 
+class TurnedParams(Params):
+    """A piece that is a body alone, and how it is turned from a bar on the router's
+    rotary. The numbers after ``segments`` draw nothing: they are the bar and the cut."""
+
+    bar: float = Field(
+        22.0,
+        ge=kit.CHUCK_FORWARD_MM[0],
+        le=kit.CHUCK_REVERSE_MM[1],
+        description="The round bar it is turned from, across (mm)",
+    )
+    tool: float = Field(
+        1.0, ge=0.5, le=6, description="The end mill it is turned with, across (mm)"
+    )
+    toward_tailstock: Literal["base", "head"] = Field(
+        "base", description="The end of the piece that faces the tailstock"
+    )
+    neck: float = Field(
+        4.0, ge=1, le=20, description="The neck left to hold the piece to the bar, across (mm)"
+    )
+    neck_length: float = Field(3.0, ge=1, le=20, description="The neck, long (mm)")
+    grip: float = Field(
+        20.0, ge=10, le=100, description="The bar left in the chuck past the neck (mm)"
+    )
+
+    @model_validator(mode="after")
+    def _a_bar_holds_the_piece(self) -> "TurnedParams":
+        if self.neck >= self.bar:
+            raise ValueError(f"a neck {self.neck:g} across is no neck on a bar {self.bar:g} across")
+        if self.neck_length < self.tool:
+            raise ValueError(
+                f"a neck {self.neck_length:g} long is shorter than the {self.tool:g} mm end mill "
+                "that cuts it"
+            )
+        return self
+
+
+class TurnedChessPiece(ChessPiece):
+    """A piece turned from a bar: its profile, a neck that holds it, and the bar left in
+    the chuck."""
+
+    def cuts(self, params: Optional[Mapping[str, Any]] = None):
+        """One profile turned along the bar: the piece as ``profile`` reads it, and the
+        neck that holds it. With the base toward the tailstock the piece's foot is the
+        bar's end, and the neck is over its head. With the head toward the tailstock a
+        stub the neck's width stands under the centre, and the neck is under the base.
+        It names its end mill, so it is cut only where that is the one fitted."""
+        from apothecary.cam.models import RotaryCuts, RoundStock, Tool, Turned
+
+        p = TurnedParams(**(params or {}))
+        line = profile(self.piece, p.scale, step=0.1)
+        foot, tall = line[0][0], line[-1][0] - line[0][0]
+        wide = 2 * max(r for _, r in line)
+        if wide > p.bar:
+            raise ValueError(
+                f"the {self.piece} is {wide:g} mm across at scale {p.scale:g}: wider than a bar "
+                f"{p.bar:g} mm across"
+            )
+        held, join = p.neck / 2, 0.001
+        # The neck joins the head where the head is as wide as the neck: the head's tip,
+        # narrower than that, is inside the neck.
+        tip = len(line)
+        while tip > 1 and line[tip - 1][1] < held:
+            tip -= 1
+        line = line[:tip] + [(z, held) for z, _ in line[tip:]]
+        if p.toward_tailstock == "base":
+            body = [(z - foot, r) for z, r in line]
+            along = body + [(tall + join, held), (tall + p.neck_length, held)]
+        else:
+            body = [(p.neck_length + join + tall - (z - foot), r) for z, r in reversed(line)]
+            along = (
+                [(0.0, held), (p.neck_length, held)]
+                + body
+                + [(body[-1][0] + join, held), (body[-1][0] + p.neck_length, held)]
+            )
+        long = along[-1][0] + p.grip
+        if long > kit.LENGTH_WITH_TAILSTOCK_MM[1]:
+            raise ValueError(
+                f"the bar would be {long:g} mm long: the rotary holds "
+                f"{kit.LENGTH_WITH_TAILSTOCK_MM[1]:g} with its tailstock"
+            )
+        return RotaryCuts(
+            stock=RoundStock(diameter=p.bar, length=round(long, 3)),
+            tool=Tool(diameter=p.tool, flutes=2, label=f"{p.tool:g} mm end mill"),
+            operations=[Turned(x=0.0, profile=[(round(a, 4), round(r, 4)) for a, r in along])],
+            step_down=p.tool / 2,
+        )
+
+
 def create(root: Path, piece: str, params_model: Type[BaseModel] = Params) -> ChessPiece:
-    """The part for ``piece``, its SCAD at ``parts/chess/chess_<piece>/``."""
+    """The part for ``piece``, its SCAD at ``parts/chess/chess_<piece>/``. A piece whose
+    numbers are ``TurnedParams`` says its cuts."""
     folder = root / "parts" / "chess" / f"chess_{piece}"
-    return ChessPiece(
+    kind = TurnedChessPiece if issubclass(params_model, TurnedParams) else ChessPiece
+    return kind(
         name=f"chess_{piece}",
         piece=piece,
         source_file=folder / f"chess_{piece}.scad",

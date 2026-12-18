@@ -49,7 +49,8 @@ def test_each_piece_has_its_own_numbers_and_no_other():
         for piece, part in PARTS.items()
     }
     assert own == {
-        "pawn": set(),
+        # the pawn is turned on the rotary: its bar and its cut are among its numbers
+        "pawn": {"bar", "tool", "toward_tailstock", "neck", "neck_length", "grip"},
         "bishop": set(),
         "king": set(),
         "rook": {"cutouts"},

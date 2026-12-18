@@ -236,6 +236,24 @@ the surface where each groove begins.
   is the one fitted, and refused otherwise, saying which to fit. It is drawn in Python from
   the same strokes the toolpath follows.
 
+The work may be **turned**: A turns without stopping while the tool, over the axis, steps
+along X and Z follows a profile.
+
+- **A profile turned** (`Turned`): the radius left at each distance along the stock from
+  `x`. The stock is roughed a pass at a time, each pass only where something is left, and
+  each place is finished at its radius. Each span begins and ends with one turn in place,
+  so its ends are square. A line moves X, Z and A together, with the F `wrapped_feed`
+  gives at the radius cut.
+- **The tool is a flat end mill.** Its bottom comes no nearer the axis than the profile
+  stands anywhere under it, so nothing of the profile is cut away. A hollow narrower than
+  the tool is left proud, and the toolpath says by how much.
+- **The pawn of scad-chess** (`parts/chess`) is its first piece: its profile as OpenSCAD
+  cuts it, a neck that holds it to the bar, and its own bar and end mill among its
+  numbers ([walkthrough page 70](../walkthrough/70-a-pawn-turned.md)).
+
+A file ends with the rotary standing as it began. Where it has gone round more than
+once it goes on to the whole turn it is in, and nothing is unwound.
+
 A rotary toolpath is written only for a router with its rotary fitted, and the end mill's
 cutting length is held to the deepest cut from the stock's round surface. Stock wider than
 the chuck holds, 67 mm with its jaws reversed, or longer than 260 mm, is refused. The file
@@ -344,7 +362,7 @@ with the router chosen or its Machine open.
   [the plan](plans/split-cuts-2026-12-13.md). Tiles drawn in the world before Toolpath.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
-- On the rotary: a turned profile. A word on flat stock: the alphabet would cut one, and
+- On the rotary: a ball-nose bit, a toolpath from a mesh, and a piece parted from its bar. A word on flat stock: the alphabet would cut one, and
   the badge's word is drawn in a font's outlines, which it is not. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
 - The real machine. The toolpath has run on the simulated controller alone. Section I
   of [docs/bench-checklist.md](bench-checklist.md) is the bench.
