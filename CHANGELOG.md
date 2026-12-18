@@ -9,6 +9,8 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- The Print and Cut windows say what Slice and Toolpath make of the part under makes: an **as** line names the variant drawn and the site it was drawn in, or the part as saved ([docs/viewer.md](docs/viewer.md#-make)).
+
 - A machine's Print or Cut window says what is wrong with a part as drawn under its slice or its toolpath, for a part that says: the problems that are that machine's and those of either, in the part's words. The slice or the toolpath is made all the same ([docs/viewer.md](docs/viewer.md#the-windows)).
 - The site `badges` holds one `badge_set`, drawn as one piece at the numbers kept for it there, so its grid is kept with ⇩ Keep here. The universe holds it as a site, and `badge_set` leaves the Things shelf for it ([parts/badge_set](parts/badge_set/README.md#as-a-site)).
 - **Set**, a window of the Part's and a cell of Panels › Part: a part that is a set of items composed in the page. A mark is added and removed, and an item chosen by its button or by a click on it in the world, outlined on the piece, and moved and turned by typing. The part's own fields that lay the set out are beside the list. `badge_set` says it is a set, and the Badge window composes its chosen badge or mark ([docs/viewer.md](docs/viewer.md#the-windows)).
@@ -411,6 +413,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Fixed
 
+- A Machine's own Slice and Toolpath make the variant drawn of a part in another site of the tab, as ⚒ Make does. A site opened from the banner, a reload or Back made the part as saved, saying nothing ([docs/viewer.md](docs/viewer.md#-make)).
 - What a machine is fitted with is not changed while it is at work, by any route: `as_built.keep` refuses (409) while a job streams to its board, its bed or table is read, or a heater experiment runs. Selected's ⇩ Keep here and a slot's own route kept it mid-job. Two keepings at once are taken one after the other, where one could be lost from the site's file ([docs/switching.md](docs/switching.md#who-reads-a-switch)).
 - A toolpath asked with a port alone (`POST /cam/cut` `{part, port}`) is written for the machine that port is pinned to, with the end mill fitted to it. It was written with a 6 mm two-flute tool whatever was fitted ([docs/switching.md](docs/switching.md#who-reads-a-switch)).
 - A site reset leaves what is kept for its pieces as built: a machine stood back where the site's code puts it still has the tool, nozzle and axis kept for it, and its guards read them. Reset built the site with its parts' own numbers while the kept ones stayed on disk, until a restart ([doc](docs/cnc.md#the-machines-size-and-changing-it)).

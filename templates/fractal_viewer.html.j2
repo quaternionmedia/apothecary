@@ -1631,6 +1631,10 @@
                 // (?variant=part:key) so a reload or a link draws the same; and its record.
                 this.variantByPart = {};
                 this.variantRecords = {};
+                // What a machine makes of a part (madeAs): the variant this tab drew last of
+                // each part, in whichever site, by part ({ key, site }). A site changed
+                // forgets the variants drawn (forgetVariants), and not these.
+                this.drawnInTab = {};
                 // What moves of each machine part, as its part says (loadKinematic), by part.
                 this.kinematicsByPart = {};
                 this.variantsRead = this.readVariantsFromAddress();
@@ -10892,7 +10896,7 @@
                 const [chosen] = kind ? [...makers.filter((m) => m.site !== UNIVERSE), ...makers.filter((m) => m.site === UNIVERSE)] : makers;
                 if (!chosen && kind) return say({ refused: `no ${kind} of any site makes ${ref || path}` });
                 if (!chosen) return say({ refused: `no machine of any site makes ${ref || path}${ref ? '' : `: a piece made from a picture is made on ${this.siteName}'s printers, and it has none`}` });
-                const variant = ref ? this.variantByPart[ref] ?? null : null;
+                const variant = this.madeAs(ref);
                 const away = chosen.site !== this.siteName;
                 if (away) {
                     await this.chooseSite(chosen.site, variant ? { [ref]: variant } : {});
@@ -11790,9 +11794,11 @@
                             },
                             pin: row ? { site: this.siteName, path: row.path, how: row.binding_source, sketch: row.sketch || null } : null,
                             say: (text, kind) => this.setStatus(text, kind),
-                            // A part drawn from a variant this tab applied is sliced as drawn.
+                            // A part drawn from a variant this tab applied is sliced as drawn, in
+                            // this site or another (madeAs), unless the part as saved is chosen.
                             // A part of the apothecary that stands nowhere in the site is named by its name.
-                            variantFor: (path) => { const node = this.nodeByPath(path); const ref = node ? node.part_ref : path; return ref ? this.variantByPart[ref] ?? null : null; },
+                            variantFor: (path) => { const node = this.nodeByPath(path); return this.madeAs(node ? node.part_ref : path); },
+                            madeAsOf: (path) => { const node = this.nodeByPath(path); return this.madeAsOffered(node ? node.part_ref : path); },
                             afterPrint: (job) => this.afterPrint(job),
                             afterHello: (sketch) => this.afterHello(sketch),
                             // A row of its jobs pressed: the piece the job made, its drawer.
@@ -12254,7 +12260,25 @@
             useVariant(ref, key, record) {
                 this.variantByPart[ref] = key;
                 this.variantRecords[ref] = record;
+                this.drawnInTab[ref] = { key, site: this.siteAsked || this.siteName };
                 this.keepVariantsInAddress();
+            }
+
+            // The variant a machine makes of a part, by one rule for ⚒ Make, the Badge
+            // window's ⚒ Print and ⚒ Cut, and a Machine's own Slice and Toolpath: the one
+            // drawn in this site, else the last this tab drew of the part in any site; none
+            // where none was drawn. A variant let go (forgetVariant) is made no more.
+            madeAs(ref) {
+                if (!ref) return null;
+                return this.variantByPart[ref] ?? this.drawnInTab[ref]?.key ?? null;
+            }
+            // What a Machine says it makes of a part: the variant and the site it was drawn
+            // in; null for the part as saved.
+            madeAsOffered(ref) {
+                const here = ref ? this.variantByPart[ref] : null;
+                const key = here ?? (ref ? this.drawnInTab[ref]?.key : null);
+                if (!key) return null;
+                return { key, site: here ? this.siteName : this.drawnInTab[ref].site };
             }
 
             // A piece's numbers kept as it is built, in this site (apothecary/as_built.py):
@@ -12293,6 +12317,7 @@
             }
 
             forgetVariant(ref) {
+                if (this.drawnInTab[ref]?.key === this.variantByPart[ref]) delete this.drawnInTab[ref];
                 delete this.variantByPart[ref];
                 delete this.variantRecords[ref];
                 this.keepVariantsInAddress();

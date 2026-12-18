@@ -70,6 +70,14 @@ The part is made as the variant drawn where one is applied, and the
 Machine's **Slice** or **Toolpath** there makes the same variant again, not the part as
 saved.
 
+One rule says what a machine makes of a part, for ⚒ Make, the Badge window's ⚒ Print
+and ⚒ Cut, and a Machine's own **Slice** and **Toolpath**. A machine makes the variant
+drawn in this site. Where none is drawn here, it makes the variant this tab drew of the
+part last, in any site. So a site opened from the banner, a reload or Back makes the
+same as ⚒ Make. The Print or Cut window's **as** line, under **makes**, says which:
+"the variant drawn in apothecary (f401fe67)", or "the part as saved" where no variant of
+the part was drawn.
+
 Nothing is armed, started or sent. The reader presses ▶.
 
 | Machine | Makes |
