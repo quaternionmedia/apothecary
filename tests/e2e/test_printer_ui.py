@@ -287,9 +287,9 @@ def test_a_piece_s_board_is_in_its_device_window_while_that_is_open(page: Page, 
     expect(device.locator(".device-section")).to_be_visible(timeout=8000)
     expect(in_selected).to_have_count(0)
 
-    # A piece with none: the window says so.
+    # A piece with none: the window is greyed and says so.
     _select(page, "workbench")
-    expect(device.locator(".section-empty")).to_have_text("No Device for workbench.")
+    expect(device.locator(".panel-off")).to_have_text("workbench has no Device.")
 
     # A view that leaves the window out: the block is back in Selected.
     _select(page, "printer_1")

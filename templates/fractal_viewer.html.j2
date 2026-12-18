@@ -162,6 +162,12 @@
            does not move the row under the pointer. */
         .panel { background: #1e1e1e; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
         .panel-body-slot { padding: 0.75rem 1rem; overflow: auto; flex: 1 1 auto; min-height: 0; }
+        /* A window that does not apply to what is selected (panels.js setApplies): it says
+           why in one sentence, in place of its own content, or over it where that is kept. */
+        .panel > .panel-off { margin: 0; padding: 0.6rem 1rem 0.2rem; color: #8a929e; font-size: 0.78rem; font-style: italic; flex: 0 0 auto; }
+        .panel.off:not(.off-keeps) > .panel-pinned, .panel.off:not(.off-keeps) > .panel-body-slot { display: none; }
+        .lm_header .lm_tab.off .lm_title { opacity: 0.55; font-style: italic; }
+        .window-item.off { opacity: 0.6; font-style: italic; }
         /* The tabs, in the page's own type and colours. A name too long for its tab is
            cut, never wrapped; the whole of it is the tab's tooltip. Only the tab in front
            wears its ✕, so four tabs -- Pictures, the Bench, Settings and a Machine -- fit
@@ -2079,18 +2085,11 @@
                             return {
                                 redraw: () => {
                                     this.scadEditor?.measure(); this.focusEditor();
-                                    // Feedback itself opened with no part asked for (⊞ Windows
-                                    // › Feedback): the selected piece's part, where a piece is.
-                                    // Another Part window opened leaves it as it was.
-                                    const selected = this.selectedName && this.selectedName !== FLOOR_KEY ? this.nodeByPath(this.selectedName) : null;
-                                    const part = selected?.part_ref;
-                                    if (this.feedback && !this.feedback.part() && part && this.panels.isShown('part-feedback')) this.feedback.show(part).then(() => this.showPartSections());
-                                    // Circuit the same: the selected piece's part where
-                                    // nothing is shown, and the board shown read again.
-                                    if (this.circuit && this.panels.isShown('part-circuit')) {
-                                        if (this.circuit.part()) this.circuit.redraw();
-                                        else if (part) this.circuit.show(part).then(() => this.showPartSections());
-                                    }
+                                    // Feedback or Circuit opened: on the piece selected, where
+                                    // it has not followed that piece yet (followSelected). The
+                                    // board shown is read again.
+                                    this.followSelected();
+                                    if (this.circuit && this.panels.isShown('part-circuit') && this.circuit.part()) this.circuit.redraw();
                                 },
                             };
                         },
@@ -2359,7 +2358,8 @@
                 // Motion: the selected part's pieces moved through its motion (widgets/motion.js),
                 // a window of the Part group in the column beside the world, closed until asked
                 // for: ⊞ Windows, or the part's ring, Part › View › Motion. It follows the
-                // selection, and draws a part's pieces once, when shown or asked (loadMotionPiece).
+                // piece selected, by the hub's event, and draws a part's pieces once, when
+                // shown or asked (loadMotionPiece).
                 this.motion = null;
                 this.panels.register('motion', {
                     title: 'Motion', group: 'Part', home: 'column', after: 'selected', open: false,
@@ -2383,7 +2383,8 @@
                             view: () => this.camera.position.clone().sub(this.orbitControls.target),
                         });
                         window.apothecaryMotion = this.motion;
-                        new MutationObserver(() => this.motion.follow()).observe(this.selectedBodyEl, { childList: true });
+                        // The piece selected followed, by the hub's one event (saySelected).
+                        window.addEventListener('apothecary:selected', () => this.motion.follow());
                         this.motion.follow();
                     },
                     onOpen: () => this.motion?.act('open'),
@@ -2459,9 +2460,10 @@
                             say: (text, kind) => text && this.setStatus(text, kind),
                         });
                         window.apothecaryBadge = this.badge;
-                        // The selection followed while the window is in front; brought
-                        // forward again, it follows what was selected meanwhile.
-                        new MutationObserver(() => { if (this.panels.isShown('badge')) this.badge.follow(); }).observe(this.selectedBodyEl, { childList: true });
+                        // The piece selected followed, by the hub's one event (saySelected),
+                        // while the window is in front; brought forward again, it follows
+                        // what was selected meanwhile.
+                        window.addEventListener('apothecary:selected', () => { if (this.panels.isShown('badge')) this.badge.follow(); });
                         this.badge.follow();
                     },
                     onOpen: async () => { await this.badge?.follow(); this.badge?.refresh(); },
@@ -5701,6 +5703,7 @@
                 this.liftPieceSections();
                 this.placeStageBar();
                 this.showPartSections();
+                this.askWindows();
                 this.refocus(focused);
                 // Models follows the shape chosen on a mat, while it is shown.
                 if (this.modelsWidget && this.panels.isShown('models')) this.modelsWidget.follow();
@@ -6505,55 +6508,140 @@
             // verbs): the ring's script carries the verb, then asks for these.
             openSectionsFor(action) { openFor(this.panels, SYSTEMS, action); }
 
+            // ---- the Part's windows that apply ----------------------------------------
+            //
+            // A window of the Part's that does not apply to the piece selected is greyed,
+            // saying why in one sentence (panels.js setApplies): in ⊞ Windows and a
+            // stack's +, on its tab, and in the window, which says the sentence and
+            // nothing of its own. Motion, Feedback, the Badge and Circuit are answered by
+            // the server (GET /menu/windows, apothecary/menu.py part_windows), which the
+            // rings grey their cells by too, so each place says the same. The Part's
+            // sections are answered here, by whether Selected drew their block.
+
+            // The piece selected changed: it is said at once (saySelected), and the server
+            // is asked which of the Part's windows apply to it. Called whenever Selected is
+            // drawn, and does both once for a selection.
+            askWindows() {
+                const key = this.selectedName && this.selectedName !== FLOOR_KEY ? this.selectedName : '';
+                const asked = `${this.siteName ?? ''}|${key}`;
+                if (asked === this.windowsAsked) return;
+                this.windowsAsked = asked;
+                this.saySelected(key);
+                const query = new URLSearchParams({ site: this.siteName ?? '', ...(key ? { path: key } : {}) });
+                // The answer taken: the windows greyed by it, and Feedback and Circuit, which
+                // need it, followed. With no answer nothing is greyed.
+                const taken = (answer) => {
+                    if (this.windowsAsked !== asked) return;
+                    this.windowsFor = asked;
+                    this.applyWindows(answer);
+                    this.followSelected();
+                };
+                fetch(`${BASE_URL}/menu/windows?${query}`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then(taken, () => taken(null));
+            }
+
+            // ---- the piece selected, said once -------------------------------------------
+            //
+            // The windows that show the piece selected follow one event, said on `window`
+            // at the moment the selection changes: `apothecary:selected`, its detail the
+            // site, the piece's path (`key`, null with nothing selected) and the part it is
+            // drawn as. Motion and the Badge listen for it, and are on the piece at once:
+            // what either was about to do for the piece before is let go before it is
+            // done. Feedback and Circuit are followed from here once the server has
+            // answered for the piece (followSelected), since each shows a part only where
+            // its window applies, and may be held on one.
+            saySelected(key) {
+                const node = key ? this.renderNodeByKey[key] : null;
+                this.selectedSaid = { site: this.siteName, key: key || null, part: node?.part_ref || null };
+                window.dispatchEvent(new CustomEvent('apothecary:selected', { detail: this.selectedSaid }));
+            }
+
+            // Feedback and Circuit follow the piece selected, each while it is open: on a
+            // piece its window applies to, that piece's part; on any other piece, none,
+            // and the window says why over its own list of every part's. With nothing
+            // selected each keeps what it shows. Each follows a selection once: a part
+            // asked for since (a print's end, the window's own drop-down, its ring) stands
+            // until another piece is selected. Feedback stays on its piece while something
+            // typed in it is not filed, and says another piece is selected.
+            followSelected() {
+                const said = this.selectedSaid;
+                // Not before the server has answered for this piece: the answer's taking
+                // calls here again.
+                if (!said?.key || said.site !== this.siteName || this.windowsFor !== this.windowsAsked) return;
+                this.followed ??= {};
+                const follow = (id, widget, held) => {
+                    const win = `part-${id}`;
+                    if (!widget || !this.panels.isOpen(win) || this.followed[id] === said.key) return;
+                    const part = this.whyNot(win) ? null : said.part;
+                    if ((widget.part() ?? null) !== part && held?.()) { widget.held(said.key); return; }
+                    this.followed[id] = said.key;
+                    widget.held?.(null);
+                    if ((widget.part() ?? null) === part) return;
+                    widget.show(part).then(() => this.showPartSections());
+                };
+                follow('feedback', this.feedback, () => this.feedback.unfiled());
+                follow('circuit', this.circuit);
+            }
+
+            // The answer taken: Motion and the Badge greyed by it, and the Part's sections.
+            // Greyed, Motion and the Badge keep the room they have: neither gives it away
+            // as a section with nothing to show does. A view laid out while one is still
+            // greyed for the piece before would fold it to its tabs, and it would stand
+            // too short for its own content once it applied.
+            applyWindows(answer) {
+                this.windowsAnswer = answer || null;
+                for (const id of ['motion', 'badge']) this.panels.setApplies(id, this.whyNot(id));
+                this.showPartSections();
+            }
+
+            // Why a window does not apply to the piece selected, by the server's answer;
+            // null where it does, and where no answer has come.
+            whyNot(id) {
+                const verdict = this.windowsAnswer?.[id];
+                return verdict && !verdict.ok ? verdict.why || 'it does not apply to the piece selected' : null;
+            }
+
             // The Part's sections (apothecary/systems.py): each window shows its block of
             // the editor in Selected, or, with nothing being edited or a piece without
-            // that section, says so. Called whenever Selected is drawn.
+            // that section, is greyed and says so. Called whenever Selected is drawn.
             showPartSections() {
                 const part = this.systems?.part;
                 if (!part) return;
                 const editing = this.partSection && this.selectedBodyEl.contains(this.partSection) ? this.partSection : null;
+                const titleOf = (id) => SYSTEMS.find((sys) => sys.id === 'part').sections.find((sec) => sec.id === id).title;
                 for (const [id, host] of Object.entries(part.sections)) {
-                    // Feedback is filled by its own widget, on the part it was asked for: it has
-                    // nothing to show, and its stack gives its room away, until a part is shown.
-                    if (id === 'feedback') { part.setEmpty(id, !this.feedback?.part()); continue; }
-                    // Circuit the same: empty until a part with a board is shown.
-                    if (id === 'circuit') { part.setEmpty(id, !this.circuit?.part()); continue; }
+                    const win = `part-${id}`;
+                    // Feedback and Circuit are filled by their own widgets, each on the part
+                    // it shows. Showing none, it has nothing to show and its stack gives its
+                    // room away; and where it does not apply to the piece selected it says
+                    // why, over its own list of every part's, which is kept.
+                    if (id === 'feedback' || id === 'circuit') {
+                        const shows = !!(id === 'feedback' ? this.feedback : this.circuit)?.part();
+                        part.setEmpty(id, !shows);
+                        this.panels.setApplies(win, shows ? null : this.whyNot(win), { keep: true });
+                        continue;
+                    }
                     // The piece's own: its block lifted here as Selected was drawn, or none.
                     const lifted = PIECE_SECTIONS.find(([own]) => own === id);
                     if (lifted) {
                         const has = !!host.querySelector(lifted[1]);
                         part.setEmpty(id, !has);
-                        if (has) continue;
-                        const title = SYSTEMS.find((sys) => sys.id === 'part').sections.find((sec) => sec.id === id).title;
                         const piece = this.selectedName === FLOOR_KEY ? 'the floor' : this.selectedName;
                         // Not lifted: this window shares Selected's own stack.
-                        const said = !piece ? 'Nothing is selected.'
-                            : this.selectedBodyEl.querySelector(lifted[1]) ? `${piece}'s ${title} is in Selected, which this window shares a stack with.`
-                            : `No ${title} for ${piece}.`;
-                        if (host.firstChild?.dataset?.said !== said) {
-                            const note = document.createElement('p');
-                            note.className = 'section-empty';
-                            note.dataset.said = said;
-                            note.textContent = said;
-                            host.replaceChildren(note);
-                        }
+                        this.panels.setApplies(win, has ? null
+                            : !piece ? 'nothing is selected'
+                            : this.selectedBodyEl.querySelector(lifted[1]) ? `${piece}'s ${titleOf(id)} is in Selected, which this window shares a stack with`
+                            : `${piece} has no ${titleOf(id)}`);
                         continue;
                     }
                     const block = editing?.parts?.[id];
                     // Nothing to show: its stack gives its room away (panels.js) until it has.
                     part.setEmpty(id, !block);
-                    if (block) { if (host.firstChild !== block) host.replaceChildren(block); continue; }
-                    const title = SYSTEMS.find((sys) => sys.id === 'part').sections.find((sec) => sec.id === id).title;
-                    const said = editing
-                        ? `No ${title} for ${editing.label}.`
-                        : 'Nothing is being edited: select a part, a piece made from a picture or a camera, and Part › Edit.';
-                    if (host.firstChild?.dataset?.said !== said) {
-                        const note = document.createElement('p');
-                        note.className = 'section-empty';
-                        note.dataset.said = said;
-                        note.textContent = said;
-                        host.replaceChildren(note);
-                    }
+                    this.panels.setApplies(win, block ? null
+                        : editing ? `${editing.label} has no ${titleOf(id)}`
+                        : 'nothing is being edited: select a part, a piece made from a picture or a camera, and Part › Edit');
+                    if (block) { if (host.firstChild !== block) host.replaceChildren(block); } else host.replaceChildren();
                 }
                 this.placeParameterActs();
             }
@@ -10170,6 +10258,8 @@
                 if (!name) return { refused: `${part} is built from no part: a circuit is kept beside a part` };
                 this.systems.part.widget();
                 if (!(await this.circuit.has(name))) return { refused: `${name} has no circuit kept` };
+                // Asked for: it stands until another piece is selected (followSelected).
+                (this.followed ??= {}).circuit = this.selectedSaid?.key ?? null;
                 this.panels.open('part-circuit');
                 await this.circuit.show(name, { board });
                 this.showPartSections();
@@ -10193,6 +10283,9 @@
                 const name = node ? node.part_ref : part;
                 if (!name) return { refused: `${part} is built from no part: a part's pieces are filed in its cabinet` };
                 this.systems.part.widget();
+                // Asked for: it stands until another piece is selected (followSelected).
+                (this.followed ??= {}).feedback = this.selectedSaid?.key ?? null;
+                this.feedback.held(null);
                 this.panels.open('part-feedback');
                 const chosen = await this.feedback.show(name, { drawer, job });
                 this.showPartSections();
@@ -11041,6 +11134,11 @@
                     .map(([verb, subject]) => (follows && subject === own ? [verb, follows] : [verb, subject]))
                     // A part of another site's is no piece of this one to choose.
                     .filter(([verb, subject]) => !(follows && verb === 'part' && subject === follows && !this.renderNodeByKey[follows]));
+                // What Feedback is on as the stage begins. A piece the stage chooses is
+                // followed by Feedback of its own accord (followSelected), so whether the
+                // stage's own ask for it found it there already is read from here, and not
+                // from which of the two came first.
+                this.stageBegan = { feedback: this.panels.isOpen('part-feedback') ? this.feedback?.part() ?? null : null };
                 for (const [verb, subject] of followed(journey.staged_on)) {
                     const done = await this.stagePut(verb, subject, { reload });
                     if (done.refused && step.stands_alone) continue;
@@ -11198,9 +11296,13 @@
                     const madeHere = !this.renderNodeByKey[subject]
                         && [...(document.querySelector('#print-part')?.options || [])].some((o) => o.value === subject);
                     if (!madeHere && here(subject)) return { refused: here(subject) };
-                    if (!madeHere) await choose(subject);
+                    // Feedback on the part as the stage began: nothing to do or to say.
+                    // Else it is opened on it and said, though it may have followed the
+                    // piece chosen meanwhile (stageBegan).
                     const part = madeHere ? subject : this.nodeByPath(subject)?.part_ref;
-                    if (part && this.feedback?.part() === part && this.panels.isOpen('part-feedback')) return {};
+                    const already = Boolean(part && this.stageBegan?.feedback === part);
+                    if (!madeHere) await choose(subject);
+                    if (already && this.feedback?.part() === part && this.panels.isOpen('part-feedback')) return {};
                     const opened = await this.openFeedback(subject);
                     return opened.refused ? { refused: opened.refused } : { did: `${opened.said}, as Part › View › Feedback does` };
                 }
@@ -13315,6 +13417,8 @@
                 picture: viewer.pictures.context('', { fresh }),
                 // The machine in front, which Panels › Machine › Switch has its cells for.
                 machine: viewer.toolMachine()?.path,
+                // The piece selected, which Panels › Part greys its windows' cells by.
+                selected: viewer.selectedName && viewer.selectedName !== '@floor' ? viewer.selectedName : null,
             };
             if (!fresh) return spec;
             const knobs = knobsCan(BASE, viewer.machine ? viewer.machine.port : null);

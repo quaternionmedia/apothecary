@@ -126,10 +126,11 @@ SHOWS = {
     "part-readiness": "#part-checklist",
     "part-feedback": "#feedback-card",
     "part-circuit": "#circuit-card",
-    # The piece's own sections, on a piece that has none of them: each says so.
-    "part-device": ".section-empty",
-    "part-camera": ".section-empty",
-    "part-pictures": ".section-empty",
+    # The piece's own sections, on a piece that has none of them: each is greyed and
+    # says so, in the sentence every greyed window says (panels.js setApplies).
+    "part-device": ".panel-off",
+    "part-camera": ".panel-off",
+    "part-pictures": ".panel-off",
     "machine-status": "#c-hot:visible, #c-spindle:visible",
     "machine-temperature": "#chart",
     "machine-print": "#print-part",

@@ -127,9 +127,10 @@ export function mountBadge(root, world) {
             const was = subject;
             subject = null;
             rest(null);
-            const next = now ? `${now.key} is built from ${now.ref || "no part"}: the Badge window composes parts/badge` : "";
-            const stale = was || next !== note || !badgeEl.querySelector(".badge-none");
-            note = next;
+            // A piece that is no badge: the window is greyed and says why, by the page's
+            // one answer for every window (panels.js setApplies). Nothing is written here.
+            const stale = was || note !== "" || !badgeEl.querySelector(".badge-none");
+            note = "";
             if (stale) paint();
             return;
         }

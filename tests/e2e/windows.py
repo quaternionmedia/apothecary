@@ -39,9 +39,20 @@ def remembered(page: Page) -> None:
 
 
 def from_the_windows_menu(page: Page, pid: str) -> None:
-    """A window chosen in the header's ⊞ Windows, as a person chooses it."""
+    """A window chosen in the header's ⊞ Windows, as a person chooses it, greyed
+    (aria-disabled alone, which Playwright's wait for an enabled element counts as
+    disabled) or not: a window that does not apply to the piece selected opens all the
+    same and says so."""
     page.locator("#windows-menu > summary").click()
-    page.locator(f".windows-menu-body .window-item[data-window='{pid}']").click()
+    entry = page.locator(f".windows-menu-body .window-item[data-window='{pid}']")
+    expect(entry).to_be_visible()
+    if entry.get_attribute("aria-disabled") == "true":
+        # Brought into view and pressed where it is: Playwright's own click waits for an
+        # entry it counts as disabled, and its forced one does not wait for the list.
+        entry.scroll_into_view_if_needed()
+        entry.dispatch_event("click")
+    else:
+        entry.click()
     expect(page.locator(".windows-menu-body")).to_be_hidden()
 
 

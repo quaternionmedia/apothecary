@@ -417,6 +417,44 @@ where the part's geometry depends on one. An insert whose material is the owner'
 choice says none. `tests/test_bought.py` holds every part's list to its interfaces:
 each place named is one, and the item fits it.
 
+**`applies(params)`** answers which of the part's fields apply at a set of numbers, for
+a part whose fields do nothing at some of them. The badge has a field for a face's
+stroke and one for a word's font, and no badge uses both. Its wrapper answers the names
+of the fields its kind has:
+
+```python
+OF_EVERY_KIND = ("kind", "thickness", "depth", "hang_hole")
+OF_KIND = {
+    "face": ("face", "diameter", "stroke"),
+    "word": ("text", "font", "width", "height", "text_size"),
+}
+
+
+class BadgePart(BasePart):
+    def applies(self, params=None):
+        return {*OF_EVERY_KIND, *OF_KIND[Params(**(params or {})).kind]}
+```
+
+The answer is a set of names, read at `params` as `Params` reads them. A nested model's
+field is named `group.field`, and its group is shown while any field of it is. `None`
+means every field applies, which is what a part that does not define `applies` answers.
+Any rule the part can compute is allowed. The airgap leaves out a base curve's own
+numbers for another curve, and the teeth's other numbers while there are no teeth.
+
+| | |
+|---|---|
+| `params.applying(part, params)` | the answer checked: in the model's order, and a name the model lacks refused with a `ValueError` |
+| `GET /parts/{name}/params` | carries it as `applies`, at the part's own numbers |
+| `POST /parts/{name}/validate` | carries it as `applies`, for the set staged, where the set is valid |
+| `apothecary parts fields NAME[@PRESET]` | lists the fields that apply with their values, then those that do not (`-p`, `--json-out`) |
+| Parameters | shows the fields that apply ([viewer.md](viewer.md#the-part-editor)) |
+
+Two things keep an answer honest, and `tests/test_fields_that_apply.py` holds both for
+the badge and the airgap. A field left out must do nothing. The test moves it to
+another value, and what the part computes is the same. Every field must also apply at
+some numbers, so one added to the model and to no rule is caught.
+[Page 66](../walkthrough/66-the-fields-and-windows-that-apply.md) runs it.
+
 ### A part that moves
 
 `motion(params)` says how the part's pieces move against one another as one of its

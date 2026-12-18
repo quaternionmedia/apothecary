@@ -33,6 +33,20 @@ this.panels.register('gather', {
 | `least` | the least height of its stack, in pixels, where it stands in a column. The stack is given it as the window opens and as a view lays it out, from the stacks beside it. The Machine has one, so its head and ⏹ E-STOP are never cut |
 | `onOpen`, `onClose` | `onOpen` is told when its filled body is in front again, `onClose` when it is closed |
 
+**A window that is for some subjects only** says so through the window manager.
+`panels.setApplies(id, why)` greys its tab and its entry in ⊞ Windows and a stack's +,
+and writes the sentence `why` in the window in place of its content. With
+`{ keep: true }` the content stays under it. `panels.setApplies(id, null)` puts the
+window back. A widget writes no line of its own for a subject it has nothing to say
+about. For the Part's windows the sentence is the server's
+(`apothecary.menu.part_windows`), so a ring's cell says the same
+([viewer.md](viewer.md#the-windows-that-apply)).
+
+**A window that shows the piece selected** listens for `apothecary:selected` on
+`window`, which the page says once, at the moment the selection changes. Its detail is
+the site, the piece's path (`key`, null with nothing selected) and the part it is drawn
+as. A window does not watch Selected to learn the selection.
+
 **A group's colour** is one variable of `apothecary/static/tokens.css`,
 `--group-<name>`. The rule beside it gives the colour to whatever carries `data-group`:
 a window's tab, the window, and its row in each list. A new group gets both lines

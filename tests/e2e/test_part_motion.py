@@ -19,7 +19,8 @@ import re
 import pytest
 import windows
 from playwright.sync_api import Page, expect
-from rings import labels, on_row
+from rings import by_label, on_row
+from rings import greyed as greyed_cells
 from viewer_ready import settled
 
 PANEL = ".panel[data-panel='motion']"
@@ -223,20 +224,24 @@ def test_the_flexures_leaves_are_drawn_from_the_model_at_each_swing(page: Page, 
 
 
 @pytest.mark.e2e
-def test_a_part_without_a_motion_says_so_and_has_no_motion_on_its_ring(page: Page, url: str):
+def test_a_part_without_a_motion_says_so_and_has_motion_greyed_on_its_ring(page: Page, url: str):
+    """The window, opened all the same, says why; and the ring's cell, in its seat as on
+    every part, is greyed with the same sentence."""
     _open(page, url, "calibration_cube")
     windows.from_the_windows_menu(page, "motion")
     expect(page.locator(PANEL)).to_contain_text("declares no motion", timeout=10000)
     on_row(page, "calibration_cube", "Part", "View")
-    shown = labels(page)
-    assert "Motion" not in shown and "Fit" in shown
+    seats, greyed = by_label(page), greyed_cells(page)
+    assert "Motion" in seats and "Fit" in seats
+    assert "calibration_cube declares no motion" in greyed[str(seats["Motion"])]
+    assert str(seats["Fit"]) not in greyed
 
 
 @pytest.mark.e2e
 def test_a_motion_answered_after_the_selection_moved_on_is_dropped(page: Page, url: str):
     """The selection moves while the Motion window's table is on its way: that answer is
-    dropped, nothing of it drawn and no page error, and the window is on the piece
-    selected now."""
+    dropped, nothing of it drawn and no page error, and the window says of the piece
+    selected now that it has no motion."""
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     _open(page, url, "calibration_cube")
@@ -257,5 +262,11 @@ def test_a_motion_answered_after_the_selection_moved_on_is_dropped(page: Page, u
     expect(panel).to_contain_text("calibration_cube declares no motion", timeout=20000)
     page.wait_for_timeout(1000)
     assert errors == []
+    # The window is on the piece selected now: greyed for the cube, which has no motion,
+    # with nothing of the rotor's late answer drawn. Whether it had asked for the cube's
+    # own motion before it was greyed is a matter of which came first, and is not held.
     state = page.evaluate("() => window.apothecaryMotion.state()")
-    assert (state["ref"], state["drawn"]) == ("calibration_cube", False)
+    assert state["drawn"] is False and state["ref"] in (None, "calibration_cube"), state
+    assert windows.state(page, "motion")["off"] == (
+        "calibration_cube declares no motion: its pieces do not move against one another"
+    )

@@ -409,8 +409,9 @@ def test_motions_controls_are_each_a_cell_a_moving_parts_ring_really_produces():
     produced = set()
 
     def walk(options):
+        # What a ring produces is what can be chosen on it: a greyed cell is none.
         for option in options:
-            if option.action:
+            if option.action and option.enabled:
                 produced.add(option.action)
             walk(option.children or [])
 
@@ -443,8 +444,9 @@ def test_the_badge_s_controls_are_each_a_cell_its_ring_really_produces():
     produced = set()
 
     def walk(options):
+        # What a ring produces is what can be chosen on it: a greyed cell is none.
         for option in options:
-            if option.action:
+            if option.action and option.enabled:
                 produced.add(option.action)
             walk(option.children or [])
 

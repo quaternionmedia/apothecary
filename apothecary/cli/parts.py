@@ -512,6 +512,71 @@ def parts_interfaces(name: str, param_pairs: tuple[str, ...], json_out: bool):
             click.echo(f"    {i.notes}")
 
 
+@parts.command("fields", short_help="Which of a part's fields apply at a set of numbers.")
+@click.argument("name", metavar="NAME[@PRESET]")
+@click.option(
+    "--param",
+    "-p",
+    "param_pairs",
+    multiple=True,
+    metavar="NAME=VALUE",
+    help="Override a part parameter first. Repeatable.",
+)
+@click.option("--json-out/--text", default=False, help="As JSON, for a script.")
+def parts_fields(name: str, param_pairs: tuple[str, ...], json_out: bool):
+    """The fields of a part that apply at a set of numbers, each with its value there,
+    then those that do not (docs/parts-authoring.md, ``applies``): what Parameters shows
+    of the part, and what it hides. A nested model's field is named ``group.field``. A
+    part that does not say has every field apply. ``NAME@PRESET`` stands the part at
+    one of its presets, which ``-p`` goes over."""
+    from pydantic import BaseModel
+
+    from ..projects.parts.params import applying, field_paths
+
+    part, params, _ = _named_at(name)
+    params.update(parse_param_overrides(part, param_pairs))
+    if part.params_model is None:
+        raise click.ClickException(f"{part.name} declares no parameters")
+    try:
+        at = part.params_model(**params)
+        said = applying(part, params or None)
+    except (ValidationError, ValueError) as exc:
+        raise click.ClickException(str(exc)) from None
+
+    def value(path: str):
+        found = at
+        for step in path.split("."):
+            found = getattr(found, step)
+        return found
+
+    # Each field that holds a value of its own: a group's are its fields'.
+    leaves = [p for p in field_paths(part.params_model) if not isinstance(value(p), BaseModel)]
+    shown = [p for p in leaves if said is None or p in said]
+    idle = [p for p in leaves if p not in shown]
+    if json_out:
+        click.echo(
+            json.dumps(
+                {
+                    "part": part.name,
+                    "says": said is not None,
+                    "applies": {p: value(p) for p in shown},
+                    "not_at_these_numbers": idle,
+                },
+                indent=2,
+                default=str,
+            )
+        )
+        return
+    for path in shown:
+        click.echo(f"{path}: {value(path)}")
+    if said is None:
+        click.echo(f"{part.name} does not say which of its fields apply: every one does")
+    elif idle:
+        click.echo(f"not at these numbers: {', '.join(idle)}")
+    else:
+        click.echo("every field applies at these numbers")
+
+
 def _interfaces_named(spec: str):
     """(``part[@preset]``, [interfaces]) for ``part[@preset]`` or ``part[@preset].interface``."""
     part, params, interface = _named_at(spec)

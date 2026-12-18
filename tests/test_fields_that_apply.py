@@ -363,3 +363,68 @@ class TestTheAirgap:
                     )
                 )
         assert shown == set(field_paths(self.AIRGAP.params_model))
+
+
+# ---- at the command line --------------------------------------------------------------
+
+
+def _parts(*args):
+    from click.testing import CliRunner
+
+    from apothecary.cli.main import cli
+
+    return CliRunner().invoke(cli, ["parts", *args])
+
+
+class TestAtTheCommandLine:
+    """``apothecary parts fields``: the answer for one set of numbers, with each value."""
+
+    def test_it_lists_the_fields_that_apply_with_their_values_then_those_that_do_not(self):
+        import json
+
+        out = _parts("fields", "badge", "-p", "kind=word", "--json-out")
+        assert out.exit_code == 0, out.output
+        said = json.loads(out.output)
+        assert (said["part"], said["says"]) == ("badge", True)
+        assert said["applies"]["kind"] == "word"
+        badge = load_part_named("badge")
+        word = applying(badge, {"kind": "word"})
+        assert list(said["applies"]) == word
+        assert said["not_at_these_numbers"] == [
+            p for p in field_paths(badge.params_model) if p not in word
+        ]
+
+    def test_as_text_it_ends_with_what_does_not_apply(self):
+        out = _parts("fields", "badge", "-p", "kind=word")
+        lines = out.output.strip().splitlines()
+        assert lines[0] == "kind: word"
+        assert lines[-1].startswith("not at these numbers: ")
+        assert "stroke" in lines[-1] and "font" not in lines[-1]
+
+    def test_a_preset_stands_the_part(self):
+        assert (
+            _parts("fields", "badge@word").output
+            == _parts("fields", "badge", "-p", "kind=word").output
+        )
+
+    def test_a_group_s_fields_are_named_after_their_group(self):
+        out = _parts("fields", "airgap")
+        assert out.exit_code == 0, out.output
+        assert "rotor.rotor_base_form: circle" in out.output.splitlines()
+        assert "rotor.rotor_base_ratio" in out.output.strip().splitlines()[-1]
+
+    def test_a_part_that_does_not_say_lists_every_field_and_says_so(self):
+        out = _parts("fields", "datum_core")
+        lines = out.output.strip().splitlines()
+        assert len(lines) - 1 == len(field_paths(CORE.params_model))
+        assert lines[-1] == "datum_core does not say which of its fields apply: every one does"
+
+    def test_a_value_the_part_refuses_is_refused(self):
+        out = _parts("fields", "badge", "-p", "kind=sticker")
+        assert out.exit_code != 0 and "kind" in out.output
+
+
+def load_part_named(name: str):
+    from apothecary.api import load_part_wrapper
+
+    return load_part_wrapper(name)

@@ -41,6 +41,11 @@
  *                                  and its field given the caret, as a dimension clicked in
  *                                  the world does: { said } or { refused }
  *   part()                         the part shown, or null
+ *   unfiled()                      whether anything typed or chosen here is not filed yet:
+ *                                  what Keep would file. The page leaves the window on its
+ *                                  piece while there is, though another piece is selected
+ *   held(piece)                    a line saying `piece` is selected and the window stays on
+ *                                  its own while what is typed is not filed; null takes it away
  *   dimensions()                   the piece chosen's dimensions, as the server said them, or
  *                                  null: what the world's Measure layer marks on the part
  *   redraw()                       its rows again, as the window comes to the front
@@ -87,6 +92,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
 
     root.innerHTML = `<div class="cards feedback"><div class="card wide" id="feedback-card">
         <div class="k"><span id="feedback-title">Feedback</span></div>
+        <p class="s" id="feedback-held" hidden></p>
         <p class="s" id="feedback-empty"></p>
         <div class="row" id="feedback-piece-row" hidden><label for="feedback-piece">piece</label>
             <select id="feedback-piece" title="Each piece made of the part, the newest first, then each kept slice or toolpath of it made elsewhere: the drawer its feedback is filed in"></select>
@@ -488,6 +494,15 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
     }
     const seenSomething = () => printed()
         && [...$("feedback-seen-faults").querySelectorAll("select.seen-read")].some((el) => el.value !== "0");
+    // Whether anything typed or chosen here is not filed yet: a size, a note, a fault seen.
+    const unfiled = () => !!($("feedback-measure").value.trim() || $("feedback-note").value.trim()
+        || [...root.querySelectorAll("input.measure-read")].some((el) => el.value.trim()) || seenSomething());
+    // Another piece is selected and this stays on its own, said in a line; or not (null).
+    function held(piece) {
+        const line = $("feedback-held");
+        line.hidden = !piece;
+        line.textContent = piece ? `${piece} is selected. This window stays on ${st.part || "its piece"} while what is typed here is not filed.` : "";
+    }
     const noPiece = (what) => refuse(`${what}: ${st.part ? `choose a piece of ${st.part}` : "choose a part: a piece's ring, Part › View › Feedback"}`);
 
     async function filed(path, body, what) {
@@ -643,6 +658,8 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         },
         pick,
         part: () => st.part,
+        unfiled,
+        held,
         drawer: () => (st.whole ? st.whole.id : null),
         dimensions: () => st.dims,
         redraw: () => load(),
