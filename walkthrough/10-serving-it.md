@@ -8,12 +8,12 @@
     >>> client.get("/health").json()
     {'status': 'healthy', 'version': '0.1.0'}
 
-Five sites are registered. `apothecary` is the universe, `badges` a grid of badges,
-`datum_core` the sub-assembly, `garage` the bench as it is, and `theatre` a theatre's
-shell with its lighting rig.
+Six sites are registered. `apothecary` is the universe, `badges` a grid of badges,
+`chess` a chess board with the full set on it, `datum_core` the sub-assembly, `garage`
+the bench as it is, and `theatre` a theatre's shell with its lighting rig.
 
     >>> client.get("/sites").json()
-    ['apothecary', 'badges', 'datum_core', 'garage', 'theatre']
+    ['apothecary', 'badges', 'chess', 'datum_core', 'garage', 'theatre']
 
 The universe is the inside of a sphere, seen from its middle. Every other site is one
 piece, drawn in miniature from boxes its tree carries, and the middle of a continent.
@@ -23,7 +23,7 @@ belongs to the site that holds it and is not a leaf:
 
     >>> tree = client.get("/sites/apothecary").json()["tree"]
     >>> sorted(piece["site_ref"] for piece in tree["children"] if piece["site_ref"])
-    ['badges', 'datum_core', 'garage', 'theatre']
+    ['badges', 'chess', 'datum_core', 'garage', 'theatre']
     >>> parts = {leaf["part_ref"] for leaf in tree["children"] if leaf["part_ref"]}
     >>> "datum_core" in parts, "theatre" in parts
     (True, False)

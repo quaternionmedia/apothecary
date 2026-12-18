@@ -1,6 +1,9 @@
 # A grid of badges and a chess board, each a site: a plan
 
-*A plan, dated. Decided: the answers under [Decided](#decided). Built: nothing yet.*
+*A plan, dated. Decided: the answers under [Decided](#decided). Built: every slice
+below, and the ring the owner asked for after them ([parts/badge_set](../../parts/badge_set/README.md#a-ring),
+[parts/chess](../../parts/chess/README.md#on-a-board), [viewer.md](../viewer.md#pages)).
+Open: what is under [Open](#open).*
 
 ## What this plans
 
@@ -42,6 +45,12 @@ emoji used last and the ones marked as favourites.
    read from the font's names, the emoji used last, and favourites. No window is added.
 5. **The chess board is a site of the full set.** All 32 pieces stand on their squares of
    an 8 by 8 board, as a game starts.
+6. **A ring is a layout, and two words make one plate's marks.** The first word goes
+   round, as its letters or repeated whole, a setting; the second stands in the middle.
+   A word may be an emoji. A mark may be an SVG path, typed or read from a file, and the
+   faces stay a kind. One plate's marks are engraved or raised, a setting.
+7. **The palette's page and its ★ Mark are ring cells.** Panels › Part › Characters is a
+   group: Open, ‹ Page, Page ›, ★ Mark. The census ceiling and floor move with them.
 
 ## How it goes
 
@@ -111,5 +120,7 @@ Each slice is one commit or a few, each with its tests, docs and pictures.
 ## Open
 
 - Whether a saved variant of the set makes a site of its own as well.
-- The cap of 24 badges.
-- How the board's squares are made: drawn only, or a part that can be cut.
+- The cap of 24 badges and marks.
+- How the board's squares are made: drawn only, as now, or a part that can be cut.
+- A path or relief for a batch's own badges: a path and `raised` are one plate's.
+- Each palette button's tip naming its ring cell, as the Badge window's do.

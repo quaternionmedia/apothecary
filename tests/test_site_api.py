@@ -33,7 +33,7 @@ def reset_garage_site():
 def test_list_sites():
     response = client.get("/sites")
     assert response.status_code == 200
-    assert response.json() == ["apothecary", "badges", "datum_core", "garage", "theatre"]
+    assert response.json() == ["apothecary", "badges", "chess", "datum_core", "garage", "theatre"]
 
 
 def test_get_unknown_site_is_404():

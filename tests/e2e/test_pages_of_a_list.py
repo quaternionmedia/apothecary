@@ -88,3 +88,36 @@ def test_the_set_window_draws_its_cells_as_the_grid_a_page_of_whole_rows(page: P
     window.locator(".set-paging .pager-step").nth(1).click()
     expect(window.locator(".set-paging .pager-said")).to_have_text("9–16 of 24")
     expect(items).to_have_count(8)
+
+
+@pytest.mark.e2e
+def test_the_chess_board_lists_each_kind_once_with_a_count_and_opens_a_page_of_it(
+    page: Page, url: str
+):
+    """The site `chess`: the board, then a row for each kind of piece with how many there
+    are, and no row for each of the 32. The pawns' row opens on a page of 12 of them, the
+    next page holds the other 4, and a pawn chosen there is selected."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{url}/viewer/sites/chess")
+    groups = page.locator("#contents-list .contents-group")
+    expect(groups).to_have_count(6, timeout=20000)
+    said = groups.evaluate_all("(rows) => rows.map((r) => [r.dataset.group, r.dataset.count])")
+    assert said == [
+        ["chess_rook", "4"], ["chess_knight", "4"], ["chess_bishop", "4"],
+        ["chess_queen", "2"], ["chess_king", "2"], ["chess_pawn", "16"],
+    ]  # fmt: skip
+    assert page.locator("#contents-list .contents-item").count() == 1 + 6
+    page.locator("#contents-list .contents-group[data-group='chess_pawn']").click()
+    pawns = page.locator("#contents-list .contents-item[data-path^='white_pawn'], #contents-list .contents-item[data-path^='black_pawn']")
+    expect(pawns).to_have_count(12)
+    pager = page.locator("#contents-list .contents-pager")
+    expect(pager.locator(".pager-said")).to_have_text("1–12 of 16")
+    pager.locator(".pager-step").nth(1).click()
+    expect(page.locator("#contents-list .contents-pager .pager-said")).to_have_text("13–16 of 16")
+    expect(pawns).to_have_count(4)
+    pawns.first.click()
+    page.wait_for_function(
+        "() => /^black_pawn_/.test(window.fractalViewer.selectedName || '')", timeout=20000
+    )
+    assert errors == [], errors

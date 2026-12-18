@@ -12,7 +12,7 @@ printers are in [firmware.md](firmware.md), and the slicer is in
 | Address | Opens |
 |---|---|
 | `/viewer` (or `/`) | the garage |
-| `/viewer/sites/<name>` | a site: `garage`, `datum_core`, `theatre`, `badges`, or `apothecary`, the universe ([below](#the-world)) |
+| `/viewer/sites/<name>` | a site: `garage`, `datum_core`, `theatre`, `badges`, `chess`, or `apothecary`, the universe ([below](#the-world)) |
 | `/viewer/parts/<name>` | the universe, stepped into that part |
 | `?focus=<path>` | stepped into that piece |
 | `?panel=bench` | with the Bench in front (`/firmware` redirects here) |
