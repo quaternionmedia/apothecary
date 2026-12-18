@@ -165,36 +165,64 @@ compared with (`tests/test_kernel_comparison.py`). The 2026-10-09
 
 ## Plans
 
-Each open plan says what is decided and what is not built.
+Each open plan says what is decided and what is not built. They are grouped by how far
+each has come. What a finished plan left is in [todo.md](../todo.md).
+
+### Being built
+
+Some of each is in the tree, and the row says what is left.
+
+| Page | What is left |
+|---|---|
+| [A job of many pieces, planned before it is made](plans/job-planner-2026-12-17.md) | A plan of many pieces is read and its cut pieces nested onto sheets ([planner.md](planner.md)). Left: the order of cuts, files grouped by end mill and setup, printed pieces on plates, stock kept for a site, and the Plan window |
+| [Chess on the rotary](plans/chess-on-the-rotary-2026-12-17.md) | The six pieces are parts, a pawn's profile is read from OpenSCAD's cut of it, and a turned cut writes the pawn's toolpath from a bar ([cam.md](cam.md#on-the-rotary)). Left: the other pieces, bars of round stock in a plan, a piece parted from its bar, and the bench |
+| [Windows that make room](plans/reactive-windows-2026-12-12.md) | A window keeps its room while what it holds grows, and a stack is put aside for a stage. Left: a layout of their own for the Machine, Print and Feedback windows, and which window gives way |
+| [A board's circuit, and what is wrong with it](plans/circuits-2026-12-14.md) | A board's circuit, its readings and a diagnosis are built ([circuits.md](circuits.md)). Left: a walkthrough page, a KiCad board file, and a circuit read in from KiCad |
+| [The viewer as a way to explore](plans/viewer-review-2026-11-19.md) | The groupings are built through their fourth slice, and the selection is said once as an event. Left: the level said the same way, the fifth slice, and the rest of the order |
+| [Each machine keeps its own](plans/machine-identity-2026-11-07.md) | One answer to which board is on a port and what kind of machine it is. Left: its sixth slice |
+| [A part through the subtractive loop](plans/subtractive-loop-2026-11-04.md) | Declared cuts, the app's own toolpath and Cut from here are built. Left: the bench, and a cut watched |
+| [An irl hub of ShowRunner's class](plans/irl-hub-2026-11-02.md) | The hub, its members and a procedure delivered over `family/1` are built ([family.md](family.md)). Left: the later steps of its order |
+| [A workspace, seen from every kind of evidence at once](plans/working-space-view-2026-10-30.md) | The first two steps of its first slice are built ([working-space.md](working-space.md)). Left: the rest |
+| [Image models through qmcp](plans/image-models-through-qmcp-2026-10-30.md) | A prototype of its first slice and the journeys are built. Left: the rest |
+| [A synth rig photographed through a concert, held in carlos](plans/carlos-concert-rig-2026-10-29.md) | A rig's controls read off a picture and held in carlos: slices 1 and 2. Left: slices 5 and 6 |
+| [The bench as a rig carlos can draw](plans/qm-family-carlos-2026-10-29.md) | Carlos holds and draws the bench: slices 1 and 4. Left: slices 2 and 3 |
+| [Focused systems](plans/focused-systems-2026-10-22.md) | The Airgap as the standard, one registry and the first systems are built. Left: the next systems |
+| [Iterating on a part, tightened](plans/part-iteration-2026-10-12.md) | The part and SCAD loops are tightened. Left: its next phase |
+
+### Decided or proposed, and not started
 
 | Page | |
 |---|---|
-| [The viewer as a way to explore](plans/viewer-review-2026-11-19.md) | The page reviewed for five aims: what the review found, the order, and the groupings decided with their slices |
 | [A piece larger than the table, cut in parts](plans/split-cuts-2026-12-13.md) | A piece longer than the router's travel cut as several files with the stock moved between: what there is to build on, how it could go, what it costs, what was decided, and the slices. Tiles, which are built, are the other thing |
-| [A board's circuit, and what is wrong with it](plans/circuits-2026-12-14.md) | A controller board's circuit kept with where each fact came from, readings taken on it, and a diagnosis that says which failures a reading rules out and which to take next: what there is to build on, how it goes, what was decided, what it is not, and the slices |
-| [Badges: marks on plates, shown with what is wrong](plans/badges-2026-12-17.md) | A badge built in Python from marks on plates, a part made from several badges three ways, what is wrong with a badge highlighted on it, fields and windows that apply to the part selected, and renders tested by rendering: what was found, what was decided, how it goes, the slices, and what is open |
-| [A job of many pieces, planned before it is made](plans/job-planner-2026-12-17.md) | One job of many pieces of several parts on a router and a printer, worked out before anything is made: pieces nested onto sheets, a file's cuts ordered, files grouped by bit and setup, printed pieces on plates, and the material used and left. A job of emoji ornaments is its worked example: what there is to build on, what was decided, how it goes, the slices, and what is open |
-| [Chess on the rotary](plans/chess-on-the-rotary-2026-12-17.md) | A demo for the router's fourth axis: chess pieces cut from round bar, from the OpenSCAD of `quaternionmedia/scad-chess`. How each piece is built in its source, what was decided, a body turned and which of the other cuts are built, the stock, the bits and setups, what the job planner would need to be taught, what only the bench shows, the slices, and what is open. The source is brought in ([parts/chess](../parts/chess/README.md)) a pawn's profile is read ([walkthrough 69](../walkthrough/69-a-pawns-profile-read.md)) and its turned toolpath is written ([walkthrough 70](../walkthrough/70-a-pawn-turned.md)). Nothing is cut |
-| [Windows that make room](plans/reactive-windows-2026-12-12.md) | A window keeps the room it opened with while what it holds grows: what the window manager does now, four ways a window could make room with the cost of each, the questions that choose between them, and the slices |
-| [A whiteboard to a model, and round again](plans/whiteboard-loop-2026-11-09.md) | A drawing in marker as a way in, the fifth loop: every slice built ([walkthrough 30](../walkthrough/30-a-whiteboard-round-twice-through-the-page.md)), and what it leaves |
-| [The family's journeys through the viewer](plans/family-journeys-2026-11-07.md) | The page shaped round the paths through the family's work, in four slices |
-| [The Stream Deck + at the bench](plans/stream-deck-2026-11-07.md) | A Stream Deck + three ways: a part on the workbench, a device programmed from here, and a controller whose knobs jog a machine |
-| [Each machine keeps its own](plans/machine-identity-2026-11-07.md) | One answer to which board is on a port and what kind of machine it is, with every record keyed by it; the page's marks by board are not built |
-| [A part through the subtractive loop](plans/subtractive-loop-2026-11-04.md) | A part through the router's loop: declared cuts, the app's own toolpath, Cut from here and the cut measured (built), then the bench |
 | [Pictures in the world: what is open](plans/pictures-the-rest-2026-10-13.md) | The two phases of the pictures plan that are not built: gathering as an extra, and the old photo routes closed |
 | [The shape finder, with a model behind it](plans/photo-finders-local-models-2026-09-21.md) | Optional local models behind the photo finder: the seam, the plugin shape, what reach is lawful, the phases |
-| [Image models through qmcp](plans/image-models-through-qmcp-2026-10-30.md) | Image models as an always-optional source of measurements, served by qmcp on this machine |
-| [Iterating on a part, tightened](plans/part-iteration-2026-10-12.md) | The part and SCAD loops reviewed and timed, what this round built, and its next phase |
+| [A review cycle at ten times the requests](plans/review-cycle-2026-10-24.md) | How requests are reviewed and landed, measured, and a proposed cycle that holds at ten times as many |
+
+### Reviews and sweeps being worked off
+
+| Page | |
+|---|---|
 | [Governance, brought up to the corpus](plans/governance-2026-10-13.md) | The audit of apothecary's governance documents against the corpus, and what is decided |
 | [Reviewed: the systems, the tests and the docs](plans/review-2026-10-24.md) | The systems, the tests and the docs read once for gaps, each gap with its evidence and a next step |
-| [A review cycle at ten times the requests](plans/review-cycle-2026-10-24.md) | How requests are reviewed and landed, measured, and a proposed cycle that holds at ten times as many |
-| [Focused systems](plans/focused-systems-2026-10-22.md) | The Airgap as the standard for a focused layout, one registry for every system, and the systems that follow it |
 | [The documentation, swept](plans/timeless-docs-2026-10-12.md) | Every durable text brought under the governance record on durable text, with its notes on each area in [its folder](plans/timeless-docs-2026-10-12/) |
-| [The bench as a rig carlos can draw](plans/qm-family-carlos-2026-10-29.md) | Carlos holding and drawing the bench as apothecary sees it, written as a `carlos.patch` and sent whenever it changes |
-| [A synth rig photographed through a concert, held in carlos](plans/carlos-concert-rig-2026-10-29.md) | A synth rig's controls read off a camera's picture against carlos's own panels, and held in carlos through a concert |
-| [A workspace, seen from every kind of evidence at once](plans/working-space-view-2026-10-30.md) | One view of a place from its cameras, ports, polls, sensors and a person's word, every line opening its evidence; not built |
 | [One page for every effort](plans/ui-coordination-2026-10-31.md) | The viewer's windows, doors and words across the efforts in flight: where they collide, and the order the collisions are settled in |
-| [An irl hub of ShowRunner's class](plans/irl-hub-2026-11-02.md) | Apothecary as hearth's second exemplar: a procedure of steps on a blueprint, delivered over `family/1`; the hub, its machine and board members and the procedure are built ([the family's hub](family.md)), the rest is not |
+
+### How the open plans stand to one another
+
+- **Several pieces on one stock** are placed three ways. Tiles lay one part's cuts in a
+  grid for the router ([cam.md](cam.md#tiles)). A set of badges lays itself out as a
+  batch, for a printer or the router ([parts/badge_set](../parts/badge_set/README.md)).
+  The job planner nests pieces of several parts onto sheets ([planner.md](planner.md)).
+  How a nested sheet holds its pieces is the same question as a joined set's hold.
+- **Chess on the rotary waits on the job planner** for bars of round stock and for files
+  grouped by end mill and setup. Its turned cut is written and has cut nothing yet.
+- **The job planner's grouping by setup stands on switching**
+  ([switching.md](switching.md)): the Rotary and Flat table setups are what a plan would
+  ask a person to change between files.
+- **A piece larger than the table** is split cuts' alone, and the job planner and a set of
+  badges both leave it there.
+- **The level said once as an event**, the viewer review's, would finish what the
+  selection's event began for the windows that follow a piece.
 
 ## History
 
@@ -203,7 +231,11 @@ decided and why. What is still true of it is stated in the guides above, the gov
 records, or the code it describes. A plan whose work is done leaves the table above for
 this list.
 
+- 2026-12-17, [Badges: marks on plates, shown with what is wrong](plans/badges-2026-12-17.md): a badge built in Python from marks and ink, several badges as one part, what is wrong with a badge drawn on it, fields and windows that apply to the part selected, and renders tested by rendering. Its four slices are built ([parts/badge](../parts/badge/README.md), [parts/badge_set](../parts/badge_set/README.md), [viewer.md](viewer.md#windows-of-the-part-group)). What it left is in [todo.md](../todo.md).
 - 2026-11-11, [Journeys: window sets and a rail of steps](plans/journeys-2026-11-11.md): a path through the page held as one, its windows laid out as a view. Its slices are built, and [tour.md](tour.md) says how a journey is stepped now.
+- 2026-11-09, [A whiteboard to a model, and round again](plans/whiteboard-loop-2026-11-09.md): a drawing in marker as a way in, the fifth loop. Every slice is built ([walkthrough 30](../walkthrough/30-a-whiteboard-round-twice-through-the-page.md)). What it left is in [todo.md](../todo.md).
+- 2026-11-07, [The family's journeys through the viewer](plans/family-journeys-2026-11-07.md): the page shaped round the paths through the family's work, in four slices, all built ([family.md](family.md)).
+- 2026-11-07, [The Stream Deck + at the bench](plans/stream-deck-2026-11-07.md): a part on the workbench, a device programmed from here, and a controller whose knobs jog a machine. It is built, and [stream-deck.md](stream-deck.md) says how it is now: the fourth knob has since become the router's rotary axis.
 - 2026-11-07, [Integrating the local stacks](plans/integration-2026-11-07.md): every local stack cut from `main` at 1e12ec58 merged into one tree, tested once as a whole, and landed.
 - 2026-11-07, [One way of doing each thing](plans/standardization-2026-11-07.md): what the package did two ways, and the one standard each folded into, in ten slices, all built.
 - 2026-11-04, [One page for two machines](plans/ui-refresh-2026-11-04.md): the kinds' words in one module, one badge grammar and one palette. What it left is in [todo.md](../todo.md).

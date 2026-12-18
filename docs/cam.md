@@ -302,6 +302,12 @@ equals signs: `diameter=12, tool=1, stroke=1` is a 12 mm badge on every tile.
 `kind=emoji; emoji: 😀, 🤖, 🚀` is a grid of emoji badges, an emoji a column
 ([parts/badge](../parts/badge/README.md)).
 
+Tiles are one part's cuts in a grid, for calibration and for many of one thing. Badges
+that differ, each with its own numbers, are a set
+([parts/badge_set](../parts/badge_set/README.md)), which lays itself out and says its own
+cuts from one stock. Pieces of several parts on sheets are a plan's nesting
+([planner.md](planner.md)).
+
 The tiles are lettered in the order they are cut, a on, the front row first and left to
 right. The toolpath says under its stock how it was tiled and what each tile was cut at,
 and its record keeps that (`tiled`). Where tiles differ, a named cut keeps its name with
@@ -363,7 +369,8 @@ with the router chosen or its Machine open.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
 - On the rotary: a ball-nose bit, a toolpath from a mesh, and a piece parted from its bar. A word on flat stock: the alphabet would cut one, and
-  the badge's word is drawn in a font's outlines, which it is not. The plan is in [docs/cnc.md](cnc.md#the-rotary-axis).
+  the badge's word is drawn in a font's outlines, which it is not. These are planned with
+  [chess on the rotary](plans/chess-on-the-rotary-2026-12-17.md).
 - The real machine. The toolpath has run on the simulated controller alone. Section I
   of [docs/bench-checklist.md](bench-checklist.md) is the bench.
 - The scale a measured piece tells. It is said and recorded, never written to the

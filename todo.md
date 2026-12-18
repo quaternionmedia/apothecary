@@ -28,9 +28,27 @@ here: run `apothecary problems`.
   Files grouped by end mill and setup, printed pieces on plates and stock kept for a
   site are planned, not built ([the plan](docs/plans/job-planner-2026-12-17.md),
   [docs/planner.md](docs/planner.md#not-built)).
-- An emoji badge has no place in the Badge window: it is reached by `kind` and
-  `emoji` in Parameters, and by the Cut window's tiles box
-  ([parts/badge](parts/badge/README.md)).
+- Badges: the router does not cut a word's edges, though that is decided. A ⚠ mark
+  over an item of a set takes the click that would choose it. A joined piece's cut
+  and a batch's several solids in the slicer are untried on the machines
+  ([the plan's Open](docs/plans/badges-2026-12-17.md#open-for-the-lane-that-reaches-it),
+  [parts/badge_set](parts/badge_set/README.md)).
+- A machine switched: no deck screen and no key for a setup, the rack tells no page
+  of a change, the first-layer offset is kept by bore and not by plate, and the tour
+  has no journey through Switch ([docs/switching.md](docs/switching.md#not-built)).
+- Chess on the rotary: six pieces are parts and a pawn's profile is read. A turned
+  cut, the pawn's toolpath, bars of round stock in a plan and the bench are not in
+  this tree ([the plan](docs/plans/chess-on-the-rotary-2026-12-17.md)).
+- A circuit has no walkthrough page, and a KiCad board file is not written
+  ([the plan](docs/plans/circuits-2026-12-14.md)).
+- The router's part says its table works 80 mm in Z, and the controller keeps 130
+  (`$132`) with hard limits on: the bench checklist follows the controller, and whether
+  the part's default becomes 130 is not decided. The app's feed bound is above the
+  controller's `$110` to `$112`, and the rotary's `$113` is the kit's as shipped
+  ([docs/cnc.md](docs/cnc.md)).
+- Windows that make room: the Machine, Print and Feedback windows have no layout of
+  their own, and which window gives way is not decided
+  ([the plan](docs/plans/reactive-windows-2026-12-12.md)).
 - A printer's first-layer speed and its park before the last layer, and what
   stopped a print (`Ran.stopped_by`), from the print reviews: not built.
 - JSCAD: generated modules import `@jscad/modeling/src/*` deep paths.
@@ -438,7 +456,10 @@ Decided, not started. Each waits on what its line names.
 ## For governance/qm (file there)
 
 - The adoption-scope record's component audit lists neither the Noto Emoji font
-  (OFL-1.1, copied in) nor fontTools (MIT), both added with emoji badges.
+  (OFL-1.1, copied in) nor fontTools (MIT), both added with emoji badges. Nor does it list
+  the Liberation fonts (OFL-1.1, copied in), pyclipper (MIT, over Clipper under the
+  Boost licence) or scad-chess (CC BY 4.0, a submodule), added with the badges built
+  in Python and the chess pieces.
 
 - A run that goes green because tests were skipped reports success; nothing
   records what did not run.

@@ -89,9 +89,10 @@ line of the emoji, its edges, then cuts the plate around. The lines are the tool
 width, so a small tool keeps an emoji's detail and a wide one closes it. One emoji is
 one character: a flag, a family or another joined from several is refused, saying so.
 
-A grid of emoji badges is the Cut window's tiles row
-([docs/cam.md](../../docs/cam.md#tiles)): `kind=emoji; emoji: 😀, 🤖, 🚀` is
-three badges in one file, an emoji each.
+Several badges as one part are [`badge_set`](../badge_set/README.md): marks on one
+plate, a batch, or badges joined. The Cut window's tiles row
+([docs/cam.md](../../docs/cam.md#tiles)) lays one badge's cuts in a grid for the router,
+and `kind=emoji; emoji: 😀, 🤖, 🚀` there is three badges in one file, an emoji each.
 
 [Walkthrough page 57](../../walkthrough/57-a-badge-composed.md) composes one at
 the command line; the tour's *Compose a badge* in the page.

@@ -418,8 +418,9 @@ part's own `fields` that would change it, and `where` on the part it is, as a bo
 part's frame. Nothing is refused for having problems: the part is drawn as asked and
 still made. `GET /parts/{name}/problems` serves it for a set of values, with a cached
 render's mesh read too where `variant` names one, and `apothecary parts problems
-NAME[@PRESET]` says it. The badge is the one that says so far
-([parts/badge](../parts/badge/README.md#what-is-wrong-with-it-as-drawn)).
+NAME[@PRESET]` says it. The badge and the set of badges say
+([parts/badge](../parts/badge/README.md#what-is-wrong-with-it-as-drawn),
+[parts/badge_set](../parts/badge_set/README.md)).
 
 A text field whose value is chosen from the Characters window says so with
 `json_schema_extra={"picks": ...}`. A font's name gives the field its one character, as

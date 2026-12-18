@@ -129,6 +129,8 @@ Parameters, off as the router is shipped. Fitted, it is kept with where it is bo
 `rotary_x`, where its chuck's jaws stand along X, and `rotary_y`, where its axis stands
 along Y, both in work coordinates. The router draws it on its table, riding Y with it. A
 rotary whose chuck or axis stands past the working area is refused, in the part's words.
+The Switch window fits it and takes it off in one act, alone or as the *Rotary* and
+*Flat table* setups ([switching.md](switching.md)).
 It is fitted in **Upgrade a machine**, which is the journey for a machine that changed.
 Its **Numbers** stage has `with_rotary` and where the rotary stands typed in Parameters,
 and **Keep** keeps them. Its **Axis** stage, the fifth, is in every upgrade and says to
@@ -506,7 +508,7 @@ Machine against it.
 - **A turned profile, at the machine.** The CAM writes one ([cam.md](cam.md#on-the-rotary)),
   and nothing has cut it. What the controller does with a line that moves X, Z and A
   together is checked at the bench.
-- **X zero here.** The pad zeroes XYZ or Z, and now A; the kit's manual zeroes X alone once
+- **X zero here.** The pad zeroes XYZ, Z or A; the kit's manual zeroes X alone once
   the bar is in.
 
 - **The bench, past the first answer.** The real controller identifies itself as `Grbl
