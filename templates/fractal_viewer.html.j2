@@ -10047,7 +10047,16 @@
             // then what is committed. The controls are read again afterwards,
             // since what a made piece offers (the found sides, once a person has
             // stated others) follows what it is.
-            async applyEditor(target) {
+            // An Apply in flight is kept by its target until it lands, so what is made
+            // next waits for it (makePiece): the variant made is the one drawn last.
+            applyEditor(target) {
+                const flying = this.applyingEditor(target);
+                (this._applying ??= {})[target.key] = flying;
+                const landed = () => { if (this._applying[target.key] === flying) delete this._applying[target.key]; };
+                flying.then(landed, landed);
+                return flying;
+            }
+            async applyingEditor(target) {
                 this.setStatus(`Applying ${target.label}...`, 'loading');
                 // Only the newest Apply of a target speaks: an older one the server
                 // stopped (409) or that finished first is not what was asked for last.
@@ -11038,6 +11047,8 @@
                 const [chosen] = kind ? [...makers.filter((m) => m.site !== UNIVERSE), ...makers.filter((m) => m.site === UNIVERSE)] : makers;
                 if (!chosen && kind) return say({ refused: `no ${kind} of any site makes ${ref || path}` });
                 if (!chosen) return say({ refused: `no machine of any site makes ${ref || path}${ref ? '' : `: a piece made from a picture is made on ${this.siteName}'s printers, and it has none`}` });
+                // A draw still in flight lands first: what was changed last is what is made.
+                await Promise.allSettled(Object.values(this._applying ?? {}));
                 const variant = this.madeAs(ref);
                 const away = chosen.site !== this.siteName;
                 if (away) {
@@ -12402,7 +12413,9 @@
             useVariant(ref, key, record) {
                 this.variantByPart[ref] = key;
                 this.variantRecords[ref] = record;
-                this.drawnInTab[ref] = { key, site: this.siteAsked || this.siteName };
+                // The same variant carried to another site keeps the site it was drawn in.
+                const was = this.drawnInTab[ref];
+                this.drawnInTab[ref] = { key, site: was?.key === key ? was.site : (this.siteAsked || this.siteName) };
                 this.keepVariantsInAddress();
             }
 
@@ -12420,7 +12433,8 @@
                 const here = ref ? this.variantByPart[ref] : null;
                 const key = here ?? (ref ? this.drawnInTab[ref]?.key : null);
                 if (!key) return null;
-                return { key, site: here ? this.siteName : this.drawnInTab[ref].site };
+                const drawn = this.drawnInTab[ref];
+                return { key, site: drawn?.key === key ? drawn.site : this.siteName };
             }
 
             // A piece's numbers kept as it is built, in this site (apothecary/as_built.py):

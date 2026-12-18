@@ -76,7 +76,8 @@ drawn in this site. Where none is drawn here, it makes the variant this tab drew
 part last, in any site. So a site opened from the banner, a reload or Back makes the
 same as ⚒ Make. The Print or Cut window's **as** line, under **makes**, says which:
 "the variant drawn in apothecary (f401fe67)", or "the part as saved" where no variant of
-the part was drawn.
+the part was drawn. A draw still in flight when ⚒ Make is pressed lands first, so the
+change made last is the one made.
 
 Nothing is armed, started or sent. The reader presses ▶.
 
