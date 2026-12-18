@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A machine is set up as it is built, its numbers kept for it, and upgraded when it changes. Its end mill or its nozzle is changed. Design a part has two worked examples, shown inside it in the Tour box: a badge composed in a window, as a face or a word, and a hose, two ends joined by an adapter the server derives between them. Each journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
+The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A machine is set up as it is built, its numbers kept for it, and upgraded when it changes. Its end mill or its nozzle is changed. Design a part has two worked examples, shown inside it in the Tour box: a badge composed in a window, as a face, a word or an emoji, and a hose, two ends joined by an adapter the server derives between them. Each journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
 
 **Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as the reader starts it. The server has a simulated printer, router, devkit and Stream Deck, the scripted firmware tools, and a script that answers as OrcaSlicer's command line does. Every Python process of that server refuses a real serial port.
 
@@ -335,19 +335,19 @@ A controller that stopped answering is diagnosed. cnc_router is chosen, and Part
     Diagnose a board › 5 Fix (the tour): One failure left says its fix. Where none is left, what is wrong is nothing written for this board. apothecary circuit export writes the board, its readings and what they say as a graph for codecarto.
 ```
 
-## 17. Compose a badge: a face or a word, in the Badge window
+## 17. Compose a badge: a face, a word or an emoji, in the Badge window
 
-A part is composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened as Part › Edit opens it. Pick is the Badge window, which holds six faces, each drawn after its emoji, and the word. Each is staged in the badge's editor and drawn. Shape is the badge's word and font, or its face's size, there, with its other numbers in Parameters. Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick. Choosing a face is left to the reader.
+A part is composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened as Part › Edit opens it. Pick is the Badge window, which holds the badge's three kinds, a face, an emoji and a word, and for a face six faces, each drawn after its emoji. Each is staged in the badge's editor and drawn. Shape is the badge's word and font, its face's size, or its emoji chosen in Characters, with its other numbers in Parameters. What is wrong with the badge as drawn is listed there and marked on the piece. Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick. Choosing a kind is left to the reader.
 
-![Compose a badge: a face or a word, in the Badge window](screenshots/39-17-compose-a-badge-a-face-or-a-word-in-the-badge-wind.png)
+![Compose a badge: a face, a word or an emoji, in the Badge window](screenshots/39-17-compose-a-badge-a-face-a-word-or-an-emoji-in-the-b.png)
 
 ```
 1 Pick: apothecary opened, where Design a part, a badge stands (garage was open); badge's editor opened, as Part › Edit does; Design a part, a badge entered, its windows laid out
-    Design a part, a badge › 1 Pick (the tour): In the Badge window, choose a face or the word. Each is a cell of the badge's ring, Part › View › Badge.
+    Design a part, a badge › 1 Pick (the tour): In the Badge window, choose a face, the word or an emoji. A face and the word are cells of the badge's ring, Part › View › Badge.
 2 Shape: nothing more to do
-    Design a part, a badge › 2 Shape (the tour): Type the word and choose its font, or set the face's size, in the Badge window. Set depth and plate in Parameters. The badge is drawn once the controls rest.
+    Design a part, a badge › 2 Shape (the tour): Type the word and choose its font, set the face's size, or press ☺ to choose an emoji in Characters. Set depth and plate in Parameters. The badge is drawn once the controls rest. What is wrong with it is listed, and marked on the piece.
 3 Make: nothing more to do
-    Design a part, a badge › 3 Make (the tour): At the foot of the Badge window, ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a part goes on.
+    Design a part, a badge › 3 Make (the tour): At the foot of the Badge window, ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face or an emoji to the router. From there, Print a part or Cut a part goes on.
 ```
 
 ## 18. Join a hose: two ends, each one part at its numbers, and the adapter between them

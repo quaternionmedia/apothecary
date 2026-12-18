@@ -1250,7 +1250,7 @@ The journeys are in the order of the chain the page manages.
 
 | Worked example | Its stages | What it hands on |
 |---|---|---|
-| **a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face or a word, for Print a part or Cut a part ([above](#the-windows)) |
+| **a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face, a word or an emoji, for Print a part or Cut a part ([above](#the-windows)) |
 | **a hose** (`join`) | 1 Ends, 2 Adapter, 3 Ready | the adapter between two ends, for Print a part ([above](#presets-and-the-adapter-between-two-ends)) |
 
 Each stage names the windows it brings forward and the windows it owns, in

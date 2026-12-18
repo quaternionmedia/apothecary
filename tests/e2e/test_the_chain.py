@@ -241,14 +241,16 @@ PICTURED = {
     ),
     "compose": (
         "pick",
-        "Compose a badge: a face or a word, in the Badge window",
+        "Compose a badge: a face, a word or an emoji, in the Badge window",
         "A part is composed in a window of its own. The universe opens, where every part "
         "stands, and the badge's editor is opened as Part › Edit opens it. Pick is the "
-        "Badge window, which holds six faces, each drawn after its emoji, and the word. "
-        "Each is staged in the badge's editor and drawn. Shape is the badge's word and "
-        "font, or its face's size, there, with its other numbers in Parameters. Make is "
+        "Badge window, which holds the badge's three kinds, a face, an emoji and a word, "
+        "and for a face six faces, each drawn after its emoji. Each is staged in the "
+        "badge's editor and drawn. Shape is the badge's word and font, its face's size, "
+        "or its emoji chosen in Characters, with its other numbers in Parameters. What is "
+        "wrong with the badge as drawn is listed there and marked on the piece. Make is "
         "⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part "
-        "or Cut a part goes on. The picture is Pick. Choosing a face is left to the "
+        "or Cut a part goes on. The picture is Pick. Choosing a kind is left to the "
         "reader.",
     ),
     "join": (
@@ -626,7 +628,7 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
             "parts to design. A printer's bed is levelled by shims computed from its "
             "readings. A machine is set up as it is built, its numbers kept for it, and "
             "upgraded when it changes. Its end mill or its nozzle is changed. Design a part has two worked examples, shown inside "
-            "it in the Tour box: a badge composed in a window, as a face or a word, and a "
+            "it in the Tour box: a badge composed in a window, as a face, a word or an emoji, and a "
             "hose, two ends joined by an adapter the server derives between them. Each "
             "journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said "
             "the page did to stand on each stage, then what the page said of it. "

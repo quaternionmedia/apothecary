@@ -17,7 +17,7 @@ the chain the page manages, and each journey hands the next what it made.
 
 | Journey | What it does |
 |---|---|
-| Design a part | A part is designed. Two worked examples are inside it: a badge, composed as a face or a word to print or cut, and a hose, two ends joined by the adapter the server derives between them |
+| Design a part | A part is designed. Two worked examples are inside it: a badge, composed as a face, a word or an emoji to print or cut, and a hose, two ends joined by the adapter the server derives between them |
 | Print a part | The part is made on the printer |
 | Cut a part | Or it is cut on the router |
 | Calibrate a router | The router is trued by pieces it cut, tiled and measured by hand: its tool's width, and how far each axis moves |

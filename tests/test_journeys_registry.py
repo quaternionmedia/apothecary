@@ -395,7 +395,7 @@ def test_watch_a_print_is_printer_1_watched_by_the_members_from_token_to_drawer(
 
 
 def test_compose_a_badge_stands_in_the_universe_on_the_badge_window_and_ends_at_make():
-    """A face or the word picked in the Badge window, shaped there and in Parameters, then
+    """A face, the word or an emoji picked in the Badge window, shaped there and in Parameters, then
     made: the badge's editor opened in the universe, where every part stands, and the last
     stage the window's ⚒ Print and ⚒ Cut, where Print a part and Cut a part go on. It comes
     just before Join a hose, the last."""
