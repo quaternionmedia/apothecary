@@ -35,9 +35,9 @@ here: run `apothecary problems`.
 - A machine switched: no deck screen and no key for a setup, the rack tells no page
   of a change, the first-layer offset is kept by bore and not by plate, and the tour
   has no journey through Switch ([docs/switching.md](docs/switching.md#not-built)).
-- Chess on the rotary: six pieces are parts and a pawn's profile is read. A turned
-  cut, the pawn's toolpath, bars of round stock in a plan and the bench are not in
-  this tree ([the plan](docs/plans/chess-on-the-rotary-2026-12-17.md)).
+- Chess on the rotary: six pieces are parts and the pawn's toolpath is written by a
+  turned cut. The other pieces, bars of round stock in a plan, a piece parted from
+  its bar and the bench are not built ([the plan](docs/plans/chess-on-the-rotary-2026-12-17.md)).
 - A circuit has no walkthrough page, and a KiCad board file is not written
   ([the plan](docs/plans/circuits-2026-12-14.md)).
 - The router's part says its table works 80 mm in Z, and the controller keeps 130
