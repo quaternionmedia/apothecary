@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- The router's circuit has a check for whether the controller says what it is once its cable is listed, its Wi-Fi check looks on the house's network as well as for a network of the controller's own and is left untaken where the radio is turned off, and a router's status report (`?`) is asked for through `POST /firmware/printers/query` ([docs/circuits.md](docs/circuits.md#the-routers-board)).
 - The router's circuit is a general diagnosis of a controller that does not answer over USB: its failures name what is damaged and not one event, and the check that asked after one pin of A-CLM is gone ([docs/circuits.md](docs/circuits.md#the-routers-board)).
 - The Circuit window's letters stand whole and side by side at pins next to each other, a net lit is joined by a trunk where its columns stand one under another, and the command it offers for a part with no board filed names a board of the part's own where `bench` holds another part's readings ([docs/circuits.md](docs/circuits.md#on-the-page)).
 - The Circuit window's **circuit** drop-down shows any circuit kept, so a cable has its schematic on the page. A net lit is joined by a line on the map and on the schematic, the next check's A and B stand at their own pins on the schematic, a row of pips counts the failures that remain, **Copy the command** copies the command that files the next reading, and the arrow keys and Escape work in its lists ([docs/circuits.md](docs/circuits.md#on-the-page)).

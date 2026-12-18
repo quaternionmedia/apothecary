@@ -591,7 +591,7 @@ class PrinterStatus(BaseModel):
 
 
 class PrinterQueryRequest(ProbeRequest):
-    command: str = Field(min_length=2, max_length=16)
+    command: str = Field(min_length=1, max_length=16)
 
 
 class PrinterControlArmRequest(ProbeRequest):

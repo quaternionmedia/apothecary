@@ -290,6 +290,12 @@ reaching the logic side at a motor socket and damaged pins of the USB chip, with
 that is not the board's fault, a cable or a port. `apothecary circuit show
 anolex_4060_evo_ultra_2` lists them with its checks.
 
+Two of its checks ask the processor and not a meter. `wifi` looks for the controller's
+page, on a network of its own or at its address on the house's network, and is left
+untaken where the radio is turned off, since no page opens then on a sound board.
+`answers`, taken once the cable is in and the CH340 listed, asks the controller what it
+is: one that says its version has power and a processor that runs.
+
 ## Common boards
 
 Two boards of `parts/boards` have a circuit, each from its maker's documents and with
