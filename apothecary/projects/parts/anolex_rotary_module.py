@@ -42,6 +42,11 @@ AXIS_HEIGHT = 60.0  # the line it turns about, over the table it is bolted to (p
 BASE = Vector3D(x=410.0, y=125.0, z=10.0)  # the plate; its thickness is chosen (page 03)
 OVERALL = Vector3D(x=446.0, y=125.0, z=100.0)  # with the tailstock's knob; the housing's top
 CHUCK_FACE_X = 260.0  # the jaws' faces along the plate, in the SCAD's frame (chosen)
+# As the SCAD draws them, chosen to look right: the chuck's body across, and how far a
+# jaw stands out of it. A jaw upright is the highest thing drawn.
+CHUCK_ACROSS = 80.0
+JAW_OUT = 12.0
+DRAWN_HEIGHT = AXIS_HEIGHT + CHUCK_ACROSS / 2 + JAW_OUT
 AXIS_Y = BASE.y / 2
 CHUCK_FORWARD_MM = (2.0, 37.0)  # what its jaws hold across, mounted forward
 CHUCK_REVERSE_MM = (20.0, 67.0)  # and mounted reversed
@@ -87,7 +92,7 @@ def create(root: Path) -> BasePart:
         preview_color=Color(r=0.2, g=0.2, b=0.22),
         default_bounds=BoundingBox3D(
             min_point=Vector3D(x=0.0, y=0.0, z=0.0),
-            max_point=Vector3D(x=BASE.x, y=BASE.y, z=OVERALL.z),
+            max_point=Vector3D(x=BASE.x, y=BASE.y, z=DRAWN_HEIGHT),
         ),
     )
 

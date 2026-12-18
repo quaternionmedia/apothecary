@@ -194,6 +194,7 @@ are greyed:
   ⊞ Windows, the tab and the window's sentence against the server's answer.
 - **The windows following the piece selected.**
   `tests/e2e/test_windows_follow_the_selection.py` selects pieces with Circuit and
-  Feedback open, and types in Feedback before selecting another.
+  Feedback open, types in Feedback before selecting another, and selects with
+  Feedback behind Parameters.
 - **A field of the airgap's set at the command line.** `-p` takes a part's own fields,
   and a nested model's are set in the page.

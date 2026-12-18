@@ -51,7 +51,7 @@ The part goes to a machine. printer_1's Machine is opened and the footpedal chos
     Print a part › 3 See (the tour): footpedal.gcode's path is drawn on printer_1 and framed, all of it. The preview slider in printer_1's Print window steps through each layer. bed_shims, standing there, is not drawn while the path is.
 4 Print: footpedal chosen
     Print a part › 4 Print (the tour): Arm control in the Machine, then press ▶ Print. The job appears in Jobs.
-5 Measure: footpedal chosen
+5 Measure: footpedal chosen; footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
     Print a part › 5 Measure (the tour): Measure the printed piece in Part › Feedback. Type each feature under measured, or mark each fault under seen. Each is checked against the design and filed. Take turn carries it into the printer's next slices.
 ```
 
@@ -72,7 +72,7 @@ The same path runs through another machine. cnc_router's Machine is opened in fr
     Cut a part › 4 Needs (the tour): The router says what it needs before it moves. Its Machine says its state and what clears it. Status shows its pins, and each axis's home is under the pad once control is armed.
 5 Cut: router_coupon chosen
     Cut a part › 5 Cut (the tour): Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs.
-6 Measure: router_coupon chosen
+6 Measure: router_coupon chosen; router_coupon's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
     Cut a part › 6 Measure (the tour): Measure the cut piece in Part › Feedback. Type each size under measured. Each is checked against the design and filed, and the tool's allowance is kept for the router's next toolpaths.
 ```
 

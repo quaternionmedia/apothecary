@@ -2085,9 +2085,9 @@
                             return {
                                 redraw: () => {
                                     this.scadEditor?.measure(); this.focusEditor();
-                                    // Feedback or Circuit opened: on the piece selected, where
-                                    // it has not followed that piece yet (followSelected). The
-                                    // board shown is read again.
+                                    // Feedback or Circuit brought in front: on the piece selected,
+                                    // where it has not followed that piece yet (followSelected).
+                                    // The board shown is read again.
                                     this.followSelected();
                                     if (this.circuit && this.panels.isShown('part-circuit') && this.circuit.part()) this.circuit.redraw();
                                 },
@@ -6557,13 +6557,16 @@
                 window.dispatchEvent(new CustomEvent('apothecary:selected', { detail: this.selectedSaid }));
             }
 
-            // Feedback and Circuit follow the piece selected, each while it is open: on a
-            // piece its window applies to, that piece's part; on any other piece, none,
-            // and the window says why over its own list of every part's. With nothing
-            // selected each keeps what it shows. Each follows a selection once: a part
-            // asked for since (a print's end, the window's own drop-down, its ring) stands
-            // until another piece is selected. Feedback stays on its piece while something
-            // typed in it is not filed, and says another piece is selected.
+            // Feedback and Circuit follow the piece selected, each while it is in front: on
+            // a piece its window applies to, that piece's part; on any other piece, none,
+            // and the window says why over its own list of every part's. Behind another
+            // tab it follows nothing, as the Badge does, and is on the piece selected once
+            // it is brought forward: a tab nobody is looking at does not change what it
+            // shows, take the front of its stack, or ask the server at every selection.
+            // With nothing selected each keeps what it shows. Each follows a selection
+            // once: a part asked for since (a print's end, the window's own drop-down, its
+            // ring) stands until another piece is selected. Feedback stays on its piece
+            // while something typed in it is not filed, and says another piece is selected.
             followSelected() {
                 const said = this.selectedSaid;
                 // Not before the server has answered for this piece: the answer's taking
@@ -6572,7 +6575,7 @@
                 this.followed ??= {};
                 const follow = (id, widget, held) => {
                     const win = `part-${id}`;
-                    if (!widget || !this.panels.isOpen(win) || this.followed[id] === said.key) return;
+                    if (!widget || !this.panels.isShown(win) || this.followed[id] === said.key) return;
                     const part = this.whyNot(win) ? null : said.part;
                     if ((widget.part() ?? null) !== part && held?.()) { widget.held(said.key); return; }
                     this.followed[id] = said.key;
