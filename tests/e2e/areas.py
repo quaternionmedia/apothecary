@@ -297,6 +297,7 @@ AREAS = {
             "test_characters_window.py",
             "test_set_window.py",
             "test_pages_of_a_list.py",
+            "test_an_emoji_wreath_designed_and_printed.py",
         ),
     },
     "lighting": {

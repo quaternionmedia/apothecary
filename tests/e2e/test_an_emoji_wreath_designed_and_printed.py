@@ -1,0 +1,123 @@
+"""An emoji wreath designed in the page and printed, through the page's own controls alone.
+
+In the universe, badge_set's Parameters takes the preset ❀ Wreath and Apply draws it. In
+the Set window its two words are typed again, a moon round DREAM, and the ring made ten
+round. One of the ten is chosen there and made another emoji in Characters, found by its
+name, while the other nine stay the words'. The Badge window's ⚒ Print takes the wreath
+to the garage's printer_1 and slices it as drawn; control is armed and ▶ Print sends it,
+and the print runs to its end on the simulated printer.
+
+Nothing is driven by script: every step is a click, a choice or a key, as a person would
+make it. What is checked is what the page shows. Runs against a simulated server of its
+own, its slicer a scripted OrcaSlicer. No real port is opened.
+"""
+
+from __future__ import annotations
+
+import pytest
+import windows
+from garage import row, select
+from part_editing import edit, param
+from playwright.sync_api import Page, expect
+from simulated_process import guarded_env, start_simulated, still_folder, stop
+from slicer_helpers import write_fake_orcaslicer
+
+DRAWN_MS = 120000
+PRINTED_MS = 180000
+
+
+@pytest.fixture(scope="module")
+def simulated(base_url):
+    """``base_url`` is asked for only so that with no server to run against this is
+    skipped, as every browser test is."""
+    folder = still_folder("emoji-wreath-simulated")
+    env = guarded_env(folder)
+    env["APOTHECARY_ORCASLICER"] = str(write_fake_orcaslicer(folder / "their-orcaslicer"))
+    # A short print: a few layers, no dwell after each move.
+    env["FAKE_ORCA_LAYERS"], env["FAKE_ORCA_DWELL"] = "3", "0"
+    url, proc = start_simulated(folder, env)
+    yield url
+    stop(proc)
+
+
+def _typed(box, value: str) -> None:
+    box.click()
+    box.press("Control+a")
+    box.press_sequentially(value, delay=40)
+
+
+@pytest.mark.e2e
+def test_an_emoji_wreath_is_designed_in_the_page_and_printed_on_the_simulated_printer(
+    page: Page, simulated
+):
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    status = page.locator("#status")
+    page.goto(f"{simulated}/viewer/sites/apothecary")
+    expect(row(page, "badge_set")).to_be_visible(timeout=30000)
+
+    # The wreath, from its preset in Parameters, drawn by Apply.
+    edit(page, "badge_set", scad=False)
+    page.select_option("#part-preset", "wreath")
+    expect(status).to_contain_text("wreath staged")
+    expect(param(page, "words").locator(".param-text")).to_have_value("⭐ WISH")
+    page.locator("#apply-btn").click()
+    expect(status).to_contain_text("badge_set", timeout=DRAWN_MS)
+
+    # Its words and its count in the Set window: a moon round DREAM, ten times.
+    select(page, "badge_set")
+    windows.from_the_windows_menu(page, "set")
+    set_window = windows.panel(page, "set")
+    expect(set_window.locator(".set-item")).to_have_count(9, timeout=DRAWN_MS)
+    _typed(set_window.locator(".set-fields .param[data-field='words'] .param-text"), "🌙 DREAM")
+    _typed(set_window.locator(".set-fields .param[data-field='ring_count'] .param-number"), "10")
+    items = set_window.locator(".set-item")
+    expect(items).to_have_count(11, timeout=DRAWN_MS)
+    expect(items.first).to_contain_text("DREAM", timeout=DRAWN_MS)
+    expect(items.nth(1)).to_contain_text("🌙")
+    expect(items.nth(10)).to_contain_text("🌙")
+
+    # One character of the ring changed by itself: the fourth moon, a sparkle found by
+    # its name in Characters.
+    items.nth(4).click()
+    expect(items.nth(4)).to_have_attribute("aria-pressed", "true")
+    windows.from_the_windows_menu(page, "badge")
+    badge = windows.panel(page, "badge")
+    expect(badge.locator(".badge-what")).to_contain_text("mark 5 of 11", timeout=20000)
+    badge.locator(".badge-fields .param[data-field='emoji'] .param-pick").click()
+    palette = windows.panel(page, "characters")
+    palette.locator(".characters-find").fill("sparkles")
+    sparkles = palette.locator(".characters-one[data-character='✨']")
+    expect(sparkles).to_be_visible(timeout=20000)
+    sparkles.click()
+    windows.tab(page, "set").click()
+    expect(items.nth(4)).to_contain_text("✨", timeout=DRAWN_MS)
+    expect(items.nth(4)).to_have_attribute("data-held", "true", timeout=DRAWN_MS)
+    expect(items.nth(3)).to_have_attribute("data-held", "false")
+    expect(items.nth(5)).to_contain_text("🌙")
+
+    # ⚒ Print: the garage's printer_1, the wreath sliced as drawn.
+    windows.tab(page, "badge").click()
+    badge.locator(".badge-make[data-make='printer']").click()
+    expect(status).to_contain_text("kept and chosen", timeout=DRAWN_MS)
+    windows.machine_ready(page, "printer")
+    machine = windows.machine(page)
+    expect(machine.locator("#print-title")).to_have_text("Print from here")
+    expect(machine.locator("#print-part")).to_have_value("badge_set")
+    # What is sliced is the variant drawn last in the universe, the sparkle with it: the
+    # as line and the slice name the same one.
+    as_said = machine.locator("#print-as-said")
+    expect(as_said).to_contain_text("the variant drawn in apothecary")
+    key = as_said.inner_text().rsplit("(", 1)[1].rstrip(")")
+    expect(machine.locator("#print-slice-said")).to_contain_text(f"badge_set (the variant {key})")
+
+    # Armed, ▶ Print sends it, and the print runs to its end.
+    windows.tab(page, "machine").click()
+    machine.locator("#ctl").check()
+    windows.tab(page, "machine-print").click()
+    start = machine.locator("#print-start")
+    expect(start).to_be_enabled(timeout=20000)
+    page.once("dialog", lambda dialog: dialog.accept())
+    start.click()
+    expect(status).to_contain_text("ended: done", timeout=PRINTED_MS)
+    assert errors == [], errors
