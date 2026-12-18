@@ -1094,20 +1094,31 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
 is the one part that says it is one (`GET /parts/{name}/set`), and the window knows no
 badge: another part that says so is composed the same way.
 
-- **Its fields** are the part's own that lay the set out: for `badge_set`, how it is
-  made, its layout, its grid's columns, rows, emoji and fill, its gap, and for a
-  joined piece its join and hold. The join's numbers are in Parameters.
-- **Its items** are a button each. Choose an item by its button, or click it on the
-  piece in the world. The chosen item is outlined on the piece. One plate's marks have
-  + and − to add one and remove the chosen one. A batch's or a joined piece's badges are
-  its grid's cells, as many as its columns by its rows. A cell changed here is held at
-  its place, and the others go on taking the grid's emoji.
+- **Its fields** are the part's own that lay the set out, those that apply at its
+  numbers: for `badge_set`, how it is made, its layout, its grid's columns, rows, emoji
+  and fill, a ring's numbers, one plate's two words and whether its marks are engraved
+  or raised, its gap, and for a joined piece its join and hold. The join's numbers are
+  in Parameters.
+- **Its items** are a button each, drawn as the grid where the set is one, its columns
+  across. A page of them is shown at a time, whole rows of the grid, with ‹ and › and
+  *1–12 of 24* under them ([Pages](#pages)). Choose an item by its button, or click it
+  on the piece in the world. The chosen item is outlined on the piece, and the page
+  holding it is shown. One plate's marks as listed have + and − to add one and remove
+  the chosen one.
+- **Items made for it.** A batch's or a joined piece's badges are its grid's cells, as
+  many as its columns by its rows. One plate's marks from two words are the words'
+  ([parts/badge_set](../parts/badge_set/README.md#two-words)): type `LOVE HOME` in
+  **words** with the layout a ring, and HOME stands in the middle with L, O, V and E
+  round it, each an item of its own. An item changed here is held at its place, drawn
+  dashed, and the others go on following the grid or the words.
 - **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
   puts it, `turn` in degrees about its own middle. Type them, or step them with the
   arrow keys.
 - **The Badge window composes the chosen item.** Its head says which, as "badge 3 of
   3", and its fields are that item's. What is wrong is listed for that item in the
-  Badge window and for the whole set in the Set window.
+  Badge window and for the whole set in the Set window. One plate's mark can also be a
+  **◇ Path**: its `d` is an SVG path's data, typed, or read from a file by **SVG
+  file…** beside it.
 
 **A character chosen.** The Characters window is a palette of the characters a font
 draws, to choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does

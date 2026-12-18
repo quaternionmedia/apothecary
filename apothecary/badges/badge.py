@@ -24,11 +24,14 @@ from .plates import Plate
 
 
 class Badge(BaseModel):
-    """Marks engraved ``depth`` into a plate."""
+    """Marks engraved ``depth`` into a plate, or ``raised`` that high above it."""
 
     plate: Plate = Field(default_factory=Plate)
     marks: List[Mark] = Field(default_factory=list)
     depth: float = Field(2.0, gt=0, description="How deep the marks are engraved")
+    raised: bool = Field(
+        False, description="The marks stand up from the plate in relief, `depth` high"
+    )
 
     @property
     def middle(self) -> Tuple[float, float]:
@@ -50,7 +53,11 @@ class Badge(BaseModel):
     def bounds(self) -> BoundingBox3D:
         return BoundingBox3D(
             min_point=Vector3D(x=0.0, y=0.0, z=0.0),
-            max_point=Vector3D(x=self.plate.width, y=self.plate.height, z=self.plate.thickness),
+            max_point=Vector3D(
+                x=self.plate.width,
+                y=self.plate.height,
+                z=self.plate.thickness + (self.depth if self.raised and self.marks else 0.0),
+            ),
         )
 
     def geometry(self):

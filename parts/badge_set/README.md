@@ -5,12 +5,12 @@ how:
 
 | `made` | |
 |---|---|
-| `plate` | several marks engraved in one plate: `marks`, each a face, a word or an emoji with its size, on a plate `width` by `height` (a round one `width` across) |
+| `plate` | several marks engraved in one plate, or raised from it: `marks`, each a face, a word, an emoji or a path with its size, on a plate `width` by `height` (a round one `width` across) |
 | `batch` | separate badges laid out for one job, `gap` between them: `badges`, each the single badge's own fields. One file of several solids, which a printer is given whole |
 | `joined` | the same badges held as one piece, by what `join` says |
 
 The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
-two), and the four joins.
+two), `ring` (two words round a round plate), and the four joins.
 
 ## A grid of cells
 
@@ -30,10 +30,49 @@ piece, `set`: this part, drawn as one piece. Selected's ⇩ Keep here keeps its 
 that site, as it keeps any piece's numbers. Its cells are its badges, and none is a
 piece of its own.
 
+## A ring
+
+`lay` `ring` stands the marks or the badges round a circle. With `centre`, the first
+stands in the middle. The first round the ring stands at `ring_start` degrees, 90 being
+the top, and the rest follow clockwise, evenly apart. `ring_face` turns each one:
+`outward`, its top away from the middle, as a coin's letters read; `upright`; or
+`inward`. `ring_radius` 0 stands the ring in from a round plate's rim by `gap`, or as
+close in as holds them `gap` apart and clear of the middle, whichever is further out. A
+joined piece round a ring is joined round it, and its middle to the first.
+
+## Two words
+
+On one plate, `words` makes the marks from two words: the second in the middle,
+`centre_size` high, and round the ring the first word's letters, one mark each,
+`ring_size` high. `ring_of` `word` puts the first word round whole, `ring_count` times.
+Each word may be a word, an emoji, or several emoji. One word alone goes round with
+nothing in the middle. The preset `ring` is LOVE round HOME on a round plate 100 mm
+across.
+
+Each mark the words make is an item of its own, changed by itself as any mark is.
+`marks` then holds only the marks changed by hand, each at its place, `null` where a mark
+is the words' own. A mark changed keeps its own numbers when the words change.
+
+## A path
+
+A mark of kind `path` is the shapes an SVG path's data draws, `size` across (`d`, as in
+`M 0 0 L 10 0 L 5 8 Z`). Every command of a path is read, its curves drawn as short
+straight pieces, and what is inside it is said by SVG's `nonzero` rule, so a subpath
+drawn the other way round inside another is a hole. An SVG file gives `d` every path's
+data it holds, one after the other: the Badge window's **SVG file…** beside `d` reads
+one. A path's transforms, strokes and fills are not read. The router cuts a path's lines
+as it cuts an emoji's (`apothecary/badges/paths.py`).
+
+## Engraved or raised
+
+`marks_are` `engraved` cuts one plate's marks `depth` into it. `raised` stands them up
+from its top, `depth` high, in relief. The printer makes it, and the router refuses it:
+it has no cut that clears the plate round them.
+
 ## Laid out, and moved by hand
 
 `lay` stands the marks or the badges in a `row`, in a `grid` of `columns` read as a page
-is, the top row first, or `placed`. Each mark and each badge has an `at`, which moves it
+is, the top row first, round a `ring`, or `placed`. Each mark and each badge has an `at`, which moves it
 from where the layout puts it, and a `turn` about its own middle: in a row or a grid
 `at` is a nudge, and placed it is the place itself. A badge turned takes its plate with
 it, and the row makes room. A set's frame is the box round everything in it, its

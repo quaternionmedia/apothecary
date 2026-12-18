@@ -21,6 +21,7 @@ preset:
     plate | {'made': 'plate'} | 160 by 50 by 4
     batch | {'made': 'batch'} | 98 by 30 by 3
     grid | {'made': 'batch', 'columns': 4, 'rows': 2} | 132 by 64 by 3
+    ring | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': 'LOVE HOME', 'centre_size': 12} | 100 by 100 by 4
     tabs | {'made': 'joined', 'join': 'tabs'} | 98 by 30 by 3
     bars | {'made': 'joined', 'join': 'bars'} | 98 by 30 by 3
     overlap | {'made': 'joined', 'join': 'overlap'} | 78 by 30 by 3
@@ -135,6 +136,52 @@ One plate's items are its marks:
     >>> plate = DEFAULT.set_of({"made": "plate"})
     >>> plate["item"], [item["label"] for item in plate["items"]]
     ('mark', ['🚀', 'GO', '😀'])
+
+## A ring of two words
+
+`lay` `ring` stands the items round a circle, the first in the middle where `centre`
+says so. On one plate, `words` makes the marks from two words: the second word in the
+middle, and round it the first word's letters, one mark each. `ring_of` `word` puts the
+first word round whole, `ring_count` times. A word, an emoji or several emoji is a
+word here. The preset `ring` is the example, LOVE round HOME on a round plate 100 mm
+across, HOME 12 mm high:
+
+    >>> ring = DEFAULT.preset("ring")
+    >>> ring["words"], ring["lay"]
+    ('LOVE HOME', 'ring')
+    >>> for mark in made_of(Params(**ring)).marks:
+    ...     print(mark.text, [round(v, 1) for v in mark.at], round(mark.turn))
+    HOME [0.0, 0.0] 0
+    L [0.0, 40.1] 0
+    O [40.1, 0.0] 270
+    V [0.0, -40.1] 180
+    E [-40.1, 0.0] 90
+
+The first round the ring stands at `ring_start`, 90 degrees being the top, and the rest
+follow clockwise. `ring_face` `outward` turns each so its top points away from the
+middle. `ring_radius` 0 stands the ring in from a round plate's rim by `gap`, or as close
+in as holds the marks `gap` apart and clear of the middle, whichever is further out.
+
+Each mark the words make is an item of its own, changed by itself in the Set and Badge
+windows. `marks` then holds only the marks changed by hand, each at its place. Here
+the O is a star drawn from an SVG path, a mark of kind `path`:
+
+    >>> star = {"kind": "path", "size": 12}
+    >>> said = DEFAULT.set_of({**ring, "marks": [None, None, star]})
+    >>> [(item["label"], item["held"]) for item in said["items"]]
+    [('HOME', False), ('L', False), ('✎', True), ('V', False), ('E', False)]
+
+`marks_are` `raised` stands the marks up from the plate, `depth` high, in place of
+engraving them. The printer makes it, and the router refuses it:
+
+    >>> DEFAULT.get_bounds({**ring, "marks_are": "raised"}).max_point.z
+    5.2
+
+At the command line the two words are one value:
+
+```bash
+uv run apothecary parts problems badge_set@ring -p 'words=🌍 EARTH' -p ring_of=word -p ring_count=8
+```
 
 ## As a site
 

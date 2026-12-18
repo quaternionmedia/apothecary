@@ -74,6 +74,19 @@ class BadgeScad(OpenSCADObject):
         if not engraved:
             lines.extend(f"  {line}" if i else line for i, line in enumerate(solid))
             return "\n".join(line for line in lines if line)
+        if badge.raised:
+            lines.append("union() {")
+            lines.extend(f"  {line}" for line in solid)
+            lines.extend(
+                [
+                    f"  // The ink, raised {number(badge.depth)} above the top, in relief.",
+                    f"  translate([0, 0, {number(plate.thickness)}])",
+                    f"  linear_extrude(height = {number(badge.depth)})",
+                    flat(engraved, "    "),
+                    "}",
+                ]
+            )
+            return "\n".join(line for line in lines if line)
         floor = plate.thickness - badge.depth
         lines.append("difference() {")
         lines.extend(f"  {line}" for line in solid)

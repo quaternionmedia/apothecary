@@ -1,8 +1,9 @@
-"""A mark: one face, word or emoji, with a size, a place on its plate and a turn.
+"""A mark: one face, word, emoji or path, with a size, a place on its plate and a turn.
 
 Whatever its kind, a mark is ink (``apothecary/badges/ink.py``): closed lines about the
 mark's own centre, with what is inside said by its font's rule. A face's holes and
-strokes are closed lines too, so the three kinds are one thing from here on. ``placed``
+strokes are closed lines too, and so is a path's data (``paths.py``), so the four kinds
+are one thing from here on. ``placed``
 is the ink where the mark stands: turned about its centre, then moved to ``at``, which
 is measured from the middle of the plate.
 
@@ -19,7 +20,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from apothecary import emoji_outline
 
-from . import faces, words
+from . import faces, paths, words
 from .ink import Ink, circle, stroke
 
 # Straight pieces a circle is drawn in: an eye, and each end of a stroke.
@@ -143,7 +144,34 @@ class Emoji(_Mark):
         return [Part("the emoji", Ink(self.lines()))]
 
 
-Mark = Annotated[Union[Face, Word, Emoji], Field(discriminator="kind")]
+class Path(_Mark):
+    """The shapes an SVG path's data draws, ``size`` across: wide or high, whichever is
+    more. An SVG file's paths are its data, one after the other (``paths.of_svg``)."""
+
+    kind: Literal["path"] = "path"
+    d: str = Field(
+        "M 0 -10 L 3 -3 L 10 -3 L 4 2 L 6 9 L 0 5 L -6 9 L -4 2 L -10 -3 L -3 -3 Z",
+        min_length=1,
+        max_length=20000,
+        description="An SVG path's data, or an SVG file's paths",
+        json_schema_extra={"picks": "svg"},
+    )
+    size: float = Field(24.0, gt=0, description="The path, across")
+
+    @field_validator("d")
+    @classmethod
+    def _a_path_that_draws(cls, d: str) -> str:
+        paths.subpaths(d)  # ValueError, in words, for data that is no path
+        return d
+
+    def lines(self) -> List[List[Tuple[float, float]]]:
+        return paths.lines(self.d, self.size)
+
+    def parts(self) -> List[Part]:
+        return [Part("the path", Ink(self.lines()))]
+
+
+Mark = Annotated[Union[Face, Word, Emoji, Path], Field(discriminator="kind")]
 
 
 def nth(n: int) -> str:
