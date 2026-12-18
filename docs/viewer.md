@@ -1049,17 +1049,68 @@ It has Play, Back, Step, Reset, a slider and a Bought tick
 ([airgap.md](airgap.md#the-motion-view)).
 
 **A badge composed.** The Badge window composes the selected badge, `parts/badge`, in
-the universe. ⊞ Windows, or a stage of *Design a part*'s worked example a badge, opens
-it.
+the universe, or the chosen badge or mark of a `badge_set`. ⊞ Windows, or a stage of *Design a part*'s worked example a badge, opens
+it. The window holds no table of its own: its kinds, faces and sizes, and the fields of
+each kind, are the part's answer of what a badge can be (`GET /parts/badge/composing`).
 
-- **Its buttons** are six faces (😮 🙂 😐 😉 🙁 😀) and the word. Each is a cell of the
-  badge's ring, Part › View › Badge, and stages the face or the word in the badge's
-  editor.
-- **Its sizes** are tiny, small, medium and large. Each sets the face's diameter and
-  the end mill that cuts it.
+- **Its kinds** are 🙂 Face, 🤖 Emoji and ✎ Word. Pressing one stages the kind in the
+  badge's editor and draws it. The fields under them are the kind's own, the controls
+  Parameters builds, and the rest of the kind's fields are in Parameters.
+- **Its faces** are six (😮 🙂 😐 😉 🙁 😀), shown for a face. Each is a cell of the
+  badge's ring, Part › View › Badge, as the word is.
+- **Its sizes** are tiny, small, medium and large, shown for a face. Each sets the
+  face's diameter and the end mill that cuts it. A size is the window's own button and
+  no cell of the ring.
+- **On the ring**, Part › View › Badge holds the six faces and the word, and in its
+  first cell Open, 🤖 Emoji, ⚒ Print and ⚒ Cut. 🤖 Emoji stages the emoji's kind and
+  asks Characters for one.
+- **Made on** says what the badge is made on: Either, A printer or The router. It
+  starts at Either, and this browser keeps the choice.
+- **What is wrong with the badge as drawn** is listed under Made on, as the part says it
+  for what is staged (`GET /parts/badge/problems`). A problem that is one machine's
+  alone says whose it is, and is listed only for that machine or for Either. Every
+  emoji starts with one of the router's. A control that a problem names is outlined.
+  Nothing is refused for a problem: the badge is drawn as asked.
+- **On the piece**, each problem listed has its box outlined on the piece's top and a
+  ⚠ mark over it, which opens to the problem's words. A problem with no place of its
+  own, a piece larger than its bed, is listed and not drawn.
 - **⚒ Print** and **⚒ Cut** make the badge drawn on the first printer or router of any
-  site that makes it, as ⚒ Make does. ⚒ Cut is greyed for a word, which the router does
-  not cut ([parts/badge](../parts/badge/README.md)).
+  site that makes it, as ⚒ Make does, whatever is listed as wrong. That machine's Print
+  or Cut window says what is wrong again under the slice or the toolpath: the problems
+  that are that machine's, and those of either. ⚒ Cut is greyed for
+  a word, which the router does not cut
+  ([parts/badge](../parts/badge/README.md)).
+
+**A set composed.** The Set window composes a part that is a set of items. `badge_set`
+is the one part that says it is one (`GET /parts/{name}/set`), and the window knows no
+badge: another part that says so is composed the same way.
+
+- **Its fields** are the part's own that lay the set out: for `badge_set`, how it is
+  made, its layout, its gap, and for a joined piece its join and hold. The join's
+  numbers are in Parameters.
+- **Its items** are a button each, with + and − to add one and remove the chosen one.
+  Choose an item by its button, or click it on the piece in the world. The chosen item
+  is outlined on the piece. A ⚠ mark standing over an item takes the click meant for
+  the item.
+- **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
+  puts it, `turn` in degrees about its own middle. Type them, or step them with the
+  arrow keys.
+- **The Badge window composes the chosen item.** Its head says which, as "badge 3 of
+  3", and its fields are that item's. What is wrong is listed for that item in the
+  Badge window and for the whole set in the Set window.
+
+**A character chosen.** The Characters window lists the characters a font draws, to
+choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does ☺ beside a
+field that picks a character: a badge's emoji or its word, in the Badge window and in
+Parameters.
+
+- **Font** is the emoji font, or one of the fonts a word is drawn in.
+- **Find** lists the characters whose Unicode name has every word typed, the best
+  first: `rocket` finds 🚀. An emoji pasted finds itself. The server does the finding
+  (`GET /characters`), in one function that fuzzy search replaces later.
+- **A character pressed** goes to the control that asked. An emoji replaces the field's
+  emoji, and a letter is added at the end of the word. With no control asking, it goes
+  to the badge the Badge window is on.
 
 ### The windows that apply
 
@@ -1201,7 +1252,7 @@ The journeys are in the order of the chain the page manages.
 
 | Worked example | Its stages | What it hands on |
 |---|---|---|
-| **a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face or a word, for Print a part or Cut a part ([above](#the-windows)) |
+| **a badge** (`compose`) | 1 Pick, 2 Shape, 3 Make | a badge, a face, a word or an emoji, for Print a part or Cut a part ([above](#the-windows)) |
 | **a hose** (`join`) | 1 Ends, 2 Adapter, 3 Ready | the adapter between two ends, for Print a part ([above](#presets-and-the-adapter-between-two-ends)) |
 
 Each stage names the windows it brings forward and the windows it owns, in

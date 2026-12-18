@@ -73,6 +73,11 @@ class ParamField(BaseModel):
     integer: bool = False
     # A "group": a nested model's own fields, each a field as these are.
     fields: List["ParamField"] = Field(default_factory=list)
+    # Where its text is chosen from the Characters window, by
+    # ``json_schema_extra={"picks": ...}``: a font by name gives the field its one
+    # character, and ``@field`` the font another field names, the character added at
+    # the end of what is typed. None for a field that is typed alone.
+    picks: Optional[str] = None
 
 
 # Where a spec's fields come from: the part's Python model, or its SCAD's own
@@ -234,6 +239,7 @@ def _field(
         "name": name,
         "description": spec.get("description"),
         "unit": spec.get("unit") if isinstance(spec.get("unit"), str) else None,
+        "picks": spec.get("picks") if isinstance(spec.get("picks"), str) else None,
         "contested": candidates,
     }
     nested = _model_class(annotation)
@@ -353,6 +359,28 @@ def applying(part: BasePart, params: Optional[Mapping[str, Any]] = None) -> Opti
     return [path for path in paths if path in named]
 
 
+def model_fields(
+    model_cls: Type[BaseModel], contested: Optional[Mapping[str, Any]] = None
+) -> List[ParamField]:
+    """A model's fields as controls, at its own defaults: a part's (``params_spec``), or
+    one item's of a part that is a set."""
+    schema = model_cls.model_json_schema()
+    defs = schema.get("$defs", {})
+    defaults = model_cls()
+    annotations = model_cls.model_fields
+    return [
+        _field(
+            field_name,
+            spec,
+            getattr(defaults, field_name),
+            annotations[field_name].annotation if field_name in annotations else None,
+            defs,
+            list((contested or {}).get(field_name, [])),
+        )
+        for field_name, spec in schema.get("properties", {}).items()
+    ]
+
+
 def params_spec(part: BasePart) -> ParamsSpec:
     """The part's fields, defaults, ranges and contested candidates.
 
@@ -373,27 +401,10 @@ def params_spec(part: BasePart) -> ParamsSpec:
     if model_cls is None:
         raise NoParameters(f"Part '{part.name}' declares no parameters")
 
-    schema = model_cls.model_json_schema()
-    defs = schema.get("$defs", {})
-    defaults = model_cls()
-    annotations = model_cls.model_fields
-
-    fields = [
-        _field(
-            field_name,
-            spec,
-            getattr(defaults, field_name),
-            annotations[field_name].annotation if field_name in annotations else None,
-            defs,
-            list(part.contested.get(field_name, [])),
-        )
-        for field_name, spec in schema.get("properties", {}).items()
-    ]
-
     return ParamsSpec(
         part=part.name,
         description=part.description,
-        fields=fields,
+        fields=model_fields(model_cls, part.contested),
         bounds=part.get_bounds(),
         presets=part.presets,
         applies=applying(part),

@@ -63,10 +63,11 @@ def _greyed_as(page: Page, answer: dict) -> None:
 
 
 def _entries(page: Page) -> dict:
-    """⊞ Windows opened: each of the four windows' entries, as it stands; then closed."""
+    """⊞ Windows opened: the entry of each window the answer names, as it stands; then
+    closed."""
     page.locator("#windows-menu > summary").click()
     said = {}
-    for window in ("motion", "part-feedback", "badge", "part-circuit"):
+    for window in ("motion", "part-feedback", "badge", "part-circuit", "set"):
         entry = page.locator(ENTRY.format(window))
         expect(entry).to_be_visible()
         said[window] = {

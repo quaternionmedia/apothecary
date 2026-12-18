@@ -140,6 +140,7 @@ from .routes.airgap import router as airgap_router
 from .routes.bed import router as bed_router
 from .routes.cabinet import router as cabinet_router
 from .routes.cameras import router as cameras_router
+from .routes.characters import router as characters_router
 from .routes.circuits import router as circuits_router
 from .routes.evidence import router as evidence_router
 from .routes.family_plugins import router as family_plugins_router
@@ -151,6 +152,7 @@ from .routes.lighting import router as lighting_router
 from .routes.machines import router as machines_router
 from .routes.marks import router as marks_router
 from .routes.motion import router as motion_router
+from .routes.part_composing import router as part_composing_router
 from .routes.part_edits import router as part_edits_router
 from .routes.part_problems import router as part_problems_router
 from .routes.pictures import router as pictures_router
@@ -357,6 +359,8 @@ app.include_router(interfaces_router)
 app.include_router(motion_router)
 # What is wrong with a part as drawn, for a set of its values (apothecary/badges).
 app.include_router(part_problems_router)
+app.include_router(part_composing_router)
+app.include_router(characters_router)
 # A site's layers as they were set: each one's colour and opacity (layer_settings.py).
 app.include_router(layer_settings_router)
 # A printer's bed readings and the shims that level it, and what they fit (docs/bed-shims.md).

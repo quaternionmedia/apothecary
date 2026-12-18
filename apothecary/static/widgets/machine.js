@@ -1930,9 +1930,10 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         if (slc.running || id === slc.shown) return;
         slc.shown = id;
         const r = id && prt.slices[id];
-        if (r && r.toolpath) { $("print-slice-box").hidden = false; $("print-slice-task").hidden = true; $("print-slice-said").innerHTML = toolpathSaid(r); return; }
+        if (r && r.toolpath) { $("print-slice-box").hidden = false; $("print-slice-task").hidden = true; $("print-slice-said").innerHTML = toolpathSaid(r); problemsSaid(r); return; }
         $("print-slice-task").hidden = true;
         $("print-slice-said").innerHTML = r ? sliceSaid(r) : "";
+        if (r) problemsSaid(r);
         askWaiting(r || null);
         $("print-slice-box").hidden = !r;
     }
@@ -2621,6 +2622,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
         $("print-slice-box").hidden = false;
         $("print-slice-task").hidden = true;
         $("print-slice-said").innerHTML = toolpathSaid(r);
+        await problemsSaid(r);
         // The path just written is drawn, all of it, as the Machine view draws a chosen
         // file's: the preview row says where it is drawn, or why it is not.
         await showPreview();
@@ -2672,6 +2674,7 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             await loadPrintFiles(r.file_id);
             $("print-slice-task").hidden = true;
             $("print-slice-said").innerHTML = sliceSaid(r);
+            await problemsSaid(r);
             askWaiting(r);
             // What the slice took is what a person reads before ▶ Print: its window makes room for it.
             $("print-slice-said").querySelector(".slice-took")?.dispatchEvent(new CustomEvent("panels:ask", { bubbles: true }));
@@ -2686,6 +2689,25 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
             refuse(`slice: ${why}`);
         }
         renderPrint();
+    }
+    // What is wrong with the part as drawn, said again where its slice or its toolpath is
+    // shown: the part's own answer for the variant made (GET /parts/{name}/problems),
+    // those that are this kind of machine's or either's. Nothing is refused for them. A
+    // part that says none, and what is no part of the folder, add nothing.
+    async function problemsSaid(r) {
+        // A slice's record names what it made; a toolpath's, its part and variant.
+        const made = r.made || { name: r.part, variant: r.variant };
+        if (!made.name) return;
+        // The newest asking is the one written: a file chosen meanwhile has its own.
+        const mine_is = (problemsSaid.asked = (problemsSaid.asked || 0) + 1);
+        const query = new URLSearchParams(made.variant ? { variant: made.variant } : {});
+        const got = await fetch(`${BASE}/parts/${encodeURIComponent(made.name)}/problems?${query}`).then((a) => (a.ok ? a.json() : null)).catch(() => null);
+        const mine = ((got && got.problems) || []).filter((p) => !p.machine || p.machine === state.kind);
+        if (mine_is !== problemsSaid.asked) return;
+        for (const old of $("print-slice-said").querySelectorAll(".slice-problems")) old.remove();
+        if (!mine.length) return;
+        const head = `As drawn, ${esc(made.name)} has ${mine.length === 1 ? "one thing" : `${mine.length} things`} wrong for a ${esc(state.kind)}. It is made all the same:`;
+        $("print-slice-said").insertAdjacentHTML("beforeend", `<div class="slice-problems"><div class="slice-problems-head">${head}</div>${mine.map((p) => `<div class="warn" data-kind="${esc(p.kind)}">⚠ ${esc(p.says)}</div>`).join("")}</div>`);
     }
     function estimateWords(e) {
         if (!e) return "";

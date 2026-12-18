@@ -436,6 +436,28 @@ class BasePart(BaseModel):
         checked against the model, and what the routes give."""
         return None
 
+    def composing(self, params: Optional[Mapping[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        """What a part composed in the page can be, for a surface that holds no table of
+        its own: its ``kinds``, each with the ``fields`` that apply to it, and what else
+        is chosen from a few (a badge's faces, sizes and fonts). None for a part that is
+        composed nowhere but in Parameters, which is most of them."""
+        return None
+
+    def set_of(self, params: Optional[Mapping[str, Any]] = None) -> Optional[Dict[str, Any]]:
+        """A part that is a set of items says so, at already-validated ``params``: the
+        ``field`` its list is, what one ``item`` is called, each of the ``items`` with
+        its label, its own ``at`` and ``turn`` and the box it stands in (the part's
+        frame, mm), the set's ``box``, the ``pairs`` joined, the item ``new`` adds, the
+        ``most`` it holds, the part's own fields that lay it out (``layout``), an item's
+        ``fields`` as controls and what an item can be (``composing``). None for a part
+        that is no set, which is most of them."""
+        return None
+
+    @property
+    def is_a_set(self) -> bool:
+        """Whether this part is a set of items: its wrapper defines ``set_of``."""
+        return type(self).set_of is not BasePart.set_of
+
     def for_nozzle(self, bore: float, layer: Optional[float] = None):
         """This part as it is drawn and sliced for a nozzle of ``bore`` mm laying a first
         layer ``layer`` mm high: the numbers it is built at and the print settings it

@@ -764,6 +764,9 @@
         .envelope.failed::after { content: ' · ' attr(data-failed); color: #ff9b9b; }
         .world-badge.failure-mark { color: #ff9b9b; border-color: #7a2a2a; background: rgba(40, 16, 16, 0.94); font-size: 11px; white-space: nowrap; }
         .world-badge.failure-mark::after { border-top-color: #7a2a2a; }
+        /* What is wrong with a part as drawn, over its place on the piece (drawPartProblems). */
+        .world-badge.problem-mark { color: var(--warn); border-color: #7a5a1a; background: rgba(42, 36, 16, 0.94); font-size: 11px; }
+        .world-badge.problem-mark::after { border-top-color: #7a5a1a; }
         /* Apply off, with why: this OpenSCAD cannot build the part. Queued: waiting for OpenSCAD. */
         .build-note { margin-top: 6px; font-size: 11px; color: #e0a33e; }
         .queue-said { margin-top: 6px; font-size: 11px; color: #ffc107; }
@@ -1012,7 +1015,9 @@
         import { mountTool } from '/static/widgets/tool.js';
         import { mountSwitch } from '/static/widgets/tool_switch.js';
         import { mountMotion } from '/static/widgets/motion.js';
-        import { mountBadge } from '/static/widgets/badge.js';
+        import { mountBadge, shownFor } from '/static/widgets/badge.js';
+        import { mountCharacters } from '/static/widgets/characters.js';
+        import { mountSet } from '/static/widgets/set.js';
         import { mountFeedback } from '/static/widgets/feedback.js';
         import { mountCircuit } from '/static/widgets/circuit.js';
         import { knownWindows, transientWindows, mountSystems, defineJourneyViews, openFor } from '/static/systems.js';
@@ -1145,6 +1150,11 @@
         // A failed render's partial geometry: grey, its edges red.
         const FAILED_COLOR = 0x8a8a8a;
         const FAILED_EDGE_COLOR = 0xd04848;
+        // A problem's box on a piece, and how far over the piece's top it is drawn, mm.
+        const PROBLEM_COLOR = 0xffcc66;
+        const PROBLEM_LIFT = 0.05;
+        // The chosen item of a set, outlined on the piece: the Part's colour.
+        const CHOSEN_COLOR = 0xa9c868;
         // Two variants compared: a in blue, b in orange.
         // The two ends beside a derived adapter (⇄ Adapter), apart from it and from each other.
         const JOIN_END_A_COLOR = 0x6fb3e8;
@@ -1576,6 +1586,12 @@
                 // file's path is drawn there (fadeUnderPaths): not drawn.
                 this.underPath = new Set();
                 this.ownPath = new Set();
+                // What the piece selected says of itself as drawn (askPartSays), each
+                // part's answer of what it can be, and the item chosen of each set.
+                this.partSays = null;
+                this.problemsDrawn = null;
+                this.composings = {};
+                this.setChosen = {};
                 this.renderNodeByKey = {};    // nodeKey() -> node data for every node in the
                                               // hierarchy tree (not just what's rendered),
                                               // rebuilt each renderFocus()
@@ -1826,7 +1842,7 @@
                 this.panels = mountPanels({
                     host: document.querySelector('.main-content'), world: this.canvas.parentElement,
                     defaultRoot: PAGE_LAYOUT,
-                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', ...knownWindows(SYSTEMS)],
+                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', 'characters', 'set', ...knownWindows(SYSTEMS)],
                     transient: ['control', 'lighting', 'tour', ...KEPT_MACHINES, ...transientWindows(SYSTEMS)],
                     onWorldAlone: (alone) => this.setStatus(this.worldAloneSaid(alone), 'success'),
                 });
@@ -2413,7 +2429,7 @@
                 };
                 this.panels.register('badge', {
                     title: 'Badge', group: 'Part', home: 'column', after: 'selected', open: false,
-                    hint: 'Compose the selected badge as a face or a word, then make it on a printer or the router',
+                    hint: 'Compose the selected badge as a face, a word or an emoji, see what is wrong with it as drawn, then make it on a printer or the router',
                     body: (slot) => {
                         this.badge = mountBadge(slot, {
                             selected: () => {
@@ -2455,7 +2471,16 @@
                                 return { said };
                             },
                             make: (key, kind) => this.makeNow(key, { kind }),
-                            controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
+                            // What the part can be, and what it says of itself as drawn
+                            // at what is staged: the server's answers, kept by the hub.
+                            composing: (ref) => this.composingOf(ref),
+                            setOf: (key) => this.partSaysOf(key)?.set ?? null,
+                            chosen: (key) => this.setChosen[key] ?? 0,
+                            problems: (key) => this.partSaysOf(key)?.problems ?? [],
+                            making: () => this.makingOn(),
+                            setMaking: (name) => this.setMakingOn(name),
+                            pick: (asker) => this.pickCharacter(asker),
+                            controlFor: (field, value, onStage, onPick) => buildParamControl(field, value, { onStage, onPick }),
                             addressOf: (action) => (this.badgeTaught ? this.badgeTaught[action] || null : null),
                             say: (text, kind) => text && this.setStatus(text, kind),
                         });
@@ -2464,9 +2489,82 @@
                         // while the window is in front; brought forward again, it follows
                         // what was selected meanwhile.
                         window.addEventListener('apothecary:selected', () => { if (this.panels.isShown('badge')) this.badge.follow(); });
+                        // What the piece says of itself as drawn, answered again: read.
+                        window.addEventListener('apothecary:part-says', () => { if (this.panels.isShown('badge')) this.badge.refresh(); });
                         this.badge.follow();
                     },
                     onOpen: async () => { await this.badge?.follow(); this.badge?.refresh(); },
+                });
+                // Set (widgets/set.js): a part that is a set of items, its list composed: an
+                // item added, removed, chosen, moved and turned, and the part's own
+                // fields that lay the set out. A window of the Part group in the column,
+                // closed until asked for. It follows the selection as the Badge does.
+                this.set = null;
+                this.panels.register('set', {
+                    title: 'Set', group: 'Part', home: 'column', after: 'badge', open: false,
+                    hint: 'Compose a part that is a set of items: add, remove, choose, move and turn each, and lay them out',
+                    body: (slot) => {
+                        this.set = mountSet(slot, {
+                            selected: () => {
+                                const key = this.selectedName, node = key && this.renderNodeByKey[key];
+                                return node ? { key, ref: node.part_ref || null } : null;
+                            },
+                            editor: async (key) => this.editorAnswers(await badgeEditor(key)),
+                            staged: (key) => {
+                                const target = this.editorTarget;
+                                const stage = target && this.selectedName === key ? this.partStages[target.key] : null;
+                                return stage ? JSON.parse(JSON.stringify(stage.staged)) : null;
+                            },
+                            stage: async (key, name, value) => {
+                                const target = await badgeEditor(key);
+                                if (!target || this.selectedName !== key) return;
+                                this.stageValue(target, name, value);
+                                this.showStaged(target);
+                            },
+                            apply: async (key) => {
+                                const target = await badgeEditor(key);
+                                if (!target || this.selectedName !== key) return { refused: `${key} is not the piece selected: nothing drawn` };
+                                const refused = await this.applyNow(target, key);
+                                if (refused && !refused.includes('nothing is staged')) return { refused };
+                                if (refused) return { said: `${key}: drawn already` };
+                                const said = this.statusEl.textContent;
+                                if (this.statusType === 'error') return { refused: said };
+                                if (this.statusType === 'loading') return { superseded: true, said };
+                                return { said };
+                            },
+                            setOf: (key) => this.partSaysOf(key)?.set ?? null,
+                            chosen: (key) => this.setChosen[key] ?? 0,
+                            choose: (key, place) => this.chooseOfSet(key, place),
+                            problems: (key) => this.partSaysOf(key)?.problems ?? [],
+                            making: () => this.makingOn(),
+                            controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
+                            say: (text, kind) => text && this.setStatus(text, kind),
+                        });
+                        window.apothecarySet = this.set;
+                        window.addEventListener('apothecary:selected', () => { if (this.panels.isShown('set')) this.set.follow(); });
+                        window.addEventListener('apothecary:part-says', async () => { if (this.panels.isShown('set')) { await this.set.follow(); this.set.refresh(); } });
+                        this.set.follow();
+                    },
+                    onOpen: async () => { await this.set?.follow(); this.set?.refresh(); },
+                });
+                // Characters (widgets/characters.js): a font's characters to choose one
+                // from, a window of the Part group in the column, closed until a control
+                // that picks a character asks for one, or ⊞ Windows or the ring opens it.
+                this.characters = null;
+                this.panels.register('characters', {
+                    title: 'Characters', group: 'Part', home: 'column', after: 'badge', open: false,
+                    hint: 'Choose a character of a font by its name: an emoji for a badge, or a letter for its word',
+                    body: (slot) => {
+                        this.characters = mountCharacters(slot, {
+                            fonts: () => fetch(`${BASE_URL}/characters`).then((r) => (r.ok ? r.json() : null)).then((body) => body?.fonts ?? []).catch(() => []),
+                            found: (font, query) => fetch(`${BASE_URL}/characters?${new URLSearchParams({ font, q: query })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            // No control asking: the badge selected takes it, where the
+                            // Badge window is on one.
+                            unasked: async (character) => (this.badge ? this.badge.take(character) : { refused: 'no control asked for a character: press ☺ beside a field, or open the Badge window on a badge' }),
+                            say: (text, kind) => text && this.setStatus(text, kind),
+                        });
+                        window.apothecaryCharacters = this.characters;
+                    },
                 });
                 // ⊞ Windows: drawn afresh each time it opens, so it says which are open.
                 const windowsBody = this.windowsMenuEl.querySelector('.windows-menu-body');
@@ -6594,8 +6692,9 @@
             // too short for its own content once it applied.
             applyWindows(answer) {
                 this.windowsAnswer = answer || null;
-                for (const id of ['motion', 'badge']) this.panels.setApplies(id, this.whyNot(id));
+                for (const id of ['motion', 'badge', 'set']) this.panels.setApplies(id, this.whyNot(id));
                 this.showPartSections();
+                this.askPartSays();
             }
 
             // Why a window does not apply to the piece selected, by the server's answer;
@@ -6909,6 +7008,8 @@
             async refreshStage() {
                 // The Tool says what is staged for its machine's tool, as it changes.
                 if (this.tool) this.tool.redraw();
+                // What the piece says of itself is asked again at what is staged now.
+                this.askPartSaysSoon();
                 const target = this.editorTarget;
                 const summary = this.partEl('#stage-summary');
                 const apply = this.partEl('#apply-btn');
@@ -7293,6 +7394,200 @@
                 const stage = target && this.partStages[target.key];
                 if (!stage) return null;
                 return { fields: stage.modelFields ?? [], applies: stage.says ? stage.applies ?? null : null, staged: { ...stage.staged } };
+            }
+
+            // ---- what a part says of itself as drawn --------------------------------------
+            //
+            // A part that is composed in a window (the badge) says what it can be
+            // (GET /parts/{name}/composing) and what is wrong with it as drawn
+            // (GET /parts/{name}/problems). The second is asked for the piece selected,
+            // at what its editor has staged or else at the variant drawn, and again
+            // whenever that changes. `apothecary:part-says` is said on `window` with the
+            // piece's key when an answer is in, and the windows that list it read it here.
+            // ---- a character chosen ----------------------------------------------------------
+            //
+            // A control that picks a character asks the Characters window for one
+            // (pickCharacter): the window opens on the font asked for, and the character
+            // pressed there is handed to the asker. Parameters' own controls ask through
+            // pickFor, which stages what is handed back as the control's typing stages it.
+            async pickCharacter(asker) {
+                this.panels.open('characters');
+                if (!this.characters) return { refused: 'Characters did not open' };
+                await this.characters.ask(asker);
+                return { said: `Characters: for ${asker.what}` };
+            }
+
+            pickFor(target, field, give) {
+                const stage = this.partStages[target.key];
+                if (!stage) return;
+                const adds = field.picks.startsWith('@');
+                const font = adds ? stage.staged[field.picks.slice(1)] : field.picks;
+                return this.pickCharacter({
+                    font,
+                    what: `${target.label}'s ${field.name}`,
+                    take: (character) => {
+                        if (this.editorTarget?.key !== target.key) return { refused: `${target.label} is no longer the part edited` };
+                        const next = adds ? `${stage.staged[field.name] ?? ''}${character}` : character;
+                        give(next);
+                        this.stageValue(target, field.name, next);
+                        this.showStaged(target);
+                        return { said: `${target.label}: ${field.name} ${next}` };
+                    },
+                });
+            }
+
+            composingOf(ref) {
+                this.composings[ref] ??= fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/composing`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((body) => body?.composing ?? null)
+                    .catch(() => { delete this.composings[ref]; return null; });
+                return this.composings[ref];
+            }
+
+            partSaysOf(key) {
+                return this.partSays && this.partSays.key === key ? this.partSays : null;
+            }
+
+            // What a badge is made on, for which its problems are listed: a printer, the
+            // router, or either as it starts. Kept by this browser.
+            makingOn() {
+                let kept = null;
+                try { kept = localStorage.getItem('apothecary.made-on'); } catch (e) { kept = null; }
+                return kept === 'printer' || kept === 'router' ? kept : 'either';
+            }
+
+            setMakingOn(name) {
+                try { localStorage.setItem('apothecary.made-on', name); } catch (e) { /* not kept */ }
+                this.drawPartProblems();
+                window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key: this.partSays?.key ?? null } }));
+            }
+
+            // What is wrong with the piece selected, drawn on it: each problem's box
+            // outlined on the piece's top, and a mark over it that opens to the problem's
+            // words. Those of the machine the badge is made on, and of either (shownFor).
+            // A problem with no place of its own, a piece larger than its bed, is listed
+            // and not drawn. The part's frame has its box's front-left-bottom corner as
+            // its origin, x across, y deep and z up; the mesh is that turned to three.js's
+            // axes and centred (loadSTLMesh), so a place is read off the mesh's own box.
+            drawPartProblems() {
+                this.clearPartProblems();
+                const said = this.partSays, mesh = said ? this.meshByName[said.key] : null;
+                if (!mesh || mesh.userData.isPlaceholder) return;
+                const shown = said.problems.filter((p) => p.where && shownFor(p, this.makingOn()));
+                const chosen = said.set ? said.set.items[Math.min(this.setChosen[said.key] ?? 0, said.set.items.length - 1)] : null;
+                if (!shown.length && !chosen) return;
+                const geometry = mesh.geometry;
+                if (!geometry.boundingBox) geometry.computeBoundingBox();
+                const box = geometry.boundingBox;
+                const at = (x, y) => new THREE.Vector3(box.min.x + x, box.max.y + PROBLEM_LIFT, box.max.z - y);
+                const group = new THREE.Group();
+                group.name = 'part-problems';
+                const marks = [];
+                // The item of a set chosen in the Set window, or by a click: its box
+                // outlined in the Part's colour.
+                if (chosen) {
+                    const [x0, y0] = chosen.min, [x1, y1] = chosen.max;
+                    const line = new THREE.LineLoop(
+                        new THREE.BufferGeometry().setFromPoints([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]),
+                        new THREE.LineBasicMaterial({ color: CHOSEN_COLOR, depthTest: false, transparent: true }),
+                    );
+                    line.renderOrder = 6;
+                    line.userData.chosen = chosen.index;
+                    group.add(line);
+                }
+                shown.forEach((problem, n) => {
+                    const [x0, y0] = problem.where.min, [x1, y1] = problem.where.max;
+                    const line = new THREE.LineLoop(
+                        new THREE.BufferGeometry().setFromPoints([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]),
+                        new THREE.LineBasicMaterial({ color: PROBLEM_COLOR, depthTest: false, transparent: true }),
+                    );
+                    line.renderOrder = 6;
+                    line.userData.problem = problem.kind;
+                    group.add(line);
+                    const mark = `problem:${said.key}:${n}`;
+                    const [mx, my] = problem.where.at;
+                    const el = this.anchors.badge(mark, () => mesh.localToWorld(at(mx, my)), { className: 'problem-mark', ignore: (m) => m === mesh });
+                    el.dataset.path = said.key;
+                    el.dataset.kind = problem.kind;
+                    this.anchors.say(mark, { icon: '⚠', words: `${esc(problem.says)}${problem.machine ? ` <span class="sub">the ${esc(problem.machine)}'s</span>` : ''}` });
+                    marks.push(mark);
+                });
+                mesh.add(group);
+                this.problemsDrawn = { key: said.key, mesh, group, marks };
+                this.invalidate();
+            }
+
+            // An item of a set chosen: by the Set window, or by a click on it in the world.
+            chooseOfSet(key, place) {
+                if ((this.setChosen[key] ?? 0) === place) return;
+                this.setChosen[key] = place;
+                if (this.partSays?.key !== key) return;
+                this.drawPartProblems();
+                window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key } }));
+            }
+
+            // The item of the set selected that a point in the world lies on, by the
+            // boxes the part says its items stand in; null for none, or for no set.
+            itemOfSetAt(key, point) {
+                const said = this.partSaysOf(key), mesh = this.meshByName[key];
+                if (!said?.set || !mesh || !point) return null;
+                const geometry = mesh.geometry;
+                if (!geometry.boundingBox) geometry.computeBoundingBox();
+                const box = geometry.boundingBox, local = mesh.worldToLocal(point.clone());
+                const x = local.x - box.min.x, y = box.max.z - local.z;
+                const hit = said.set.items.find((item) => x >= item.min[0] && x <= item.max[0] && y >= item.min[1] && y <= item.max[1]);
+                return hit ? hit.index : null;
+            }
+
+            clearPartProblems() {
+                const drawn = this.problemsDrawn;
+                if (!drawn) return;
+                this.problemsDrawn = null;
+                drawn.mesh.remove(drawn.group);
+                disposeDeep(drawn.group);
+                for (const mark of drawn.marks) this.anchors.remove(mark);
+                this.invalidate();
+            }
+
+            askPartSaysSoon() {
+                clearTimeout(this._saysTimer);
+                this._saysTimer = setTimeout(() => this.askPartSays(), VALIDATE_QUIET_MS);
+            }
+
+            async askPartSays() {
+                clearTimeout(this._saysTimer);
+                const key = this.selectedName, node = key ? this.renderNodeByKey[key] : null;
+                const ref = node?.part_ref || null;
+                const said = () => {
+                    this.drawPartProblems();
+                    window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key: this.partSays?.key ?? null } }));
+                };
+                // Asked for a piece the Badge window applies to, once the server has said so.
+                if (!ref || this.windowsFor !== this.windowsAsked || this.whyNot('badge')) {
+                    if (this.partSays) { this.partSays = null; said(); }
+                    return;
+                }
+                const target = this.editorTarget;
+                const stage = target && this.editorOpenFor === key ? this.partStages[target.key] : null;
+                const variant = this.variantByPart?.[ref] || null;
+                const query = new URLSearchParams(stage ? { params: JSON.stringify(stage.staged) } : variant ? { variant } : {});
+                const asked = `${key}|${query}`;
+                if (this.partSays?.asked === asked) return;
+                const ask = (what, q) => fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/${what}?${q}`)
+                    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+                // A part that is a set is asked where each of its items stands, at what
+                // is staged, or at its own numbers with no editor open on it.
+                const [got, set] = await Promise.all([
+                    ask('problems', query),
+                    this.whyNot('set') ? null : ask('set', new URLSearchParams(stage ? { params: JSON.stringify(stage.staged) } : {})),
+                ]);
+                // Another piece selected meanwhile: its own asking answers for it.
+                if (this.selectedName !== key) return;
+                // Values the part refuses have no problems read from them: the last
+                // answer stands, and Parameters says what is refused.
+                if (!got) return;
+                this.partSays = { key, ref, asked, problems: got.problems ?? [], set: set?.set ?? null };
+                said();
             }
 
             // Part › Apply: what the editor has staged, checked now rather than once
@@ -7734,6 +8029,7 @@
                         for (const field of ordered) {
                             const wrap = buildParamControl(field, stage.staged[field.name], {
                                 onStage: (name, value) => this.stageValue(target, name, value),
+                                onPick: (field, give) => this.pickFor(target, field, give),
                             });
                             this.paramControls[field.name] = wrap;
                             host.appendChild(wrap);
@@ -7939,6 +8235,7 @@
                 for (const field of fields) {
                     const wrap = buildParamControl(field, this.shownValue(field, stage.staged[field.name]), {
                         onStage: (name, value) => this.stageValue(target, name, value),
+                                onPick: (field, give) => this.pickFor(target, field, give),
                     });
                     this.markTied(wrap, field);
                     this.paramControls[field.name] = wrap;
@@ -12620,7 +12917,7 @@
                 const piece = own(intersects[0]) && intersects.find((h) => h.object.userData.key && !own(h));
                 const hit = (piece || intersects[0]).object;
                 const pick = this.pictureMarks.picked(hit);
-                return pick ? { pick } : { key: hit.userData.key };
+                return pick ? { pick } : { key: hit.userData.key, point: (piece || intersects[0]).point };
             }
 
             // What is drawn under the pointer, nearest first: the meshes and the marks a
@@ -12748,7 +13045,13 @@
                 if (this.measureOn()) { this.measureClick(event); return; }
                 const hit = this.raycastPick(event);
                 if (!hit) { this.deselect(); return; }
-                if (!hit.pick) { this.selectChild(hit.key); return; }
+                if (!hit.pick) {
+                    // A click on an item of the set selected chooses it.
+                    const item = this.selectedName === hit.key ? this.itemOfSetAt(hit.key, hit.point) : null;
+                    if (item !== null) { this.chooseOfSet(hit.key, item); return; }
+                    this.selectChild(hit.key);
+                    return;
+                }
                 const { host, view, index } = hit.pick;
                 this.selectPlace(host);
                 if (index !== null && this.pictureMarks.choose(view, index)) this.renderSelectedPanel();
@@ -13255,6 +13558,8 @@
                 realMesh.userData.key = key;
                 this.scene.add(realMesh);
                 this.meshByName[key] = realMesh;
+                // Its problems were drawn on the mesh this one replaces: drawn on this one.
+                if (this.partSays?.key === key) this.drawPartProblems();
                 this.colorMesh(key, node);
                 // The selection's arrows follow it onto its real mesh, where it wears any.
                 if (this.selectedName === key && this.movedByHand(key)) this.showHandles(realMesh);
@@ -13820,7 +14125,9 @@
                     viewer.panels.open('badge');
                     await viewer.badge.follow();
                     const verb = action.slice('part:badge:'.length);
-                    const done = verb === 'open' ? { said: `${path}'s Badge window: a face or the word, then ⚒ Print or ⚒ Cut` } : await viewer.badge.act(verb);
+                    const done = verb === 'open' ? { said: `${path}'s Badge window: a face, a word or an emoji, then ⚒ Print or ⚒ Cut` } : await viewer.badge.act(verb);
+                    // ⚒ Print and ⚒ Cut say what they did themselves, as ⚒ Make does.
+                    if (verb.startsWith('make:') && !done.refused) return;
                     if (done.refused) refuse(done.refused); else if (!done.superseded) viewer.setStatus(`${done.said}${tail}`, 'success');
                     return;
                 }
@@ -14087,8 +14394,10 @@
             viewer.motionTaught = addresses(ring);
             // The Badge window's faces and word are the cells of Part › View › Badge.
             viewer.badgeTaught = viewer.motionTaught;
-            for (const el of document.querySelectorAll('.badge-face[data-face]')) pairs.push([el, el.dataset.face === 'word' ? 'part:badge:word' : `part:badge:face:${el.dataset.face}`]);
-            for (const el of document.querySelectorAll('.badge-size[data-size]')) pairs.push([el, `part:badge:size:${el.dataset.size}`]);
+            for (const el of document.querySelectorAll('.badge-face[data-face]')) pairs.push([el, `part:badge:face:${el.dataset.face}`]);
+            for (const el of document.querySelectorAll('.badge-kind[data-kind="word"]')) pairs.push([el, 'part:badge:word']);
+            for (const el of document.querySelectorAll('.badge-kind[data-kind="emoji"]')) pairs.push([el, 'part:badge:emoji']);
+            for (const el of document.querySelectorAll('.badge-make[data-make]')) pairs.push([el, `part:badge:make:${el.dataset.make}`]);
             for (const [selector, action] of MOTION_VERBS) for (const el of document.querySelectorAll(selector)) pairs.push([el, action]);
             // The Preset drop-down is Part › Presets, the ring of the part's presets; the
             // Stream Deck +'s Open Deck, its ring's Deck.

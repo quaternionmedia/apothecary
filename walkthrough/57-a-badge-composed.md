@@ -4,21 +4,47 @@
 loop) and `apothecary test run` run this page as a doctest. Every value shown is the
 value the run computed, and a run that computes another fails here.
 
-A badge is a face or a word engraved in a plate (`parts/badge`). A face is drawn after
-its emoji from circles and strokes, and a printer prints it or the router cuts it. A
-word is in a font, and a printer prints it. In the page a badge is composed in the Badge
+A badge is a face, a word or an emoji engraved in a plate (`parts/badge`). A face is
+drawn after its emoji from circles and strokes, and a printer prints it or the router
+cuts it. A word is in a font, and a printer prints it. An emoji is the font's own
+outline, printed or cut along its edges. In the page a badge is composed in the Badge
 window and handed to a machine by ⚒ Print or ⚒ Cut, the tour's *Compose a badge*. This
 page takes the same part at the command line.
 [parts/badge/README.md](../parts/badge/README.md) is the part's reference, and
 [docs/cam.md](../docs/cam.md) the router's.
 
+## What the Badge window reads
+
+The Badge window holds no table of the badge. It asks the part what a badge can be, and
+draws its buttons and its fields from the answer, which `GET /parts/badge/composing`
+serves. Each kind names the fields the window leads with, and whether the router cuts
+it:
+
+    >>> from apothecary.projects.parts.badge import DEFAULT
+    >>> said = DEFAULT.composing()
+    >>> for kind in said["kinds"]:
+    ...     how = "cut" if kind["cut"] else "printed alone"
+    ...     print(kind["name"], "|", kind["label"], "|", ", ".join(kind["shown"]), "|", how)
+    face | 🙂 Face | diameter, tool, hang_hole | cut
+    emoji | 🤖 Emoji | emoji, diameter, hang_hole | cut
+    word | ✎ Word | text, font, text_size, width, height, hang_hole | printed alone
+    >>> [face["emoji"] for face in said["faces"]], [size["name"] for size in said["sizes"]]
+    (['😮', '🙂', '😐', '😉', '🙁', '😀'], ['tiny', 'small', 'medium', 'large'])
+
+An emoji is chosen in the Characters window, which lists the font's characters and finds
+one by the words of its Unicode name. ☺ beside the badge's emoji opens it:
+
+    >>> from apothecary import characters
+    >>> [(c["character"], c["name"]) for c in characters.found("Noto Emoji", "rocket")["characters"]]
+    [('🚀', 'rocket')]
+
 ## A face or the word: its presets
 
-The Badge window's buttons choose one of six faces or the word. They are the part's
+Six faces and the word are the part's
 presets too, each its numbers over the part's defaults, and `apothecary parts info
 badge` lists them.
 
-    >>> from apothecary.projects.parts.badge import DEFAULT, FONTS, PRESETS
+    >>> from apothecary.projects.parts.badge import FONTS, PRESETS
     >>> for name, preset in PRESETS.items():
     ...     print(name, "|", preset.label, "|", preset.params)
     open | 😮 Open | {'kind': 'face', 'face': 'open'}
@@ -164,7 +190,10 @@ A word wider than its plate is drawn running off it, and said with both widths:
     the word is 299.2 mm wide and runs off its plate, 120 mm wide
 
 `apothecary parts problems badge -p diameter=12` says the same at the command line, and
-`GET /parts/badge/problems` serves it. A badge with problems is still made. What the
+`GET /parts/badge/problems` serves it. The Badge window lists it for what is staged,
+outlines the fields a problem names, and the world draws each problem's box on the
+piece with a ⚠ mark over it. A badge with problems is still made, and the Print
+or Cut window it goes to says the problems of that machine again. What the
 router refuses so that a tool does not break stays refused, as above.
 
 ## Who makes it

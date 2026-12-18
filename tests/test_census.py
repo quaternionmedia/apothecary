@@ -14,7 +14,7 @@ STATIC = census.TEMPLATES.parent / "apothecary" / "static"
 # The viewer's controls of its own: a change that adds one raises this; one that removes
 # one may lower it. `uv run apothecary census` lists them, and docs/census.md says what
 # is counted, how each is classified and how the ceiling and the share's floor move.
-VIEWER_CEILING = 351
+VIEWER_CEILING = 360
 
 
 def test_the_viewer_stays_under_its_ceiling():
@@ -382,7 +382,7 @@ def test_the_viewers_ring_backed_share_is_at_least_its_floor():
     `apothecary census` gives the share."""
     taken = census.take()
     own, backed = len(taken.controls_of_its_own()), len(taken.ring_backed())
-    assert backed / own >= 224 / 351, f"{backed} of {own} ring-backed"
+    assert backed / own >= 224 / 360, f"{backed} of {own} ring-backed"
 
 
 def test_motions_controls_are_each_a_cell_a_moving_parts_ring_really_produces():
@@ -435,10 +435,15 @@ def test_the_badge_s_controls_are_each_a_cell_its_ring_really_produces():
     mine = [f for f in taken.found if f.source == "badge.js"]
     assert sorted(f.name for f in mine if f.how == "markup") == [
         "badge-face",
+        "badge-kind",
         "badge-make",
+        "badge-making",
         "badge-size",
     ]
-    assert all(f.surface == census.WIDGET and f.ring_action for f in mine), mine
+    # What it is made on changes what is listed and nothing of the badge: no cell.
+    assert all(f.surface == census.WIDGET for f in mine), mine
+    # Nor a size: its four buttons are the window's alone.
+    assert sorted(f.name for f in mine if not f.ring_action) == ["badge-making", "badge-size"], mine
     universe = create_universe_site()
     on = Context(pointing=Pointing.NODE, targets=["badge"])
     produced = set()
@@ -453,8 +458,10 @@ def test_the_badge_s_controls_are_each_a_cell_its_ring_really_produces():
     walk(resolve(on, universe, picture=PictureContext(part=PartSeen(badge=True))).options)
     assert {f"part:badge:face:{face}" for face in FACES} | {"part:badge:word"} <= produced
     assert census.RING_BACKED["badge-face"] in produced
-    assert census.RING_BACKED["badge-size"] in produced
-    assert census.RING_BACKED["badge-make"] == census.RING_BACKED["make-here"]
+    assert census.RING_BACKED["badge-kind"] in produced
+    assert census.RING_BACKED["badge-make"] in produced
+    assert {"part:badge:emoji", "part:badge:make:router"} <= produced
+    assert not [a for a in produced if a.startswith("part:badge:size")]
     produced.clear()
     walk(resolve(on, universe, picture=PictureContext(part=PartSeen())).options)
     assert not [a for a in produced if a.startswith("part:badge")]

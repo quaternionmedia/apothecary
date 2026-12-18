@@ -128,9 +128,14 @@ class Params(BaseModel):
         max_length=4,
         description="The emoji, on an emoji's round plate",
         examples=["🚀"],
+        json_schema_extra={"picks": emoji_outline.NAME},
     )
     text: str = Field(
-        "HELLO", min_length=1, max_length=24, description="The word, on a word's plate"
+        "HELLO",
+        min_length=1,
+        max_length=24,
+        description="The word, on a word's plate",
+        json_schema_extra={"picks": "@font"},
     )
     font: FontName = Field("Liberation Sans:style=Bold", description="The word's font")
     diameter: float = Field(
@@ -276,6 +281,52 @@ class Refused(ValueError):
     """A badge the router does not cut, saying why."""
 
 
+# Why the router does not cut a word (``cuts``), said wherever a word is offered to it.
+WORD_NOT_CUT = (
+    "a word is printed, not cut: its letters are a font's outlines, which the router's "
+    "one end mill cannot follow -- choose a face to cut, or make the word on a printer"
+)
+# The fields a surface composing a badge leads with, by kind: the rest of the kind's are
+# set in Parameters.
+LED_WITH: Dict[str, Tuple[str, ...]] = {
+    "face": ("diameter", "tool", "hang_hole"),
+    "emoji": ("emoji", "diameter", "hang_hole"),
+    "word": ("text", "font", "text_size", "width", "height", "hang_hole"),
+}
+# Each kind, as a control surface names it.
+KIND_LABELS: Dict[str, str] = {"face": "🙂 Face", "word": "✎ Word", "emoji": "🤖 Emoji"}
+
+
+def composing() -> Dict[str, Any]:
+    """What a badge can be, for a surface that composes one and holds no table of its
+    own: each kind with the fields that apply to it (``OF_KIND``, with those of every
+    kind), those of them it leads with (``LED_WITH``) and whether the router cuts it; each face with its emoji and its words; each
+    size by name with the numbers ``sized`` gives it; the fonts a word is drawn in; and
+    an emoji's share of its plate."""
+    return {
+        "part": "badge",
+        "kinds": [
+            {
+                "name": kind,
+                "label": KIND_LABELS[kind],
+                "fields": [*OF_EVERY_KIND, *fields],
+                "shown": list(LED_WITH[kind]),
+                "cut": kind != "word",
+                "not_cut": WORD_NOT_CUT if kind == "word" else None,
+            }
+            for kind, fields in OF_KIND.items()
+        ],
+        "faces": [
+            {"name": face, "emoji": emoji, "words": FACE_WORDS[face]}
+            for face, emoji in FACES.items()
+        ],
+        "sizes": [{"name": name, **sized(across)} for name, across in SIZES.items()],
+        "sized_for": "face",
+        "fonts": list(FONTS),
+        "emoji_share": EMOJI,
+    }
+
+
 def badge_of(p: Params) -> Badge:
     """The badge the fields say: one mark on one plate. A face is as wide as its round
     plate; an emoji is ``EMOJI`` of its round plate across; a word stands in the middle
@@ -338,6 +389,10 @@ class BadgePart(BasePart):
     def get_bounds(self, params: Optional[Dict] = None) -> BoundingBox3D:
         return badge_of(Params(**(params or {}))).bounds()
 
+    def composing(self, params: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+        """What a badge can be (``composing``): the same whatever its numbers."""
+        return composing()
+
     def problems(
         self,
         params: Optional[Mapping[str, Any]] = None,
@@ -389,11 +444,7 @@ class BadgePart(BasePart):
         p = Params(**(params or {}))
         tool = Tool(diameter=p.tool, label=f"{p.tool:g} mm two-flute end mill")
         if p.kind == "word":
-            raise Refused(
-                "a word is printed, not cut: its letters are a font's outlines, which the "
-                "router's one end mill cannot follow -- choose a face to cut, or make the word "
-                "on a printer"
-            )
+            raise Refused(WORD_NOT_CUT)
         if p.kind == "emoji":
             return self._emoji_cuts(p, tool)
         if abs(p.stroke - tool.diameter) > 1e-6:

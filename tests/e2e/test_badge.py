@@ -1,9 +1,10 @@
-"""The Badge window: parts/badge composed in the page, a face or the word picked, the
-word typed, and the badge drawn made on a machine (apothecary/static/widgets/badge.js).
+"""The Badge window: parts/badge composed in the page, a face, the word or an emoji
+picked, the word typed, what is wrong with it as drawn listed, and the badge drawn made
+on a machine (apothecary/static/widgets/badge.js).
 
 In the universe, where every part stands, the badge selected and ⊞ Windows › Badge
-opened: its six faces and the word, each a cell of its ring's Part › View › Badge,
-staged in its editor and drawn at once; the word's text, font and size the Parameters
+opened: its three kinds and six faces, read from the server, a face and the word each a
+cell of its ring's Part › View › Badge, staged in its editor and drawn at once; the word's text, font and size the Parameters
 window's own controls, staged there too and drawn once they rest; ⚒ Cut greyed for a
 word, in the part's own words; ⚒ Print and ⚒ Cut taking the badge drawn to the garage,
 its printer's or router's window, as ⚒ Make does, the Machine view laid out round it; and
@@ -19,6 +20,7 @@ from __future__ import annotations
 import re
 
 import pytest
+import rings
 import windows
 from garage import row, select, to_site
 from playwright.sync_api import Page, expect
@@ -79,7 +81,7 @@ def test_a_face_picked_is_staged_and_drawn_and_its_button_says_its_ring_cell(pag
     page.on("pageerror", lambda error: errors.append(str(error)))
     window = _badge_window(page, url)
     faces = window.locator(".badge-face")
-    expect(faces).to_have_count(7)
+    expect(faces).to_have_count(6)
     assert faces.evaluate_all("(b) => b.map((x) => x.dataset.face)") == [
         "open",
         "smile",
@@ -87,8 +89,16 @@ def test_a_face_picked_is_staged_and_drawn_and_its_button_says_its_ring_cell(pag
         "wink",
         "frown",
         "grin",
-        "word",
     ]
+    # The kinds, the faces and the sizes are the server's answer of what a badge can be.
+    served = page.evaluate("() => fetch('/parts/badge/composing').then((r) => r.json())")
+    kinds = window.locator(".badge-kind")
+    assert kinds.evaluate_all("(b) => b.map((x) => x.dataset.kind)") == [
+        kind["name"] for kind in served["composing"]["kinds"]
+    ]
+    assert [face["name"] for face in served["composing"]["faces"]] == faces.evaluate_all(
+        "(b) => b.map((x) => x.dataset.face)"
+    )
     expect(window.locator(".badge-face[data-face='smile']")).to_have_attribute(
         "aria-pressed", "true"
     )
@@ -119,15 +129,18 @@ def test_the_word_is_typed_drawn_and_greyed_for_the_router_in_the_part_s_words(
     errors: list = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     window = _badge_window(page, url)
-    window.locator(".badge-face[data-face='word']").click()
+    window.locator(".badge-kind[data-kind='word']").click()
     expect(page.locator("#status")).to_contain_text("badge: the word drawn", timeout=DRAWN_MS)
     for field in ("text", "font", "text_size"):
         expect(window.locator(f".badge-fields .param[data-field='{field}']")).to_be_visible()
     cut = window.locator(".badge-make[data-make='router']")
     expect(cut).to_be_disabled()
+    # The part's refusal, then the address of ⚒ Cut's cell once the ring is resolved.
     expect(cut).to_have_attribute(
         "title",
-        "Disabled: a word is printed, not cut: its letters are a font's outlines, which the router's one end mill cannot follow -- choose a face to cut, or make the word on a printer",
+        re.compile(
+            r"^Disabled: a word is printed, not cut: its letters are a font's outlines, which the router's one end mill cannot follow -- choose a face to cut, or make the word on a printer( · ⌗\d+)?$"
+        ),
     )
     expect(window.locator(".badge-make[data-make='printer']")).to_be_enabled()
     before = page.evaluate(VARIANT)
@@ -587,7 +600,7 @@ def test_the_tour_on_compose_a_badge_goes_on_to_print_a_part_when_print_is_press
     page.evaluate("() => window.apothecaryTourPop.openOn('compose', 'pick')")
     page.wait_for_function("() => window.fractalViewer.siteName === 'apothecary'", timeout=20000)
     window = windows.panel(page, "badge")
-    window.locator(".badge-face[data-face='word']").click()
+    window.locator(".badge-kind[data-kind='word']").click()
     expect(page.locator("#status")).to_contain_text("badge: the word drawn", timeout=DRAWN_MS)
     page.wait_for_function(VARIANT, timeout=DRAWN_MS)
     variant = page.evaluate(VARIANT)
@@ -615,7 +628,7 @@ def test_print_takes_the_word_drawn_to_the_garage_s_printer_and_slices_it(page: 
     errors: list = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     window = _badge_window(page, url)
-    window.locator(".badge-face[data-face='word']").click()
+    window.locator(".badge-kind[data-kind='word']").click()
     expect(page.locator("#status")).to_contain_text("badge: the word drawn", timeout=DRAWN_MS)
     page.wait_for_function(VARIANT, timeout=DRAWN_MS)
     variant = page.evaluate(VARIANT)
@@ -629,3 +642,255 @@ def test_print_takes_the_word_drawn_to_the_garage_s_printer_and_slices_it(page: 
         f"badge (the variant {variant[:8]}) sliced"
     )
     assert errors == [], errors
+
+
+def _typed(window, field: str, value: str) -> None:
+    """A number typed into one of the Badge window's own controls."""
+    box = window.locator(f".badge-fields .param[data-field='{field}'] input.param-number")
+    box.click()
+    box.press("Control+a")
+    box.press_sequentially(value, delay=40)
+
+
+@pytest.mark.e2e
+def test_an_emoji_is_a_kind_with_its_own_fields_and_is_the_badge_drawn(page: Page, url: str):
+    """🤖 Emoji pressed stages the kind and draws it: the window reads as an emoji and
+    not as the face it last was, shows the emoji's own fields and none of a face's, and
+    a face pressed after it keeps the emoji staged."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    window = _badge_window(page, url)
+    window.locator(".badge-kind[data-kind='emoji']").click()
+    expect(page.locator("#status")).to_contain_text("badge: the emoji 🤖 drawn", timeout=DRAWN_MS)
+    page.wait_for_function(VARIANT, timeout=DRAWN_MS)
+    state = page.evaluate(STATE)
+    assert (state["kind"], state["chosen"]) == ("emoji", "emoji")
+    expect(window.locator(".badge-what")).to_contain_text("the emoji 🤖")
+    expect(window.locator(".badge-kind[data-kind='emoji']")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(window.locator(".badge-face")).to_have_count(0)
+    expect(window.locator(".badge-size")).to_have_count(0)
+    shown = window.locator(".badge-fields .param").evaluate_all(
+        "(all) => all.map((x) => x.dataset.field)"
+    )
+    served = page.evaluate("() => fetch('/parts/badge/composing').then((r) => r.json())")
+    (emoji,) = [kind for kind in served["composing"]["kinds"] if kind["name"] == "emoji"]
+    assert shown == emoji["shown"] and "emoji" in shown and "tool" not in shown
+    expect(window.locator(".badge-make[data-make='router']")).to_be_enabled()
+    window.locator(".badge-kind[data-kind='face']").click()
+    expect(page.locator("#status")).to_contain_text("badge: the face smile drawn", timeout=DRAWN_MS)
+    assert page.evaluate(STATE)["staged"]["emoji"] == "🤖"
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_what_is_wrong_is_listed_its_control_outlined_and_cleared_by_the_number(
+    page: Page, url: str
+):
+    """A face made small by its diameter alone keeps its strokes: the window lists what
+    the part says is wrong, as the server answers it for what is staged, and outlines
+    the control a problem names. Nothing is refused: the badge is drawn all the same.
+    The diameter put back, the list is empty and nothing is outlined."""
+    window = _badge_window(page, url)
+    expect(window.locator(".badge-problem")).to_have_count(0)
+    before = page.evaluate(VARIANT)
+    _typed(window, "diameter", "24")
+    expect(window.locator(".badge-problem[data-kind='heavy']").first).to_be_visible(timeout=20000)
+    staged = page.evaluate(STATE)["staged"]
+    assert staged["diameter"] == 24
+    served = page.evaluate(
+        "(staged) => fetch('/parts/badge/problems?params=' + encodeURIComponent(JSON.stringify(staged)))"
+        ".then((r) => r.json())",
+        staged,
+    )
+    assert [p["kind"] for p in served["problems"]].count("heavy") == 3
+    listed = window.locator(".badge-problem").all_inner_texts()
+    assert len(listed) == len(served["problems"])
+    for line, problem in zip(listed, served["problems"], strict=True):
+        assert problem["says"] in line
+    expect(window.locator(".badge-fields .param[data-field='diameter']")).to_have_class(
+        re.compile(r"\bhas-problem\b")
+    )
+    expect(window.locator(".badge-fields .param[data-field='hang_hole']")).not_to_have_class(
+        re.compile(r"\bhas-problem\b")
+    )
+    # Drawn as asked, problems and all.
+    page.wait_for_function(
+        f"(before) => ({VARIANT})() && ({VARIANT})() !== before", arg=before, timeout=DRAWN_MS
+    )
+    expect(window.locator(".badge-make[data-make='printer']")).to_be_enabled()
+    expect(window.locator(".badge-make[data-make='router']")).to_be_enabled()
+    _typed(window, "diameter", "80")
+    expect(window.locator(".badge-problem")).to_have_count(0, timeout=20000)
+    expect(window.locator(".badge-fields .param.has-problem")).to_have_count(0)
+
+
+@pytest.mark.e2e
+def test_a_router_s_problem_is_not_listed_for_a_badge_made_on_a_printer(page: Page, url: str):
+    """Every emoji starts with a problem that is the router's alone. Made on either
+    machine it is listed, saying whose it is; made on a printer it is not; made on the
+    router it is. The choice is kept over a reload."""
+    window = _badge_window(page, url)
+    window.locator(".badge-kind[data-kind='emoji']").click()
+    expect(page.locator("#status")).to_contain_text("badge: the emoji 🤖 drawn", timeout=DRAWN_MS)
+    fine = window.locator(".badge-problem[data-kind='too_fine']")
+    expect(fine).to_have_count(1, timeout=20000)
+    expect(fine).to_contain_text("the router's")
+    expect(window.locator(".badge-making[data-making='either']")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    window.locator(".badge-making[data-making='printer']").click()
+    expect(window.locator(".badge-problem")).to_have_count(0)
+    assert page.evaluate(STATE)["problems"] == []
+    window.locator(".badge-making[data-making='router']").click()
+    expect(fine).to_have_count(1)
+    window.locator(".badge-making[data-making='printer']").click()
+    page.reload()
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    assert page.evaluate("() => window.fractalViewer.makingOn()") == "printer"
+    page.evaluate("() => localStorage.removeItem('apothecary.made-on')")
+
+
+DRAWN_ON = """() => {
+    const v = window.fractalViewer, d = v.problemsDrawn;
+    if (!d || d.mesh !== v.meshByName.badge) return null;
+    const g = d.mesh.geometry, at = g.attributes.position;
+    g.computeBoundingBox();
+    const b = g.boundingBox, floor = b.max.y - 2;
+    // The engraved floor's vertices in the front half of the plate: the mouth's.
+    const mouth = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+    for (let i = 0; i < at.count; i++) {
+        if (Math.abs(at.getY(i) - floor) > 0.01 || at.getZ(i) <= 0) continue;
+        mouth.x0 = Math.min(mouth.x0, at.getX(i)); mouth.x1 = Math.max(mouth.x1, at.getX(i));
+        mouth.z0 = Math.min(mouth.z0, at.getZ(i)); mouth.z1 = Math.max(mouth.z1, at.getZ(i));
+    }
+    const lines = d.group.children.map((line) => {
+        const p = line.geometry.attributes.position, xs = [], zs = [];
+        for (let i = 0; i < p.count; i++) { xs.push(p.getX(i)); zs.push(p.getZ(i)); }
+        return { kind: line.userData.problem, over: p.getY(0) - b.max.y,
+                 x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+    });
+    const marks = [...document.querySelectorAll('.world-badge.problem-mark')].map((el) => el.querySelector('.badge-words').textContent);
+    return { mouth, lines, marks };
+}"""
+
+
+@pytest.mark.e2e
+def test_each_problem_is_drawn_on_the_piece_where_the_part_says_it_is(page: Page, url: str):
+    """A face's heavy strokes: each problem listed has its box outlined on the piece, just
+    over its top, and a mark with its words. The box of the strokes is where the mesh
+    itself has the mouth engraved, so a place the part says in its own frame is drawn at
+    that place on the piece. Made on a printer, the router's box and mark go. The
+    diameter put back, nothing is drawn."""
+    window = _badge_window(page, url)
+    assert page.evaluate("() => window.fractalViewer.problemsDrawn") is None
+    before = page.evaluate(VARIANT)
+    _typed(window, "diameter", "24")
+    page.wait_for_function(
+        f"(before) => ({VARIANT})() && ({VARIANT})() !== before", arg=before, timeout=DRAWN_MS
+    )
+    page.wait_for_function(f"() => ({DRAWN_ON})() !== null", timeout=20000)
+    drawn = page.evaluate(DRAWN_ON)
+    listed = window.locator(".badge-problem").all_inner_texts()
+    assert len(drawn["lines"]) == len(drawn["marks"]) == len(listed) == 4
+    assert [line["kind"] for line in drawn["lines"]] == ["heavy", "heavy", "heavy", "too_fine"]
+    for words, line in zip(drawn["marks"], listed, strict=True):
+        assert words.split(" the router's")[0].strip() in line
+    strokes, mouth = drawn["lines"][0], drawn["mouth"]
+    for edge in ("x0", "x1", "z0", "z1"):
+        assert strokes[edge] == pytest.approx(mouth[edge], abs=0.3), (edge, strokes, mouth)
+    assert all(0 < line["over"] < 0.5 for line in drawn["lines"])
+    window.locator(".badge-making[data-making='printer']").click()
+    made_on_a_printer = page.evaluate(DRAWN_ON)
+    assert [line["kind"] for line in made_on_a_printer["lines"]] == ["heavy"] * 3
+    assert len(made_on_a_printer["marks"]) == 3
+    window.locator(".badge-making[data-making='either']").click()
+    _typed(window, "diameter", "80")
+    page.wait_for_function("() => window.fractalViewer.problemsDrawn === null", timeout=20000)
+    expect(page.locator(".world-badge.problem-mark")).to_have_count(0)
+
+
+@pytest.mark.e2e
+def test_the_ring_s_emoji_cell_asks_characters_and_print_and_cut_are_cells(page: Page, url: str):
+    """Part › View › Badge's first cell holds Open, 🤖 Emoji, ⚒ Print and ⚒ Cut, and no
+    size. Emoji pressed there stages the emoji's kind and opens Characters asking for the
+    badge's emoji. The window's own buttons wear the cells' addresses."""
+    window = _badge_window(page, url)
+    rings.open_on_row(page, BADGE)
+    address = rings.press(page, "Part", "View", "Badge", "Badge")
+    assert rings.labels(page) == ["Open", "🤖 Emoji", "⚒ Print", "⚒ Cut"]
+    address += rings.press(page, "🤖 Emoji")
+    page.wait_for_function(f"() => ({STATE})().kind === 'emoji'", timeout=DRAWN_MS)
+    characters = windows.panel(page, "characters")
+    expect(characters.locator(".characters-for")).to_have_text("For badge's emoji.", timeout=20000)
+    windows.from_the_windows_menu(page, "badge")
+    page.wait_for_function(
+        "() => /⌗\\d+/.test(document.querySelector(\".badge-kind[data-kind='emoji']\").title)",
+        timeout=20000,
+    )
+    emoji = window.locator(".badge-kind[data-kind='emoji']").get_attribute("title")
+    assert emoji.endswith(f"⌗{address}"), (emoji, address)
+    for machine in ("printer", "router"):
+        title = window.locator(f".badge-make[data-make='{machine}']").get_attribute("title")
+        assert re.search(r"⌗\d+$", title), title
+    sizes = window.locator(".badge-size")
+    expect(sizes).to_have_count(0)
+    window.locator(".badge-kind[data-kind='face']").click()
+    expect(page.locator("#status")).to_contain_text("drawn", timeout=DRAWN_MS)
+    expect(window.locator(".badge-size")).to_have_count(4)
+    assert "⌗" not in window.locator(".badge-size[data-size='small']").get_attribute("title")
+
+
+@pytest.mark.e2e
+def test_cut_goes_ahead_with_an_emoji_and_its_cut_window_says_the_router_s_problem_again(
+    page: Page, url: str
+):
+    """An emoji is too fine for its tool, the router's problem alone. ⚒ Cut is not
+    refused for it: the toolpath is written, and cnc_router's Cut window says the
+    problem again under the toolpath, in the part's own words."""
+    window = _badge_window(page, url)
+    window.locator(".badge-kind[data-kind='emoji']").click()
+    expect(page.locator("#status")).to_contain_text("badge: the emoji 🤖 drawn", timeout=DRAWN_MS)
+    fine = window.locator(".badge-problem[data-kind='too_fine']")
+    expect(fine).to_have_count(1, timeout=20000)
+    listed = fine.inner_text().removeprefix("⚠ ").split(" · the router's")[0]
+    variant = page.evaluate(VARIANT)
+    window.locator(".badge-make[data-make='router']").click()
+    _in_the_garage(page)
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=DRAWN_MS)
+    said = windows.machine(page).locator("#print-slice-said")
+    expect(said).to_contain_text(f"badge (the variant {variant[:8]}) toolpath for cnc_router")
+    again = said.locator(".slice-problems")
+    expect(again).to_have_count(1, timeout=20000)
+    expect(again.locator(".slice-problems-head")).to_have_text(
+        "As drawn, badge has one thing wrong for a router. It is made all the same:"
+    )
+    expect(again.locator(".warn")).to_have_text(f"⚠ {listed}")
+
+
+@pytest.mark.e2e
+def test_print_goes_ahead_with_a_heavy_face_and_says_a_printer_s_problems_and_not_the_router_s(
+    page: Page, url: str
+):
+    """A face made small by its diameter alone has heavy strokes, which either machine
+    has, and is too fine for the router's tool. ⚒ Print slices it all the same, and
+    printer_1's Print window says the three heavy strokes again and not the router's."""
+    window = _badge_window(page, url)
+    before = page.evaluate(VARIANT)
+    _typed(window, "diameter", "24")
+    page.wait_for_function(
+        f"(before) => ({VARIANT})() && ({VARIANT})() !== before", arg=before, timeout=DRAWN_MS
+    )
+    expect(window.locator(".badge-problem")).to_have_count(4, timeout=20000)
+    variant = page.evaluate(VARIANT)
+    window.locator(".badge-make[data-make='printer']").click()
+    _in_the_garage(page)
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=DRAWN_MS)
+    said = windows.machine(page).locator("#print-slice-said")
+    expect(said).to_contain_text(f"badge (the variant {variant[:8]}) sliced")
+    again = said.locator(".slice-problems")
+    expect(again).to_have_count(1, timeout=20000)
+    expect(again.locator(".slice-problems-head")).to_contain_text("3 things wrong for a printer")
+    kinds = again.locator(".warn").evaluate_all("(all) => all.map((x) => x.dataset.kind)")
+    assert kinds == ["heavy", "heavy", "heavy"]

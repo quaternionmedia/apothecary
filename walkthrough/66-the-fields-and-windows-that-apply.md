@@ -118,7 +118,7 @@ do not:
 
 ## Which windows apply to a piece
 
-Motion, Feedback, the Badge and Circuit are each for some pieces only. The server
+Motion, Feedback, the Badge, Circuit and Set are each for some pieces only. The server
 answers for a piece, and where a window does not apply it says why:
 
     >>> def windows(site, path=None):
@@ -130,6 +130,7 @@ answers for a piece, and where a window does not apply it says why:
     part-feedback | applies
     badge | applies
     part-circuit | badge has no circuit kept
+    set | badge is no set: the Set window composes a part that is a set of items
 
 The garage's router is a machine with a circuit kept beside its part. No piece is made
 of it, so it has no cabinet:
@@ -165,6 +166,8 @@ that does not apply to it. No cell moves:
     8 Selected | can be chosen
     6 Motion | badge declares no motion: its pieces do not move against one another
     2 Badge | can be chosen
+    4 Characters | can be chosen
+    9 Set | badge is no set: the Set window composes a part that is a set of items
 
 A piece's own ring has the four under Part › View on every part of the parts folder,
 always in the same seats. A dust port is made, so it has a cabinet, and the other three

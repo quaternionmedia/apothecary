@@ -7,8 +7,11 @@ line or a winking eye a stroke as wide as `stroke`. A word is `text` in `font`, 
 rounded plate `width` by `height`. An emoji is `emoji`, any one emoji, on a face's round
 plate. Each is engraved `depth` into a plate `thickness` thick.
 
-In the page the Badge window composes it: a face picked, or the word typed and its font
-chosen, and ⚒ Print or ⚒ Cut; on the badge's ring, Part › View › Badge. The faces and
+In the page the Badge window composes it: a face picked, the word typed and its font
+chosen, or an emoji chosen in Characters, then ⚒ Print or ⚒ Cut; on the badge's ring,
+Part › View › Badge. The window reads what a badge can be from the part
+(`composing`, `GET /parts/badge/composing`), and lists what is wrong with the badge as
+drawn. The faces and
 the word are also the part's presets, each its numbers over the part's defaults, which
 `apothecary parts info badge` lists.
 

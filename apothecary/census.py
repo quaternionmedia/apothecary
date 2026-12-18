@@ -1235,13 +1235,60 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a tick-box that draws what is bought -- pins, inserts -- in a colour of its own",
     ),
     # ---- the Badge, apothecary/static/widgets/badge.js ----------------------------
-    # A badge composed through its part's editor: a face or the word, each a cell of its
-    # ring's Part › View › Badge, and made on a machine as ⚒ Make makes a part. Its word,
-    # font and size are the Parameters window's own controls.
+    # A badge composed through its part's editor: a kind, then a face, each drawn from
+    # the server's answer of what a badge can be; a face and the word each a cell of its
+    # ring's Part › View › Badge, and made on a machine as ⚒ Make makes a part. A kind's
+    # fields are the Parameters window's own controls.
+    "badge-kind": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that stages the badge's kind, a face, a word or an emoji, and draws it",
+    ),
     "badge-face": (
         WIDGET,
         WHAT_IS_THERE,
-        "a button that stages a face of the badge, or the word, and draws it",
+        "a button that stages a face of the badge and draws it",
+    ),
+    # ---- the Set, apothecary/static/widgets/set.js ---------------------------------
+    # A part that is a set of items composed through its part's editor: the list staged
+    # again with an item added, removed, moved or turned.
+    "set-item": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per item of the set that chooses it: outlined on the piece, and the one"
+        " the Badge window composes",
+    ),
+    "set-add": (WIDGET, WHAT_IS_THERE, "a button that adds an item at the end of the set"),
+    "set-remove": (WIDGET, WHAT_IS_THERE, "a button that removes the item chosen from the set"),
+    # ---- Characters, apothecary/static/widgets/characters.js ----------------------
+    # A font's characters to choose one from, handed to the control that asked.
+    "characters-font": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a drop-down of the fonts whose characters are listed: the emoji's, or one a word"
+        " is drawn in",
+    ),
+    "characters-find": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a box that lists the characters whose name has the words typed, or the one pasted",
+    ),
+    "characters-one": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button per character that hands it to the control that asked: a badge's emoji,"
+        " or the next letter of its word",
+    ),
+    "param-pick": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a ☺ beside a field that picks a character: opens Characters asking for one",
+    ),
+    "badge-making": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that says what the badge is made on, a printer, the router or either:"
+        " what is wrong with it is listed for that machine",
     ),
     "badge-size": (
         WIDGET,
@@ -1417,9 +1464,9 @@ RING_BACKED: Dict[str, str] = {
     # A face or the word is its cell of Part › View › Badge; ⚒ Print and ⚒ Cut do what a
     # part's Slice and Toolpath cells do on the first machine of their kind that makes it,
     # as ⚒ Make does across sites.
+    "badge-kind": "part:badge:word",
     "badge-face": "part:badge:face:smile",
-    "badge-size": "part:badge:size:small",
-    "badge-make": "slice:piece:printer_1",
+    "badge-make": "part:badge:make:printer",
     "badgeEl:click:clicked": "part:badge:face:smile",
     "motionEl:click:clicked": "part:motion:play",
     "motionEl:input:scrubbed": "part:motion:step",
@@ -2752,11 +2799,24 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WHAT_YOU_SEE,
         "Bought ticked or not, what is bought shown or hidden",
     ),
+    # ---- Set (widgets/set.js): one listener on the window ----
+    "setEl:click:clicked": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "an item chosen, one added or the chosen one removed",
+    ),
+    # ---- Characters (widgets/characters.js): one listener on the window ----
+    "charactersEl:click:clicked": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a character pressed, handed to the control that asked for one",
+    ),
     # ---- Badge (widgets/badge.js): one listener on the window ----
     "badgeEl:click:clicked": (
         WIDGET,
         WHAT_IS_THERE,
-        "a face, the word, ⚒ Print or ⚒ Cut, each doing what its cell or ⚒ Make does",
+        "a kind, a face, a size, what it is made on, ⚒ Print or ⚒ Cut, each doing what its"
+        " cell or ⚒ Make does",
     ),
     # ---- the Workspace ------------------------------------------------------
     "root:click:closest": (

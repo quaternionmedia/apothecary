@@ -55,6 +55,12 @@ def _font(name: str):
     return TTFont(str(FOLDER / FILES[name]))
 
 
+def drawn(name: str) -> List[str]:
+    """Every character the font ``name`` has a shape for, in the order of their code
+    points."""
+    return [chr(code) for code in sorted(_font(name).getBestCmap())]
+
+
 @lru_cache(maxsize=None)
 def _kerned(name: str) -> Dict[Tuple[str, str], int]:
     """The pairs of glyphs the font draws closer or farther, and by how much, in its

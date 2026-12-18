@@ -153,7 +153,7 @@ function subField(name, value) {
     return { name, type: "text", default: value, contested: [] };
 }
 
-export function buildParamControl(field, value, { onStage }) {
+export function buildParamControl(field, value, { onStage, onPick = null }) {
     const wrap = document.createElement("div");
     wrap.className = "param" + ((field.contested || []).length ? " is-contested" : "");
     wrap.dataset.field = field.name;
@@ -281,6 +281,12 @@ export function buildParamControl(field, value, { onStage }) {
         box.oninput = () => onStage(field.name, box.value);
         wrap.setValue = (next) => { if (box.value !== String(next ?? "")) box.value = next ?? ""; };
         wrap._input = box;
+        // A field that picks a character (ParamField.picks) wears a ☺: pressed, the
+        // Characters window is asked for one, and what it hands back is set here.
+        if (field.picks && onPick) {
+            box.insertAdjacentHTML("afterend", `<button type="button" class="param-pick" aria-label="Choose ${esc(field.name)} in Characters" title="Opens Characters, and takes the character pressed there">☺</button>`);
+            wrap.querySelector(".param-pick").onclick = () => onPick(field, (next) => wrap.setValue(next));
+        }
     }
 
     // The candidates the part's sources disagree about: one press stages one.

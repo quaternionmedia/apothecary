@@ -44,6 +44,7 @@ from typing import (
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .badges.faces import FACES
 from .facets import KIND, KINDS, SYSTEM, SYSTEM_LAYER, facet_of, facets_of, kinds_and_systems
 from .facets import SYSTEMS as SITE_SYSTEMS
 from .hierarchy import Assembly, find_node_by_path
@@ -272,6 +273,8 @@ class PartSeen(BaseModel):
     # Whether it is composed in the Badge window (tagged ``badge``): Part › View › Badge
     # is offered, its faces and the word the window's buttons.
     badge: bool = False
+    # Whether it is a set of items (``BasePart.set_of``): the Set window composes it.
+    set: bool = False
     # Whether a circuit is kept beside it (``parts/<part>/circuit.json``): Part › View ›
     # Circuit is offered, its board's map and what the readings taken on it say.
     circuit: bool = False
@@ -1187,6 +1190,13 @@ PANELS: Sequence[Tuple[str, str]] = (
     # (widgets/badge.js), a window in the column registered at start and closed until
     # asked for: Panels › Part's, after Motion, so no cell before it moves.
     ("badge", "Badge"),
+    # Characters: a font's characters to choose one from (widgets/characters.js), a
+    # window in the column registered at start and closed until asked for: Panels ›
+    # Part's, after the Badge, so no cell before it moves.
+    ("characters", "Characters"),
+    # Set: a part that is a set of items, its list composed (widgets/set.js), a window in
+    # the column registered at start and closed until asked for: Panels › Part's, last.
+    ("set", "Set"),
     # Lighting: a rig's legend and its console's levels (static/lighting.js), registered
     # while the site has a rig: Panels › Site's, greyed on a site without one.
     ("lighting", "Lighting"),
@@ -1223,6 +1233,8 @@ PANEL_GROUPS = {
     "bed-history": "Machine",
     "motion": "Part",
     "badge": "Part",
+    "characters": "Part",
+    "set": "Part",
 }
 # What a person may say a whiteboard's mark is (apothecary/vision/marks.py's Kind).
 MARK_KINDS = ("diagram", "writing", "unsure", "nothing")
@@ -1248,6 +1260,9 @@ _RINGS = {
 # The Part's windows that are for some pieces only, in the order their cells are seated
 # under a piece's Part › View: Motion, Feedback, the Badge and Circuit.
 PART_WINDOWS: Tuple[str, ...] = ("motion", "part-feedback", "badge", "part-circuit")
+# Every window the answer names (``part_windows``): those four, and Set, whose cell is
+# under Panels › Part alone.
+WINDOWS_THAT_APPLY: Tuple[str, ...] = (*PART_WINDOWS, "set")
 NOTHING_SELECTED = "nothing is selected: choose a piece in Site, or click one in the world"
 
 
@@ -1274,7 +1289,13 @@ def part_windows(
 
     if not path or node is None:
         nothing = no(NOTHING_SELECTED)
-        return {"motion": nothing, "part-feedback": yes, "badge": nothing, "part-circuit": yes}
+        return {
+            "motion": nothing,
+            "part-feedback": yes,
+            "badge": nothing,
+            "part-circuit": yes,
+            "set": nothing,
+        }
     name = path.rpartition(".")[2]
     ref = node.part_ref
     camera = path in picture.camera_parts
@@ -1316,6 +1337,7 @@ def part_windows(
             "part-feedback": yes if not_made is None else no(not_made),
             "badge": rest,
             "part-circuit": rest,
+            "set": rest,
         }
     return {
         "motion": yes
@@ -1326,6 +1348,9 @@ def part_windows(
         if seen.badge
         else no(f"{ref} is no badge: the Badge window composes parts/badge"),
         "part-circuit": yes if seen.circuit else no(f"{ref} has no circuit kept"),
+        "set": yes
+        if seen.set
+        else no(f"{ref} is no set: the Set window composes a part that is a set of items"),
     }
 
 
@@ -1397,6 +1422,8 @@ def _panels(
                 toggle("selected", labels["selected"]),
                 of_part("motion"),
                 of_part("badge"),
+                toggle("characters", labels["characters"]),
+                of_part("set"),
             ],
         ),
         "pictures": Option(
@@ -2272,43 +2299,39 @@ def _motion() -> Option:
     )
 
 
-# The badge's faces, each drawn after its emoji, in the Badge window's order
-# (parts/badge, widgets/badge.js).
-BADGE_FACES: Tuple[Tuple[str, str], ...] = (
-    ("open", "😮 Open"),
-    ("smile", "🙂 Smile"),
-    ("neutral", "😐 Neutral"),
-    ("wink", "😉 Wink"),
-    ("frown", "🙁 Frown"),
-    ("grin", "😀 Grin"),
+# The badge's faces, each drawn after its emoji, in the part's own order
+# (apothecary/badges/faces.py), which is the Badge window's.
+BADGE_FACES: Tuple[Tuple[str, str], ...] = tuple(
+    (face, f"{emoji} {face.capitalize()}") for face, emoji in FACES.items()
 )
-
-
-# A face's sizes by name, in the Badge window's order (parts/badge's SIZES).
-BADGE_SIZES: Tuple[str, ...] = ("tiny", "small", "medium", "large")
 
 
 def _badge() -> Option:
     """Part › View › Badge: the Badge window opened on the badge, then its buttons, which
     the page hands to it (widgets/badge.js): each face staged and drawn, the word, and
-    beside Open in the first cell a face's four sizes."""
+    in the first cell, beside Open, the emoji, which asks Characters for one, and
+    ⚒ Print and ⚒ Cut. A face's sizes are the window's own buttons."""
     return Option(
         id="part:badge",
         label="Badge",
         children=[
-            # A ring holds eight: the window and a face's sizes share the first cell.
+            # A ring holds eight: the window, the emoji and the two makes share the
+            # first cell, and the six faces and the word keep their seats.
             Option(
                 id="part:badge:window",
                 label="Badge",
                 children=[
                     Option(id="part:badge:open", label="Open", action="part:badge:open"),
-                    *(
-                        Option(
-                            id=f"part:badge:size:{size}",
-                            label=size.capitalize(),
-                            action=f"part:badge:size:{size}",
-                        )
-                        for size in BADGE_SIZES
+                    Option(id="part:badge:emoji", label="🤖 Emoji", action="part:badge:emoji"),
+                    Option(
+                        id="part:badge:make:printer",
+                        label="⚒ Print",
+                        action="part:badge:make:printer",
+                    ),
+                    Option(
+                        id="part:badge:make:router",
+                        label="⚒ Cut",
+                        action="part:badge:make:router",
                     ),
                 ],
             ),

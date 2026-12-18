@@ -63,6 +63,41 @@ and the rocket turned a quarter:
 
 `lay` `placed` lays nothing out: each badge stands where its `at` says.
 
+## What the Set window reads
+
+In the page the Set window composes the list, and the Badge window the one badge or
+mark chosen in it. The Set window knows no badge. The part says that it is a set, and
+where each item stands in the part's own frame, which `GET /parts/badge_set/set`
+serves:
+
+    >>> from apothecary.projects.parts.badge_set import BADGES
+    >>> DEFAULT.is_a_set
+    True
+    >>> said = DEFAULT.set_of({})
+    >>> said["field"], said["item"], said["layout"], said["box"]
+    ('badges', 'badge', ['made', 'lay', 'gap'], [98.0, 30.0])
+    >>> for item in said["items"]:
+    ...     print(item["index"] + 1, item["label"], item["min"], item["max"])
+    1 😀 [0.0, 0.0] [30.0, 30.0]
+    2 🤖 [34.0, 0.0] [64.0, 30.0]
+    3 🚀 [68.0, 0.0] [98.0, 30.0]
+
+A move in the window is the item's `at` and a turn its `turn`, staged as the whole
+list again. The robot moved up by 6 mm stands 6 mm higher, and the set's box grows to
+hold it:
+
+    >>> moved = [dict(badge) for badge in BADGES]
+    >>> moved[1]["at"] = [0, 6]
+    >>> after = DEFAULT.set_of({"badges": moved})
+    >>> after["items"][1]["min"], after["items"][1]["max"], after["box"]
+    ([34.0, 6.0], [64.0, 36.0], [98.0, 36.0])
+
+One plate's items are its marks:
+
+    >>> plate = DEFAULT.set_of({"made": "plate"})
+    >>> plate["item"], [item["label"] for item in plate["items"]]
+    ('mark', ['🚀', 'GO', '😀'])
+
 ## Joined
 
 Joined by tabs, a thin tab stands between each badge and the next, a millimetre into

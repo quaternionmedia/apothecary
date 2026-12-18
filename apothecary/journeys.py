@@ -1060,8 +1060,8 @@ DRAWING = Journey(
 )
 
 
-# Compose a badge. The badge is a face drawn after its emoji, or a word in a font,
-# engraved in a plate (parts/badge). It is composed in the Badge window. The badge's
+# Compose a badge. The badge is a face drawn after its emoji, a word in a font, or an
+# emoji, engraved in a plate (parts/badge). It is composed in the Badge window. The badge's
 # numbers are in Parameters, and it is drawn in the world. ⚒ Print or ⚒ Cut then takes
 # the badge drawn to the first printer or router in the garage that makes it. Print a
 # part or Cut a part goes on from there. The journey stands in the universe, where every
@@ -1098,8 +1098,8 @@ COMPOSE = Journey(
         Step(
             "pick",
             "Pick",
-            "In the Badge window, choose a face or the word. Each is a cell of the badge's ring, "
-            "Part › View › Badge.",
+            "In the Badge window, choose a face, the word or an emoji. A face and the word are "
+            "cells of the badge's ring, Part › View › Badge.",
             forward=("badge", "selected"),
             owns=("badge", "selected"),
             shown_by=("57-a-badge-composed.md",),
@@ -1107,8 +1107,9 @@ COMPOSE = Journey(
         Step(
             "shape",
             "Shape",
-            "Type the word and choose its font, or set the face's size, in the Badge window. Set "
-            "depth and plate in Parameters. The badge is drawn once the controls rest.",
+            "Type the word and choose its font, set the face's size, or press ☺ to choose an "
+            "emoji in Characters. Set depth and plate in Parameters. The badge is drawn once "
+            "the controls rest. What is wrong with it is listed, and marked on the piece.",
             forward=("badge", "part-parameters"),
             owns=("part-parameters", "part-readiness"),
             shown_by=("57-a-badge-composed.md",),
@@ -1117,8 +1118,8 @@ COMPOSE = Journey(
             "make",
             "Make",
             "At the foot of the Badge window, ⚒ Print takes the badge to the first printer that "
-            "makes it, and ⚒ Cut takes a face to the router. From there, Print a part or Cut a "
-            "part goes on.",
+            "makes it, and ⚒ Cut takes a face or an emoji to the router. From there, Print a part "
+            "or Cut a part goes on.",
             forward=("badge",),
             owns=("site",),
             shown_by=("57-a-badge-composed.md",),

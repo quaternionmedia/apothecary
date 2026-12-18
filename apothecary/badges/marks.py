@@ -102,7 +102,7 @@ class Word(_Mark):
     """A word, its letters ``size`` high as OpenSCAD's ``text()`` measures a size."""
 
     kind: Literal["word"] = "word"
-    text: str = Field("HELLO", min_length=1)
+    text: str = Field("HELLO", min_length=1, json_schema_extra={"picks": "@font"})
     font: FontName = "Liberation Sans:style=Bold"
     size: float = Field(16.0, gt=0, description="The letters, high")
 
@@ -125,7 +125,7 @@ class Emoji(_Mark):
     """One emoji of Noto Emoji, ``size`` across: wide or high, whichever is more."""
 
     kind: Literal["emoji"] = "emoji"
-    emoji: str = "🤖"
+    emoji: str = Field("🤖", json_schema_extra={"picks": emoji_outline.NAME})
     size: float = Field(49.6, gt=0, description="The emoji, across")
 
     @field_validator("emoji")

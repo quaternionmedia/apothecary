@@ -198,6 +198,10 @@ GROUPS = {
             # What a badge is drawn from: its ink, and the fonts copied in.
             "apothecary/badges/*",
             "apothecary/fonts/*",
+            # A font's characters by name, and what a part composed in the page can be.
+            "apothecary/characters.py",
+            "apothecary/routes/characters.py",
+            "apothecary/routes/part_composing.py",
             "parts/ender3/*",
             "tests/slicer_helpers.py",
             "walkthrough/20-*",
@@ -229,6 +233,8 @@ GROUPS = {
             "test_badge_sets.py",
             "test_badge_set_part.py",
             "test_emoji_outline.py",
+            "test_characters.py",
+            "test_part_composing.py",
             "test_preview.py",
             "test_print_tuning.py",
             "test_print_faults.py",

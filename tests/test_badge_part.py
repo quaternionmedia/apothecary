@@ -277,20 +277,23 @@ def test_a_face_is_sized_from_a_charm_to_a_sign_and_each_size_is_cut_as_drawn():
     assert tiny.cut < large.cut and tiny.plunge < large.plunge
 
 
-def test_the_badge_window_s_sizes_are_the_part_s():
-    """widgets/badge.js names each size's numbers, which are what ``sized`` gives."""
+def test_the_badge_window_holds_no_table_of_the_badge():
+    """widgets/badge.js reads what a badge can be from the server: it names no face, no
+    size and no font of the part, and none of a size's numbers."""
     source = (Path(badge.__file__).parents[2] / "static" / "widgets" / "badge.js").read_text(
         encoding="utf-8"
     )
-    block = re.search(r"export const SIZES = \{(.*?)\n\};", source, re.S).group(1)
-    found = {
-        name: {k: float(v) for k, v in re.findall(r"(\w+): ([\d.]+)", numbers)}
-        for name, numbers in re.findall(r"(\w+): \{([^}]*)\}", block)
-    }
-    assert found == {name: badge.sized(d) for name, d in badge.SIZES.items()}
+    code = "\n".join(
+        line for line in source.splitlines() if not line.lstrip().startswith(("*", "/*", "//"))
+    )
+    for name in (*badge.FACES, *badge.FACES.values(), *badge.SIZES, *badge.FONTS):
+        assert not re.search(rf"[\"'`]{re.escape(name)}[\"'`]", code), name
+    assert not re.search(r"(diameter|stroke|hang_hole|thickness):\s*[\d.]+", code)
     from apothecary import menu
 
-    assert menu.BADGE_SIZES == tuple(badge.SIZES)
+    # The ring's faces are the part's own, and a size is no cell of the ring.
+    assert [face for face, _ in menu.BADGE_FACES] == list(badge.FACES)
+    assert not hasattr(menu, "BADGE_SIZES")
 
 
 def test_what_a_tool_cannot_cut_is_refused_saying_what_would():
