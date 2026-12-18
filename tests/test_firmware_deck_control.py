@@ -148,30 +148,22 @@ def test_the_printers_fourth_knob_extrudes_within_the_bound(bench):
     assert controller.sent == ["M83"] and "extrusion beyond 10" in one.strip["small"]
 
 
-def test_the_routers_fourth_knob_turns_the_spindle_only_while_it_turns_and_within_its_cap(bench):
+def test_the_routers_fourth_knob_turns_its_fourth_axis_and_never_the_spindle(bench, monkeypatch):
+    """A router's fourth knob on Jog is its fourth axis, A: fitted, it turns the rotary as
+    the pad's Turn A does, by the step chosen in degrees, and its panel says where A
+    stands. Where the site says none is fitted it sends nothing and says so. The spindle
+    is no knob's: turning, it keeps its speed whatever the fourth knob does."""
     controller, one, links = bench
     _choose_router(one)
     links.control.arm(ROUTER)
-    _turn(one, 3, 2)
-    assert controller.sent == [] and "spindle off" in one.strip["small"]
     devices.printer_control(ROUTER, "M3 S12000")
-    _turn(one, 3, 2)
-    assert controller.sent == ["M3 S14000"]
-    _turn(one, 3, 99)
-    assert controller.sent[-1] == f"M3 S{grbl.SPINDLE_MAX_RPM}"
-    _turn(one, 3, -99)
-    assert controller.sent[-1] == "M3 S1000"  # down to one step, never to nothing
-    assert _spindle_on(links)
-    assert " S " in one.strip["small"]  # the fourth quantity is on the strip
-
-
-def test_the_routers_fourth_knob_turns_its_rotary_on_jog_where_one_is_fitted(bench, monkeypatch):
-    """Fitted, the fourth knob on Jog turns the rotary as the pad's Turn A does, by the
-    step chosen in degrees, and its panel says A; on Cut it is the spindle's still. Not
-    fitted, it is the spindle's on Jog as well."""
-    controller, one, links = bench
-    _choose_router(one)
-    links.control.arm(ROUTER)
+    _turn(one, 3, 2)  # no rotary fitted, as the router is shipped
+    assert controller.sent == [] and "no rotary fitted" in one.strip["small"]
+    assert _router(links)["a"] == 0.0
+    fourth = one.strip["art"]["body"]["panels"][3]
+    assert (
+        fourth["label"] == "A  knob 4" and fourth["off"] and fourth["small"] == "no rotary fitted"
+    )
 
     def fitted(port, slot):
         return {"fitted": True} if slot == "rotary" else None
@@ -181,6 +173,8 @@ def test_the_routers_fourth_knob_turns_its_rotary_on_jog_where_one_is_fitted(ben
     assert controller.sent == ["$J=G91 G21 A10 F1000"]
     assert _router(links)["a"] == 10.0
     assert "A 10.0°" in one.strip["small"]
+    fourth = one.strip["art"]["body"]["panels"][3]
+    assert fourth["value"] == "10.0°" and fourth["small"] == "10° a step" and not fourth["off"]
     # STEP to 10 mm, 90 degrees a step: five steps is over a turn in one jog, refused.
     _press(one, 2)
     controller.sent.clear()
@@ -192,31 +186,8 @@ def test_the_routers_fourth_knob_turns_its_rotary_on_jog_where_one_is_fitted(ben
     _turn(one, 3, -3)
     assert controller.sent == ["$J=G91 G21 A-3 F1000"]
     assert _router(links)["a"] == 7.0
-    monkeypatch.setattr(devices, "FITTED_ON_PORT", [])
-    controller.sent.clear()
-    _turn(one, 3, 1)
-    assert controller.sent == [] and "spindle off" in one.strip["small"]
-
-
-def test_the_spindle_is_not_turned_from_a_reading_that_is_old(bench):
-    """A cut holding the port answers a poll with its last reading: the knob turns the
-    spindle from what it reads now, or not at all."""
-    from datetime import timedelta
-
-    controller, one, links = bench
-    _choose_router(one)
-    links.control.arm(ROUTER)
-    devices.printer_control(ROUTER, "M3 S12000")
-    real = controller.poll
-
-    def old(port):
-        status = real(port)
-        return status.model_copy(update={"polled_at": status.polled_at - timedelta(seconds=30)})
-
-    controller.poll = old
-    _turn(one, 3, -5)
-    assert controller.sent == [] and "not read just now" in one.strip["small"]
-    assert grbl.poll_router(links.get(ROUTER)).spindle.target == 12000
+    spindle = grbl.poll_router(links.get(ROUTER)).spindle
+    assert spindle.on and spindle.target == 12000  # as it was started, through every turn
 
 
 def _both_going(links):
@@ -1095,7 +1066,7 @@ def test_the_knobs_of_a_machine_a_job_holds_say_so_in_the_servers_words_and_move
     assert "X " in one.strip["small"]
 
 
-def test_a_cut_that_holds_the_router_still_lets_the_spindle_knob_say_it_turns(bench):
+def test_a_cut_that_holds_the_router_leaves_no_knob_live(bench):
     controller, one, links = bench
     _choose_router(one)
     controller.job = (
@@ -1105,7 +1076,8 @@ def test_a_cut_that_holds_the_router_still_lets_the_spindle_knob_say_it_turns(be
     controller.screens.show("knobs")
     controller.draw()
     assert "a cut holds the port (running)" in one.strip["small"]
-    assert "knob 4 still turns the spindle" in one.strip["small"]
+    assert "no knob moves it" in one.strip["small"]
+    assert all(panel["off"] for panel in one.strip["art"]["body"]["panels"])
 
 
 def test_the_knobs_state_says_held_in_the_strips_words_while_a_job_holds_the_port(bench):
@@ -1170,29 +1142,20 @@ def test_a_screen_is_chosen_by_route_while_the_knobs_run(bench):
 # --- the knobs on Jog alone, key 2 as the screen's own, and what the keys draw -------------------
 
 
-def test_the_knobs_move_nothing_off_jog_but_a_routers_spindle_on_cut(bench):
+def test_the_knobs_move_nothing_off_jog(bench):
     """The knobs move a machine where the strip shows what they move: on Jog. A turn on any
-    other screen sends nothing and says where they do; a router's fourth turns its spindle
-    on Cut too, where a cut's speed is changed."""
+    other screen sends nothing and says where they do, the fourth knob as the others."""
     controller, one, links = bench
     _choose_router(one)
     links.control.arm(ROUTER)
     start = _router(links)
     for screen in ("bench", "home", "progress", "status", "bed"):
         _to(one, screen)
-        for knob in range(3):
+        for knob in range(4):
             _turn(one, knob, 2)
         assert controller.sent == [] and _router(links) == start, screen
         assert "the knobs move nothing on" in controller.said[0]
     assert one.strip["art"]["footer"].startswith("the knobs move nothing on Table")
-    devices.printer_control(ROUTER, "M3 S12000")
-    controller._after(ROUTER)
-    _to(one, "progress")  # the router's Cut
-    _turn(one, 3, 1)
-    assert controller.sent == ["M3 S13000"]
-    _to(one, "status")
-    _turn(one, 3, 1)
-    assert controller.sent == ["M3 S13000"]  # nowhere else
     _to(one, "knobs")
     _turn(one, 0, 1)
     assert controller.sent[-1] == "$J=G91 G21 X1 F1000"

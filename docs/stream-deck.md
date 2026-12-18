@@ -200,14 +200,14 @@ a program, or the deck once armed again.
 **The knobs**, on the Jog screen alone (below):
 
 - Knobs one to three jog X, Y and Z by their steps of the chosen size.
-- The fourth turns the router's spindle speed in steps of 1000 rpm, or extrudes 1 mm a
-  step on the printer. The spindle is turned only from a reading a few seconds old at
-  most, and never down to nothing. Off is the Machine's, or a stop.
-- On a router with its rotary fitted ([docs/cnc.md](cnc.md#the-rotary-axis)), the fourth
-  on Jog turns the rotary instead: 1°, 10° or 90° a step for the steps 0.1, 1 and 10,
-  at 1000° a minute, one jog as the pad's **Turn A** sends. Its panel says A, where it
-  stands and the degrees a step. A turn of more than a turn in one jog is refused, and
-  so is any where the site says no rotary is fitted. On Cut it is the spindle's still.
+- The fourth extrudes 1 mm a step on the printer.
+- On the router the fourth is its fourth axis, A, the rotary
+  ([docs/cnc.md](cnc.md#the-rotary-axis)): 1°, 10° or 90° a step for the steps 0.1, 1
+  and 10, at 1000° a minute, one jog as the pad's **Turn A** sends. Its panel says A,
+  where it stands and the degrees a step. A turn of more than a turn in one jog is
+  refused. Where the site says no rotary is fitted the panel is greyed and says so, and
+  a turn sends nothing.
+- No knob turns the spindle. Its speed is the Machine's, and a stop key stops it.
 - A turn made while the machine was busy with something else, a home or a probe, is
   dropped once it is two seconds old, and the strip says so. It is never sent when the
   machine comes free.
@@ -253,8 +253,7 @@ None of these sends a line to a machine or asks one for a poll. Every key but ke
 the same on every screen. Choosing the other machine keeps the screen.
 
 **The knobs move a machine on Jog alone.** On any other screen a turn sends nothing, and
-the strip says so. The one exception is a router's fourth knob
-on Cut, which turns its spindle there too.
+the strip says so.
 
 **Key 2 is the screen's.**
 
@@ -334,7 +333,8 @@ pad, so it is one act on the port whoever makes it. Every other line goes throug
   - A router's jog is `$J=G91 G21 X.. F1000`, at most 600 mm.
   - A printer's jog is `G91`, `G1 X.. F3000` and `G90`, at most 300 mm. The return to
     absolute positioning is sent even when the move was refused.
-  - The spindle is clamped to `SPINDLE_MAX_RPM`, and turned only while it turns.
+  - A router's turn of A is `$J=G91 G21 A.. F1000`, at most 360°, and only where its
+    rotary is fitted.
   - An extrude is the one bounded line of [the firmware
     guide](firmware.md#control-behind-a-latch), 10 mm at most and 300 mm/min, with
     `M83` before it.

@@ -264,7 +264,7 @@ def test_the_knobs_of_a_machine_a_job_holds_say_jogs_are_refused_in_the_servers_
     printer = screens.held_strip("printer_1", "printer", words, "1/3")
     assert printer.colour == "amber" and printer.small.startswith(words)
     assert "jogs refused" in printer.small and "no knob moves it" in printer.small
-    assert "knob 4 still turns the spindle" in screens.held_strip("r", "router", words, "1/3").small
+    assert "no knob moves it" in screens.held_strip("r", "router", words, "1/3").small
 
 
 def test_status_says_the_jobs_stage_where_a_job_holds_the_port():

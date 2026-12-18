@@ -181,8 +181,8 @@ and the line beside it says whether the controller is set for the rotary as last
 has **A**, which turns it by the turn the pad has chosen, and Control › Zero has
 **A here** and **Set rotary**. Where no rotary is fitted, each is greyed and says so: the
 rotary slot's `needs` is `turn`.
-The Stream Deck's fourth knob turns it on Jog where it is fitted
-([docs/stream-deck.md](stream-deck.md)); on Cut it is the spindle's.
+The Stream Deck's fourth knob is the router's A on Jog, and turns it where it is fitted
+([docs/stream-deck.md](stream-deck.md)).
 
 **Toolpaths for it.** apothecary's own CAM writes rotary work from round stock, indexed
 (flats, a part's cuts on faces) and wrapped (rings, a helix, a part's outlines, a word),

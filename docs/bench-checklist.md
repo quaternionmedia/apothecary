@@ -454,7 +454,8 @@ has no switch: keep fingers, sleeves and leads clear of the chuck whenever contr
 - [ ] Turn **Turn A** with the rotary **not** fitted (untick `with_rotary` and keep): it is
       refused before the port, saying so. Tick it again.
 - [ ] On the deck's Jog screen, knob 4 turns A, 10° a step at step 1 mm. On Cut it turns
-      the spindle.
+      nothing. With `with_rotary` unticked and kept, its panel is greyed, says *no rotary
+      fitted*, and a turn sends nothing.
 - [ ] Clamp a 30 mm round bar and bring the tailstock up. Jog the bit's tip onto the
       tailstock centre's point and press **XYZ zero here** and **A zero here**. Then jog X
       to where the bar begins and zero X alone with `G10 L20 P1 X0` from a terminal: the
@@ -518,9 +519,8 @@ keys.
       within a poll. Counter-clockwise moves it back. Knobs 2 and 3 do the same on Y
       and Z. At 10 mm, a fast turn of 70 clicks is refused (`move beyond 600`) and
       nothing moves.
-- [ ] Turn knob 4 with the spindle off. Nothing happens, and the strip says *spindle
-      off*. Start the spindle at 8000 from the Machine, with no tool. One click
-      clockwise reads 9000 on the strip's S. Held clockwise, it stops at 24000.
+- [ ] Start the spindle at 8000 from the Machine, with no tool, and turn knob 4. The
+      spindle keeps its speed: knob 4 is the rotary's (The rotary axis, above).
 - [ ] Press the router's **STOP** during a jog of 50 mm, control disarmed. The soft
       reset goes, the banner is in the log, the spindle is off, and the printer is
       untouched. Then use the machine's own switch. Note in a dated record which
@@ -545,8 +545,7 @@ keys.
       and stop at either end. The events list `drag` with `x` above `x_out` (a finger
       moving left), one report for the whole stroke.
 - [ ] Armed, on any screen but Jog, turn every knob. Nothing moves, and the strip says
-      the knobs move nothing there. On the router's **Cut**, with the spindle turning,
-      knob 4 still changes its speed.
+      the knobs move nothing there, knob 4 as the others.
 - [ ] Poll the printer from its Machine for a few minutes while it heats. **Temps**
       draws the hotend and the bed rising toward their dashed targets, and
       **PRINTER**'s key shows a spark line of the same. Close the Machine. The graph

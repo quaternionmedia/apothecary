@@ -499,20 +499,18 @@ def _router_body(status, need: Optional[str]) -> dict:
 
 def held_words(kind: str, words: str) -> str:
     """What the knobs of a machine a job holds say: ``words``, the server's own refusal of
-    a jog (``PortHeld``), and what the knobs still do. The strip's small line, and the Deck
+    a jog (``PortHeld``), and that no knob moves it. The strip's small line, and the Deck
     window's line for the knobs."""
-    can = "knob 4 still turns the spindle" if kind == "router" else "no knob moves it"
-    return f"{words} · jogs refused, {can}"
+    return f"{words} · jogs refused, no knob moves it"
 
 
 def held_strip(
     machine: str, kind: str, words: str, position: str, panels: Sequence[dict] = ()
 ) -> Strip:
     """The knobs screen of a machine a job holds: not live. ``words`` is what the server
-    itself says when it refuses a jog (``PortHeld``). A cut still takes a spindle speed,
-    which the dialect lets through; a print takes nothing from the knobs. ``panels`` are
-    the knobs' own, greyed, but for a router's fourth."""
-    shown = [{**panel, "off": not (kind == "router" and i == 3)} for i, panel in enumerate(panels)]
+    itself says when it refuses a jog (``PortHeld``). A job takes nothing from the knobs.
+    ``panels`` are the knobs' own, greyed."""
+    shown = [{**panel, "off": True} for panel in panels]
     return Strip(
         f"{machine} · held",
         held_words(kind, words),
@@ -526,7 +524,8 @@ def knob_panels(
     kind: str, where: Dict[str, str], step_mm: str, fourth: Tuple[str, str]
 ) -> List[dict]:
     """The Jog screen's four panels, one over each knob: X, Y and Z where the tool is and
-    the step a click moves; the fourth, a printer's extruder or a router's spindle."""
+    the step a click moves; the fourth, a printer's extruder or a router's fourth axis, A:
+    where it stands and the degrees a step, or that no rotary is fitted."""
     panels = [
         {
             "label": f"{axis}  knob {i + 1}",
@@ -539,13 +538,13 @@ def knob_panels(
     if kind == "printer":
         panels.append({"label": f"{name}  knob 4", "value": "1 mm", "small": "a step, extruded"})
     else:
-        on = small != "off"
+        stands, _, step = small.partition(" · ")
         panels.append(
             {
                 "label": f"{name}  knob 4",
-                "value": small.replace(" rpm", "") if on else "off",
-                "small": "rpm, 1000 a step" if on else "start it in the Machine",
-                "off": not on,
+                "value": stands if step else "-",
+                "small": step or "no rotary fitted",
+                "off": not step,
             }
         )
     return panels
