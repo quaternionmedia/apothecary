@@ -202,6 +202,15 @@ class Params(BaseModel):
     centre_size: float = Field(
         16.0, gt=0, le=200, description="The middle mark, high or across", json_schema_extra=MM
     )
+    edge: Literal["square", "rounded", "domed"] = Field(
+        "square",
+        description="One plate's top edge: square, rounded over, or the top domed",
+    )
+    edge_size: float = Field(
+        1.5, gt=0, le=20,
+        description="A rounded edge's radius, or a dome's height in the middle",
+        json_schema_extra=MM,
+    )  # fmt: skip
     marks_are: Literal["engraved", "raised"] = Field(
         "engraved",
         description="One plate's marks cut into it, or standing up from it in relief, "
@@ -476,7 +485,7 @@ def made_of(p: Params) -> Union[Badge, BadgeSet]:
             Plate.round(p.width, p.thickness, p.hang_hole)
             if p.plate == "round"
             else Plate.rounded(p.width, p.height, p.thickness, p.hang_hole)
-        )
+        ).model_copy(update={"edge": p.edge, "edge_size": p.edge_size})
         given = p.items()
         sizes = [footprint(m) for m in given]
         if p.lay == "ring":
@@ -549,7 +558,7 @@ OF_EVERY: Tuple[str, ...] = ("made", "lay", "tool", "skin", "stock_margin")
 OF_MADE: Dict[str, Tuple[str, ...]] = {
     "plate": (
         "marks", "words", "plate", "width", "height", "thickness", "depth", "hang_hole",
-        "gap", "heavy_stroke", "heavy_gap", "marks_are",
+        "gap", "heavy_stroke", "heavy_gap", "marks_are", "edge",
     ),
     "batch": ("badges", "rows", "columns", "emoji", "fill", "gap"),
     "joined": ("badges", "rows", "columns", "emoji", "fill", "join", "hold"),
@@ -557,7 +566,7 @@ OF_MADE: Dict[str, Tuple[str, ...]] = {
         "words", "centres", "rows", "columns", "gap", "plate", "width", "height",
         "thickness", "depth", "hang_hole", "marks_are", "ring_of", "ring_count",
         "ring_size", "centre_size", "ring_radius", "ring_start", "ring_face", "centre",
-        "heavy_stroke", "heavy_gap",
+        "heavy_stroke", "heavy_gap", "edge",
     ),
 }  # fmt: skip
 OF_JOIN: Dict[str, Tuple[str, ...]] = {
@@ -632,7 +641,7 @@ PRESETS: Dict[str, Preset] = {
 LAYOUT: Tuple[str, ...] = (
     "made", "words", "centres", "lay", "columns", "rows", "emoji", "fill", "ring_of", "ring_count",
     "ring_size", "centre_size", "ring_radius", "ring_start", "ring_face", "centre", "gap",
-    "marks_are", "join", "hold",
+    "marks_are", "edge", "edge_size", "join", "hold",
 )  # fmt: skip
 # What `+` adds: a small emoji badge, or an emoji mark.
 NEW_BADGE: Dict[str, Any] = {"kind": "emoji", "emoji": "⭐", **SMALL}
@@ -716,6 +725,8 @@ class BadgeSetPart(BasePart):
             said.update(("ring_radius", "ring_start", "ring_face", "centre"))
         if p.made == "plate" and p.words.strip():
             said.update(("ring_of", "ring_count", "ring_size", "centre_size"))
+        if p.made in ("plate", "plates") and p.edge != "square":
+            said.add("edge_size")
         if p.made == "joined":
             said.update(OF_JOIN[p.join])
         return said

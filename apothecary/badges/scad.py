@@ -66,11 +66,25 @@ class BadgeScad(OpenSCADObject):
             "// every mark's, joined as its font fills it.",
             f"translate([{number(cx)}, {number(cy)}, 0])",
         ]
-        solid = [
-            "// The plate, and its hanging hole where it has one.",
-            f"linear_extrude(height = {number(plate.thickness)})",
-            flat(plate.face(), "  "),
-        ]
+        if plate.edge == "square":
+            solid = [
+                "// The plate, and its hanging hole where it has one.",
+                f"linear_extrude(height = {number(plate.thickness)})",
+                flat(plate.face(), "  "),
+            ]
+        else:
+            # A rounded or domed edge: the plate in steps from the bottom up, each a
+            # layer of its top drawn in from the edge (Plate.steps).
+            solid = [f"// The plate, its edge {plate.edge} {number(plate.edge_size)}, in steps.", "union() {"]
+            for low, high, inset in plate.steps():
+                solid += [
+                    f"  translate([0, 0, {number(low)}])",
+                    f"  linear_extrude(height = {number(high - low)})",
+                    f"  offset(delta = -{number(inset)})" if inset else "",
+                    flat(plate.face(), "    "),
+                ]
+            solid.append("}")
+            solid = [line for line in solid if line]
         if not engraved:
             lines.extend(f"  {line}" if i else line for i, line in enumerate(solid))
             return "\n".join(line for line in lines if line)
@@ -80,7 +94,7 @@ class BadgeScad(OpenSCADObject):
             lines.extend(
                 [
                     f"  // The ink, raised {number(badge.depth)} above the top, in relief.",
-                    f"  translate([0, 0, {number(plate.thickness)}])",
+                    f"  translate([0, 0, {number(plate.top)}])",
                     f"  linear_extrude(height = {number(badge.depth)})",
                     flat(engraved, "    "),
                     "}",
@@ -94,7 +108,7 @@ class BadgeScad(OpenSCADObject):
             [
                 f"  // The ink, engraved {number(badge.depth)} into the top.",
                 f"  translate([0, 0, {number(floor)}])",
-                f"  linear_extrude(height = {number(badge.depth + OVER)})",
+                f"  linear_extrude(height = {number(plate.top - floor + OVER)})",
                 flat(engraved, "    "),
                 "}",
             ]

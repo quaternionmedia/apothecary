@@ -185,7 +185,7 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     assert shown["batch"] == every | grid | {"gap"}
     assert shown["plate"] == every | {
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
-        "heavy_stroke", "heavy_gap", "columns", "words", "marks_are",
+        "heavy_stroke", "heavy_gap", "columns", "words", "marks_are", "edge",
     }  # fmt: skip
     joined_ = every | grid | {"join", "hold"}
     assert shown["tabs"] == joined_ | {"gap", "tab_width", "tab_thickness", "pairs"}
@@ -196,7 +196,8 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     # Every field of the set is shown for some way of making it.
     seen = set().union(*shown.values()) | {"columns"}
     assert "ring_count" in applying(DEFAULT, {**DEFAULT.preset("ring"), "ring_of": "word"})
-    assert seen == set(Params.model_fields)
+    assert seen | {"edge_size"} == set(Params.model_fields)
+    assert "edge_size" in applying(DEFAULT, {"made": "plate", "edge": "domed"})
     ring = set(applying(DEFAULT, DEFAULT.preset("ring")))
     assert {"words", "ring_of", "ring_size", "centre_size", "ring_radius", "ring_start"} <= ring
     assert "ring_count" in ring and "ring_radius" not in shown["plate"]
@@ -657,3 +658,27 @@ def test_a_row_of_wreaths_is_cut_from_one_piece_each_plate_its_own_cuts_and_roun
         DEFAULT.cuts({**wreaths, "plate": "rounded"})
     with pytest.raises(ValueError, match="30 plates: a set holds 24 at most"):
         Params(**{**wreaths, "columns": 6, "rows": 5})
+
+
+
+# --- the edge ----------------------------------------------------------------------------
+
+
+def test_a_plate_s_edge_is_square_rounded_or_domed_and_its_marks_follow_its_top():
+    """A rounded edge steps in round a quarter circle at the top; a domed top rises
+    `edge_size` in the middle, so the set is that much higher, and the marks are cut from
+    above it down to their depth under the flat top."""
+    from apothecary.badges import Plate
+
+    rounded = Plate.round(80, 4).model_copy(update={"edge": "rounded", "edge_size": 2}).steps()
+    assert rounded[0] == (0, 2, 0) and rounded[-1][1:] == (4, 2)
+    insets = [step[2] for step in rounded]
+    assert insets == sorted(insets)
+    domed = Plate.round(80, 4).model_copy(update={"edge": "domed", "edge_size": 2})
+    assert domed.top == 6 and domed.steps()[0] == (0, 4, 0)
+    assert max(step[1] for step in domed.steps()) <= 6
+    wreaths = DEFAULT.preset("wreaths")
+    for edge, high in (("square", 4), ("rounded", 4), ("domed", 5.5)):
+        assert DEFAULT.get_bounds({**wreaths, "edge": edge}).max_point.z == high
+    scad = geometry_scad(DEFAULT, DEFAULT.validate_overrides({**DEFAULT.preset("ring"), "edge": "rounded"}))
+    assert "its edge rounded 1.5, in steps" in scad and "offset(delta = -" in scad

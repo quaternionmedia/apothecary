@@ -76,6 +76,16 @@ plate's own middle word, in order, apart by commas, as `ONE, TWO, THREE, FOUR`. 
 preset `wreaths` is a row of four. On the router each plate's own cuts stand where the
 plate does, and each is cut round; a batch of plates is cut for round plates.
 
+## The edge
+
+`edge` is one plate's top edge, and each plate's of a batch of plates: `square`, as it
+starts; `rounded`, rounded over a quarter circle of `edge_size`; or `domed`, its top
+rising `edge_size` in the middle under a sphere's cap as wide as the plate's narrower
+side. A rounded or domed plate is drawn in steps from the bottom up, fine enough to print
+smooth (`Plate.steps`). On a domed top the marks are cut from above it down to their
+depth under the flat top, so they are deeper in the middle by as much as the dome
+rises.
+
 ## Engraved or raised
 
 `marks_are` `engraved` cuts one plate's marks `depth` into it. `raised` stands them up

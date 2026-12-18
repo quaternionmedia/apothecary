@@ -332,7 +332,8 @@ class BadgeSet(BaseModel):
 
     def bounds(self) -> BoundingBox3D:
         x0, y0, x1, y1 = self.box()
-        thick = max((s.badge.plate.thickness for s in self.badges), default=0.0)
+        # As high as the highest badge: a dome or raised marks stand over its plate.
+        thick = max((s.badge.bounds().max_point.z for s in self.badges), default=0.0)
         return BoundingBox3D(
             min_point=Vector3D(x=0.0, y=0.0, z=0.0),
             max_point=Vector3D(x=round(x1 - x0, 4), y=round(y1 - y0, 4), z=thick),
