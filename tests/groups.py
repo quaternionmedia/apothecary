@@ -290,6 +290,7 @@ GROUPS = {
             "walkthrough/43-*",
             "walkthrough/44-*",
             "walkthrough/49-*",
+            "walkthrough/69-*",
         ),
         "tests": (
             "test_adapters.py",

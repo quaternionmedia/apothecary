@@ -31,6 +31,15 @@ A piece's size is what OpenSCAD makes of the source's SVG profiles. The box a pa
 answers is measured from a render (`apothecary/projects/parts/chess.py`), and
 `tests/test_chess.py` renders each piece and holds the box to it.
 
+## A profile
+
+`chess.section(piece)` is a piece as OpenSCAD cuts it through its axis, and
+`chess.profile(piece)` its radius along the axis, from its foot to its top. The pawn's
+cut is kept as `chess_pawn/chess_pawn.section.json`, written by `chess.keep("pawn")` and
+never by hand, so reading it runs nothing. A piece with none kept is cut when asked, and
+that runs OpenSCAD. [Walkthrough page 69](../../walkthrough/69-a-pawns-profile-read.md) reads the
+pawn's.
+
 The knight's horse and the queen's crown are meshes in the source. Every piece prints as
 it is drawn. [The plan](../../docs/plans/chess-on-the-rotary-2026-12-17.md) is to cut
 them on the router's rotary.

@@ -1,7 +1,8 @@
 # Chess on the rotary: a plan
 
 *A plan, dated. Built: slice 1, the source brought in
-([parts/chess](../../parts/chess/README.md)). Nothing of it has been asked of a machine.
+([parts/chess](../../parts/chess/README.md)), and slice 2, a pawn's profile read
+([walkthrough page 69](../../walkthrough/69-a-pawns-profile-read.md)). Nothing of it has been asked of a machine.
 Built beside it: the rotary's indexed and wrapped toolpaths
 ([cam.md](../cam.md#on-the-rotary)), a machine switched between setups
 ([switching.md](../switching.md)), and a plan read and nested
@@ -105,6 +106,12 @@ Not there:
 4. **What no turning makes is simplified, by an optional parameter.** The knight's horse
    and the queen's crown are meshes. With the parameter on, each is a shape the rotary
    cuts. With it off, the piece is the source's as it is, which a printer makes.
+5. **A profile is read from OpenSCAD's own section of the piece.** OpenSCAD cuts the
+   piece through its axis and the outline it writes is read. It is the shape and the
+   size a render has, whatever the SVG's units and transforms. The cut is kept beside
+   the piece's SCAD and read from there, and a test cuts it again wherever OpenSCAD is
+   installed. So a toolpath is written with no OpenSCAD, and the walkthrough stays
+   hermetic.
 
 ## A body, turned
 
@@ -115,7 +122,8 @@ and Z follows the profile. The bar is roughed in passes, each no deeper than the
 allows, and then finished in one pass along the profile. It makes the round set, the
 source at `$fn` 64.
 
-- **The profile** is the piece's radius along its axis, read from its source.
+- **The profile** is the piece's radius along its axis, read from OpenSCAD's section of
+  it (`chess.profile`).
 - **Each line's F** is `rotary.wrapped_feed`'s, so the feed along the surface holds as
   the radius changes.
 - **A counts up.** The kit turns without end, and a file's turn is not held to one turn.
@@ -191,7 +199,8 @@ length. The site's rack holds no other (`apothecary machine show cnc_router`). S
 second bit is put on the rack before a plan can name it ([tool.md](../tool.md#the-rack)).
 
 - **A body's hollows** are no narrower than the bit that cuts them. At the source's
-  size, a pawn's neck is a hollow a 6 mm bit may not reach into.
+  size, the hollow under a pawn's head is narrower than the 6 mm bit
+  ([walkthrough page 69](../../walkthrough/69-a-pawns-profile-read.md)).
 - **A slot** is as wide as its bit: the rook's slots, the bishop's slab, the cross's
   inside corners. At the source's size the slab is 2 mm thick, and the others are not
   much wider.
@@ -265,8 +274,11 @@ Each is a short stack of its own, smallest demo first.
 1. **The source brought in.** Built. scad-chess is a submodule, and each piece is a part
    at its own numbers: `scale`, `segments`, and a piece's own. Each part's SCAD calls
    the source's module. `apothecary parts info` says each one's size. Nothing is cut.
-2. **A pawn's profile read.** The pawn's radius along its axis, from its source, as a
-   function a wrapper calls. A walkthrough page prints it.
+2. **A pawn's profile read.** Built. `chess.section` is a piece as OpenSCAD cuts it
+   through its axis, and `chess.profile` the radius along the axis. [Walkthrough page
+   69](../../walkthrough/69-a-pawns-profile-read.md) reads the pawn's. A section is of
+   the piece whole, so a body alone, without a rook's cuts or a knight's horse, is for
+   the slice that turns one.
 3. **A profile turned.** The new cut in the CAM, and the pawn's `cuts` that use it, on
    the simulated router and in the toolpath preview. One bar, one bit, one file.
 4. **A pawn at the bench.** The bench checklist's rotary section, then the pawn.
@@ -279,7 +291,7 @@ Each is a short stack of its own, smallest demo first.
    parameter leaves them out.
 9. **A side planned.** One plan of sixteen pieces, read, laid out and made.
 
-Slices 2 and 3 touch no machine. Slice 5 is the first to change the planner, and waits
+Slice 3 touches no machine. Slice 5 is the first to change the planner, and waits
 for its lane.
 
 ## Open, for the slice that reaches it
@@ -311,16 +323,7 @@ does not make yet.
   cross. Slice 8 is not built, and the pieces are further from the source.
 - *It carries the meshes alone.* Each other cut is built, and drawn as it is cut.
 
-**4. Where a profile is read from.**
-
-- *OpenSCAD's own section of the piece.* It is the shape as rendered, at the size
-  rendered, whatever the SVG's units and transforms. It needs OpenSCAD to write a
-  toolpath.
-- *The SVG's path.* It is read with fontTools and needs no render. The page's units, its
-  flip and the king's transform are worked out here, and could differ from what
-  OpenSCAD makes of them.
-
-**5. The bit a body is turned with.**
+**4. The bit a body is turned with.**
 
 - *A flat end mill*, the tool the CAM knows. A hollow's corners are square and a slope
   is in steps.
@@ -329,15 +332,15 @@ does not make yet.
 
 Which bits are on hand is named on the job.
 
-**6. Which end faces the tailstock**, as [The stock](#the-stock) lays out.
+**5. Which end faces the tailstock**, as [The stock](#the-stock) lays out.
 
-**7. The first cut on the real rotary.**
+**6. The first cut on the real rotary.**
 
 - *The coupon first.* Its flats say what is wrong with a setup: Z, Y or the steps a
   degree. The pawn comes later.
 - *The pawn first.* The demo is sooner. A pawn cut wrong does not say why.
 
-**8. The planner's second example.** The job planner is decided to plan the ornament
+**7. The planner's second example.** The job planner is decided to plan the ornament
 job on every page and in every test. Chess is a second example for it, or a job it reads
 without being an example.
 
