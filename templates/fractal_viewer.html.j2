@@ -2582,7 +2582,12 @@
                     body: (slot) => {
                         this.characters = mountCharacters(slot, {
                             fonts: () => fetch(`${BASE_URL}/characters`).then((r) => (r.ok ? r.json() : null)).then((body) => body?.fonts ?? []).catch(() => []),
-                            found: (font, query) => fetch(`${BASE_URL}/characters?${new URLSearchParams({ font, q: query })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            found: (font, query, { category = '', start = 0, limit = 0 } = {}) => fetch(`${BASE_URL}/characters?${new URLSearchParams({ font, q: query, category, start: String(start), limit: String(limit) })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            // The emoji taken last and the favourites, kept by the server.
+                            kept: () => fetch(`${BASE_URL}/characters/kept`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            took: (character) => fetch(`${BASE_URL}/characters/kept/took`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ character }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            favour: (character, on) => fetch(`${BASE_URL}/characters/kept/favourites`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ character, on }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            pageSize: () => this.settings.values().charactersPage,
                             // No control asking: the badge selected takes it, where the
                             // Badge window is on one.
                             unasked: async (character) => (this.badge ? this.badge.take(character) : { refused: 'no control asked for a character: press ☺ beside a field, or open the Badge window on a badge' }),

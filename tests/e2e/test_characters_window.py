@@ -12,6 +12,8 @@ Runs against a server of its own. No real port is opened.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 import windows
 from garage import row, select, to_site
@@ -42,9 +44,10 @@ def _badge_window(page: Page, url: str):
 
 @pytest.mark.e2e
 def test_an_emoji_found_by_its_name_and_pressed_is_the_badge_s_emoji(page: Page, url: str):
-    """☺ beside the emoji asks Characters for it: every emoji of the font listed, as many
-    as the server says the font draws; `rocket` typed lists the server's finds, 🚀 first;
-    pressed, it is the badge's emoji, staged in its editor and drawn."""
+    """☺ beside the emoji asks Characters for it: the font's emoji a page at a time, the
+    first page of as many as the server says the font draws; `rocket` typed lists the
+    server's finds, 🚀 first; pressed, it is the badge's emoji, staged in its editor and
+    drawn."""
     errors: list = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     badge = _badge_window(page, url)
@@ -55,7 +58,10 @@ def test_an_emoji_found_by_its_name_and_pressed_is_the_badge_s_emoji(page: Page,
     window = windows.panel(page, "characters")
     expect(window.locator(".characters-for")).to_have_text("For badge's emoji.", timeout=20000)
     fonts = page.evaluate("() => fetch('/characters').then((r) => r.json())")["fonts"]
-    expect(window.locator(".characters-one")).to_have_count(fonts[0]["count"], timeout=20000)
+    expect(window.locator(".characters-one")).to_have_count(96, timeout=20000)
+    expect(window.locator(".characters-paging .pager-said")).to_have_text(
+        f"1–96 of {fonts[0]['count']}"
+    )
     state = page.evaluate(CHARACTERS)
     assert state["font"] == "Noto Emoji" and state["fonts"] == [font["name"] for font in fonts]
     find = window.locator(".characters-find")
@@ -131,3 +137,57 @@ def test_parameters_own_emoji_field_asks_characters_too(page: Page, url: str):
         timeout=20000,
     )
     expect(page.locator("#part-params .param[data-field='emoji'] .param-text")).to_have_value("🐙")
+
+
+@pytest.mark.e2e
+def test_the_palette_is_paged_by_category_and_keeps_the_recent_and_the_favourites(
+    page: Page, url: str
+):
+    """The emoji font a category at a time and a page at a time; an emoji pressed is
+    first among Recent; ★ Mark on, a press makes a favourite and hands it to nobody; both
+    are kept by the server, so a reload lists them again."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    badge = _badge_window(page, url)
+    badge.locator(".badge-kind[data-kind='emoji']").click()
+    expect(page.locator("#status")).to_contain_text("badge: the emoji", timeout=DRAWN_MS)
+    badge.locator(".badge-fields .param[data-field='emoji'] .param-pick").click()
+    window = windows.panel(page, "characters")
+    kinds = window.locator(".characters-kind")
+    expect(kinds.first).to_have_text("All", timeout=20000)
+    served = page.evaluate(
+        "() => fetch('/characters?font=Noto%20Emoji&category=food&limit=1').then((r) => r.json())"
+    )
+    window.locator(".characters-kind[data-kind='food']").click()
+    expect(window.locator(".characters-kind[data-kind='food']")).to_have_attribute("aria-pressed", "true")
+    expect(window.locator(".characters-paging .pager-said")).to_have_text(f"1–96 of {served['count']}")
+    window.locator(".characters-paging .pager-step").nth(1).click()
+    expect(window.locator(".characters-paging .pager-said")).to_have_text(
+        f"97–{served['count']} of {served['count']}"
+    )
+    assert page.evaluate(CHARACTERS)["page"] == 1
+    window.locator(".characters-find").fill("pizza")
+    pizza = window.locator(".characters-one[data-character='🍕']")
+    expect(pizza).to_be_visible(timeout=20000)
+    pizza.click()
+    page.wait_for_function(f"() => ({BADGE})().staged.emoji === '🍕'", timeout=20000)
+    page.wait_for_function(f"() => ({CHARACTERS})().recent[0] === '🍕'", timeout=20000)
+    window.locator(".characters-mark").click()
+    expect(window.locator(".characters-mark")).to_have_attribute("aria-pressed", "true")
+    # Find looks within the category chosen: All, for an animal.
+    window.locator(".characters-kind[data-kind='']").click()
+    window.locator(".characters-find").fill("octopus")
+    octopus = window.locator(".characters-one[data-character='🐙']")
+    expect(octopus).to_be_visible(timeout=20000)
+    octopus.click()
+    expect(octopus).to_have_class(re.compile("favourite"), timeout=20000)
+    assert page.evaluate(f"() => ({BADGE})().staged.emoji") == "🍕"  # handed to nobody
+    kept = page.evaluate("() => fetch('/characters/kept').then((r) => r.json())")
+    assert kept["favourites"][-1] == "🐙" and kept["recent"][0] == "🍕"
+    page.reload()
+    _badge_window(page, url)
+    windows.from_the_windows_menu(page, "characters")
+    window = windows.panel(page, "characters")
+    window.locator(".characters-kind[data-kind='favourites']").click()
+    expect(window.locator(".characters-one[data-character='🐙']")).to_be_visible(timeout=20000)
+    assert errors == [], errors

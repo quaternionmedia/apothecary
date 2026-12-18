@@ -1109,12 +1109,21 @@ badge: another part that says so is composed the same way.
   3", and its fields are that item's. What is wrong is listed for that item in the
   Badge window and for the whole set in the Set window.
 
-**A character chosen.** The Characters window lists the characters a font draws, to
-choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does ☺ beside a
-field that picks a character: a badge's emoji or its word, in the Badge window and in
-Parameters.
+**A character chosen.** The Characters window is a palette of the characters a font
+draws, to choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does
+☺ beside a field that picks a character: a badge's emoji or its word, in the Badge
+window and in Parameters.
 
 - **Font** is the emoji font, or one of the fonts a word is drawn in.
+- **Categories**, for the emoji font: All, **Recent**, the emoji taken last, **★**, the
+  favourites, then faces, people, animals and plants, food, travel and places,
+  activities, objects and symbols. An emoji's category is read from its Unicode name,
+  or where it stands in Unicode. Recent and the favourites are kept by the server
+  (`GET /characters/kept`), so a reload and another browser see them.
+- **★ Mark**, while on, makes a character pressed a favourite, or takes its mark off,
+  and hands it to nobody. A favourite is underlined in gold.
+- **A page at a time.** The characters are shown a page at a time, with ‹ and › under
+  them ([Pages](#pages)).
 - **Find** lists the characters whose Unicode name has every word typed, the best
   first: `rocket` finds 🚀. An emoji pasted finds itself. The server does the finding
   (`GET /characters`), in one function that fuzzy search replaces later.
