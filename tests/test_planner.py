@@ -267,3 +267,38 @@ def test_a_plan_with_problems_is_read_and_a_file_that_is_no_plan_is_refused(tmp_
     refused = run.invoke(cli, ["plan", "read", str(no_plan)])
     assert refused.exit_code != 0
     assert "is no plan: pieces.0.count" in refused.output
+
+
+# --- the reference page ----------------------------------------------------------------
+
+
+def test_the_reference_page_names_every_field_and_every_problem_of_the_planner():
+    """docs/planner.md is where a plan's fields, each answer's and each problem are
+    said: one added to the code and not to the page is one nobody is told of."""
+    import re
+    from pathlib import Path
+    from typing import get_args
+
+    from apothecary.planner import files, models, nesting, reading
+
+    page = (Path(__file__).resolve().parents[1] / "docs" / "planner.md").read_text(encoding="utf-8")
+    named = set(re.findall(r"[a-z_0-9]+", " ".join(re.findall(r"`([^`]+)`", page))))
+    asked = [models.Plan, models.Piece, models.Sheet, models.Filament, models.Machine, models.Lay]
+    answered = [
+        reading.Held, reading.PieceRead, reading.Shape, reading.Thickness, reading.Problem,
+        nesting.Nest, nesting.Nested, nesting.Placed, nesting.Offcut, nesting.LeftOver,
+        files.Files, files.SheetFile,
+    ]  # fmt: skip
+    missing = [
+        f"{model.__name__}.{field}"
+        for model in (*asked, *answered)
+        for field in model.model_fields
+        if field not in named
+    ]
+    missing += [kind for kind in get_args(reading.Kind) if kind not in named]
+    missing += [model.__name__ for model in answered if f"`{model.__name__}`" not in page]
+    assert not missing, missing
+    # And what a plan starts at, where the page says a number.
+    lay = models.Lay()
+    for said in (f"{lay.gap:g} mm", f"{lay.margin:g} mm", f"{lay.skin:g} mm", f"`{lay.hold}`"):
+        assert said in page, said

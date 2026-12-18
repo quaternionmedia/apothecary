@@ -127,6 +127,36 @@ a file of it back:
     >>> print(CliRunner().invoke(cli, ["plan", "read", file]).output.splitlines()[0])
     ornaments: 12 pieces, 6 cut and 6 printed
 
+## A plan written by hand
+
+A plan needs little. Two of the router's coupons from one sheet of oak, on one router:
+
+    >>> by_hand = Plan.model_validate_json("""
+    ... {"name": "two coupons",
+    ...  "pieces": [{"part": "router_coupon", "count": 2, "made": "cut"}],
+    ...  "stock": {"sheets": [{"x": 300, "y": 200, "thickness": 10, "material": "oak"}]},
+    ...  "machines": [{"name": "router", "kind": "router", "x": 400, "y": 600}]}
+    ... """)
+    >>> held(by_hand).problems
+    []
+
+What it leaves out is as a plan starts: no grain, one sheet, the piece called by its
+part's name, and how pieces are laid and held.
+
+    >>> (by_hand.stock.sheets[0].grain, by_hand.stock.sheets[0].count, held(by_hand).pieces[0].name)
+    ('none', 1, 'router_coupon')
+    >>> by_hand.lay
+    Lay(gap=2.0, margin=5.0, hold='skin', skin=0.3, tabs=3, tab_width=4.0, tab_thickness=1.0)
+
+A field that is not a plan's is refused by its name:
+
+    >>> from pydantic import ValidationError
+    >>> try:
+    ...     Plan.model_validate_json('{"name": "x", "lay": {"hold": "glue"}}')
+    ... except ValidationError as refused:
+    ...     print(refused.errors()[0]["loc"])
+    ('lay', 'hold')
+
 ## Nested onto sheets
 
 `nest` lays the cut pieces on the sheets of their thickness. A piece's outline is what
@@ -180,6 +210,12 @@ said:
     >>> many_nested = nest(many)
     >>> (len(many_nested.sheets[0].placed), [p.says for p in many_nested.problems])
     (84, ['🎄 small: 116 left over, with no room on a 2 mm sheet'])
+
+The coupon is a rectangle, 120 by 80. The oak has no grain, so both are turned a
+quarter, which reaches less far across the sheet:
+
+    >>> [(p.x, p.y, p.turned, p.w, p.h) for p in nest(by_hand).sheets[0].placed]
+    [(51.0, 71.0, True, 80.0, 120.0), (145.0, 71.0, True, 80.0, 120.0)]
 
 `apothecary plan nest FILE` prints a nest, and with `--svg` draws it: each sheet with
 its pieces, the kerf round each, and its offcuts.

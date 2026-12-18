@@ -53,9 +53,10 @@ Not there:
 
 - A sheet, a material, an offcut or a spool. A part's `cuts` names its own blank, and a
   printer keeps the profile loaded and not how much is left.
-- A second tool in one file, and tabs on an outline. [cam.md](../cam.md#not-built) lists
-  both.
-- Any placing of pieces but the grid, and any order of cuts but the order declared.
+- A second tool in one file, and tabs as a cut of a part's own.
+  [cam.md](../cam.md#not-built) lists both.
+- Outside a plan, any placing of pieces but the grid, and any order of cuts but the
+  order declared.
 - More than one part in a slice.
 
 ## Decided
@@ -75,38 +76,51 @@ Not there:
 
 ## How it goes
 
+The first three parts are built, and [planner.md](../planner.md) is their reference.
+What is said of them here is what was decided in building them. The rest is planned.
+
 ### The plan
 
-A plan is data, kept by the server and never in source.
+A plan is data: JSON written by hand or by a command, and never in source.
 
-- **Pieces.** Each names a part, a variant or numbers, how many, and what makes it: the
+- **Pieces.** Each names a part, a preset and numbers, how many, and what makes it: the
   router, a printer, or either.
 - **Stock.** Sheets, each with a size, a thickness, a material, how many, and whether it
   has a grain. Filament, each with a profile and the grams there are.
-- **Machines.** A site's machines, or sizes named on the plan so it can be worked out
-  with no site.
+- **Machines.** Sizes named on the plan, so it is worked out with no site.
+
+Built so. Not built: a saved variant of a part named by a piece, a site's own machines
+read, and a plan kept by the server.
 
 ### Nesting onto sheets
 
-Each piece has an outline. A badge's is its plate, as `Ink`. Any other part's is its
-bounds. The bit cuts a kerf its own width outside the outline. The pieces are placed on
-the fewest sheets of their thickness, a gap of sheet between two kerfs. A piece is turned where the sheet has no grain and
-the part allows it.
-
-The plan says the share of each sheet used. It says each offcut left as a rectangle,
-since a rectangle is what a later job can use.
+Each cut piece has an outline: what its part's cuts cut it round, a circle or a
+rectangle. The bit cuts a kerf its own width outside the outline. The pieces are placed
+on the sheets of their thickness, a gap of sheet between two kerfs and a margin at the
+sheet's edge. A piece is turned a quarter only on a sheet with no grain.
 
 A piece goes where it touches what is already laid, and a round piece settles into the
 hollow between two others. Where rows of squares hold more, the rows are kept.
 
+The plan says the share of each sheet used. It says each offcut left as a rectangle,
+since a rectangle is what a later job can use.
+
+Built so. An outline is read from the part's own cuts, so no part was changed for it.
+
 ### The order of cuts
 
-A planned file's cuts are ordered by three rules. A piece's inner cuts are made before
-the piece is cut free. Small pieces are cut free before large ones, while the sheet
-still holds them well. The next cut is the nearest one left.
+A file's cuts are ordered by three rules. A piece's inner cuts are made before the
+piece is cut round. Small pieces are cut round before large ones. The next cut is the
+nearest one left.
 
-`Toolpath.rapid_mm` measures it. The command prints the travel in the order declared
-and in the order planned, so the saving is a number read and not one claimed.
+More than one order keeps the rules, so each is written and the one that travels least
+is kept. `Toolpath.rapid_mm` measures it. A file says the travel in the order kept and
+in the order laid, so the saving is a number read and not one claimed.
+
+What holds a piece once it is cut round is a field of the plan: a skin, tabs, or as
+the part draws it.
+
+Built so.
 
 ### Bit and setup
 
@@ -135,41 +149,81 @@ A plan is read top to bottom as the job will go:
 4. The material used and left.
 5. The problems.
 
-A problem is said and the plan is still made, as a badge's problems are. The problems
-are a piece that fits no sheet, pieces left over when the sheets are full, filament
-short, a bit not on the rack, and every problem a piece's own part says.
+A problem is said and the plan is still made, as a badge's problems are.
+
+The command says the first of these, and each file with its time, in three commands:
+`plan read`, `plan nest` and `plan files`. One reading of the whole job is not built.
 
 ## Slices
 
 Each is a short stack of its own, in the order given, with a walkthrough page that
 plans the ornament job.
 
-1. **The plan.** The model, the ornament job as an example, and a command that reads a
-   plan and says what it holds. No page file.
-2. **Nesting.** Pieces onto sheets, the share used and the offcuts.
-3. **A sheet's file.** One file for each sheet and bit, its cuts ordered.
-4. **Bit and setup.** The files grouped, and the changes by hand between them.
-5. **Plates.** Printed pieces onto plates, and filament.
-6. **Stock kept.** Sheets, offcuts and spools kept for a site. A plan draws from them
-   and a finished job writes back what is left.
-7. **The Plan window.** A plan read and changed in the page, and its pieces drawn on
-   their sheets in the world.
+| | Slice | |
+|---|---|---|
+| 1 | **The plan.** The model, the ornament job, and a command that reads a plan | built: `planner/models.py`, `reading.py`, `example.py`, `apothecary plan read` |
+| 2 | **Nesting.** Pieces onto sheets, the share used and the offcuts | built: `planner/nesting.py`, `drawing.py`, `apothecary plan nest` |
+| 3 | **A sheet's file.** One file for each sheet and bit, its cuts ordered, its pieces held | built: `planner/files.py`, `apothecary plan files` |
+| 4 | **Bit and setup.** The files grouped, and the changes by hand between them | not built |
+| 5 | **Plates.** Printed pieces onto plates, and filament | not built |
+| 6 | **Stock kept.** Sheets, offcuts and spools kept for a site | not built |
+| 7 | **The Plan window.** A plan read and changed in the page | not built |
 
-Slices 2 and 5 stand on the badges lane's set. Slice 4 stands on `switching.py`. Slice 7
-is the first to touch a page file.
+Walkthrough page 68 plans the ornament job through the first three.
+
+### What each of the rest starts from
+
+**4, bit and setup.** `files.files(plan)` answers the files, each with its `tool`, its
+sheet and its `time_s`. Grouping is an order of that list: every file of one bit
+together, and within a bit one sheet after another. `switching.py` says what a machine
+is switched between and `rack.py` which bits a site keeps, and both are a site's. So
+this slice is the first that needs a site, or it names on the plan what each machine
+is fitted with. That is to ask before it is built.
+
+**5, plates.** A printed piece has its size and its part's problems, and nothing else
+yet. A plate is laid as a sheet is: `nesting.lay` takes a size, a gap and a margin, and
+a printed piece has no kerf. `BadgeSet` in `apothecary/badges/sets.py` arranges a batch
+of badges and says `off_bed` of one. `slicer/service.slice_into` slices one part, so a
+plate of several parts is one part made of them, or a slicer told of several files.
+Filament comes from each slice's `Estimate`, which needs the slicer installed: the
+page for this slice runs where OrcaSlicer is.
+
+**6, stock kept.** A plan's `stock` is the shape a kept record has to fill. An offcut
+is already a rectangle with a thickness and a material, which is a sheet. Kept per
+site in the state folder, as a machine's plan and a rack are.
+
+**7, the Plan window.** The first slice to touch a page file. A nest drawn is an SVG
+now. In the world it is pieces on a sheet on the router's table, which `stockOn` in the
+template already draws for one piece of stock.
+
+Before any of these, two things the first three left:
+
+- **A piece made either way.** It is read and not placed. Which machine takes it is
+  decided nowhere. Slice 4 or 5 needs it decided: the plan's to say, or worked out from
+  room on the sheets and the plates.
+- **A file sent.** No file of a plan has run on a router, simulated or real. A file is
+  not fitted to a router's end mill or its measured allowance, as
+  `cam/service.fitted_to` fits a part's. A file kept beside the Cut card's would be
+  sent as any other is.
 
 ## Open, for the slice that reaches it
 
-Each is laid out with its costs and asked, not settled in passing.
+Each is laid out with its costs and asked, not settled in passing. Where the ways are
+all workable, the answer is a field of the plan ([Decided](#decided), 6).
 
+- **A piece made either way.** Said above.
+- **What a machine is fitted with.** Read from a site, or named on the plan.
 - **A set of badges.** The planner places each badge of a set itself, or it takes a set
-  as one piece laid out by its part.
+  as one piece laid out by its part. A joined set's outline is not convex, which
+  nesting does not take yet.
 - **Turning a piece.** A sheet's grain forbids it. Whether an engraved face does is the
   part's to say, and no part says it yet.
-- **A dependency for packing**, or none.
 - **Where a plan is kept.** The state folder's `plans/` holds a machine's plan already.
 - **A piece larger than the table.** How a plan's files meet the several files of one
   piece in [split cuts](split-cuts-2026-12-13.md).
+
+Closed in building: how pieces are placed ([Decided](#decided), 5), the hold (6), and a
+dependency for packing, which needed none beyond `pyclipper`.
 
 ## What this is not
 
