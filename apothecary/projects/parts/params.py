@@ -353,6 +353,28 @@ def applying(part: BasePart, params: Optional[Mapping[str, Any]] = None) -> Opti
     return [path for path in paths if path in named]
 
 
+def model_fields(
+    model_cls: Type[BaseModel], contested: Optional[Mapping[str, Any]] = None
+) -> List[ParamField]:
+    """A model's fields as controls, at its own defaults: a part's (``params_spec``), or
+    one item's of a part that is a set."""
+    schema = model_cls.model_json_schema()
+    defs = schema.get("$defs", {})
+    defaults = model_cls()
+    annotations = model_cls.model_fields
+    return [
+        _field(
+            field_name,
+            spec,
+            getattr(defaults, field_name),
+            annotations[field_name].annotation if field_name in annotations else None,
+            defs,
+            list((contested or {}).get(field_name, [])),
+        )
+        for field_name, spec in schema.get("properties", {}).items()
+    ]
+
+
 def params_spec(part: BasePart) -> ParamsSpec:
     """The part's fields, defaults, ranges and contested candidates.
 
@@ -373,27 +395,10 @@ def params_spec(part: BasePart) -> ParamsSpec:
     if model_cls is None:
         raise NoParameters(f"Part '{part.name}' declares no parameters")
 
-    schema = model_cls.model_json_schema()
-    defs = schema.get("$defs", {})
-    defaults = model_cls()
-    annotations = model_cls.model_fields
-
-    fields = [
-        _field(
-            field_name,
-            spec,
-            getattr(defaults, field_name),
-            annotations[field_name].annotation if field_name in annotations else None,
-            defs,
-            list(part.contested.get(field_name, [])),
-        )
-        for field_name, spec in schema.get("properties", {}).items()
-    ]
-
     return ParamsSpec(
         part=part.name,
         description=part.description,
-        fields=fields,
+        fields=model_fields(model_cls, part.contested),
         bounds=part.get_bounds(),
         presets=part.presets,
         applies=applying(part),

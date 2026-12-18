@@ -421,6 +421,22 @@ render's mesh read too where `variant` names one, and `apothecary parts problems
 NAME[@PRESET]` says it. The badge is the one that says so far
 ([parts/badge](../parts/badge/README.md#what-is-wrong-with-it-as-drawn)).
 
+**`composing(params)`** is what a part composed in the page can be, for a window that
+composes it and holds no table of its own. It returns the part's `kinds`, each with the
+`fields` that apply to it, and what else is chosen from a few: a badge's `faces`, its
+`sizes` and its `fonts`. `GET /parts/{name}/composing` serves it. A part composed
+nowhere but in Parameters returns none, the default.
+
+**`set_of(params)`** says that the part is a set of items, and is what the Set window
+reads. It returns the `field` its list is, what one `item` is called, each of the
+`items` with its label, its own `at` and `turn` and the box it stands in, the set's
+`box`, the `pairs` joined, the item `new` adds, the part's own fields that lay it out
+(`layout`), one item's `fields` as controls, and what an item can be (`composing`).
+`GET /parts/{name}/set` serves it for a set of values. A move is an item's `at` and a
+turn its `turn`, so a window that moves an item stages the list again with that item
+changed. `badge_set` is the one that says so far
+([parts/badge_set](../parts/badge_set/README.md)).
+
 **`bought(params)`** is what the part needs and does not print. It returns a list of
 `apothecary.models.bought.Bought`, each kind with its count, its diameter and length in
 mm (a bearing's bore too), and the interfaces it sits in, one in each. Nothing listed

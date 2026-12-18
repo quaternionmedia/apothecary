@@ -332,6 +332,48 @@ PRESETS: Dict[str, Preset] = {
 }
 
 
+# The set's own fields that lay it out, which a surface composing a set offers beside
+# its list (``BadgeSetPart.set_of``): those of them that apply at its numbers.
+LAYOUT: Tuple[str, ...] = ("made", "lay", "columns", "gap", "join", "hold")
+# What `+` adds: a small emoji badge, or an emoji mark.
+NEW_BADGE: Dict[str, Any] = {"kind": "emoji", "emoji": "⭐", **SMALL}
+NEW_MARK: Dict[str, Any] = {"kind": "emoji", "emoji": "⭐", "size": 24.0}
+# Which of a mark's fields apply to each kind; its place and its turn are every kind's.
+OF_A_MARK: Dict[str, Tuple[str, ...]] = {
+    "face": ("face", "size", "stroke"),
+    "word": ("text", "font", "size"),
+    "emoji": ("emoji", "size"),
+}
+
+
+def label_of(item: Any) -> str:
+    """What a badge or a mark is called in a list: its emoji, its word, or the emoji its
+    face is drawn after."""
+    if item.kind == "word":
+        return item.text
+    return item.emoji if item.kind == "emoji" else single.FACES[item.face]
+
+
+def composing(made: str) -> Dict[str, Any]:
+    """What one item of the set can be: a badge of a batch or a joined piece is the
+    single badge less what the set cuts it with, and one plate's mark a face, a word or
+    an emoji at a size. Every field of an item is shown where it is composed: Parameters
+    has no editor for a list."""
+    whole = single.composing()
+    if made != "plate":
+        cut = set(single.OF_A_CUT)
+        kinds = []
+        for kind in whole["kinds"]:
+            fields = [name for name in kind["fields"] if name not in cut]
+            kinds.append({**kind, "fields": fields, "shown": fields})
+        return {**whole, "part": "badge_set", "kinds": kinds}
+    kinds = [
+        {**kind, "fields": list(OF_A_MARK[kind["name"]]), "shown": list(OF_A_MARK[kind["name"]])}
+        for kind in whole["kinds"]
+    ]
+    return {**whole, "part": "badge_set", "kinds": kinds, "sizes": [], "sized_for": None}
+
+
 class BadgeSetPart(BasePart):
     """Marks on one plate, a batch of badges, or badges joined into one piece."""
 
@@ -350,6 +392,68 @@ class BadgeSetPart(BasePart):
         if p.made == "joined":
             said.update(OF_JOIN[p.join])
         return said
+
+    def composing(self, params: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+        """What one item of the set can be at ``params`` (``composing``)."""
+        return composing(Params(**(params or {})).made)
+
+    def set_of(self, params: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+        """The set at ``params``: one plate's marks or the badges of a batch or a joined
+        piece, each with the box it stands in, in the set's frame (its box's front-left
+        corner is the origin); the pairs a tab or a bar joins; and what a surface needs
+        to compose it."""
+        from .params import model_fields
+
+        p = Params(**(params or {}))
+        made = made_of(p)
+        applies = self.applies(p.model_dump())
+        if isinstance(made, Badge):
+            mx, my = made.middle
+            boxes = []
+            for mark in made.marks:
+                wide, high = footprint(mark)
+                x, y = mark.at[0] + mx, mark.at[1] + my
+                boxes.append((x - wide / 2, y - high / 2, x + wide / 2, y + high / 2))
+            given, size, pairs = p.marks, (made.plate.width, made.plate.height), []
+            seen: Dict[str, Any] = {}
+            for model in (Face, Word, Emoji):
+                for field in model_fields(model):
+                    seen.setdefault(field.name, field)
+            fields = [field for name, field in seen.items() if name != "kind"]
+        else:
+            ox, oy = made.origin
+            boxes = []
+            for i in range(len(made.badges)):
+                x0, y0, x1, y1 = made.plate(i).box()
+                boxes.append((x0 + ox, y0 + oy, x1 + ox, y1 + oy))
+            x0, y0, x1, y1 = made.box()
+            given, size, pairs = p.badges, (x1 - x0, y1 - y0), made.joins()
+            fields = model_fields(OneBadge)
+        return {
+            "part": self.name,
+            "field": "marks" if p.made == "plate" else "badges",
+            "item": "mark" if p.made == "plate" else "badge",
+            "items": [
+                {
+                    "index": i,
+                    "label": label_of(item),
+                    "kind": item.kind,
+                    "at": [item.at[0], item.at[1]],
+                    "turn": item.turn,
+                    "min": [round(box[0], 3), round(box[1], 3)],
+                    "max": [round(box[2], 3), round(box[3], 3)],
+                    "middle": [round((box[0] + box[2]) / 2, 3), round((box[1] + box[3]) / 2, 3)],
+                }
+                for i, (item, box) in enumerate(zip(given, boxes, strict=True))
+            ],
+            "box": [round(size[0], 3), round(size[1], 3)],
+            "pairs": [[a, b] for a, b in pairs],
+            "new": dict(NEW_MARK if p.made == "plate" else NEW_BADGE),
+            "most": 24,
+            "layout": [name for name in LAYOUT if name in applies],
+            "fields": [field.model_dump(mode="json") for field in fields],
+            "composing": composing(p.made),
+        }
 
     def problems(
         self,
