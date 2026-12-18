@@ -523,7 +523,7 @@ PRESETS: Dict[str, Preset] = {
         label="⁞ Batch",
     ),
     "grid": Preset(
-        params={"made": "batch", "columns": 4, "rows": 2},
+        params={"made": "batch", "columns": 4, "rows": 2, "emoji": "⭐🌙"},
         description="a batch of four by two, its cells taking the emoji in order",
         label="⊞ Grid",
     ),
@@ -535,6 +535,15 @@ PRESETS: Dict[str, Preset] = {
         description="two words on one round plate: the first's letters round a ring, the "
         "second in the middle",
         label="◯ Ring",
+    ),
+    "wreath": Preset(
+        params={
+            "made": "plate", "plate": "round", "width": 100, "lay": "ring",
+            "words": "⭐ WISH", "ring_of": "word", "ring_count": 8, "ring_size": 14,
+            "centre_size": 12,
+        },  # fmt: skip
+        description="an emoji round a round plate eight times, a word in the middle",
+        label="❀ Wreath",
     ),
     **{
         join: Preset(

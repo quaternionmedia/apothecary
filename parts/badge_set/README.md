@@ -10,7 +10,8 @@ how:
 | `joined` | the same badges held as one piece, by what `join` says |
 
 The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
-two), `ring` (two words round a round plate), and the four joins.
+two), `ring` (two words round a round plate), `wreath` (an emoji round a word, eight
+times), and the four joins.
 
 ## A grid of cells
 

@@ -57,8 +57,10 @@ def test_it_is_a_part_beside_the_badge_built_in_python():
 
 
 def test_its_presets_are_each_way_of_making_it():
-    assert list(PRESETS) == ["plate", "batch", "grid", "ring", "tabs", "bars", "overlap", "runner"]
-    assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2}
+    assert list(PRESETS) == [
+        "plate", "batch", "grid", "ring", "wreath", "tabs", "bars", "overlap", "runner",
+    ]  # fmt: skip
+    assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2, "emoji": "⭐🌙"}
     assert DEFAULT.preset("plate") == {"made": "plate"}
     assert DEFAULT.preset("runner") == {"made": "joined", "join": "runner"}
     assert all(len(preset.label) <= 12 for preset in PRESETS.values())
@@ -67,6 +69,7 @@ def test_its_presets_are_each_way_of_making_it():
         "plate": (160, 50, 4),
         "grid": (4 * 30 + 3 * 4, 2 * 30 + 4, 3),
         "ring": (100, 100, 4),
+        "wreath": (100, 100, 4),
         "batch": (98, 30, 3),
         "tabs": (98, 30, 3),
         "bars": (98, 30, 3),
@@ -554,6 +557,8 @@ def test_two_words_make_a_ring_of_the_first_s_letters_round_the_second():
         ("E", -40.1, 0, 90),
     ]  # fmt: skip
     assert [p.kind for p in DEFAULT.problems(ring) if p.machine is None] == []
+    wreath = made_of(Params(**DEFAULT.preset("wreath"))).marks
+    assert [m.kind for m in wreath] == ["word"] + ["emoji"] * 8 and wreath[0].text == "WISH"
     upright = made_of(Params(**ring, ring_face="upright"))
     assert {m.turn for m in upright.marks} == {0}
     turned = made_of(Params(**{**ring, "ring_start": 0, "ring_radius": 30}))
