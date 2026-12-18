@@ -28,17 +28,16 @@ here: run `apothecary problems`.
   Files grouped by end mill and setup, printed pieces on plates and stock kept for a
   site are planned, not built ([the plan](docs/plans/job-planner-2026-12-17.md),
   [docs/planner.md](docs/planner.md#not-built)).
-- Badges: the router does not cut a word's edges, though that is decided. A ⚠ mark
-  over an item of a set takes the click that would choose it. A joined piece's cut
-  and a batch's several solids in the slicer are untried on the machines
+- Badges: the router does not cut a word's edges, though that is decided. A joined
+  piece's cut and a batch's several solids in the slicer are untried on the machines
   ([the plan's Open](docs/plans/badges-2026-12-17.md#open-for-the-lane-that-reaches-it),
   [parts/badge_set](parts/badge_set/README.md)).
 - A machine switched: no deck screen and no key for a setup, the rack tells no page
   of a change, the first-layer offset is kept by bore and not by plate, and the tour
   has no journey through Switch ([docs/switching.md](docs/switching.md#not-built)).
-- Chess on the rotary: six pieces are parts and a pawn's profile is read. A turned
-  cut, the pawn's toolpath, bars of round stock in a plan and the bench are not in
-  this tree ([the plan](docs/plans/chess-on-the-rotary-2026-12-17.md)).
+- Chess on the rotary: six pieces are parts and the pawn's toolpath is written by a
+  turned cut. The other pieces, bars of round stock in a plan, a piece parted from
+  its bar and the bench are not built ([the plan](docs/plans/chess-on-the-rotary-2026-12-17.md)).
 - A circuit has no walkthrough page, and a KiCad board file is not written
   ([the plan](docs/plans/circuits-2026-12-14.md)).
 - The router's part says its table works 80 mm in Z, and the controller keeps 130
@@ -275,9 +274,9 @@ here: run `apothecary problems`.
 - Pictures kept with a job, not built: a size asked of the browser's camera (640 by
   480 would be a quarter of a frame's bytes), a frame at each of a job's stages and
   not at a park alone, and joe's microphone level shown where it clips.
-- The planning documents' move into the corpus (`governance/qm/project/`) is written and
-  not landed: it waits on the corpus's own stack, and until then `todo.md`, the roadmap
-  and the checklists stay where they are here.
+- The planning documents' home is the corpus (`governance/qm/project/`). The move there
+  is written and not landed: it waits on the corpus's own stack, and until it lands
+  `todo.md`, the plans and the checklists here are the copies worked from.
 - The Workspace's camera rows, seen while page 60 was written
   ([docs/working-space.md](docs/working-space.md#the-window)): frames kept within a few
   minutes of each other are drawn at one place in the row, the newest over the others,

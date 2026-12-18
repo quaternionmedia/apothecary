@@ -1153,6 +1153,9 @@
         // A problem's box on a piece, and how far over the piece's top it is drawn, mm.
         const PROBLEM_COLOR = 0xffcc66;
         const PROBLEM_LIFT = 0.05;
+        // A problem's mark stands behind what it is about, this far clear of it, mm: beside
+        // the piece and not over it, so a click on the piece reaches the piece.
+        const PROBLEM_ASIDE = 3;
         // The chosen item of a set, outlined on the piece: the Part's colour.
         const CHOSEN_COLOR = 0xa9c868;
         // Two variants compared: a in blue, b in orange.
@@ -7462,7 +7465,7 @@
             }
 
             // What is wrong with the piece selected, drawn on it: each problem's box
-            // outlined on the piece's top, and a mark over it that opens to the problem's
+            // outlined on the piece's top, and a mark behind it that opens to the problem's
             // words. Those of the machine the badge is made on, and of either (shownFor).
             // A problem with no place of its own, a piece larger than its bed, is listed
             // and not drawn. The part's frame has its box's front-left-bottom corner as
@@ -7479,6 +7482,10 @@
                 if (!geometry.boundingBox) geometry.computeBoundingBox();
                 const box = geometry.boundingBox;
                 const at = (x, y) => new THREE.Vector3(box.min.x + x, box.max.y + PROBLEM_LIFT, box.max.z - y);
+                // Where a problem's mark stands along Y: behind the badge of a set the
+                // problem is in, where the set's items are badges apart, else behind the piece.
+                const apart = said.set && said.set.item === 'badge' ? said.set.items : [];
+                const behind = (problem) => (apart[problem.badge]?.max[1] ?? box.max.z - box.min.z) + PROBLEM_ASIDE;
                 const group = new THREE.Group();
                 group.name = 'part-problems';
                 const marks = [];
@@ -7504,10 +7511,12 @@
                     line.userData.problem = problem.kind;
                     group.add(line);
                     const mark = `problem:${said.key}:${n}`;
-                    const [mx, my] = problem.where.at;
+                    const mx = problem.where.at[0], my = behind(problem);
                     const el = this.anchors.badge(mark, () => mesh.localToWorld(at(mx, my)), { className: 'problem-mark', ignore: (m) => m === mesh });
                     el.dataset.path = said.key;
                     el.dataset.kind = problem.kind;
+                    // Where it stands, in the part's frame, mm.
+                    el.dataset.at = `${mx},${my}`;
                     this.anchors.say(mark, { icon: '⚠', words: `${esc(problem.says)}${problem.machine ? ` <span class="sub">the ${esc(problem.machine)}'s</span>` : ''}` });
                     marks.push(mark);
                 });

@@ -27,7 +27,9 @@ from apothecary.journeys import manifest
 # buries more says so here; one that buries fewer brings the number down with it.
 # The Circuit window's list of names, a button for each mark under its drawing, is under
 # the fold in each of Diagnose a board's five stages: fifteen names, seventy-five in all.
-BURIED_CEILING = 430
+# The Badge window composes three kinds and says what a badge is made on, and in Compose a
+# badge's three stages its fields, Made on and its two makes are under the fold.
+BURIED_CEILING = 441
 
 PIECE_WINDOWS = ("part-device", "part-camera", "part-pictures")
 

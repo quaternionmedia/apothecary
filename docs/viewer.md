@@ -1072,7 +1072,8 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
   emoji starts with one of the router's. A control that a problem names is outlined.
   Nothing is refused for a problem: the badge is drawn as asked.
 - **On the piece**, each problem listed has its box outlined on the piece's top and a
-  ⚠ mark over it, which opens to the problem's words. A problem with no place of its
+  ⚠ mark behind it, which opens to the problem's words. The mark stands clear of the
+  piece, or of its badge in a set, so a click on the piece reaches the piece. A problem with no place of its
   own, a piece larger than its bed, is listed and not drawn.
 - **⚒ Print** and **⚒ Cut** make the badge drawn on the first printer or router of any
   site that makes it, as ⚒ Make does, whatever is listed as wrong. That machine's Print
@@ -1090,8 +1091,7 @@ badge: another part that says so is composed the same way.
   numbers are in Parameters.
 - **Its items** are a button each, with + and − to add one and remove the chosen one.
   Choose an item by its button, or click it on the piece in the world. The chosen item
-  is outlined on the piece. A ⚠ mark standing over an item takes the click meant for
-  the item.
+  is outlined on the piece.
 - **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
   puts it, `turn` in degrees about its own middle. Type them, or step them with the
   arrow keys.
