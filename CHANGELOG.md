@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- A list that can grow past what a window holds is shown a page at a time, with ‹ and › and the words *13–24 of 24*: the Site window groups the pieces of one part into one row with a count, as `chess_pawn ×16`, and a set selected says its items in its row and opens on a page of them; the Set window draws its items as the grid, a page of whole rows. **Pieces to a page** and **Characters to a page** are settings ([docs/viewer.md](docs/viewer.md#pages)).
 - The Print and Cut windows say what Slice and Toolpath make of the part under makes: an **as** line names the variant drawn and the site it was drawn in, or the part as saved ([docs/viewer.md](docs/viewer.md#-make)).
 
 - A machine's Print or Cut window says what is wrong with a part as drawn under its slice or its toolpath, for a part that says: the problems that are that machine's and those of either, in the part's words. The slice or the toolpath is made all the same ([docs/viewer.md](docs/viewer.md#the-windows)).

@@ -1122,6 +1122,20 @@ Parameters.
   emoji, and a letter is added at the end of the word. With no control asking, it goes
   to the badge the Badge window is on.
 
+### Pages
+
+A list that can grow past what a window holds is shown a page at a time, never one row
+for each of many: the pieces of one part in the Site window, a set's items in the Site
+and Set windows, and the characters of a font. Under the page, ‹ and › step it, and the
+words between them say which, as *13–24 of 24*. How many go to a page is a setting:
+**Pieces to a page** and **Characters to a page** ([Settings](#settings)).
+
+**In the Site window**, the pieces of one part that stands more than once among the same
+pieces are one row: the part and how many, as `chess_pawn ×16`. Choose the row to open
+it on a page of them, and again to close it. A set selected says its items in its row,
+as `set, 24 badges`, and its ▸ opens a page of them, each choosing its item as the Set
+window does. A cell changed by hand says so.
+
 ### The windows that apply
 
 **A window of the Part's that does not apply to the piece selected is greyed, and says
@@ -1612,6 +1626,8 @@ said there and not set.
 | Farthest | 8 | How far out of a level it may go, as a multiple of the distance that frames the level |
 | See-through | off | Whether the windows are [see-through](#the-windows) |
 | Opacity | 60 | How opaque a window is while see-through, in per cent: 10 to 90 |
+| Pieces to a page | 12 | How many of one part's pieces, or of a set's items, the Site and Set windows show at once |
+| Characters to a page | 96 | How many characters the Characters window shows at once |
 
 **A shortcut's field** takes the next key pressed, with Ctrl, Alt, Shift or Meta if
 they are to be held.
