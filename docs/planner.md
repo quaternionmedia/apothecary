@@ -4,11 +4,11 @@ A job makes one part. A **plan** is one job of many pieces of several parts, rea
 anything is made. `apothecary/planner` holds it: `models.py` is a plan as data,
 `reading.py` says what a plan holds and what is wrong with it, and `example.py` is the
 worked example, a job of emoji ornaments. `nesting.py` lays the cut pieces on their
-sheets, and `drawing.py` draws them there.
+sheets, `drawing.py` draws them there, and `files.py` writes a toolpath for each sheet.
 
 [Walkthrough page 68](../walkthrough/68-a-job-of-many-pieces-read.md) reads the ornament
-job and nests it. [The plan](plans/job-planner-2026-12-17.md) has what is built after
-this: cuts ordered, files grouped by end mill and setup, and printed pieces
+job, nests it and writes its files. [The plan](plans/job-planner-2026-12-17.md) has what
+is built after this: files grouped by end mill and setup, and printed pieces
 on plates.
 
 ## What a plan names
@@ -23,7 +23,7 @@ is worked out.
 | `stock.sheets` | Each a size `x` by `y`, a `thickness`, a `material`, a `count`, and the axis its `grain` runs along: `none`, `x` or `y` |
 | `stock.filament` | Each a `profile` and the `grams` there are |
 | `machines` | Each a `name`, a `kind`, `router` or `printer`, and the size `x` by `y` of its table or bed |
-| `lay` | How cut pieces are laid: the `gap` of sheet left between two cuts, and the `margin` between a cut and a sheet's edge |
+| `lay` | How cut pieces are laid and held: the `gap` of sheet left between two cuts, the `margin` between a cut and a sheet's edge, and the `hold` with its numbers ([a file for each sheet](#a-file-for-each-sheet)) |
 
 A piece carries its part's own numbers. The plan adds none of its own to a part.
 
@@ -60,6 +60,7 @@ A plan with problems is still read. Each problem has a `kind`, what is wrong in 
 | `sheets_short` | The pieces of one thickness cover more than the sheets of it, by area alone |
 | `no_filament` | A piece is printed and the plan names no filament |
 | `left_over` | Nested: pieces no sheet of their thickness had room left for |
+| `sheet_off_table` | A sheet's files: the sheet is larger than every router's table |
 | `no_way` | A piece made either way can be made neither way. What stops each way follows it |
 | `of_the_part` | What the piece's own part says is wrong with it as drawn, with the part's name for it in `of_the_part`. A problem that is one machine's alone is said only where the piece is made on that machine |
 
@@ -115,6 +116,55 @@ A nest says:
 This is a way of placing that is quick and never wrong about spacing. It is not the
 closest laying there is.
 
+## A file for each sheet
+
+`files.files` writes a toolpath for each sheet a piece lies on, one for each end mill
+its pieces name, the widest first. A file holds one end mill, as every toolpath here
+does ([cam.md](cam.md)).
+
+Each piece's cuts are the ones its part declares, moved to where the piece lies and
+turned with it. The file's stock is the sheet, its front-left top corner the work zero.
+A file is fed no harder than the gentlest of its pieces asks.
+
+### The hold
+
+What holds a piece in its sheet once it is cut round is `lay.hold`:
+
+| `hold` | The cut round | Its numbers |
+|---|---|---|
+| `skin` | Stops short of the sheet's underside. The skin is cut with a knife | `skin`, 0.3 mm as it starts, and never more than half the sheet |
+| `tabs` | Goes through, but for a few places where the tool rises and sheet is left standing | `tabs`, three as it starts. `tab_width`, 4 mm. `tab_thickness`, 1 mm, and never more than half the sheet |
+| `drawn` | As the piece's own part draws it: a badge leaves a small face a skin and cuts a large one through | none |
+
+`skin` is the hold a plan starts with. It is the cut the toolpath already makes for a
+badge, with its depth changed.
+
+Tabs are grooves along the tool's path round the piece: one down to the tab's top over
+each tab, and one through between two tabs. Over a tab the tool's middle goes the
+tab's width and the tool's own. The tabs are spread evenly, and take no more than half
+the way round a small piece.
+
+### The order of the cuts
+
+Three rules:
+
+1. A piece's inner cuts are made before it is cut round.
+2. Small pieces are cut round before large ones.
+3. The next cut is the nearest one left.
+
+More than one order keeps them. Every inner cut of the sheet can be made first, and
+then each piece cut round. Or one piece can be finished before the next is started,
+with its inner cuts nearest-first or as its part declares them. Each order is written
+as a toolpath, and the one that travels least between cuts is kept.
+
+The travel is the toolpath's own `rapid_mm`, which counts each lift and plunge with the
+way across. A file says it twice: in the order kept, and in the order the pieces were
+laid with each part's cuts as declared.
+
+A file also says how far it cuts and how long it takes at the feeds written. A sheet
+larger than every router's table is a `sheet_off_table` problem, and its file is still
+written.
+
 ## At the command line
 
     uv run apothecary plan example > ornaments.json
@@ -122,20 +172,25 @@ closest laying there is.
     uv run apothecary plan read ornaments.json --json-out
     uv run apothecary plan nest ornaments.json
     uv run apothecary plan nest ornaments.json --svg ornaments.svg
+    uv run apothecary plan files ornaments.json --out cut
+    uv run apothecary plan files ornaments.json --hold tabs
 
-`plan read` and `plan nest` exit 0 whatever problems they list. A file that is no plan
+`plan read`, `plan nest` and `plan files` exit 0 whatever problems they list. A file that is no plan
 is refused, with the field that is wrong. `--svg` draws the sheets with their pieces,
-the kerf round each, and the offcuts.
+the kerf round each, and the offcuts. `--out` writes each toolpath as `NAME.gcode`, and
+`--hold` takes another hold than the plan's. Nothing is sent to a router.
 
 ## Not built
 
-- A file's cuts ordered, files grouped by end mill and setup, printed pieces on plates,
-  and stock kept for a site:
+- Files grouped by end mill and setup, printed pieces on plates, and stock kept for a
+  site:
   [the plan](plans/job-planner-2026-12-17.md).
 - A piece made either way given to one machine. It is not nested.
 - An outline that is not convex, and a set of badges nested as one piece.
-- Pieces of several end mills on one sheet are laid together. The files that cut them,
-  one for each end mill, are not written.
-- A hold on a nested sheet: tabs, or a skin.
+- A file fitted to a router: its fitted end mill, and the allowance measured for it
+  ([cam.md](cam.md#measured-by-hand-fed-back)). A plan's file is written from the plan alone.
+- A file kept by the server beside the Cut card's, and a file cut. A plan's files pass
+  the check of the router's dialect (`grbl.check_gcode`). None has run on a router,
+  simulated or real.
 - A site's own machines read for a plan. A machine is named on the plan by its size.
 - A plan kept by the server, and a window for one.

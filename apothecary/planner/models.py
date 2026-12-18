@@ -67,11 +67,20 @@ class Machine(BaseModel):
 
 
 class Lay(BaseModel):
-    """How cut pieces are laid on a sheet: the sheet left standing between two cuts, and
-    between a cut and the sheet's edge."""
+    """How cut pieces are laid on a sheet and held in it: the sheet left standing between
+    two cuts and between a cut and the sheet's edge, and what holds a piece cut round."""
 
     gap: float = Field(2.0, ge=0, le=50)
     margin: float = Field(5.0, ge=0, le=100)
+    # What holds a piece in its sheet once it is cut round. ``skin``: the cut stops
+    # ``skin`` above the sheet's underside. ``tabs``: the cut goes through but for
+    # ``tabs`` places, each ``tab_width`` long, where it leaves ``tab_thickness`` standing.
+    # ``drawn``: the piece is cut round as its own part draws it.
+    hold: Literal["skin", "tabs", "drawn"] = "skin"
+    skin: float = Field(0.3, gt=0, le=2)
+    tabs: int = Field(3, ge=1, le=12)
+    tab_width: float = Field(4.0, gt=0, le=30)
+    tab_thickness: float = Field(1.0, gt=0, le=10)
 
 
 class Plan(BaseModel):

@@ -256,6 +256,7 @@ GROUPS = {
             "test_switching.py",
             "test_planner.py",
             "test_planner_nesting.py",
+            "test_planner_files.py",
             "test_tool_js.py",
             "test_slicer_parking.py",
             "test_print_area.py",

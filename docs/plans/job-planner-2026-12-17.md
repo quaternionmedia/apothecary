@@ -1,6 +1,7 @@
 # A job of many pieces, planned before it is made: a plan
 
-*A plan, dated. Built: slices 1 and 2, a plan read and nested ([planner.md](../planner.md)). Built beside it: tiles, one part cut several times
+*A plan, dated. Built: slices 1 to 3, a plan read, nested and written as files
+([planner.md](../planner.md)). Built beside it: tiles, one part cut several times
 on one piece of stock ([cam.md](../cam.md#tiles)), and a set of badges laid out a gap
 apart ([the badges plan](badges-2026-12-17.md)). Decided: the answers under
 [Decided](#decided).*
@@ -69,6 +70,8 @@ Not there:
 4. **The plan is read before anything is built.** This document is the first draft.
 5. **Pieces are placed outline against outline**, not as rows of the squares round
    them.
+6. **The hold on a nested sheet is a field of the plan**: a skin, tabs, or as the part
+   draws it. A choice between workable ways is a field with a value it starts at.
 
 ## How it goes
 
@@ -161,8 +164,6 @@ Each is laid out with its costs and asked, not settled in passing.
 
 - **A set of badges.** The planner places each badge of a set itself, or it takes a set
   as one piece laid out by its part.
-- **The hold on a nested sheet.** Tabs, or a skin left under every piece. The badges
-  plan has the same question open for a joined piece.
 - **Turning a piece.** A sheet's grain forbids it. Whether an engraved face does is the
   part's to say, and no part says it yet.
 - **A dependency for packing**, or none.

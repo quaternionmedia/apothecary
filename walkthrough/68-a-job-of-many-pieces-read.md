@@ -7,8 +7,8 @@ the value the run computed, and a run that computes another fails here.
 A job makes one part. A **plan** is one job of many pieces of several parts, worked out
 before anything is made ([docs/planner.md](../docs/planner.md)). This page reads a plan:
 what its pieces are as their parts answer for them, what they need, and what is wrong
-before anything is placed. It then lays the cut pieces on their sheets. Nothing is
-ordered or started here. [The plan](../docs/plans/job-planner-2026-12-17.md) has the
+before anything is placed. It then lays the cut pieces on their sheets and writes a
+toolpath for each sheet. Nothing is started here. [The plan](../docs/plans/job-planner-2026-12-17.md) has the
 slices that do.
 
 ## The ornament job
@@ -192,10 +192,74 @@ its pieces, the kerf round each, and its offcuts.
     ...     drawn.read().count('class="piece"')
     6
 
+## A file for each sheet
+
+A file holds one end mill, so `files` writes one toolpath for each sheet and each end
+mill its pieces name. Each piece's own cuts, as its part declares them, are moved to
+where the piece lies:
+
+    >>> from apothecary.planner import files as sheet_files
+    >>> cut = sheet_files.files(plan)
+    >>> [(f.name, f.pieces, f.tool) for f in cut.files]  # doctest: +NORMALIZE_WHITESPACE
+    [('ornaments-2mm-sheet-1-1-2mm', 2, 2.0), ('ornaments-3mm-sheet-2-1-3mm', 2, 3.0),
+     ('ornaments-6mm-sheet-3-1-6mm', 2, 6.0)]
+    >>> print("\n".join(sheet_files.text(cut.files[0]).splitlines()[:3]))
+    (apothecary toolpath: ornaments-2mm-sheet-1-1-2mm)
+    (tool: 2 mm two-flute end mill, 2 mm, 2 flutes)
+    (stock: 300 x 200 x 2 mm, zero at its front-left top corner)
+
+What holds a piece in its sheet once it is cut round is the plan's to choose
+(`lay.hold`). As it starts, a skin: the cut round stops 0.3 mm above the sheet's
+underside.
+
+    >>> (plan.lay.hold, plan.lay.skin)
+    ('skin', 0.3)
+    >>> [(op.kind, op.depth) for op in cut.files[0].cuts.operations[-2:]]
+    [('disc', 1.7), ('disc', 1.7)]
+
+With tabs, a piece is cut round as grooves along the tool's path: through, but for
+three places where the tool rises and leaves a millimetre standing. A bell, from its
+6 mm sheet:
+
+    >>> tabbed = Plan.model_validate(plan.model_dump())
+    >>> tabbed.lay.hold = "tabs"
+    >>> [(op.kind, op.depth) for op in sheet_files.files(tabbed).files[2].cuts.operations[-6:]]  # doctest: +NORMALIZE_WHITESPACE
+    [('groove', 5.0), ('groove', 6.5), ('groove', 5.0), ('groove', 6.5), ('groove', 5.0),
+     ('groove', 6.5)]
+
+`drawn` is the third: the piece is cut round as its own part draws it.
+
+The cuts are in order. A piece's inner cuts are made before it is cut round, small
+pieces are cut round before large ones, and the next cut is the nearest one left. The
+toolpath itself measures the travel between cuts, in this order and in the order the
+pieces were laid, so the saving is read and not claimed. For two dozen trees:
+
+    >>> dozens = Plan.model_validate(plan.model_dump())
+    >>> dozens.pieces[0].count = 24
+    >>> trees = sheet_files.files(dozens).files[0]
+    >>> (trees.pieces, round(trees.rapid_mm), round(trees.laid_rapid_mm))
+    (24, 7575, 8678)
+
+For the two bells there is nothing to gain, and the file says so:
+
+    >>> print(sheet_files.lines(cut)[-1])
+      travel between cuts 732 mm, 732 mm in the order laid
+
+`apothecary plan files FILE --out DIR` writes each toolpath, and `--hold` takes
+another hold than the plan's.
+
+    >>> folder = os.path.join(os.path.dirname(file), "cut")
+    >>> done = CliRunner().invoke(cli, ["plan", "files", file, "--hold", "tabs", "--out", folder])
+    >>> done.output.splitlines()[0]
+    'held by tabs'
+    >>> sorted(os.listdir(folder))  # doctest: +NORMALIZE_WHITESPACE
+    ['ornaments-2mm-sheet-1-1-2mm.gcode', 'ornaments-3mm-sheet-2-1-3mm.gcode',
+     'ornaments-6mm-sheet-3-1-6mm.gcode']
+
 ## What this does not show
 
-A file's cuts in order, the files grouped by end mill
-and setup, and printed pieces on their plates: each is a slice of
-[the plan](../docs/plans/job-planner-2026-12-17.md) not built. A piece made either way
-is not yet given to one machine, and is not placed on a sheet. A machine is named on the plan by its size, and a
-site's own machines are not read.
+The files grouped by end mill and setup, and printed pieces on their plates: each is a
+slice of [the plan](../docs/plans/job-planner-2026-12-17.md) not built. A piece made
+either way is not yet given to one machine, and is not placed on a sheet. A machine is
+named on the plan by its size, and a site's own machines are not read. A file is not
+fitted to a router's own end mill or its measured allowance, and none has been cut.

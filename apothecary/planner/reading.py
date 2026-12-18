@@ -43,6 +43,8 @@ Kind = Literal[
     "of_the_part",
     # Nested (nesting.py): pieces the sheets of their thickness have no room left for.
     "left_over",
+    # A sheet's files (files.py): a sheet larger than every router's table.
+    "sheet_off_table",
 ]
 
 
@@ -237,6 +239,15 @@ def _own(part, numbers: Dict[str, Any], read: PieceRead) -> List[Problem]:
             )
         )
     return found
+
+
+def cuts_of(piece: Piece, root: Path = ROOT):
+    """The cuts ``piece``'s part declares at the piece's numbers
+    (``apothecary.cam.models.Cuts``). For a piece already read as cut: a part that is
+    not there, or refuses, raises as it did when read."""
+    part = part_named(piece.part, root)
+    asked = {**(part.preset(piece.preset) if piece.preset else {}), **piece.params}
+    return part.cuts(part.validate_overrides(asked))
 
 
 def _piece(piece: Piece, plan: Plan, root: Path) -> Tuple[PieceRead, List[Problem]]:

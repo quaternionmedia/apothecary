@@ -3,7 +3,8 @@
 ``apothecary plan example`` writes the worked example, a job of emoji ornaments, as the
 JSON a plan is kept as. ``apothecary plan read FILE`` says what a plan holds and what is
 wrong with it before anything is placed, and ``apothecary plan nest FILE`` lays its cut
-pieces on its sheets (``apothecary/planner``).
+pieces on its sheets, and ``apothecary plan files FILE`` writes a toolpath for each sheet
+and end mill (``apothecary/planner``).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import click
 from pydantic import ValidationError
 
 from ..planner import Plan, held, lines, nesting, ornaments
+from ..planner import files as sheet_files
 from ..planner.drawing import svg
 from .utils import safe_echo
 
@@ -88,4 +90,40 @@ def plan_nest(file: Path, json_out: bool, drawn: Path | None):
         click.echo(json.dumps(nested.model_dump(mode="json"), indent=2, ensure_ascii=False))
         return
     for line in nesting.lines(nested):
+        safe_echo(line)
+
+
+@plan.command("files", short_help="A toolpath for each of a plan's sheets and end mills.")
+@click.argument("file", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--out",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=None,
+    help="Write each toolpath into this folder, as NAME.gcode.",
+)
+@click.option(
+    "--hold",
+    type=click.Choice(["skin", "tabs", "drawn"]),
+    default=None,
+    help="What holds a piece cut round. Default: the plan's own.",
+)
+@click.option("--json-out/--text", default=False, help="As JSON, for a script.")
+def plan_files(file: Path, out: Path | None, hold: str | None, json_out: bool):
+    """Nest the plan in FILE and say the toolpath for each sheet and end mill: its
+    pieces, how far it cuts, how long it takes, and the travel between its cuts as
+    ordered and as laid. With --out each is written. A piece is held in its sheet as
+    the plan's `lay.hold` says, or --hold: a skin left under it, tabs left round it, or
+    as its part draws it. Nothing is sent to a router."""
+    read = _plan_in(file)
+    if hold is not None:
+        read.lay.hold = hold
+    found = sheet_files.files(read)
+    if out is not None:
+        out.mkdir(parents=True, exist_ok=True)
+        for one in found.files:
+            (out / f"{one.name}.gcode").write_text(sheet_files.text(one), encoding="utf-8")
+    if json_out:
+        click.echo(json.dumps(found.model_dump(mode="json"), indent=2, ensure_ascii=False))
+        return
+    for line in sheet_files.lines(found):
         safe_echo(line)
