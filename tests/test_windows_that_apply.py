@@ -145,7 +145,7 @@ class TestTheCanvasRing:
 
     def test_told_nothing_it_greys_nothing(self):
         cells = _of_part(resolve(self.CANVAS, sites.store.get(GARAGE)))
-        assert [c.enabled for c in cells.values()] == [True, True, True]
+        assert [c.enabled for c in cells.values()] == [True, True, True, True]
 
     def test_a_window_that_does_not_apply_has_its_cell_greyed_with_why(self):
         answer = _windows_seen(UNIVERSE, "badge")

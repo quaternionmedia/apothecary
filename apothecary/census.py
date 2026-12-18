@@ -1249,6 +1249,30 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_IS_THERE,
         "a button that stages a face of the badge and draws it",
     ),
+    # ---- Characters, apothecary/static/widgets/characters.js ----------------------
+    # A font's characters to choose one from, handed to the control that asked.
+    "characters-font": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a drop-down of the fonts whose characters are listed: the emoji's, or one a word"
+        " is drawn in",
+    ),
+    "characters-find": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a box that lists the characters whose name has the words typed, or the one pasted",
+    ),
+    "characters-one": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button per character that hands it to the control that asked: a badge's emoji,"
+        " or the next letter of its word",
+    ),
+    "param-pick": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a ☺ beside a field that picks a character: opens Characters asking for one",
+    ),
     "badge-making": (
         WIDGET,
         WHAT_YOU_SEE,
@@ -2764,6 +2788,12 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_YOU_SEE,
         "Bought ticked or not, what is bought shown or hidden",
+    ),
+    # ---- Characters (widgets/characters.js): one listener on the window ----
+    "charactersEl:click:clicked": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a character pressed, handed to the control that asked for one",
     ),
     # ---- Badge (widgets/badge.js): one listener on the window ----
     "badgeEl:click:clicked": (

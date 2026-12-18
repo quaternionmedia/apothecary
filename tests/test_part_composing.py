@@ -134,3 +134,16 @@ def test_values_the_part_refuses_are_refused_in_words():
         "/parts/badge_set/set", params={"params": '{"made": "joined", "pairs": "1-9"}'}
     )
     assert pairs.status_code == 422 and "joins two different badges" in pairs.json()["detail"]
+
+
+def test_a_field_that_picks_a_character_says_which_font_it_is_picked_from():
+    """The badge's emoji is one character of the emoji font, and its word takes the
+    font its `font` names: `picks` on each, for the badge and for a set's marks, and on
+    no other field."""
+    picks = {f.name: f.picks for f in params_spec(badge.DEFAULT).fields if f.picks}
+    assert picks == {"emoji": "Noto Emoji", "text": "@font"}
+    for made in ("plate", "batch"):
+        fields = asked("/parts/badge_set/set", made=made)["set"]["fields"]
+        assert {f["name"]: f["picks"] for f in fields if f["picks"]} == picks
+    fonts = [font["name"] for font in client.get("/characters").json()["fonts"]]
+    assert picks["emoji"] in fonts and badge.Params().font in fonts

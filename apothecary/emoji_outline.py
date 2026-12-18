@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import List, Tuple
 
 FONT = Path(__file__).parent / "fonts" / "noto-emoji" / "NotoEmoji[wght].ttf"
+# The font, as its characters are asked for (``apothecary/characters.py``).
+NAME = "Noto Emoji"
 # Asks for the emoji's picture over its text form; the font needs neither.
 VARIATION_SELECTORS = ("︎", "️")
 Point = Tuple[float, float]

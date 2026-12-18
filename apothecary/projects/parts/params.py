@@ -73,6 +73,11 @@ class ParamField(BaseModel):
     integer: bool = False
     # A "group": a nested model's own fields, each a field as these are.
     fields: List["ParamField"] = Field(default_factory=list)
+    # Where its text is chosen from the Characters window, by
+    # ``json_schema_extra={"picks": ...}``: a font by name gives the field its one
+    # character, and ``@field`` the font another field names, the character added at
+    # the end of what is typed. None for a field that is typed alone.
+    picks: Optional[str] = None
 
 
 # Where a spec's fields come from: the part's Python model, or its SCAD's own
@@ -234,6 +239,7 @@ def _field(
         "name": name,
         "description": spec.get("description"),
         "unit": spec.get("unit") if isinstance(spec.get("unit"), str) else None,
+        "picks": spec.get("picks") if isinstance(spec.get("picks"), str) else None,
         "contested": candidates,
     }
     nested = _model_class(annotation)

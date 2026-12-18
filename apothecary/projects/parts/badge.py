@@ -128,9 +128,14 @@ class Params(BaseModel):
         max_length=4,
         description="The emoji, on an emoji's round plate",
         examples=["🚀"],
+        json_schema_extra={"picks": emoji_outline.NAME},
     )
     text: str = Field(
-        "HELLO", min_length=1, max_length=24, description="The word, on a word's plate"
+        "HELLO",
+        min_length=1,
+        max_length=24,
+        description="The word, on a word's plate",
+        json_schema_extra={"picks": "@font"},
     )
     font: FontName = Field("Liberation Sans:style=Bold", description="The word's font")
     diameter: float = Field(

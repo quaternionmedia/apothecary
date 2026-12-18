@@ -34,6 +34,7 @@ FIELD_KEYS = [
     "unit",
     "integer",
     "fields",
+    "picks",
 ]
 
 

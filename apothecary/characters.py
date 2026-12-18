@@ -20,7 +20,7 @@ import unicodedata
 from functools import lru_cache
 from typing import Any, Dict, List, Optional, Tuple
 
-EMOJI = "Noto Emoji"
+from .emoji_outline import NAME as EMOJI
 
 
 def fonts() -> List[Dict[str, Any]]:

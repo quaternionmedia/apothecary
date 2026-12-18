@@ -1187,6 +1187,10 @@ PANELS: Sequence[Tuple[str, str]] = (
     # (widgets/badge.js), a window in the column registered at start and closed until
     # asked for: Panels › Part's, after Motion, so no cell before it moves.
     ("badge", "Badge"),
+    # Characters: a font's characters to choose one from (widgets/characters.js), a
+    # window in the column registered at start and closed until asked for: Panels ›
+    # Part's, after the Badge, so no cell before it moves.
+    ("characters", "Characters"),
     # Lighting: a rig's legend and its console's levels (static/lighting.js), registered
     # while the site has a rig: Panels › Site's, greyed on a site without one.
     ("lighting", "Lighting"),
@@ -1223,6 +1227,7 @@ PANEL_GROUPS = {
     "bed-history": "Machine",
     "motion": "Part",
     "badge": "Part",
+    "characters": "Part",
 }
 # What a person may say a whiteboard's mark is (apothecary/vision/marks.py's Kind).
 MARK_KINDS = ("diagram", "writing", "unsure", "nothing")
@@ -1397,6 +1402,7 @@ def _panels(
                 toggle("selected", labels["selected"]),
                 of_part("motion"),
                 of_part("badge"),
+                toggle("characters", labels["characters"]),
             ],
         ),
         "pictures": Option(

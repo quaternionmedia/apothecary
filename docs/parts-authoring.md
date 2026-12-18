@@ -421,6 +421,11 @@ render's mesh read too where `variant` names one, and `apothecary parts problems
 NAME[@PRESET]` says it. The badge is the one that says so far
 ([parts/badge](../parts/badge/README.md#what-is-wrong-with-it-as-drawn)).
 
+A text field whose value is chosen from the Characters window says so with
+`json_schema_extra={"picks": ...}`. A font's name gives the field its one character, as
+the badge's `emoji` has `"Noto Emoji"`. `"@font"` names the font another field holds,
+and the character is added at the end, as the badge's `text` has.
+
 **`composing(params)`** is what a part composed in the page can be, for a window that
 composes it and holds no table of its own. It returns the part's `kinds`, each with the
 `fields` that apply to it, and what else is chosen from a few: a badge's `faces`, its

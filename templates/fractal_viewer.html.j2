@@ -1016,6 +1016,7 @@
         import { mountSwitch } from '/static/widgets/tool_switch.js';
         import { mountMotion } from '/static/widgets/motion.js';
         import { mountBadge, shownFor } from '/static/widgets/badge.js';
+        import { mountCharacters } from '/static/widgets/characters.js';
         import { mountFeedback } from '/static/widgets/feedback.js';
         import { mountCircuit } from '/static/widgets/circuit.js';
         import { knownWindows, transientWindows, mountSystems, defineJourneyViews, openFor } from '/static/systems.js';
@@ -1838,7 +1839,7 @@
                 this.panels = mountPanels({
                     host: document.querySelector('.main-content'), world: this.canvas.parentElement,
                     defaultRoot: PAGE_LAYOUT,
-                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', ...knownWindows(SYSTEMS)],
+                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', 'characters', ...knownWindows(SYSTEMS)],
                     transient: ['control', 'lighting', 'tour', ...KEPT_MACHINES, ...transientWindows(SYSTEMS)],
                     onWorldAlone: (alone) => this.setStatus(this.worldAloneSaid(alone), 'success'),
                 });
@@ -2475,6 +2476,7 @@
                             problems: (key) => this.partSaysOf(key)?.problems ?? [],
                             making: () => this.makingOn(),
                             setMaking: (name) => this.setMakingOn(name),
+                            pick: (asker) => this.pickCharacter(asker),
                             controlFor: (field, value, onStage, onPick) => buildParamControl(field, value, { onStage, onPick }),
                             addressOf: (action) => (this.badgeTaught ? this.badgeTaught[action] || null : null),
                             say: (text, kind) => text && this.setStatus(text, kind),
@@ -2489,6 +2491,25 @@
                         this.badge.follow();
                     },
                     onOpen: async () => { await this.badge?.follow(); this.badge?.refresh(); },
+                });
+                // Characters (widgets/characters.js): a font's characters to choose one
+                // from, a window of the Part group in the column, closed until a control
+                // that picks a character asks for one, or ⊞ Windows or the ring opens it.
+                this.characters = null;
+                this.panels.register('characters', {
+                    title: 'Characters', group: 'Part', home: 'column', after: 'badge', open: false,
+                    hint: 'Choose a character of a font by its name: an emoji for a badge, or a letter for its word',
+                    body: (slot) => {
+                        this.characters = mountCharacters(slot, {
+                            fonts: () => fetch(`${BASE_URL}/characters`).then((r) => (r.ok ? r.json() : null)).then((body) => body?.fonts ?? []).catch(() => []),
+                            found: (font, query) => fetch(`${BASE_URL}/characters?${new URLSearchParams({ font, q: query })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            // No control asking: the badge selected takes it, where the
+                            // Badge window is on one.
+                            unasked: async (character) => (this.badge ? this.badge.take(character) : { refused: 'no control asked for a character: press ☺ beside a field, or open the Badge window on a badge' }),
+                            say: (text, kind) => text && this.setStatus(text, kind),
+                        });
+                        window.apothecaryCharacters = this.characters;
+                    },
                 });
                 // ⊞ Windows: drawn afresh each time it opens, so it says which are open.
                 const windowsBody = this.windowsMenuEl.querySelector('.windows-menu-body');
@@ -7328,6 +7349,38 @@
             // at what its editor has staged or else at the variant drawn, and again
             // whenever that changes. `apothecary:part-says` is said on `window` with the
             // piece's key when an answer is in, and the windows that list it read it here.
+            // ---- a character chosen ----------------------------------------------------------
+            //
+            // A control that picks a character asks the Characters window for one
+            // (pickCharacter): the window opens on the font asked for, and the character
+            // pressed there is handed to the asker. Parameters' own controls ask through
+            // pickFor, which stages what is handed back as the control's typing stages it.
+            async pickCharacter(asker) {
+                this.panels.open('characters');
+                if (!this.characters) return { refused: 'Characters did not open' };
+                await this.characters.ask(asker);
+                return { said: `Characters: for ${asker.what}` };
+            }
+
+            pickFor(target, field, give) {
+                const stage = this.partStages[target.key];
+                if (!stage) return;
+                const adds = field.picks.startsWith('@');
+                const font = adds ? stage.staged[field.picks.slice(1)] : field.picks;
+                return this.pickCharacter({
+                    font,
+                    what: `${target.label}'s ${field.name}`,
+                    take: (character) => {
+                        if (this.editorTarget?.key !== target.key) return { refused: `${target.label} is no longer the part edited` };
+                        const next = adds ? `${stage.staged[field.name] ?? ''}${character}` : character;
+                        give(next);
+                        this.stageValue(target, field.name, next);
+                        this.showStaged(target);
+                        return { said: `${target.label}: ${field.name} ${next}` };
+                    },
+                });
+            }
+
             composingOf(ref) {
                 this.composings[ref] ??= fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/composing`)
                     .then((r) => (r.ok ? r.json() : null))
@@ -7880,6 +7933,7 @@
                         for (const field of ordered) {
                             const wrap = buildParamControl(field, stage.staged[field.name], {
                                 onStage: (name, value) => this.stageValue(target, name, value),
+                                onPick: (field, give) => this.pickFor(target, field, give),
                             });
                             this.paramControls[field.name] = wrap;
                             host.appendChild(wrap);
@@ -8085,6 +8139,7 @@
                 for (const field of fields) {
                     const wrap = buildParamControl(field, this.shownValue(field, stage.staged[field.name]), {
                         onStage: (name, value) => this.stageValue(target, name, value),
+                                onPick: (field, give) => this.pickFor(target, field, give),
                     });
                     this.markTied(wrap, field);
                     this.paramControls[field.name] = wrap;

@@ -165,6 +165,7 @@ that does not apply to it. No cell moves:
     8 Selected | can be chosen
     6 Motion | badge declares no motion: its pieces do not move against one another
     2 Badge | can be chosen
+    4 Characters | can be chosen
 
 A piece's own ring has the four under Part › View on every part of the parts folder,
 always in the same seats. A dust port is made, so it has a cabinet, and the other three

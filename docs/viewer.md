@@ -1075,6 +1075,19 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
   a word, which the router does not cut
   ([parts/badge](../parts/badge/README.md)).
 
+**A character chosen.** The Characters window lists the characters a font draws, to
+choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does ☺ beside a
+field that picks a character: a badge's emoji or its word, in the Badge window and in
+Parameters.
+
+- **Font** is the emoji font, or one of the fonts a word is drawn in.
+- **Find** lists the characters whose Unicode name has every word typed, the best
+  first: `rocket` finds 🚀. An emoji pasted finds itself. The server does the finding
+  (`GET /characters`), in one function that fuzzy search replaces later.
+- **A character pressed** goes to the control that asked. An emoji replaces the field's
+  emoji, and a letter is added at the end of the word. With no control asking, it goes
+  to the badge the Badge window is on.
+
 ### The windows that apply
 
 **A window of the Part's that does not apply to the piece selected is greyed, and says
