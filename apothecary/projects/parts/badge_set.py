@@ -178,7 +178,12 @@ class Params(BaseModel):
         description="What goes round the ring of the words: the first word's letters, or "
         "the first word repeated `ring_count` times",
     )
-    ring_count: int = Field(8, ge=2, le=MOST, description="How many times the word goes round")
+    ring_count: int = Field(
+        0, ge=0, le=MOST,
+        description="How many go round: the first word's letters or emoji repeated in "
+        "order to fill it, or the word that many times; 0 for each letter once, or the "
+        "word eight times",
+    )  # fmt: skip
     ring_size: float = Field(
         12.0, gt=0, le=200, description="Each mark round the ring, high or across",
         json_schema_extra=MM,
@@ -375,16 +380,19 @@ def _one(token: str, size: float) -> Any:
 
 def worded(p: "Params") -> List[Any]:
     """The marks two words make: the second in the middle, first, and round it the first
-    word's letters or emoji, one mark each, or the first word whole ``ring_count`` times.
+    word's letters or emoji, one mark each, repeated in order to fill ``ring_count`` where
+    it is more than none, or the first word whole ``ring_count`` times (eight for none).
     One word alone goes round with nothing in the middle."""
     tokens = p.words.split()
     if not tokens:
         return []
     ring, middle = tokens[0], " ".join(tokens[1:])
     if p.ring_of == "letters":
-        around = [_one(c, p.ring_size) for c in each_emoji(ring)]
+        listed = each_emoji(ring)
+        count = p.ring_count or len(listed)
+        around = [_one(listed[i % len(listed)], p.ring_size) for i in range(count)]
     else:
-        around = [_one(ring, p.ring_size) for _ in range(p.ring_count)]
+        around = [_one(ring, p.ring_size) for _ in range(p.ring_count or 8)]
     return ([_one(middle, p.centre_size)] if middle else []) + around
 
 
@@ -649,9 +657,7 @@ class BadgeSetPart(BasePart):
         if p.lay == "ring":
             said.update(("ring_radius", "ring_start", "ring_face", "centre"))
         if p.made == "plate" and p.words.strip():
-            said.update(("ring_of", "ring_size", "centre_size"))
-            if p.ring_of == "word":
-                said.add("ring_count")
+            said.update(("ring_of", "ring_count", "ring_size", "centre_size"))
         if p.made == "joined":
             said.update(OF_JOIN[p.join])
         return said

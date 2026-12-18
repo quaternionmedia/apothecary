@@ -194,10 +194,10 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     # Every field of the set is shown for some way of making it.
     seen = set().union(*shown.values()) | {"columns"}
     assert "ring_count" in applying(DEFAULT, {**DEFAULT.preset("ring"), "ring_of": "word"})
-    assert seen | {"ring_count"} == set(Params.model_fields)
+    assert seen == set(Params.model_fields)
     ring = set(applying(DEFAULT, DEFAULT.preset("ring")))
     assert {"words", "ring_of", "ring_size", "centre_size", "ring_radius", "ring_start"} <= ring
-    assert "ring_count" not in ring and "ring_radius" not in shown["plate"]
+    assert "ring_count" in ring and "ring_radius" not in shown["plate"]
 
 
 def test_what_is_wrong_is_said_in_the_set_s_own_fields_with_the_mark_or_badge_it_is_of():
@@ -570,9 +570,16 @@ def test_the_word_goes_round_whole_and_an_emoji_is_an_emoji():
     marks = made_of(Params(**words)).marks
     assert [type(m).__name__ for m in marks] == ["Word"] + ["Emoji"] * 6
     assert marks[0].text == "EARTH" and {m.emoji for m in marks[1:]} == {"🌍"}
-    alone = made_of(Params(**{**words, "words": "STARS", "ring_of": "letters"})).marks
+    alone = made_of(Params(**{**words, "words": "STARS", "ring_of": "letters", "ring_count": 0})).marks
     assert [m.text for m in alone] == list("STARS")  # one word: round, nothing in the middle
     assert all(math.hypot(*m.at) > 1 for m in alone)
+    # Many emoji round, repeated in order to fill the count: one swapped in the list
+    # changes every place it stands.
+    listed = {**DEFAULT.preset("ring"), "words": "🌙⭐🌸 DREAM", "ring_count": 7}
+    around = [m.emoji for m in made_of(Params(**listed)).marks[1:]]
+    assert around == list("🌙⭐🌸🌙⭐🌸🌙")
+    swapped = [m.emoji for m in made_of(Params(**{**listed, "words": "🌙❤🌸 DREAM"})).marks[1:]]
+    assert swapped == list("🌙❤🌸🌙❤🌸🌙")
 
 
 def test_each_character_is_changed_by_itself_and_a_path_stands_in_for_one():

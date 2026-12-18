@@ -45,7 +45,10 @@ joined piece round a ring is joined round it, and its middle to the first.
 
 On one plate, `words` makes the marks from two words: the second in the middle,
 `centre_size` high, and round the ring the first word's letters, one mark each,
-`ring_size` high. `ring_of` `word` puts the first word round whole, `ring_count` times.
+`ring_size` high. `ring_count` fills the ring by repeating them in order, as `🌙⭐🌸`
+round ten times, so one emoji changed in the list changes every place it stands; 0 puts
+each round once. `ring_of` `word` puts the first word round whole, `ring_count` times
+(eight for 0).
 Each word may be a word, an emoji, or several emoji. One word alone goes round with
 nothing in the middle. The preset `ring` is LOVE round HOME on a round plate 100 mm
 across.
