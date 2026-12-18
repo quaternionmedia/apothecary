@@ -291,7 +291,9 @@ def test_the_badge_window_holds_no_table_of_the_badge():
     assert not re.search(r"(diameter|stroke|hang_hole|thickness):\s*[\d.]+", code)
     from apothecary import menu
 
-    assert menu.BADGE_SIZES == tuple(badge.SIZES)
+    # The ring's faces are the part's own, and a size is no cell of the ring.
+    assert [face for face, _ in menu.BADGE_FACES] == list(badge.FACES)
+    assert not hasattr(menu, "BADGE_SIZES")
 
 
 def test_what_a_tool_cannot_cut_is_refused_saying_what_would():

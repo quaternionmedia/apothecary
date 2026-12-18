@@ -14125,7 +14125,9 @@
                     viewer.panels.open('badge');
                     await viewer.badge.follow();
                     const verb = action.slice('part:badge:'.length);
-                    const done = verb === 'open' ? { said: `${path}'s Badge window: a face or the word, then ⚒ Print or ⚒ Cut` } : await viewer.badge.act(verb);
+                    const done = verb === 'open' ? { said: `${path}'s Badge window: a face, a word or an emoji, then ⚒ Print or ⚒ Cut` } : await viewer.badge.act(verb);
+                    // ⚒ Print and ⚒ Cut say what they did themselves, as ⚒ Make does.
+                    if (verb.startsWith('make:') && !done.refused) return;
                     if (done.refused) refuse(done.refused); else if (!done.superseded) viewer.setStatus(`${done.said}${tail}`, 'success');
                     return;
                 }
@@ -14394,7 +14396,8 @@
             viewer.badgeTaught = viewer.motionTaught;
             for (const el of document.querySelectorAll('.badge-face[data-face]')) pairs.push([el, `part:badge:face:${el.dataset.face}`]);
             for (const el of document.querySelectorAll('.badge-kind[data-kind="word"]')) pairs.push([el, 'part:badge:word']);
-            for (const el of document.querySelectorAll('.badge-size[data-size]')) pairs.push([el, `part:badge:size:${el.dataset.size}`]);
+            for (const el of document.querySelectorAll('.badge-kind[data-kind="emoji"]')) pairs.push([el, 'part:badge:emoji']);
+            for (const el of document.querySelectorAll('.badge-make[data-make]')) pairs.push([el, `part:badge:make:${el.dataset.make}`]);
             for (const [selector, action] of MOTION_VERBS) for (const el of document.querySelectorAll(selector)) pairs.push([el, action]);
             // The Preset drop-down is Part › Presets, the ring of the part's presets; the
             // Stream Deck +'s Open Deck, its ring's Deck.

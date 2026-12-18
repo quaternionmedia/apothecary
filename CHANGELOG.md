@@ -303,6 +303,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Changed
 
+- Part › View › Badge on a badge's ring: its first cell holds Open, 🤖 Emoji, ⚒ Print and ⚒ Cut, where it held Open and a face's four sizes. A size is a button of the Badge window alone. The six faces, the word and Open keep their addresses ([docs/viewer.md](docs/viewer.md#the-windows)).
 - Motion, Feedback, Badge and Circuit are cells of Part › View on every part of the parts folder, greyed where the window does not apply, where each was a cell only on a part that has it. Their ring addresses changed on most parts: Feedback is View's sixth cell where it was the fifth on a part with no motion, the Badge the seventh where it was the sixth, and Circuit the eighth ([docs/viewer.md](docs/viewer.md#the-windows-that-apply)).
 - The badge is built in Python from marks and ink (`apothecary/badges`), and its SCAD is what that generates: read and downloaded, not edited. A word is read from the Liberation fonts copied in under the SIL Open Font License and an emoji's shapes are joined by the font's own rule, so either draws the same on every machine. Three refusals for how a badge would look are now problems said ([parts/badge](parts/badge/README.md#built-in-python)).
 - A site's rack takes one tool of any numbers for a slot: a second alike is refused, naming the one there, since a machine keeps its tool's numbers and not which rack tool they came from. ([docs/tool.md](docs/tool.md#the-rack)).

@@ -21,8 +21,9 @@
  * drawn on the first printer or router of any site that makes it, as ⚒ Make does. ⚒ Cut
  * is greyed for a kind the router does not cut, in the part's own words.
  *
- * Each face's button, and the word's, is a cell of the badge's ring, Part › View › Badge,
- * and wears its address in its title.
+ * Each face's button, the word's, the emoji's, ⚒ Print and ⚒ Cut are cells of the badge's
+ * ring, Part › View › Badge, and each wears its address in its title. The emoji's cell
+ * asks Characters for one. A size is the window's own button.
  *
  * mountBadge(root, world) -> { follow(), refresh(), act(verb), take(character), state() }
  *   follow: the badge selected, its editor opened and read; refresh: what that editor has
@@ -158,7 +159,7 @@ export function mountBadge(root, world) {
         const making = MAKING.map(([name, label]) => `<button type="button" class="badge-making" data-making="${name}" aria-pressed="${world.making() === name}" title="${esc(name === "either" ? "Lists what is wrong for a printer and for the router" : `Lists what is wrong for ${label.toLowerCase()}, and for either machine`)}">${esc(label)}</button>`).join("");
         const makes = [["printer", "⚒ Print", "sliced"], ["router", "⚒ Cut", "its toolpath is written"]].map(([machine, label, how]) => {
             const refused = machine === "router" && !k.cut ? k.not_cut : null;
-            return `<button type="button" class="badge-make" data-make="${machine}"${refused ? ` disabled title="${esc(`Disabled: ${refused}`)}"` : ` title="${esc(`Takes the badge as drawn to the first ${machine} that makes it, as ⚒ Make does. That site opens, and the variant is chosen under makes and ${how}. What is wrong with it is said there again. Pressing ▶ is left to you.`)}"`}>${label}</button>`;
+            return `<button type="button" class="badge-make" data-make="${machine}"${refused ? ` disabled title="${esc(`Disabled: ${refused}`)}"` : ` title="${esc(`Takes the badge as drawn to the first ${machine} that makes it, as ⚒ Make does. That site opens, and the variant is chosen under makes and ${how}. What is wrong with it is said there again. Pressing ▶ is left to you.${taught(`part:badge:make:${machine}`)}`)}"`}>${label}</button>`;
         }).join("");
         badgeEl.innerHTML = `
             <div class="badge-head"><strong>${esc(subject.key)}</strong>: <span class="badge-what">${head()}</span></div>

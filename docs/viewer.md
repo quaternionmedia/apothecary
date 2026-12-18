@@ -1059,7 +1059,11 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
 - **Its faces** are six (😮 🙂 😐 😉 🙁 😀), shown for a face. Each is a cell of the
   badge's ring, Part › View › Badge, as the word is.
 - **Its sizes** are tiny, small, medium and large, shown for a face. Each sets the
-  face's diameter and the end mill that cuts it.
+  face's diameter and the end mill that cuts it. A size is the window's own button and
+  no cell of the ring.
+- **On the ring**, Part › View › Badge holds the six faces and the word, and in its
+  first cell Open, 🤖 Emoji, ⚒ Print and ⚒ Cut. 🤖 Emoji stages the emoji's kind and
+  asks Characters for one.
 - **Made on** says what the badge is made on: Either, A printer or The router. It
   starts at Either, and this browser keeps the choice.
 - **What is wrong with the badge as drawn** is listed under Made on, as the part says it

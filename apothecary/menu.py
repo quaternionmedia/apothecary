@@ -44,6 +44,7 @@ from typing import (
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .badges.faces import FACES
 from .facets import KIND, KINDS, SYSTEM, SYSTEM_LAYER, facet_of, facets_of, kinds_and_systems
 from .facets import SYSTEMS as SITE_SYSTEMS
 from .hierarchy import Assembly, find_node_by_path
@@ -2298,43 +2299,39 @@ def _motion() -> Option:
     )
 
 
-# The badge's faces, each drawn after its emoji, in the Badge window's order
-# (parts/badge, widgets/badge.js).
-BADGE_FACES: Tuple[Tuple[str, str], ...] = (
-    ("open", "😮 Open"),
-    ("smile", "🙂 Smile"),
-    ("neutral", "😐 Neutral"),
-    ("wink", "😉 Wink"),
-    ("frown", "🙁 Frown"),
-    ("grin", "😀 Grin"),
+# The badge's faces, each drawn after its emoji, in the part's own order
+# (apothecary/badges/faces.py), which is the Badge window's.
+BADGE_FACES: Tuple[Tuple[str, str], ...] = tuple(
+    (face, f"{emoji} {face.capitalize()}") for face, emoji in FACES.items()
 )
-
-
-# A face's sizes by name, in the Badge window's order (parts/badge's SIZES).
-BADGE_SIZES: Tuple[str, ...] = ("tiny", "small", "medium", "large")
 
 
 def _badge() -> Option:
     """Part › View › Badge: the Badge window opened on the badge, then its buttons, which
     the page hands to it (widgets/badge.js): each face staged and drawn, the word, and
-    beside Open in the first cell a face's four sizes."""
+    in the first cell, beside Open, the emoji, which asks Characters for one, and
+    ⚒ Print and ⚒ Cut. A face's sizes are the window's own buttons."""
     return Option(
         id="part:badge",
         label="Badge",
         children=[
-            # A ring holds eight: the window and a face's sizes share the first cell.
+            # A ring holds eight: the window, the emoji and the two makes share the
+            # first cell, and the six faces and the word keep their seats.
             Option(
                 id="part:badge:window",
                 label="Badge",
                 children=[
                     Option(id="part:badge:open", label="Open", action="part:badge:open"),
-                    *(
-                        Option(
-                            id=f"part:badge:size:{size}",
-                            label=size.capitalize(),
-                            action=f"part:badge:size:{size}",
-                        )
-                        for size in BADGE_SIZES
+                    Option(id="part:badge:emoji", label="🤖 Emoji", action="part:badge:emoji"),
+                    Option(
+                        id="part:badge:make:printer",
+                        label="⚒ Print",
+                        action="part:badge:make:printer",
+                    ),
+                    Option(
+                        id="part:badge:make:router",
+                        label="⚒ Cut",
+                        action="part:badge:make:router",
                     ),
                 ],
             ),

@@ -20,6 +20,7 @@ from __future__ import annotations
 import re
 
 import pytest
+import rings
 import windows
 from garage import row, select, to_site
 from playwright.sync_api import Page, expect
@@ -134,9 +135,12 @@ def test_the_word_is_typed_drawn_and_greyed_for_the_router_in_the_part_s_words(
         expect(window.locator(f".badge-fields .param[data-field='{field}']")).to_be_visible()
     cut = window.locator(".badge-make[data-make='router']")
     expect(cut).to_be_disabled()
+    # The part's refusal, then the address of ⚒ Cut's cell once the ring is resolved.
     expect(cut).to_have_attribute(
         "title",
-        "Disabled: a word is printed, not cut: its letters are a font's outlines, which the router's one end mill cannot follow -- choose a face to cut, or make the word on a printer",
+        re.compile(
+            r"^Disabled: a word is printed, not cut: its letters are a font's outlines, which the router's one end mill cannot follow -- choose a face to cut, or make the word on a printer( · ⌗\d+)?$"
+        ),
     )
     expect(window.locator(".badge-make[data-make='printer']")).to_be_enabled()
     before = page.evaluate(VARIANT)
@@ -805,3 +809,34 @@ def test_each_problem_is_drawn_on_the_piece_where_the_part_says_it_is(page: Page
     _typed(window, "diameter", "80")
     page.wait_for_function("() => window.fractalViewer.problemsDrawn === null", timeout=20000)
     expect(page.locator(".world-badge.problem-mark")).to_have_count(0)
+
+
+@pytest.mark.e2e
+def test_the_ring_s_emoji_cell_asks_characters_and_print_and_cut_are_cells(page: Page, url: str):
+    """Part › View › Badge's first cell holds Open, 🤖 Emoji, ⚒ Print and ⚒ Cut, and no
+    size. Emoji pressed there stages the emoji's kind and opens Characters asking for the
+    badge's emoji. The window's own buttons wear the cells' addresses."""
+    window = _badge_window(page, url)
+    rings.open_on_row(page, BADGE)
+    address = rings.press(page, "Part", "View", "Badge", "Badge")
+    assert rings.labels(page) == ["Open", "🤖 Emoji", "⚒ Print", "⚒ Cut"]
+    address += rings.press(page, "🤖 Emoji")
+    page.wait_for_function(f"() => ({STATE})().kind === 'emoji'", timeout=DRAWN_MS)
+    characters = windows.panel(page, "characters")
+    expect(characters.locator(".characters-for")).to_have_text("For badge's emoji.", timeout=20000)
+    windows.from_the_windows_menu(page, "badge")
+    page.wait_for_function(
+        "() => /⌗\\d+/.test(document.querySelector(\".badge-kind[data-kind='emoji']\").title)",
+        timeout=20000,
+    )
+    emoji = window.locator(".badge-kind[data-kind='emoji']").get_attribute("title")
+    assert emoji.endswith(f"⌗{address}"), (emoji, address)
+    for machine in ("printer", "router"):
+        title = window.locator(f".badge-make[data-make='{machine}']").get_attribute("title")
+        assert re.search(r"⌗\d+$", title), title
+    sizes = window.locator(".badge-size")
+    expect(sizes).to_have_count(0)
+    window.locator(".badge-kind[data-kind='face']").click()
+    expect(page.locator("#status")).to_contain_text("drawn", timeout=DRAWN_MS)
+    expect(window.locator(".badge-size")).to_have_count(4)
+    assert "⌗" not in window.locator(".badge-size[data-size='small']").get_attribute("title")

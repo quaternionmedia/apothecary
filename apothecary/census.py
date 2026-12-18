@@ -1466,8 +1466,7 @@ RING_BACKED: Dict[str, str] = {
     # as ⚒ Make does across sites.
     "badge-kind": "part:badge:word",
     "badge-face": "part:badge:face:smile",
-    "badge-size": "part:badge:size:small",
-    "badge-make": "slice:piece:printer_1",
+    "badge-make": "part:badge:make:printer",
     "badgeEl:click:clicked": "part:badge:face:smile",
     "motionEl:click:clicked": "part:motion:play",
     "motionEl:input:scrubbed": "part:motion:step",
