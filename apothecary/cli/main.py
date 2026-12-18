@@ -15,6 +15,7 @@ from .firmware import firmware
 from .kernels import kernel_reference
 from .lighting import lighting
 from .loop import loop
+from .machine import machine
 from .openscad import openscad
 from .parts import parts
 from .photo import photo
@@ -115,6 +116,7 @@ cli.add_command(firmware)
 cli.add_command(openscad)
 cli.add_command(slicer)
 cli.add_command(lighting)
+cli.add_command(machine)
 cli.add_command(airgap)
 cli.add_command(loop)
 cli.add_command(tuning)

@@ -1004,6 +1004,7 @@
         import { mountTasks } from '/static/widgets/tasks.js';
         import { mountAirgap } from '/static/widgets/airgap.js';
         import { mountTool } from '/static/widgets/tool.js';
+        import { mountSwitch } from '/static/widgets/tool_switch.js';
         import { mountMotion } from '/static/widgets/motion.js';
         import { mountBadge } from '/static/widgets/badge.js';
         import { mountFeedback } from '/static/widgets/feedback.js';
@@ -5142,9 +5143,27 @@
             // layers are read once.
             followLooks() {
                 if (typeof EventSource === 'undefined') return;
-                this.looksTold = new EventSource(`${BASE_URL}/surfaces/events?names=layers`);
+                this.looksTold = new EventSource(`${BASE_URL}/surfaces/events?names=layers,switches`);
                 this.looksTold.addEventListener('change', (event) => this.heardLooks(event));
                 this.looksTold.addEventListener('surfaces', () => this.readLooks());
+            }
+            // Something of a machine of this site was kept, here or by anyone (the
+            // `switches` surface, apothecary/switching.py): the site is read again and drawn
+            // by it, so what is fitted, what is greyed for it and the Tool's windows are not
+            // what this page read before. Several told together are one reading.
+            heardSwitch(told) {
+                if (!told || told.key !== this.siteName) return;
+                clearTimeout(this._switchHeard);
+                this._switchHeard = setTimeout(() => this.readSwitched(), 120);
+            }
+            async readSwitched() {
+                const site = this.siteName;
+                if (!site) return false;
+                const response = await fetch(`${BASE_URL}/sites/${encodeURIComponent(site)}`).catch(() => null);
+                if (!response || !response.ok || site !== this.siteName) return false;
+                this.applySite(await response.json());
+                if (this.tool) this.tool.follow();
+                return true;
             }
             async readLooks() {
                 const site = this.siteName;
@@ -5156,6 +5175,7 @@
             heardLooks(event) {
                 let told = null;
                 try { told = JSON.parse(event.data); } catch (err) { return; }
+                if (told && told.surface === 'switches') { this.heardSwitch(told); return; }
                 if (told && told.key === this.siteName && told.body) this.takeLooks(told.body);
             }
 
@@ -11700,7 +11720,32 @@
                     controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
                     showSection: (id) => this.systems.tool.showSection(id),
                 };
-                return mountTool(slot, { base: BASE_URL, say: (text, kind) => this.setStatus(text, kind), world, sections });
+                const tool = mountTool(slot, { base: BASE_URL, say: (text, kind) => this.setStatus(text, kind), world, sections });
+                // Switch, a window of the Tool's: the machine in front switched between what
+                // is changed on it by hand (widgets/tool_switch.js). It follows as the Tool does.
+                const switcher = mountSwitch(sections.switch, {
+                    base: BASE_URL, say: (text, kind) => this.setStatus(text, kind),
+                    world: {
+                        machine: () => this.toolMachine(),
+                        switched: () => this.readSwitched(),
+                        settle: (action) => this.settleController(action),
+                    },
+                });
+                return {
+                    ...tool, switcher,
+                    load: async () => { await tool.load(); await switcher.load(); },
+                    follow: () => { tool.follow(); switcher.load(); },
+                    redraw: () => { tool.redraw(); switcher.load(); },
+                };
+            }
+            // The act that sets a machine's controller for what was switched in is its
+            // Machine's own, where its control is armed: the Machine is opened and the act
+            // named. A switch never does it.
+            settleController(action) {
+                const at = this.toolMachine();
+                if (!at) return;
+                if (!this.openMachine(at.path)) { this.setStatus(this.noMachine(at.path, 'Set the controller'), 'error'); return; }
+                this.setStatus(`${at.path}: arm its control, then set its controller in its Machine (the ring's ${action}). Switching sent nothing.`, 'success');
             }
 
             // The Airgap panel's world: the airgap part's text as the editor has it (its
@@ -13268,6 +13313,8 @@
                 context: { pointing: 'canvas', targets: focus ? [focus] : [] },
                 site: viewer.siteName, at,
                 picture: viewer.pictures.context('', { fresh }),
+                // The machine in front, which Panels › Machine › Switch has its cells for.
+                machine: viewer.toolMachine()?.path,
             };
             if (!fresh) return spec;
             const knobs = knobsCan(BASE, viewer.machine ? viewer.machine.port : null);

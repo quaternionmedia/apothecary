@@ -23,6 +23,7 @@ printer or a router, else the last one that was, which the browser keeps for the
 | What follows | The lines of [What follows](#what-follows) for the tool fitted. Once a number is changed it says what would follow from the tool described, headed *Were … fitted (not kept)* |
 | Rack | The site's [rack](#the-rack): the tools this machine takes, each with its photograph, its numbers and its note, then other machines'. A name box and **To rack**; on each row **Use**, **Photo** and **Remove** |
 | Record | The machine's dated record of its tool: what was fitted, and what it replaced |
+| Switch | The machine switched between everything changed on it by hand, its tool among it: a button for each thing each can be, and its setups ([switching.md](switching.md#on-the-page)) |
 
 Changing a number in the Tool window describes a tool and keeps nothing. The drawing
 shows the tool described over a dashed outline of the one fitted.
@@ -50,6 +51,10 @@ then the Tool is the Machine's: its cell, and its colour.
 
 ## The rack
 
+A tool on the rack is something its machine's tool is switched to: the Switch window
+and the ring's Panels › Machine › Switch fit one in one press, with nothing staged
+([switching.md](switching.md)).
+
 A machine has one tool fitted at a time and a workshop has several. A site's rack
 (`apothecary/rack.py`) holds the ones not fitted, so fitting one is choosing it and not
 describing it again.
@@ -61,6 +66,10 @@ refuse is not kept. It has a name, a note, and optionally a photograph: a JPEG, 
 WebP of at most 8 MB.
 
 Nothing on the rack fits a tool. A machine's numbers are kept one way.
+
+The rack holds one tool of any numbers: a second alike, for the same slot of the same
+part, is refused and names the one there. A machine keeps its tool's numbers and not
+which rack tool they came from, so two alike would both read as fitted.
 
 A router keeps an allowance for each bit measured on it
 ([cam.md](cam.md#measured-by-hand-fed-back)), and the rack's row for a bit says the one

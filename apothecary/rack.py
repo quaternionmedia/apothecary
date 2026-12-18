@@ -143,12 +143,24 @@ def keep(
     before = next((t for t in held if t.id == tool_id), None)
     if before is None and len(held) >= MOST:
         raise Refused(f"{site}'s rack holds {MOST} tools, and takes no more")
+    whole = checked(part, slot, filling)
+    # A machine does not keep which tool of the rack is in it, only its numbers: two
+    # alike could not be told apart once fitted, so the rack holds one of each.
+    alike = next(
+        (t for t in held if t.id != tool_id and (t.part, t.slot, t.filling) == (part, slot, whole)),
+        None,
+    )
+    if alike is not None:
+        raise Refused(
+            f"a tool of these numbers is already on the rack as {alike.name} ({alike.id}): "
+            "two alike are one tool to the machine"
+        )
     tool = Tool(
         id=tool_id,
         name=name,
         part=part,
         slot=slot,
-        filling=checked(part, slot, filling),
+        filling=whole,
         note=note,
         photo=before.photo if before else None,
         kept=datetime.now(timezone.utc),

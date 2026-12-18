@@ -226,6 +226,7 @@ AREAS = {
             "test_machine_plans.py",
             "test_machine_fitted.py",
             "test_tool_windows.py",
+            "test_switch_window.py",
             "test_missing_board.py",
             "test_rename_a_machine.py",
             "test_projector_page.py",

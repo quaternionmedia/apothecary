@@ -303,3 +303,15 @@ def test_a_toolpath_asked_from_the_router_s_board_is_written_for_the_router(gara
     )
     with pytest.raises(service.CamError, match="no trim router fitted"):
         service.cut_into("router_coupon", board)
+
+
+def test_a_site_reset_stands_its_pieces_as_they_are_kept(garage):
+    kept = client.put("/sites/garage/nodes/cnc_router/slots/tool", json={"filling": {"diameter": 3}})
+    assert kept.status_code == 200, kept.text
+    assert client.post("/sites/garage/reset").status_code == 200
+    # What a machine is fitted with is the workshop's, not the layout's: a reset of where
+    # things stand leaves it, and every reader of the site still reads it.
+    assert as_built.fitted("anolex_4060_evo_ultra_2", _node("cnc_router").params, "tool")[
+        "diameter"
+    ] == 3
+    assert client.get("/sites/garage/nodes/cnc_router/built").json()["params"]["tool_diameter"] == 3

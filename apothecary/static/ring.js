@@ -297,8 +297,9 @@ export function annotate(ring, pairs) {
  * stands (apothecary/menu.py's PictureContext), or a promise of it; `can`, on the
  * canvas ring, what it knows would be refused now of Panels › Machine's acts, or a
  * promise of it. */
-export async function resolveRing({ base = "", context, site, device, picture, sketch, can }) {
+export async function resolveRing({ base = "", context, site, device, picture, sketch, can, machine }) {
     const body = { context };
+    if (machine) body.machine = machine;
     if (site) body.site = site;
     if (device) body.device = device;
     if (sketch) body.sketch = sketch;
@@ -574,12 +575,12 @@ export function close() {
  * the ring was told about refusals ({ device } or { can }, or a promise of it): asked
  * whenever the page applies a new answer while the ring is open (regreyAll).
  */
-export async function openRing({ base = "", context, site, device, picture, sketch, can, again = null, at = null, into = null, opener = null, shortcuts = [], onIntent, onRefused, onSearched, onAsk = null, ask = null, onClose }) {
+export async function openRing({ base = "", context, site, device, picture, sketch, can, machine = null, again = null, at = null, into = null, opener = null, shortcuts = [], onIntent, onRefused, onSearched, onAsk = null, ask = null, onClose }) {
     close();
     const [toldPicture, toldCan] = await Promise.all([picture, can]);
-    const ring = await resolveRing({ base, context, site, device, picture: toldPicture, sketch, can: toldCan });
+    const ring = await resolveRing({ base, context, site, device, picture: toldPicture, sketch, can: toldCan, machine });
     if (current) current.close(false); // somebody opened another while we fetched
-    const told = { base, context, site, device, picture: toldPicture, sketch, can: toldCan };
+    const told = { base, context, site, device, picture: toldPicture, sketch, can: toldCan, machine };
     const instance = new RingInstance({ ring, told, again, at, opener, shortcuts, onIntent, onRefused, onSearched, onAsk, ask, onClose });
     current = instance;
     instance.mount();
@@ -1069,6 +1070,7 @@ export function installRing({ base = "", whatFor, onIntent, onRefused, onSearche
                 picture: spec.picture,
                 sketch: spec.sketch,
                 can: spec.can,
+                machine: spec.machine,
                 again: spec.again ?? null,
                 at: at ?? spec.at ?? null,
                 into: spec.into ?? null,

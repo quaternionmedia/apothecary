@@ -1039,6 +1039,24 @@ FittedOnPort = Callable[[str, str], Optional[dict]]
 FITTED_ON_PORT: List[FittedOnPort] = []
 
 
+# What a kept file was written for, by slot: api.py registers the toolpath's and the
+# slice's records, as it does the site's answers. A file's id to the numbers of each slot
+# it was written with (``{"tool": {"diameter": 6.0, "flutes": 2}}``), or None for a file
+# nothing recorded: one a person uploaded.
+WrittenFor = Callable[[str], Optional[Dict[str, Dict[str, object]]]]
+WRITTEN_FOR: List[WrittenFor] = []
+
+
+def written_for(file_id: str) -> Dict[str, Dict[str, object]]:
+    """What the kept file ``file_id`` was written for, by slot (``WRITTEN_FOR``); empty
+    where nothing recorded it."""
+    for answer in WRITTEN_FOR:
+        said = answer(file_id)
+        if said:
+            return said
+    return {}
+
+
 def fitted_on_port(port: str, slot: str) -> Optional[dict]:
     """What fills ``slot`` of the machine on ``port``, as the site says (``FITTED_ON_PORT``);
     None where nothing says."""
@@ -2728,6 +2746,19 @@ def _end_orphans(
         link.log.add("sys", f"{job.kind} {job.id}: {said}", job.kind)
 
 
+def jobs_ports() -> List[str]:
+    """Every port a job, a reading or a heater experiment was started on and is kept for,
+    running or ended."""
+    from . import loops
+
+    return list({*_PRINTS, *_LEVELING, *loops.tuning_ports()})
+
+
+def tuning_on(port: str):
+    """The heater experiment on ``port``, running or ended; None where none was begun."""
+    return _tuning_on(port)
+
+
 def print_job(port: str) -> Optional[PrintJob]:
     ports_now()  # a port that changed hands has let go of the last board's
     return _PRINTS.get(port)
@@ -2809,6 +2840,7 @@ def _start_print(
     cached = state.cached_device(port)
     _file_fits(file, port, machine_kind(cached))
     can.raise_for(can.turns_unfitted(file, port), "file")
+    can.raise_for(can.written_for_another(file, port), "file")
     if machine_kind(cached) == grbl.MACHINE:
         unplaced = grbl.not_placed(link)
         if unplaced:

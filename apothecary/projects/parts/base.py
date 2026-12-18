@@ -99,7 +99,10 @@ class Slot(BaseModel):
     machine's node, and ``part`` the part that piece is built from as shipped.
     ``feeds`` says, as the page says it, what follows from what fills the slot.
     ``needs`` is what of the page needs the slot filled: the ids the page gates by
-    it."""
+    it. ``settle`` is the page's act that sets the machine's controller for what fills
+    the slot, where a controller is set for it: an act of its own, armed and pressed
+    apart, which a switch offers and never does (``apothecary/switching.py``). What the
+    controller last said of it is its poll's field of the slot's id."""
 
     id: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
     name: str
@@ -109,6 +112,7 @@ class Slot(BaseModel):
     at: Optional[str] = None
     part: Optional[str] = None
     needs: Tuple[str, ...] = ()
+    settle: Optional[str] = None
 
     def names(self) -> Tuple[str, ...]:
         """The part's parameters this slot is said in."""
@@ -122,6 +126,19 @@ class Slot(BaseModel):
         if self.part is not None:
             out["part"] = self.part
         return out
+
+
+class Setup(BaseModel):
+    """One way a machine is set up, that a person switches it to whole: what fills some of
+    its slots, by slot (``fits``), each as the slot says it (``fitted`` among its
+    numbers where it can stand empty). A slot it does not name stays as it is, and so
+    does a number of a slot it names without. It ships with the part, as a preset does;
+    a site keeps more of its own (``apothecary/switching.py``). ``label`` is its words
+    on a ring cell where its name is longer than one holds."""
+
+    fits: Dict[str, Dict[str, Any]]
+    description: str = ""
+    label: str = ""
 
 
 class BasePart(BaseModel):
@@ -151,6 +168,9 @@ class BasePart(BaseModel):
     # What a machine is fitted with, that is changed on it (``Slot``): each as shipped.
     # Empty for a part that is no machine, or one that names none.
     slots: Tuple[Slot, ...] = ()
+    # The ways a machine is set up that ship with it, by name (``Setup``): each what
+    # fills some of its slots. Empty for most parts.
+    setups: Dict[str, Setup] = Field(default_factory=dict)
     tags: List[str] = Field(default_factory=list)
     # The registered parts this one is built from, when that is not what its SCAD's
     # include/use lines and the sites that hold it say (apothecary/composition.py).
@@ -243,6 +263,44 @@ class BasePart(BaseModel):
                 self.validate_overrides(preset.params)
             except ValueError as exc:
                 raise ValueError(f"preset {name}: {exc}") from None
+        return self
+
+    @model_validator(mode="after")
+    def _setups_are_its_slots(self) -> "BasePart":
+        # A setup that names a slot the part has not got, a number the slot is not said
+        # in, or a value the part refuses would switch a machine to something its name
+        # does not say: refused when the part loads.
+        slots = {slot.id: slot for slot in self.slots}
+        for name, setup in self.setups.items():
+            if not PRESET_NAME.fullmatch(name):
+                raise ValueError(f"setup {name!r}: a setup's name is letters, digits, _ and -")
+            words = setup.label or name
+            if len(words) > RING_LABEL:
+                raise ValueError(
+                    f"setup {name!r}: {words!r} is {len(words)} characters and a ring "
+                    f"cell's label has {RING_LABEL}: give it a label that says it in "
+                    f"{RING_LABEL} or fewer"
+                )
+            if not setup.fits:
+                raise ValueError(f"setup {name}: it fits nothing")
+            for slot_id, filling in setup.fits.items():
+                slot = slots.get(slot_id)
+                if slot is None:
+                    raise ValueError(
+                        f"setup {name}: {self.name} has no slot {slot_id!r}; its slots: "
+                        f"{', '.join(slots) or 'none'}"
+                    )
+                takes = {**slot.params, **({"fitted": slot.fitted} if slot.fitted else {})}
+                unknown = sorted(set(filling) - set(takes))
+                if unknown or not filling:
+                    raise ValueError(
+                        f"setup {name}: {slot.name} takes {', '.join(sorted(takes))}"
+                        + (f", not {', '.join(unknown)}" if unknown else ", and is given nothing")
+                    )
+                try:
+                    self.validate_overrides({takes[k]: v for k, v in filling.items()})
+                except ValueError as exc:
+                    raise ValueError(f"setup {name}: {slot.name}: {exc}") from None
         return self
 
     def preset(self, name: str) -> Dict[str, Any]:

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 from ..firmware import devices
 from ..slicer.profiles import load_part
@@ -86,6 +86,25 @@ def _machine_node(site, path: str):
         if node is not None and node.part_ref and as_built.slots(node.part_ref, node.params):
             return node
     return find_node_by_path(site, path)
+
+
+# Where the board on a port is pinned: ``port`` to its site's name and its machine's path,
+# or None. api.py registers the pins' answer, so a toolpath asked with a port alone is
+# written for the machine that port drives.
+MACHINE_ON_PORT: List[Callable[[str], Optional[Tuple[str, str]]]] = []
+
+
+def at_its_machine(router: CutFor) -> CutFor:
+    """``router`` with the site and node its port is pinned to, where it names a port
+    and no node: the tool fitted to that machine is then the one a toolpath is cut
+    with. As it is where it names a node, or its port is pinned nowhere."""
+    if not router.port or (router.site and router.path):
+        return router
+    for answer in MACHINE_ON_PORT:
+        found = answer(router.port)
+        if found is not None:
+            return router.model_copy(update={"site": found[0], "path": found[1]})
+    return router
 
 
 def fitted_to(cuts, router: CutFor):
@@ -178,6 +197,7 @@ def cut_into(
     (``rotary.wrapped_of``). With ``tile``, the part's cuts are laid as tiles across one
     piece of stock first, each tile at its own numbers (``tiles.tiled``), and the rotary
     takes the tiles as it takes one part's cuts."""
+    router = at_its_machine(router)
     part, params, cuts = part_cuts(name, variant)
     laid = None
     if tile is not None:

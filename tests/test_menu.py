@@ -1575,8 +1575,10 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
         ("Rename", "machine:rename", 9),
         # Its tool: the bit or nozzle, its sections, its view and its verbs.
         ("Tool", None, 3),
+        # The machine in front switched between what is changed on it by hand.
+        ("Switch", None, 1),
     ]
-    tool = machine.children[-1]
+    tool = next(c for c in machine.children if c.id == "panels:tool")
     assert [(c.label, c.action, c.cell) for c in tool.children] == [
         ("Tool", "panel:toggle:tool", 8),
         ("What follows", "panel:toggle:tool-follows", 6),

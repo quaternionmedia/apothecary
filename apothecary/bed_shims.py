@@ -39,8 +39,11 @@ computes.
 
 from __future__ import annotations
 
+import functools
 import json
 import math
+import re
+import threading
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -944,6 +947,7 @@ def keep_position(site: str, printer: str, what: str, x: float, y: float) -> dic
     mine[group] = now
     held[f"{site}/{printer}"] = mine
     write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
     label = next((s.label for s in bed.screws if s.name == what), None)
     said = (
         f"{label} kept at X {x:.2f}, Y {y:.2f}"
@@ -963,6 +967,141 @@ def plate_json(plate: Mapping) -> Optional[dict]:
         out["width"] = round(br["x"] - fl["x"], 2)
         out["depth"] = round(br["y"] - fl["y"], 2)
     return out
+
+
+def _told(site: str, printer: str) -> None:
+    """A printer's plate or screws were kept: said on the ``switches`` surface, so a page
+    showing what the printer has reads it again (``as_built.told``)."""
+    from . import as_built
+
+    as_built.told(site, printer)
+
+
+PLATE_ID = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,39}$")
+PLATES_MOST = 12  # plates kept by name for one printer
+
+
+# One writing of the positions file at a time: it is read, changed and written whole.
+_POSITIONS = threading.RLock()
+
+
+def _one_at_a_time(writer):
+    @functools.wraps(writer)
+    def held(*args, **kwargs):
+        with _POSITIONS:
+            return writer(*args, **kwargs)
+
+    return held
+
+
+# A corner or a screw kept with Here is read, changed and written the same way.
+keep_position = _one_at_a_time(keep_position)
+
+
+def _positions_all() -> dict:
+    try:
+        held = json.loads(positions_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return held if isinstance(held, dict) else {}
+
+
+def plates(site: str, printer: str) -> dict:
+    """The plates kept by name for ``printer``, by id: each a ``name`` and its two
+    corners as they were kept when it was named. A printer has one plate on it, the one
+    its slices are laid on (``positions``'s ``plate``); these are the others a person
+    changes it for."""
+    held = positions(site, printer).get("plates") or {}
+    return {str(k): v for k, v in held.items() if isinstance(v, dict)}
+
+
+def plate_named(site: str, printer: str) -> Optional[str]:
+    """The id of the named plate that is on ``printer`` now: the one whose corners are
+    the ones kept for it. None where its plate has no name, or none is kept."""
+    plate = positions(site, printer).get("plate") or {}
+    at = lambda held: tuple(  # noqa: E731
+        (held.get(c) or {}).get(axis) for c in PLATE_CORNERS for axis in ("x", "y")
+    )
+    if None in at(plate):
+        return None
+    return next((k for k, v in plates(site, printer).items() if at(v) == at(plate)), None)
+
+
+@_one_at_a_time
+def name_plate(site: str, printer: str, plate_id: str, name: str) -> dict:
+    """The plate on ``printer`` now kept under ``plate_id``, with a name: its two corners
+    as kept with Here. One of that id kept before is replaced. NotAPosition says why
+    not: both corners are kept first."""
+    if not PLATE_ID.match(plate_id or ""):
+        raise NotAPosition(
+            f"a plate's id is lower-case letters, digits, - and _, not {plate_id!r}"
+        )
+    name = (name or "").strip()
+    if not name or len(name) > 40:
+        raise NotAPosition("a plate has a name of 1 to 40 characters")
+    held = _positions_all()
+    mine = dict(held.get(f"{site}/{printer}") or {})
+    plate = mine.get("plate") or {}
+    if not all(plate.get(c) for c in PLATE_CORNERS):
+        raise NotAPosition(
+            f"{printer}'s plate has no corners kept to name: jog the nozzle over its "
+            "front-left and its back-right corner and keep each with Here"
+        )
+    named = dict(mine.get("plates") or {})
+    at = lambda kept: [(kept[c]["x"], kept[c]["y"]) for c in PLATE_CORNERS]  # noqa: E731
+    alike = next((k for k, v in named.items() if k != plate_id and at(v) == at(plate)), None)
+    if alike is not None:
+        # Told by its corners alone, two names on one plate could not be told apart.
+        raise NotAPosition(
+            f"the plate on {printer} now is already kept as {named[alike].get('name') or alike} "
+            f"({alike}): keep its corners again with Here where this is another plate"
+        )
+    if plate_id not in named and len(named) >= PLATES_MOST:
+        raise NotAPosition(f"{printer} keeps {PLATES_MOST} plates by name, and takes no more")
+    named[plate_id] = {
+        "name": name,
+        **{c: dict(plate[c]) for c in PLATE_CORNERS},
+        "kept": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    mine["plates"] = named
+    held[f"{site}/{printer}"] = mine
+    write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
+    return named[plate_id]
+
+
+@_one_at_a_time
+def use_plate(site: str, printer: str, plate_id: str) -> dict:
+    """The plate kept under ``plate_id`` put on ``printer``: its corners are the
+    printer's plate now, so its next slice is laid on it (``slicer/print_area.py``).
+    NotAPosition where no plate of that id is kept."""
+    held = _positions_all()
+    mine = dict(held.get(f"{site}/{printer}") or {})
+    named = (mine.get("plates") or {}).get(plate_id)
+    if not isinstance(named, dict) or not all(named.get(c) for c in PLATE_CORNERS):
+        ids = ", ".join(mine.get("plates") or {}) or "none"
+        raise NotAPosition(f"{printer} keeps no plate {plate_id!r}: it keeps {ids}")
+    mine["plate"] = {c: dict(named[c]) for c in PLATE_CORNERS}
+    held[f"{site}/{printer}"] = mine
+    write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
+    return named
+
+
+@_one_at_a_time
+def forget_plate(site: str, printer: str, plate_id: str) -> bool:
+    """A plate kept by name let go. The plate on the printer stays as it is. Whether
+    there was one."""
+    held = _positions_all()
+    mine = dict(held.get(f"{site}/{printer}") or {})
+    named = dict(mine.get("plates") or {})
+    if named.pop(plate_id, None) is None:
+        return False
+    mine["plates"] = named
+    held[f"{site}/{printer}"] = mine
+    write_whole(positions_file(), json.dumps(held, indent=2) + "\n")
+    _told(site, printer)
+    return True
 
 
 def mount_json(found: Mount) -> dict:
