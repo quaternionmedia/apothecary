@@ -32,7 +32,6 @@ def create_badges_site() -> Assembly:
                 SET,
                 position=Vector3D(),
                 footprint=badge_set.DEFAULT.get_bounds(),
-                category="misc",
                 part_ref="badge_set",
             )
         ],

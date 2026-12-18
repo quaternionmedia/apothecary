@@ -176,11 +176,11 @@ def test_built_from_goes_to_the_showing_on_its_own_continent_else_to_every_one(d
 
 def test_the_universe_opens_on_the_site_that_holds_the_most_whatever_a_shelf_holds(drawn):
     """A shelf of loose parts larger than every site is not what the universe opens on:
-    it is in the universe as it stands, where Things holds more than the garage."""
+    the first of the cases below, Things holding more than the garage. The universe as it
+    stands opens on the site that holds the most."""
     sizes = {c["id"]: len(c["members"]) for c in drawn["continents"]}
     sites = {name: n for name, n in sizes.items() if name.startswith("site:")}
     assert drawn["opens"] == max(sites, key=lambda name: (sites[name], name)) == "site:garage"
-    assert max(sizes.values()) > sizes["site:garage"]
     # Of equals the first by name; a shelf only where there is no site; nothing of nothing.
     assert drawn["opening"] == ["site:garage", "site:a", "kind:Things", None]
 

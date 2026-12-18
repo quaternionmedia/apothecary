@@ -388,6 +388,11 @@ PRESETS: Dict[str, Preset] = {
         description="separate badges laid out for one job, a gap between them",
         label="⁞ Batch",
     ),
+    "grid": Preset(
+        params={"made": "batch", "columns": 4, "rows": 2},
+        description="a batch of four by two, its cells taking the emoji in order",
+        label="⊞ Grid",
+    ),
     **{
         join: Preset(
             params={"made": "joined", "join": join},

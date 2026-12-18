@@ -57,13 +57,15 @@ def test_it_is_a_part_beside_the_badge_built_in_python():
 
 
 def test_its_presets_are_each_way_of_making_it():
-    assert list(PRESETS) == ["plate", "batch", "tabs", "bars", "overlap", "runner"]
+    assert list(PRESETS) == ["plate", "batch", "grid", "tabs", "bars", "overlap", "runner"]
+    assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2}
     assert DEFAULT.preset("plate") == {"made": "plate"}
     assert DEFAULT.preset("runner") == {"made": "joined", "join": "runner"}
     assert all(len(preset.label) <= 12 for preset in PRESETS.values())
     sizes = {name: DEFAULT.get_bounds(DEFAULT.preset(name)).max_point for name in PRESETS}
     assert {n: (p.x, p.y, p.z) for n, p in sizes.items()} == {
         "plate": (160, 50, 4),
+        "grid": (4 * 30 + 3 * 4, 2 * 30 + 4, 3),
         "batch": (98, 30, 3),
         "tabs": (98, 30, 3),
         "bars": (98, 30, 3),

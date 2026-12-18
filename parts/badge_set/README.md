@@ -9,7 +9,8 @@ how:
 | `batch` | separate badges laid out for one job, `gap` between them: `badges`, each the single badge's own fields. One file of several solids, which a printer is given whole |
 | `joined` | the same badges held as one piece, by what `join` says |
 
-The presets are each way of making it: `plate`, `batch`, and the four joins.
+The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
+two), and the four joins.
 
 ## A grid of cells
 

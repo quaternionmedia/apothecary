@@ -20,13 +20,14 @@ preset:
     ...     print(name, "|", preset.params, "|", f"{box.x:g} by {box.y:g} by {box.z:g}")
     plate | {'made': 'plate'} | 160 by 50 by 4
     batch | {'made': 'batch'} | 98 by 30 by 3
+    grid | {'made': 'batch', 'columns': 4, 'rows': 2} | 132 by 64 by 3
     tabs | {'made': 'joined', 'join': 'tabs'} | 98 by 30 by 3
     bars | {'made': 'joined', 'join': 'bars'} | 98 by 30 by 3
     overlap | {'made': 'joined', 'join': 'overlap'} | 78 by 30 by 3
     runner | {'made': 'joined', 'join': 'runner'} | 98 by 38 by 3
 
 As it starts, the set is three emoji badges 30 mm across. A batch stands them 4 mm
-apart. Plates that overlap stand 6 mm into one another, and a runner lies below the row.
+apart. The grid is a batch of four by two. Plates that overlap stand 6 mm into one another, and a runner lies below the row.
 
 ## A grid of cells
 
