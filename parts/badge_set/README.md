@@ -76,8 +76,9 @@ leaves a tab of its own making: the cut over a tab is the same groove stopped sh
 
 ## The lists
 
-`marks` and `badges` are lists, and the page's Parameters has no editor for a list: they
-are the Badge window's to edit. At the command line `-p` takes either as JSON:
+`marks` and `badges` are lists, and the page's Parameters has no editor for a list. The
+Set window edits the list: an item added, removed, chosen, moved and turned. The Badge
+window composes the item chosen ([docs/viewer.md](../../docs/viewer.md#the-windows)). At the command line `-p` takes either as JSON:
 
 ```bash
 uv run apothecary parts problems badge_set@tabs -p 'badges=[{"kind": "emoji", "emoji": "⭐", "diameter": 30, "thickness": 3, "depth": 1}, {"kind": "face", "face": "wink", "diameter": 30, "stroke": 2, "thickness": 3, "depth": 1, "at": [0, -6], "turn": 15}]'

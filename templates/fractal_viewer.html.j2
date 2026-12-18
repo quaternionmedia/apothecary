@@ -1017,6 +1017,7 @@
         import { mountMotion } from '/static/widgets/motion.js';
         import { mountBadge, shownFor } from '/static/widgets/badge.js';
         import { mountCharacters } from '/static/widgets/characters.js';
+        import { mountSet } from '/static/widgets/set.js';
         import { mountFeedback } from '/static/widgets/feedback.js';
         import { mountCircuit } from '/static/widgets/circuit.js';
         import { knownWindows, transientWindows, mountSystems, defineJourneyViews, openFor } from '/static/systems.js';
@@ -1152,6 +1153,8 @@
         // A problem's box on a piece, and how far over the piece's top it is drawn, mm.
         const PROBLEM_COLOR = 0xffcc66;
         const PROBLEM_LIFT = 0.05;
+        // The chosen item of a set, outlined on the piece: the Part's colour.
+        const CHOSEN_COLOR = 0xa9c868;
         // Two variants compared: a in blue, b in orange.
         // The two ends beside a derived adapter (⇄ Adapter), apart from it and from each other.
         const JOIN_END_A_COLOR = 0x6fb3e8;
@@ -1839,7 +1842,7 @@
                 this.panels = mountPanels({
                     host: document.querySelector('.main-content'), world: this.canvas.parentElement,
                     defaultRoot: PAGE_LAYOUT,
-                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', 'characters', ...knownWindows(SYSTEMS)],
+                    known: ['gather', 'models', 'marks', 'working', 'layers', 'deck', 'instructions', 'loops', 'bed-runs', 'bed-differences', 'bed-fixes', 'bed-history', 'motion', 'badge', 'characters', 'set', ...knownWindows(SYSTEMS)],
                     transient: ['control', 'lighting', 'tour', ...KEPT_MACHINES, ...transientWindows(SYSTEMS)],
                     onWorldAlone: (alone) => this.setStatus(this.worldAloneSaid(alone), 'success'),
                 });
@@ -2491,6 +2494,58 @@
                         this.badge.follow();
                     },
                     onOpen: async () => { await this.badge?.follow(); this.badge?.refresh(); },
+                });
+                // Set (widgets/set.js): a part that is a set of items, its list composed: an
+                // item added, removed, chosen, moved and turned, and the part's own
+                // fields that lay the set out. A window of the Part group in the column,
+                // closed until asked for. It follows the selection as the Badge does.
+                this.set = null;
+                this.panels.register('set', {
+                    title: 'Set', group: 'Part', home: 'column', after: 'badge', open: false,
+                    hint: 'Compose a part that is a set of items: add, remove, choose, move and turn each, and lay them out',
+                    body: (slot) => {
+                        this.set = mountSet(slot, {
+                            selected: () => {
+                                const key = this.selectedName, node = key && this.renderNodeByKey[key];
+                                return node ? { key, ref: node.part_ref || null } : null;
+                            },
+                            editor: async (key) => this.editorAnswers(await badgeEditor(key)),
+                            staged: (key) => {
+                                const target = this.editorTarget;
+                                const stage = target && this.selectedName === key ? this.partStages[target.key] : null;
+                                return stage ? JSON.parse(JSON.stringify(stage.staged)) : null;
+                            },
+                            stage: async (key, name, value) => {
+                                const target = await badgeEditor(key);
+                                if (!target || this.selectedName !== key) return;
+                                this.stageValue(target, name, value);
+                                this.showStaged(target);
+                            },
+                            apply: async (key) => {
+                                const target = await badgeEditor(key);
+                                if (!target || this.selectedName !== key) return { refused: `${key} is not the piece selected: nothing drawn` };
+                                const refused = await this.applyNow(target, key);
+                                if (refused && !refused.includes('nothing is staged')) return { refused };
+                                if (refused) return { said: `${key}: drawn already` };
+                                const said = this.statusEl.textContent;
+                                if (this.statusType === 'error') return { refused: said };
+                                if (this.statusType === 'loading') return { superseded: true, said };
+                                return { said };
+                            },
+                            setOf: (key) => this.partSaysOf(key)?.set ?? null,
+                            chosen: (key) => this.setChosen[key] ?? 0,
+                            choose: (key, place) => this.chooseOfSet(key, place),
+                            problems: (key) => this.partSaysOf(key)?.problems ?? [],
+                            making: () => this.makingOn(),
+                            controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
+                            say: (text, kind) => text && this.setStatus(text, kind),
+                        });
+                        window.apothecarySet = this.set;
+                        window.addEventListener('apothecary:selected', () => { if (this.panels.isShown('set')) this.set.follow(); });
+                        window.addEventListener('apothecary:part-says', async () => { if (this.panels.isShown('set')) { await this.set.follow(); this.set.refresh(); } });
+                        this.set.follow();
+                    },
+                    onOpen: async () => { await this.set?.follow(); this.set?.refresh(); },
                 });
                 // Characters (widgets/characters.js): a font's characters to choose one
                 // from, a window of the Part group in the column, closed until a control
@@ -6637,7 +6692,7 @@
             // too short for its own content once it applied.
             applyWindows(answer) {
                 this.windowsAnswer = answer || null;
-                for (const id of ['motion', 'badge']) this.panels.setApplies(id, this.whyNot(id));
+                for (const id of ['motion', 'badge', 'set']) this.panels.setApplies(id, this.whyNot(id));
                 this.showPartSections();
                 this.askPartSays();
             }
@@ -7419,7 +7474,8 @@
                 const said = this.partSays, mesh = said ? this.meshByName[said.key] : null;
                 if (!mesh || mesh.userData.isPlaceholder) return;
                 const shown = said.problems.filter((p) => p.where && shownFor(p, this.makingOn()));
-                if (!shown.length) return;
+                const chosen = said.set ? said.set.items[Math.min(this.setChosen[said.key] ?? 0, said.set.items.length - 1)] : null;
+                if (!shown.length && !chosen) return;
                 const geometry = mesh.geometry;
                 if (!geometry.boundingBox) geometry.computeBoundingBox();
                 const box = geometry.boundingBox;
@@ -7427,6 +7483,18 @@
                 const group = new THREE.Group();
                 group.name = 'part-problems';
                 const marks = [];
+                // The item of a set chosen in the Set window, or by a click: its box
+                // outlined in the Part's colour.
+                if (chosen) {
+                    const [x0, y0] = chosen.min, [x1, y1] = chosen.max;
+                    const line = new THREE.LineLoop(
+                        new THREE.BufferGeometry().setFromPoints([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]),
+                        new THREE.LineBasicMaterial({ color: CHOSEN_COLOR, depthTest: false, transparent: true }),
+                    );
+                    line.renderOrder = 6;
+                    line.userData.chosen = chosen.index;
+                    group.add(line);
+                }
                 shown.forEach((problem, n) => {
                     const [x0, y0] = problem.where.min, [x1, y1] = problem.where.max;
                     const line = new THREE.LineLoop(
@@ -7447,6 +7515,28 @@
                 mesh.add(group);
                 this.problemsDrawn = { key: said.key, mesh, group, marks };
                 this.invalidate();
+            }
+
+            // An item of a set chosen: by the Set window, or by a click on it in the world.
+            chooseOfSet(key, place) {
+                if ((this.setChosen[key] ?? 0) === place) return;
+                this.setChosen[key] = place;
+                if (this.partSays?.key !== key) return;
+                this.drawPartProblems();
+                window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key } }));
+            }
+
+            // The item of the set selected that a point in the world lies on, by the
+            // boxes the part says its items stand in; null for none, or for no set.
+            itemOfSetAt(key, point) {
+                const said = this.partSaysOf(key), mesh = this.meshByName[key];
+                if (!said?.set || !mesh || !point) return null;
+                const geometry = mesh.geometry;
+                if (!geometry.boundingBox) geometry.computeBoundingBox();
+                const box = geometry.boundingBox, local = mesh.worldToLocal(point.clone());
+                const x = local.x - box.min.x, y = box.max.z - local.z;
+                const hit = said.set.items.find((item) => x >= item.min[0] && x <= item.max[0] && y >= item.min[1] && y <= item.max[1]);
+                return hit ? hit.index : null;
             }
 
             clearPartProblems() {
@@ -7483,14 +7573,20 @@
                 const query = new URLSearchParams(stage ? { params: JSON.stringify(stage.staged) } : variant ? { variant } : {});
                 const asked = `${key}|${query}`;
                 if (this.partSays?.asked === asked) return;
-                const got = await fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/problems?${query}`)
+                const ask = (what, q) => fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/${what}?${q}`)
                     .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+                // A part that is a set is asked where each of its items stands, at what
+                // is staged, or at its own numbers with no editor open on it.
+                const [got, set] = await Promise.all([
+                    ask('problems', query),
+                    this.whyNot('set') ? null : ask('set', new URLSearchParams(stage ? { params: JSON.stringify(stage.staged) } : {})),
+                ]);
                 // Another piece selected meanwhile: its own asking answers for it.
                 if (this.selectedName !== key) return;
                 // Values the part refuses have no problems read from them: the last
                 // answer stands, and Parameters says what is refused.
                 if (!got) return;
-                this.partSays = { key, ref, asked, problems: got.problems ?? [], set: null };
+                this.partSays = { key, ref, asked, problems: got.problems ?? [], set: set?.set ?? null };
                 said();
             }
 
@@ -12821,7 +12917,7 @@
                 const piece = own(intersects[0]) && intersects.find((h) => h.object.userData.key && !own(h));
                 const hit = (piece || intersects[0]).object;
                 const pick = this.pictureMarks.picked(hit);
-                return pick ? { pick } : { key: hit.userData.key };
+                return pick ? { pick } : { key: hit.userData.key, point: (piece || intersects[0]).point };
             }
 
             // What is drawn under the pointer, nearest first: the meshes and the marks a
@@ -12949,7 +13045,13 @@
                 if (this.measureOn()) { this.measureClick(event); return; }
                 const hit = this.raycastPick(event);
                 if (!hit) { this.deselect(); return; }
-                if (!hit.pick) { this.selectChild(hit.key); return; }
+                if (!hit.pick) {
+                    // A click on an item of the set selected chooses it.
+                    const item = this.selectedName === hit.key ? this.itemOfSetAt(hit.key, hit.point) : null;
+                    if (item !== null) { this.chooseOfSet(hit.key, item); return; }
+                    this.selectChild(hit.key);
+                    return;
+                }
                 const { host, view, index } = hit.pick;
                 this.selectPlace(host);
                 if (index !== null && this.pictureMarks.choose(view, index)) this.renderSelectedPanel();

@@ -1249,6 +1249,17 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         WHAT_IS_THERE,
         "a button that stages a face of the badge and draws it",
     ),
+    # ---- the Set, apothecary/static/widgets/set.js ---------------------------------
+    # A part that is a set of items composed through its part's editor: the list staged
+    # again with an item added, removed, moved or turned.
+    "set-item": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per item of the set that chooses it: outlined on the piece, and the one"
+        " the Badge window composes",
+    ),
+    "set-add": (WIDGET, WHAT_IS_THERE, "a button that adds an item at the end of the set"),
+    "set-remove": (WIDGET, WHAT_IS_THERE, "a button that removes the item chosen from the set"),
     # ---- Characters, apothecary/static/widgets/characters.js ----------------------
     # A font's characters to choose one from, handed to the control that asked.
     "characters-font": (
@@ -2788,6 +2799,12 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         WIDGET,
         WHAT_YOU_SEE,
         "Bought ticked or not, what is bought shown or hidden",
+    ),
+    # ---- Set (widgets/set.js): one listener on the window ----
+    "setEl:click:clicked": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "an item chosen, one added or the chosen one removed",
     ),
     # ---- Characters (widgets/characters.js): one listener on the window ----
     "charactersEl:click:clicked": (

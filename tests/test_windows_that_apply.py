@@ -19,6 +19,7 @@ from apothecary.api import app
 from apothecary.menu import (
     NOTHING_SELECTED,
     PART_WINDOWS,
+    WINDOWS_THAT_APPLY,
     Context,
     PartSeen,
     PictureContext,
@@ -45,10 +46,10 @@ def _whys(answer) -> dict:
 
 
 class TestTheAnswer:
-    def test_it_names_the_four_windows_always(self):
+    def test_it_names_the_same_windows_always(self):
         for site, path in ((UNIVERSE, "badge"), (GARAGE, "workbench"), (GARAGE, None)):
             answer = _windows_seen(site, path)
-            assert tuple(answer) == PART_WINDOWS
+            assert tuple(answer) == WINDOWS_THAT_APPLY == (*PART_WINDOWS, "set")
             assert all(v.ok or v.why for v in answer.values()), "one that does not apply says why"
 
     def test_the_badge_has_its_window_and_its_cabinet(self):
@@ -101,6 +102,7 @@ class TestTheAnswer:
             "part-feedback": None,
             "badge": NOTHING_SELECTED,
             "part-circuit": None,
+            "set": NOTHING_SELECTED,
         }
 
     def test_it_is_a_function_of_what_it_is_told(self):
@@ -114,7 +116,7 @@ class TestTheRoute:
             window: verdict.model_dump()
             for window, verdict in _windows_seen(UNIVERSE, "badge").items()
         }
-        assert list(body) == list(PART_WINDOWS)
+        assert list(body) == list(WINDOWS_THAT_APPLY)
         assert list(body["motion"]) == ["ok", "why", "kind"]
 
     def test_with_no_piece_it_answers_for_nothing_selected(self):
@@ -145,7 +147,7 @@ class TestTheCanvasRing:
 
     def test_told_nothing_it_greys_nothing(self):
         cells = _of_part(resolve(self.CANVAS, sites.store.get(GARAGE)))
-        assert [c.enabled for c in cells.values()] == [True, True, True, True]
+        assert [c.enabled for c in cells.values()] == [True, True, True, True, True]
 
     def test_a_window_that_does_not_apply_has_its_cell_greyed_with_why(self):
         answer = _windows_seen(UNIVERSE, "badge")
@@ -278,7 +280,9 @@ class TestOneWayOfFollowing:
 
     def test_motion_and_the_badge_listen_for_it(self):
         heard = "window.addEventListener('apothecary:selected', () => "
-        assert self.PAGE.count(heard) == 2
+        # Motion's and the Badge's, and the Set window's, which follows as the Badge does.
+        assert self.PAGE.count(heard) == 3
+        assert f"{heard}{{ if (this.panels.isShown('set')) this.set.follow(); }});" in self.PAGE
         assert f"{heard}this.motion.follow());" in self.PAGE
         assert f"{heard}{{ if (this.panels.isShown('badge')) this.badge.follow(); }});" in self.PAGE
 

@@ -1049,7 +1049,7 @@ It has Play, Back, Step, Reset, a slider and a Bought tick
 ([airgap.md](airgap.md#the-motion-view)).
 
 **A badge composed.** The Badge window composes the selected badge, `parts/badge`, in
-the universe. ⊞ Windows, or a stage of *Design a part*'s worked example a badge, opens
+the universe, or the chosen badge or mark of a `badge_set`. ⊞ Windows, or a stage of *Design a part*'s worked example a badge, opens
 it. The window holds no table of its own: its kinds, faces and sizes, and the fields of
 each kind, are the part's answer of what a badge can be (`GET /parts/badge/composing`).
 
@@ -1074,6 +1074,24 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
   site that makes it, as ⚒ Make does, whatever is listed as wrong. ⚒ Cut is greyed for
   a word, which the router does not cut
   ([parts/badge](../parts/badge/README.md)).
+
+**A set composed.** The Set window composes a part that is a set of items. `badge_set`
+is the one part that says it is one (`GET /parts/{name}/set`), and the window knows no
+badge: another part that says so is composed the same way.
+
+- **Its fields** are the part's own that lay the set out: for `badge_set`, how it is
+  made, its layout, its gap, and for a joined piece its join and hold. The join's
+  numbers are in Parameters.
+- **Its items** are a button each, with + and − to add one and remove the chosen one.
+  Choose an item by its button, or click it on the piece in the world. The chosen item
+  is outlined on the piece. A ⚠ mark standing over an item takes the click meant for
+  the item.
+- **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
+  puts it, `turn` in degrees about its own middle. Type them, or step them with the
+  arrow keys.
+- **The Badge window composes the chosen item.** Its head says which, as "badge 3 of
+  3", and its fields are that item's. What is wrong is listed for that item in the
+  Badge window and for the whole set in the Set window.
 
 **A character chosen.** The Characters window lists the characters a font draws, to
 choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does ☺ beside a

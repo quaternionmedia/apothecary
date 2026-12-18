@@ -120,7 +120,8 @@ def test_a_badge_of_a_set_has_the_badge_s_fields_less_what_the_set_cuts_it_with(
     said = asked("/parts/badge_set/set", made="batch")["set"]
     for kind in said["composing"]["kinds"]:
         assert not set(kind["fields"]) & set(badge.OF_A_CUT)
-        assert kind["shown"] == kind["fields"]
+        assert kind["shown"] == [name for name in kind["fields"] if name != "kind"]
+        assert said["composing"]["of_a_set"] is True
         assert set(kind["fields"]) <= {field["name"] for field in said["fields"]}
     assert {"at", "turn"} <= {field["name"] for field in said["fields"]}
 
@@ -147,3 +148,18 @@ def test_a_field_that_picks_a_character_says_which_font_it_is_picked_from():
         assert {f["name"]: f["picks"] for f in fields if f["picks"]} == picks
     fonts = [font["name"] for font in client.get("/characters").json()["fonts"]]
     assert picks["emoji"] in fonts and badge.Params().font in fonts
+
+
+def test_the_set_window_applies_to_a_set_and_the_badge_window_to_a_set_of_badges():
+    """`badge_set` is tagged `badge`, so the Badge window composes its chosen item, and
+    it is a set, so the Set window applies. The single badge is no set, in words."""
+    from apothecary.routes.menu import _windows_seen
+
+    on_the_set = _windows_seen("apothecary", "badge_set")
+    assert on_the_set["set"].ok and on_the_set["badge"].ok
+    on_the_badge = _windows_seen("apothecary", "badge")
+    assert on_the_badge["badge"].ok and not on_the_badge["set"].ok
+    assert on_the_badge["set"].why == (
+        "badge is no set: the Set window composes a part that is a set of items"
+    )
+    assert not _windows_seen("apothecary", None)["set"].ok

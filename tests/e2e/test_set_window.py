@@ -1,0 +1,187 @@
+"""The Set window: a part that is a set of items composed in the page, an item added,
+removed, chosen, moved and turned (apothecary/static/widgets/set.js, GET /parts/{name}/set).
+
+In the universe, `badge_set` selected and ⊞ Windows › Set opened: its badges listed as
+the server answers them, one chosen by its button or by a click on it in the world and
+outlined on the piece where the part says it stands, moved and turned by typing, and the
+Badge window composing the one chosen. The single badge is no set, and the window says
+so.
+
+Runs against a server of its own. No real port is opened.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+import windows
+from garage import row, select, to_site
+from playwright.sync_api import Page, expect
+
+DRAWN_MS = 60000
+SET = "() => window.apothecarySet && window.apothecarySet.state()"
+BADGE = "() => window.apothecaryBadge && window.apothecaryBadge.state()"
+VARIANT = "() => window.fractalViewer.variantByPart.badge_set || null"
+STAGED = "() => window.fractalViewer.partStages[window.fractalViewer.editorTarget.key].staged"
+# The chosen item's outline on the piece, as its box in the part's own frame, read back
+# off the mesh the way the page put it there.
+OUTLINE = """() => {
+    const v = window.fractalViewer, d = v.problemsDrawn;
+    if (!d || d.mesh !== v.meshByName.badge_set) return null;
+    const line = d.group.children.find((each) => each.userData.chosen !== undefined);
+    if (!line) return null;
+    d.mesh.geometry.computeBoundingBox();
+    const b = d.mesh.geometry.boundingBox, p = line.geometry.attributes.position, xs = [], ys = [];
+    for (let i = 0; i < p.count; i++) { xs.push(p.getX(i) - b.min.x); ys.push(b.max.z - p.getZ(i)); }
+    return { index: line.userData.chosen, min: [Math.min(...xs), Math.min(...ys)], max: [Math.max(...xs), Math.max(...ys)] };
+}"""
+# Where an item's middle is on the screen, through the page's own camera.
+ON_SCREEN = """(index) => {
+    const v = window.fractalViewer, mesh = v.meshByName.badge_set, item = v.partSays.set.items[index];
+    mesh.geometry.computeBoundingBox();
+    const b = mesh.geometry.boundingBox;
+    const at = mesh.localToWorld(mesh.position.clone().set(b.min.x + item.middle[0], b.max.y, b.max.z - item.middle[1]));
+    at.project(v.camera);
+    const r = v.canvas.getBoundingClientRect();
+    return { x: r.left + (at.x + 1) / 2 * r.width, y: r.top + (1 - at.y) / 2 * r.height };
+}"""
+
+
+@pytest.fixture(scope="module")
+def url(base_url, start_server):
+    return start_server()
+
+
+def _served(page: Page) -> dict:
+    """The set as the server answers it for what the editor has staged."""
+    staged = page.evaluate(STAGED)
+    return page.evaluate(
+        "(q) => fetch('/parts/badge_set/set?params=' + encodeURIComponent(q)).then((r) => r.json())",
+        json.dumps(staged),
+    )["set"]
+
+
+def _set_window(page: Page, url: str):
+    page.goto(f"{url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    to_site(page, "apothecary")
+    expect(row(page, "badge_set")).to_be_visible(timeout=20000)
+    select(page, "badge_set")
+    windows.from_the_windows_menu(page, "set")
+    window = windows.panel(page, "set")
+    expect(window.locator(".set-head")).to_contain_text("badge_set", timeout=20000)
+    return window
+
+
+def _typed(box, value: str) -> None:
+    box.click()
+    box.press("Control+a")
+    box.press_sequentially(value, delay=40)
+
+
+@pytest.mark.e2e
+def test_a_set_s_badges_are_listed_chosen_moved_turned_added_and_removed(page: Page, url: str):
+    """The window lists the badges the server answers, and the part's own fields that lay
+    them out. Badge 2 chosen is outlined where the part says it stands. Its move typed is
+    its `at` in the list staged, drawn, and the outline moves with it. A turn is its
+    `turn`. + adds the item the server says a new one is, and − removes the chosen."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    window = _set_window(page, url)
+    served = _served(page)
+    assert (served["field"], served["item"]) == ("badges", "badge")
+    items = window.locator(".set-item")
+    expect(items).to_have_count(len(served["items"]))
+    assert page.evaluate(SET)["labels"] == [item["label"] for item in served["items"]]
+    shown = window.locator(".set-fields .param").evaluate_all(
+        "(all) => all.map((x) => x.dataset.field)"
+    )
+    assert shown == served["layout"]
+    items.nth(1).click()
+    expect(items.nth(1)).to_have_attribute("aria-pressed", "true")
+    page.wait_for_function(f"() => ({OUTLINE})()?.index === 1", timeout=20000)
+    outline = page.evaluate(OUTLINE)
+    for edge in ("min", "max"):
+        assert outline[edge] == pytest.approx(served["items"][1][edge], abs=0.05)
+    before = page.evaluate(VARIANT)
+    _typed(window.locator(".set-placing .param[data-field='at'] .param-coord").nth(1), "6")
+    page.wait_for_function(f"() => ({STAGED})().badges[1].at[1] === 6", timeout=20000)
+    page.wait_for_function(
+        f"(before) => ({VARIANT})() && ({VARIANT})() !== before", arg=before, timeout=DRAWN_MS
+    )
+    moved = _served(page)
+    assert moved["items"][1]["at"] == [0, 6]
+    assert moved["items"][1]["middle"][1] == served["items"][1]["middle"][1] + 6
+    page.wait_for_function(
+        f"(y) => Math.abs((({OUTLINE})()?.min[1] ?? -99) - y) < 0.05",
+        arg=moved["items"][1]["min"][1],
+        timeout=DRAWN_MS,
+    )
+    _typed(window.locator(".set-placing .param[data-field='turn'] .param-number"), "30")
+    page.wait_for_function(f"() => ({STAGED})().badges[1].turn === 30", timeout=20000)
+    assert [badge["turn"] for badge in page.evaluate(STAGED)["badges"]] == [0, 30, 0]
+    window.locator(".set-add").click()
+    expect(window.locator(".set-item")).to_have_count(4, timeout=20000)
+    staged = page.evaluate(STAGED)["badges"]
+    assert staged[3]["emoji"] == served["new"]["emoji"] and page.evaluate(SET)["place"] == 3
+    window.locator(".set-remove").click()
+    expect(window.locator(".set-item")).to_have_count(3, timeout=20000)
+    assert [badge["emoji"] for badge in page.evaluate(STAGED)["badges"]] == ["😀", "🤖", "🚀"]
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_a_badge_clicked_in_the_world_is_chosen_and_the_badge_window_composes_it(
+    page: Page, url: str
+):
+    """A click on the third badge of the set selected chooses it: its button pressed, its
+    outline drawn, and the Badge window on badge 3 of 3. A face pressed there changes
+    that badge alone in the list staged."""
+    # Made on a printer, so no mark of the router's stands over a badge: a mark over an
+    # item takes the click meant for it.
+    page.add_init_script("localStorage.setItem('apothecary.made-on', 'printer')")
+    window = _set_window(page, url)
+    page.wait_for_function("() => window.fractalViewer.partSays?.set?.items?.length === 3")
+    expect(page.locator(".world-badge.problem-mark")).to_have_count(0)
+    at = page.evaluate(ON_SCREEN, 2)
+    page.mouse.click(at["x"], at["y"])
+    page.wait_for_function(f"() => ({SET})().place === 2", timeout=20000)
+    expect(window.locator(".set-item").nth(2)).to_have_attribute("aria-pressed", "true")
+    assert page.evaluate("() => window.fractalViewer.selectedName") == "badge_set"
+    page.wait_for_function(f"() => ({OUTLINE})()?.index === 2", timeout=20000)
+    windows.from_the_windows_menu(page, "badge")
+    badge = windows.panel(page, "badge")
+    expect(badge.locator(".badge-what")).to_contain_text(
+        "badge 3 of 3, the emoji 🚀", timeout=20000
+    )
+    shown = badge.locator(".badge-fields .param").evaluate_all(
+        "(all) => all.map((x) => x.dataset.field)"
+    )
+    assert "emoji" in shown and "kind" not in shown and "tool" not in shown
+    badge.locator(".badge-kind[data-kind='face']").click()
+    expect(page.locator("#status")).to_contain_text("badge_set:", timeout=DRAWN_MS)
+    page.wait_for_function(f"() => ({STAGED})().badges[2].kind === 'face'", timeout=DRAWN_MS)
+    kinds = [each["kind"] for each in page.evaluate(STAGED)["badges"]]
+    assert kinds == ["emoji", "emoji", "face"]
+    assert page.evaluate(BADGE)["place"] == 2
+
+
+@pytest.mark.e2e
+def test_one_plate_s_marks_are_the_set_and_the_single_badge_is_no_set(page: Page, url: str):
+    """`made` set to one plate in the window: the items are the plate's marks, as the
+    server answers them. The single badge selected, the Set window does not apply, and
+    says why in the server's words."""
+    window = _set_window(page, url)
+    window.locator(".set-fields .param[data-field='made'] select").select_option(label="plate")
+    page.wait_for_function(f"() => ({SET})().field === 'marks'", timeout=DRAWN_MS)
+    served = _served(page)
+    assert served["item"] == "mark"
+    assert page.evaluate(SET)["labels"] == [item["label"] for item in served["items"]]
+    expect(window.locator(".set-what")).to_contain_text("3 marks, made as one plate")
+    select(page, "badge")
+    page.wait_for_function(
+        "() => (window.fractalViewer.whyNot('set') || '').includes('badge is no set')",
+        timeout=20000,
+    )
+    assert page.evaluate(SET)["field"] is None

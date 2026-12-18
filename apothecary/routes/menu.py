@@ -248,6 +248,7 @@ def _part_seen(site: str, path: str) -> Optional[PartSeen]:
         motion=part.has_motion,
         deck="streamdeck" in part.tags,
         badge="badge" in part.tags,
+        set=part.is_a_set,
         circuit=part.name in circuit_record.parts(),
     )
 

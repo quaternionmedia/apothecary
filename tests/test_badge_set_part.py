@@ -51,7 +51,9 @@ def test_it_is_a_part_beside_the_badge_built_in_python():
     assert scad_variables(DEFAULT.source_file) == set() and "text(" not in text
     built = {path.name for path in sources_of(DEFAULT)}
     assert {"sets.py", "ink.py", "badge.py", "badge_set.py", "emoji_outline.py"} <= built
-    assert "badge" not in DEFAULT.tags  # the Badge window composes the single badge
+    # The Badge window composes the one badge or mark chosen of it, and the Set window
+    # its list.
+    assert "badge" in DEFAULT.tags and DEFAULT.is_a_set
 
 
 def test_its_presets_are_each_way_of_making_it():

@@ -272,6 +272,8 @@ class PartSeen(BaseModel):
     # Whether it is composed in the Badge window (tagged ``badge``): Part › View › Badge
     # is offered, its faces and the word the window's buttons.
     badge: bool = False
+    # Whether it is a set of items (``BasePart.set_of``): the Set window composes it.
+    set: bool = False
     # Whether a circuit is kept beside it (``parts/<part>/circuit.json``): Part › View ›
     # Circuit is offered, its board's map and what the readings taken on it say.
     circuit: bool = False
@@ -1191,6 +1193,9 @@ PANELS: Sequence[Tuple[str, str]] = (
     # window in the column registered at start and closed until asked for: Panels ›
     # Part's, after the Badge, so no cell before it moves.
     ("characters", "Characters"),
+    # Set: a part that is a set of items, its list composed (widgets/set.js), a window in
+    # the column registered at start and closed until asked for: Panels › Part's, last.
+    ("set", "Set"),
     # Lighting: a rig's legend and its console's levels (static/lighting.js), registered
     # while the site has a rig: Panels › Site's, greyed on a site without one.
     ("lighting", "Lighting"),
@@ -1228,6 +1233,7 @@ PANEL_GROUPS = {
     "motion": "Part",
     "badge": "Part",
     "characters": "Part",
+    "set": "Part",
 }
 # What a person may say a whiteboard's mark is (apothecary/vision/marks.py's Kind).
 MARK_KINDS = ("diagram", "writing", "unsure", "nothing")
@@ -1253,6 +1259,9 @@ _RINGS = {
 # The Part's windows that are for some pieces only, in the order their cells are seated
 # under a piece's Part › View: Motion, Feedback, the Badge and Circuit.
 PART_WINDOWS: Tuple[str, ...] = ("motion", "part-feedback", "badge", "part-circuit")
+# Every window the answer names (``part_windows``): those four, and Set, whose cell is
+# under Panels › Part alone.
+WINDOWS_THAT_APPLY: Tuple[str, ...] = (*PART_WINDOWS, "set")
 NOTHING_SELECTED = "nothing is selected: choose a piece in Site, or click one in the world"
 
 
@@ -1279,7 +1288,13 @@ def part_windows(
 
     if not path or node is None:
         nothing = no(NOTHING_SELECTED)
-        return {"motion": nothing, "part-feedback": yes, "badge": nothing, "part-circuit": yes}
+        return {
+            "motion": nothing,
+            "part-feedback": yes,
+            "badge": nothing,
+            "part-circuit": yes,
+            "set": nothing,
+        }
     name = path.rpartition(".")[2]
     ref = node.part_ref
     camera = path in picture.camera_parts
@@ -1321,6 +1336,7 @@ def part_windows(
             "part-feedback": yes if not_made is None else no(not_made),
             "badge": rest,
             "part-circuit": rest,
+            "set": rest,
         }
     return {
         "motion": yes
@@ -1331,6 +1347,9 @@ def part_windows(
         if seen.badge
         else no(f"{ref} is no badge: the Badge window composes parts/badge"),
         "part-circuit": yes if seen.circuit else no(f"{ref} has no circuit kept"),
+        "set": yes
+        if seen.set
+        else no(f"{ref} is no set: the Set window composes a part that is a set of items"),
     }
 
 
@@ -1403,6 +1422,7 @@ def _panels(
                 of_part("motion"),
                 of_part("badge"),
                 toggle("characters", labels["characters"]),
+                of_part("set"),
             ],
         ),
         "pictures": Option(

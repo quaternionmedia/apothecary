@@ -96,7 +96,8 @@ export function mountBadge(root, world) {
     const values = () => (set ? (staged[set.field] || [])[place()] || {} : staged);
     const can = () => (set ? set.composing : composing) || { kinds: [], faces: [], sizes: [] };
     const kindOf = (name) => can().kinds.find((k) => k.name === name) || null;
-    const kind = () => (kindOf(values().kind) ? values().kind : can().kinds[0]?.name ?? null);
+    // No kind while a set's list is still being read: its items are not the part's own numbers.
+    const kind = () => (composing?.of_a_set && !set ? null : kindOf(values().kind) ? values().kind : can().kinds[0]?.name ?? null);
     const faceOf = (name) => can().faces.find((f) => f.name === name) || null;
     const described = () => (set ? set.fields : fields) || [];
     const sized = () => can().sized_for === kind() && can().sizes.length > 0;
@@ -280,7 +281,7 @@ export function mountBadge(root, world) {
     // anything: the controls drawn again only for another item or kind, so one being
     // typed in keeps its place.
     function refresh() {
-        if (!subject || !(composing || set)) return;
+        if (!subject || !composing) return;
         const now = world.staged(subject.key);
         if (now) staged = now;
         set = world.setOf(subject.key);

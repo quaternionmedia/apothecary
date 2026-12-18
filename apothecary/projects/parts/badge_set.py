@@ -365,13 +365,22 @@ def composing(made: str) -> Dict[str, Any]:
         kinds = []
         for kind in whole["kinds"]:
             fields = [name for name in kind["fields"] if name not in cut]
-            kinds.append({**kind, "fields": fields, "shown": fields})
-        return {**whole, "part": "badge_set", "kinds": kinds}
+            # Its kind is chosen by the kinds' own buttons, not shown as a field.
+            shown = [name for name in fields if name != "kind"]
+            kinds.append({**kind, "fields": fields, "shown": shown})
+        return {**whole, "part": "badge_set", "of_a_set": True, "kinds": kinds}
     kinds = [
         {**kind, "fields": list(OF_A_MARK[kind["name"]]), "shown": list(OF_A_MARK[kind["name"]])}
         for kind in whole["kinds"]
     ]
-    return {**whole, "part": "badge_set", "kinds": kinds, "sizes": [], "sized_for": None}
+    return {
+        **whole,
+        "part": "badge_set",
+        "of_a_set": True,
+        "kinds": kinds,
+        "sizes": [],
+        "sized_for": None,
+    }
 
 
 class BadgeSetPart(BasePart):
@@ -729,7 +738,7 @@ def create(root: Path) -> BasePart:
         "joined into one piece (Python parametric)",
         params_model=Params,
         category="misc",
-        tags=["badges", "emoji", "text", "router", "cnc", "python"],
+        tags=["badge", "badges", "emoji", "text", "router", "cnc", "python"],
         readme_path=root / "parts" / "badge_set" / "README.md",
         preview_color=Color.from_hex("#f2c230"),
         # printer_1's nozzle and layers; three lines to a wall.
