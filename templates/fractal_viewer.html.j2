@@ -764,6 +764,9 @@
         .envelope.failed::after { content: ' · ' attr(data-failed); color: #ff9b9b; }
         .world-badge.failure-mark { color: #ff9b9b; border-color: #7a2a2a; background: rgba(40, 16, 16, 0.94); font-size: 11px; white-space: nowrap; }
         .world-badge.failure-mark::after { border-top-color: #7a2a2a; }
+        /* What is wrong with a part as drawn, over its place on the piece (drawPartProblems). */
+        .world-badge.problem-mark { color: var(--warn); border-color: #7a5a1a; background: rgba(42, 36, 16, 0.94); font-size: 11px; }
+        .world-badge.problem-mark::after { border-top-color: #7a5a1a; }
         /* Apply off, with why: this OpenSCAD cannot build the part. Queued: waiting for OpenSCAD. */
         .build-note { margin-top: 6px; font-size: 11px; color: #e0a33e; }
         .queue-said { margin-top: 6px; font-size: 11px; color: #ffc107; }
@@ -1012,7 +1015,7 @@
         import { mountTool } from '/static/widgets/tool.js';
         import { mountSwitch } from '/static/widgets/tool_switch.js';
         import { mountMotion } from '/static/widgets/motion.js';
-        import { mountBadge } from '/static/widgets/badge.js';
+        import { mountBadge, shownFor } from '/static/widgets/badge.js';
         import { mountFeedback } from '/static/widgets/feedback.js';
         import { mountCircuit } from '/static/widgets/circuit.js';
         import { knownWindows, transientWindows, mountSystems, defineJourneyViews, openFor } from '/static/systems.js';
@@ -1145,6 +1148,9 @@
         // A failed render's partial geometry: grey, its edges red.
         const FAILED_COLOR = 0x8a8a8a;
         const FAILED_EDGE_COLOR = 0xd04848;
+        // A problem's box on a piece, and how far over the piece's top it is drawn, mm.
+        const PROBLEM_COLOR = 0xffcc66;
+        const PROBLEM_LIFT = 0.05;
         // Two variants compared: a in blue, b in orange.
         // The two ends beside a derived adapter (⇄ Adapter), apart from it and from each other.
         const JOIN_END_A_COLOR = 0x6fb3e8;
@@ -1579,6 +1585,7 @@
                 // What the piece selected says of itself as drawn (askPartSays), each
                 // part's answer of what it can be, and the item chosen of each set.
                 this.partSays = null;
+                this.problemsDrawn = null;
                 this.composings = {};
                 this.setChosen = {};
                 this.renderNodeByKey = {};    // nodeKey() -> node data for every node in the
@@ -7343,7 +7350,60 @@
 
             setMakingOn(name) {
                 try { localStorage.setItem('apothecary.made-on', name); } catch (e) { /* not kept */ }
+                this.drawPartProblems();
                 window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key: this.partSays?.key ?? null } }));
+            }
+
+            // What is wrong with the piece selected, drawn on it: each problem's box
+            // outlined on the piece's top, and a mark over it that opens to the problem's
+            // words. Those of the machine the badge is made on, and of either (shownFor).
+            // A problem with no place of its own, a piece larger than its bed, is listed
+            // and not drawn. The part's frame has its box's front-left-bottom corner as
+            // its origin, x across, y deep and z up; the mesh is that turned to three.js's
+            // axes and centred (loadSTLMesh), so a place is read off the mesh's own box.
+            drawPartProblems() {
+                this.clearPartProblems();
+                const said = this.partSays, mesh = said ? this.meshByName[said.key] : null;
+                if (!mesh || mesh.userData.isPlaceholder) return;
+                const shown = said.problems.filter((p) => p.where && shownFor(p, this.makingOn()));
+                if (!shown.length) return;
+                const geometry = mesh.geometry;
+                if (!geometry.boundingBox) geometry.computeBoundingBox();
+                const box = geometry.boundingBox;
+                const at = (x, y) => new THREE.Vector3(box.min.x + x, box.max.y + PROBLEM_LIFT, box.max.z - y);
+                const group = new THREE.Group();
+                group.name = 'part-problems';
+                const marks = [];
+                shown.forEach((problem, n) => {
+                    const [x0, y0] = problem.where.min, [x1, y1] = problem.where.max;
+                    const line = new THREE.LineLoop(
+                        new THREE.BufferGeometry().setFromPoints([at(x0, y0), at(x1, y0), at(x1, y1), at(x0, y1)]),
+                        new THREE.LineBasicMaterial({ color: PROBLEM_COLOR, depthTest: false, transparent: true }),
+                    );
+                    line.renderOrder = 6;
+                    line.userData.problem = problem.kind;
+                    group.add(line);
+                    const mark = `problem:${said.key}:${n}`;
+                    const [mx, my] = problem.where.at;
+                    const el = this.anchors.badge(mark, () => mesh.localToWorld(at(mx, my)), { className: 'problem-mark', ignore: (m) => m === mesh });
+                    el.dataset.path = said.key;
+                    el.dataset.kind = problem.kind;
+                    this.anchors.say(mark, { icon: '⚠', words: `${esc(problem.says)}${problem.machine ? ` <span class="sub">the ${esc(problem.machine)}'s</span>` : ''}` });
+                    marks.push(mark);
+                });
+                mesh.add(group);
+                this.problemsDrawn = { key: said.key, mesh, group, marks };
+                this.invalidate();
+            }
+
+            clearPartProblems() {
+                const drawn = this.problemsDrawn;
+                if (!drawn) return;
+                this.problemsDrawn = null;
+                drawn.mesh.remove(drawn.group);
+                disposeDeep(drawn.group);
+                for (const mark of drawn.marks) this.anchors.remove(mark);
+                this.invalidate();
             }
 
             askPartSaysSoon() {
@@ -7355,7 +7415,10 @@
                 clearTimeout(this._saysTimer);
                 const key = this.selectedName, node = key ? this.renderNodeByKey[key] : null;
                 const ref = node?.part_ref || null;
-                const said = () => window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key: this.partSays?.key ?? null } }));
+                const said = () => {
+                    this.drawPartProblems();
+                    window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key: this.partSays?.key ?? null } }));
+                };
                 // Asked for a piece the Badge window applies to, once the server has said so.
                 if (!ref || this.windowsFor !== this.windowsAsked || this.whyNot('badge')) {
                     if (this.partSays) { this.partSays = null; said(); }
@@ -13338,6 +13401,8 @@
                 realMesh.userData.key = key;
                 this.scene.add(realMesh);
                 this.meshByName[key] = realMesh;
+                // Its problems were drawn on the mesh this one replaces: drawn on this one.
+                if (this.partSays?.key === key) this.drawPartProblems();
                 this.colorMesh(key, node);
                 // The selection's arrows follow it onto its real mesh, where it wears any.
                 if (this.selectedName === key && this.movedByHand(key)) this.showHandles(realMesh);

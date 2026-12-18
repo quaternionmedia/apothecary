@@ -746,3 +746,62 @@ def test_a_router_s_problem_is_not_listed_for_a_badge_made_on_a_printer(page: Pa
     expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
     assert page.evaluate("() => window.fractalViewer.makingOn()") == "printer"
     page.evaluate("() => localStorage.removeItem('apothecary.made-on')")
+
+
+DRAWN_ON = """() => {
+    const v = window.fractalViewer, d = v.problemsDrawn;
+    if (!d || d.mesh !== v.meshByName.badge) return null;
+    const g = d.mesh.geometry, at = g.attributes.position;
+    g.computeBoundingBox();
+    const b = g.boundingBox, floor = b.max.y - 2;
+    // The engraved floor's vertices in the front half of the plate: the mouth's.
+    const mouth = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+    for (let i = 0; i < at.count; i++) {
+        if (Math.abs(at.getY(i) - floor) > 0.01 || at.getZ(i) <= 0) continue;
+        mouth.x0 = Math.min(mouth.x0, at.getX(i)); mouth.x1 = Math.max(mouth.x1, at.getX(i));
+        mouth.z0 = Math.min(mouth.z0, at.getZ(i)); mouth.z1 = Math.max(mouth.z1, at.getZ(i));
+    }
+    const lines = d.group.children.map((line) => {
+        const p = line.geometry.attributes.position, xs = [], zs = [];
+        for (let i = 0; i < p.count; i++) { xs.push(p.getX(i)); zs.push(p.getZ(i)); }
+        return { kind: line.userData.problem, over: p.getY(0) - b.max.y,
+                 x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) };
+    });
+    const marks = [...document.querySelectorAll('.world-badge.problem-mark')].map((el) => el.querySelector('.badge-words').textContent);
+    return { mouth, lines, marks };
+}"""
+
+
+@pytest.mark.e2e
+def test_each_problem_is_drawn_on_the_piece_where_the_part_says_it_is(page: Page, url: str):
+    """A face's heavy strokes: each problem listed has its box outlined on the piece, just
+    over its top, and a mark with its words. The box of the strokes is where the mesh
+    itself has the mouth engraved, so a place the part says in its own frame is drawn at
+    that place on the piece. Made on a printer, the router's box and mark go. The
+    diameter put back, nothing is drawn."""
+    window = _badge_window(page, url)
+    assert page.evaluate("() => window.fractalViewer.problemsDrawn") is None
+    before = page.evaluate(VARIANT)
+    _typed(window, "diameter", "24")
+    page.wait_for_function(
+        f"(before) => ({VARIANT})() && ({VARIANT})() !== before", arg=before, timeout=DRAWN_MS
+    )
+    page.wait_for_function(f"() => ({DRAWN_ON})() !== null", timeout=20000)
+    drawn = page.evaluate(DRAWN_ON)
+    listed = window.locator(".badge-problem").all_inner_texts()
+    assert len(drawn["lines"]) == len(drawn["marks"]) == len(listed) == 4
+    assert [line["kind"] for line in drawn["lines"]] == ["heavy", "heavy", "heavy", "too_fine"]
+    for words, line in zip(drawn["marks"], listed, strict=True):
+        assert words.split(" the router's")[0].strip() in line
+    strokes, mouth = drawn["lines"][0], drawn["mouth"]
+    for edge in ("x0", "x1", "z0", "z1"):
+        assert strokes[edge] == pytest.approx(mouth[edge], abs=0.3), (edge, strokes, mouth)
+    assert all(0 < line["over"] < 0.5 for line in drawn["lines"])
+    window.locator(".badge-making[data-making='printer']").click()
+    made_on_a_printer = page.evaluate(DRAWN_ON)
+    assert [line["kind"] for line in made_on_a_printer["lines"]] == ["heavy"] * 3
+    assert len(made_on_a_printer["marks"]) == 3
+    window.locator(".badge-making[data-making='either']").click()
+    _typed(window, "diameter", "80")
+    page.wait_for_function("() => window.fractalViewer.problemsDrawn === null", timeout=20000)
+    expect(page.locator(".world-badge.problem-mark")).to_have_count(0)

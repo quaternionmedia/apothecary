@@ -1067,6 +1067,9 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
   alone says whose it is, and is listed only for that machine or for Either. Every
   emoji starts with one of the router's. A control that a problem names is outlined.
   Nothing is refused for a problem: the badge is drawn as asked.
+- **On the piece**, each problem listed has its box outlined on the piece's top and a
+  ⚠ mark over it, which opens to the problem's words. A problem with no place of its
+  own, a piece larger than its bed, is listed and not drawn.
 - **⚒ Print** and **⚒ Cut** make the badge drawn on the first printer or router of any
   site that makes it, as ⚒ Make does, whatever is listed as wrong. ⚒ Cut is greyed for
   a word, which the router does not cut
