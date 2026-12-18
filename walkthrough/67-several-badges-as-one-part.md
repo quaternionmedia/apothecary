@@ -120,8 +120,8 @@ serves:
     2 🤖 [34.0, 0.0] [64.0, 30.0]
     3 🚀 [68.0, 0.0] [98.0, 30.0]
 
-A move in the window is the item's `at` and a turn its `turn`, staged as the whole
-list again. The robot moved up by 6 mm stands 6 mm higher, and the set's box grows to
+A move in the window is the item's `at` and a turn its `turn`, staged at the item's
+place in the list alone. The robot moved up by 6 mm stands 6 mm higher, and the set's box grows to
 hold it:
 
     >>> moved = [None, {**said["items"][1]["given"], "at": [0, 6]}]
@@ -134,6 +134,16 @@ One plate's items are its marks:
     >>> plate = DEFAULT.set_of({"made": "plate"})
     >>> plate["item"], [item["label"] for item in plate["items"]]
     ('mark', ['🚀', 'GO', '😀'])
+
+## As a site
+
+The site `badges` holds the set as its one piece, drawn whole. Its grid is the piece's
+numbers, kept there by ⇩ Keep here, and its cells are no pieces of their own:
+
+    >>> from apothecary import sites
+    >>> badges = sites.store.programmed("badges")
+    >>> badges.name, [(piece.name, piece.part_ref, piece.children) for piece in badges.children]
+    ('Badges', [('set', 'badge_set', [])])
 
 ## Joined
 

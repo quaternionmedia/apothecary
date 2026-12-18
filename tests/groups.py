@@ -238,6 +238,7 @@ GROUPS = {
             "test_badge_renders.py",
             "test_badge_sets.py",
             "test_badge_set_part.py",
+            "test_badges_site.py",
             "test_emoji_outline.py",
             "test_characters.py",
             "test_part_composing.py",

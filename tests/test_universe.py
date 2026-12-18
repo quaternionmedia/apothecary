@@ -593,7 +593,7 @@ def test_a_site_that_holds_nothing_with_a_size_is_still_a_piece():
 def test_the_tree_carries_a_pieces_miniature_and_no_level_beneath_it():
     tree = client.get(f"/sites/{UNIVERSE}").json()["tree"]
     pieces = {child["site_ref"]: child for child in tree["children"] if child["site_ref"]}
-    assert set(pieces) == {"datum_core", "garage", "theatre"}
+    assert set(pieces) == {"badges", "datum_core", "garage", "theatre"}
     garage = pieces["garage"]
     assert garage["name"] == "site-garage" and garage["role"] == "site"
     assert garage["children"] == [] and garage["part_ref"] is None

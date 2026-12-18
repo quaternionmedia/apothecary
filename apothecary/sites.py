@@ -10,6 +10,7 @@ the program runs, and taken off it again.
 
 from __future__ import annotations
 
+from .badges_site import create_badges_site, validate_badges
 from .datum_core_site import create_datum_core_site, validate_datum_core
 from .example_hierarchy import create_example_site, validate_garage_layout
 from .site_names import UNIVERSE
@@ -25,6 +26,8 @@ store = SiteStore(
         "datum_core": (create_datum_core_site, validate_datum_core),
         # A theatre's shell with sliders: theatre_site.py.
         "theatre": (create_theatre_site, validate_theatre),
+        # A grid of badges: one badge_set, kept at its numbers (badges_site.py).
+        "badges": (create_badges_site, validate_badges),
     },
     universe=UNIVERSE,
 )

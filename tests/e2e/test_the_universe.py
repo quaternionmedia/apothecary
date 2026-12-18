@@ -22,7 +22,7 @@ from playwright.sync_api import Page, expect
 from viewer_ready import settled
 
 UNIVERSE = "apothecary"
-SITES = ("datum_core", "garage", "theatre")
+SITES = ("badges", "datum_core", "garage", "theatre")
 PIECE = "site-garage"
 
 # What the level draws once its geometry is in: each piece's mesh (whether it is still
@@ -157,7 +157,7 @@ def test_every_other_site_is_a_miniature_and_nothing_is_rendered_to_draw_one(ope
     expect(row(page, "datum_core").locator(".item-label")).to_have_text("datum_core (part)")
     # The first rows, in their sites' order, before any part.
     first = page.locator("#contents-list .contents-item").evaluate_all(
-        "(rows) => rows.slice(0, 3).map((li) => li.dataset.path)"
+        f"(rows) => rows.slice(0, {len(SITES)}).map((li) => li.dataset.path)"
     )
     assert first == [f"site-{name}" for name in SITES]
     renders = [url for url in asked if f"/sites/{UNIVERSE}/nodes/" in url]

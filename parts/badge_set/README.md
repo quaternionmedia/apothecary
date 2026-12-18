@@ -22,6 +22,13 @@ takes the last one again. As it starts, the grid is one row of three, `😀🤖�
 the grid's own. A cell held there keeps its own numbers when the emoji change. A list
 longer than the grid adds its cells after it.
 
+## As a site
+
+The site `badges` (`apothecary/badges_site.py`, `/viewer/sites/badges`) holds one
+piece, `set`: this part, drawn as one piece. Selected's ⇩ Keep here keeps its grid in
+that site, as it keeps any piece's numbers. Its cells are its badges, and none is a
+piece of its own.
+
 ## Laid out, and moved by hand
 
 `lay` stands the marks or the badges in a `row`, in a `grid` of `columns` read as a page
