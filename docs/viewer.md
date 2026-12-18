@@ -1095,6 +1095,10 @@ says why. Feedback shows the cabinet of the piece selected, with two exceptions:
 
 With nothing selected each keeps what it shows.
 
+Feedback and Circuit follow while in front, as the Badge does. Behind another tab, each
+stays on what it shows, and is on the piece selected once it is brought forward. So a
+window nobody is looking at does not come in front of its stack as pieces are selected.
+
 ### The windows of the page's own layout
 
 **Site** has chips and the **Contents** tree. A chip, one for each System, Kind and

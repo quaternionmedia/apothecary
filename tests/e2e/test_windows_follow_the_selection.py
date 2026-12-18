@@ -7,7 +7,8 @@ for it (tests/e2e/test_part_motion.py, test_badge.py). Here: the event itself; C
 which follows it to the part selected and says why where that part has none; and
 Feedback, which follows it, stays on a part asked for until another piece is selected,
 and stays on its piece while something typed in it is not filed, saying another piece is
-selected.
+selected. Each follows while it is in front: behind another tab it stays on what it shows,
+and is on the piece selected once it is brought forward.
 
 Runs against a server of its own, the scripted OrcaSlicer its slicer: a footpedal is
 sliced over HTTP and its drawer opened, so Feedback has a piece to type about. Nothing is
@@ -195,4 +196,58 @@ def test_feedback_stays_on_its_piece_while_what_is_typed_is_not_filed(
     select(page, "badge")
     _shows(page, FEEDBACK, "badge")
     expect(held).to_be_hidden()
+    assert errors == []
+
+
+def _answered(page: Page) -> None:
+    """The server has answered for the piece selected, and a window that follows it has
+    had the time to: for a check that one did not."""
+    page.wait_for_function(
+        "() => { const v = window.fractalViewer; return v.windowsFor === v.windowsAsked; }",
+        timeout=FOLLOW_MS,
+    )
+    page.wait_for_timeout(500)
+
+
+def _behind(page: Page, pid: str, front: str) -> None:
+    """``front`` brought in front of the stack it shares with ``pid``."""
+    assert front in windows.state(page, pid)["stack"], windows.state(page, pid)
+    if windows.state(page, pid)["shown"]:
+        windows.show(page, front)
+    page.wait_for_function(
+        "(id) => !window.apothecaryPanels.isShown(id)", arg=pid, timeout=FOLLOW_MS
+    )
+
+
+@pytest.mark.e2e
+def test_feedback_behind_another_tab_follows_once_it_is_brought_forward(
+    page: Page, url: str, a_footpedal_made: str
+):
+    """In the Part view Feedback is a tab behind Parameters. There it takes no piece
+    selected: on no part, it stays on none as a piece is selected and let go, so it does
+    not come in front of the stack of its own accord. Brought forward it is on the piece
+    selected, and behind again it stays on that one."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    _universe(page, url)
+    windows.part_view(page)
+    select(page, "footpedal")
+    _behind(page, "part-feedback", "part-parameters")
+    _answered(page)
+    assert page.evaluate(FEEDBACK) is None
+    page.evaluate("() => window.fractalViewer.deselect()")
+    _answered(page)
+    assert page.evaluate(FEEDBACK) is None
+    assert not windows.state(page, "part-feedback")["shown"]
+
+    select(page, "dust_port")
+    windows.show(page, "part-feedback")
+    _shows(page, FEEDBACK, "dust_port")
+
+    _behind(page, "part-feedback", "part-parameters")
+    select(page, "footpedal")
+    _answered(page)
+    assert page.evaluate(FEEDBACK) == "dust_port"
+    windows.show(page, "part-feedback")
+    _shows(page, FEEDBACK, "footpedal")
     assert errors == []
