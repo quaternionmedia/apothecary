@@ -101,7 +101,8 @@ class TestStagingReachesTheViewer:
         bind = page[page.index("bindStageActions(target)") :]
         bind = bind[: bind.index("// The part's parameters")]
         assert "applyEditor" in bind
-        render = page[page.index("async applyEditor(target)") :]
+        # applyEditor keeps an Apply in flight by its target; applyingEditor renders.
+        render = page[page.index("async applyingEditor(target)") :]
         render = render[: render.index("recomputeWorldBounds")]
         # What was sent, once the build succeeded: not what the sliders say by then.
         assert "Object.assign(stage.committed, params)" in render
