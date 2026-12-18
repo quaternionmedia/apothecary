@@ -185,7 +185,8 @@ The Stream Deck's fourth knob is the router's A on Jog, and turns it where it is
 ([docs/stream-deck.md](stream-deck.md)).
 
 **Toolpaths for it.** apothecary's own CAM writes rotary work from round stock, indexed
-(flats, a part's cuts on faces) and wrapped (rings, a helix, a part's outlines, a word),
+(flats, a part's cuts on faces), wrapped (rings, a helix, a part's outlines, a word) and
+turned (a profile),
 from the Cut window's rotary row or a part's own rotary cuts:
 [docs/cam.md](cam.md#on-the-rotary). The rotary coupon is its first piece.
 
@@ -502,8 +503,9 @@ Machine against it.
   the letter rather than A alone.
 - **A rotary that replaces Y.** The kit plugs into its own socket here. A rotary on a Y
   socket, turning as Y, would need every place that reads Y as millimetres to know.
-- **A turned profile.** Roughing a revolved shape, A spinning while X steps, is not
-  written: the CAM's rotary work is indexed faces and wrapped lines.
+- **A turned profile, at the machine.** The CAM writes one ([cam.md](cam.md#on-the-rotary)),
+  and nothing has cut it. What the controller does with a line that moves X, Z and A
+  together is checked at the bench.
 - **X zero here.** The pad zeroes XYZ or Z, and now A; the kit's manual zeroes X alone once
   the bar is in.
 

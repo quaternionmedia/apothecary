@@ -17,15 +17,15 @@ Its pictures draw every part that OpenSCAD version 2021.01, the OpenSCAD its ser
 
 ---
 
-## 1. The universe opens facing its largest continent
+## 1. The universe opens facing its largest site
 
 The garage is a site, so it is a continent with land under it. The garage's piece stands in the middle and the parts the garage holds stand round it, each drawn as far across as the others. The continent ahead has its parts named.
 
-![The universe opens facing its largest continent](screenshots/62-01-the-universe-opens-facing-its-largest-continent.png)
+![The universe opens facing its largest site](screenshots/62-01-the-universe-opens-facing-its-largest-site.png)
 
 ## 2. A part chosen comes to the viewer
 
-Choose fifel's row in Site. The view turns to face fifel and its shelf, Things, comes near enough to fill the view. The chosen part is drawn in the one colour, and every other part stays neutral.
+Choose airgap's row in Site. The view turns to face it and its shelf, Motors, comes near enough to fill the view. The chosen part is drawn in the one colour, and every other part stays neutral.
 
 ![A part chosen comes to the viewer](screenshots/62-02-a-part-chosen-comes-to-the-viewer.png)
 

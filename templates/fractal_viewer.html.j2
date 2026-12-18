@@ -975,7 +975,7 @@
         import { mountAnchors } from '/static/anchors.js';
         import { makePickScope, setOf, layersOf, WALL as WALL_LAYER, GRID as GRID_LAYER, MACHINE_BUTTONS as BUTTONS_LAYER, MEASURE as MEASURE_LAYER, BED_MESH as BED_MESH_LAYER } from '/static/pick_scope.js';
         import { takeLayerColours, layerColour, layerHex, layerOpacity, opacityOf, fadeTo, layerSettings, keptLook } from '/static/layer_colours.js';
-        import { continentsOf, outlineOf, landOf, linksOf, aheadOf, fitZoom, middleOf, pieceNear, shellLabel, BUILT_FROM, STANDS_IN } from '/static/sphere.js';
+        import { continentsOf, outlineOf, landOf, linksOf, aheadOf, opensOn, fitZoom, middleOf, pieceNear, shellLabel, BUILT_FROM, STANDS_IN } from '/static/sphere.js';
         import { ownExtents, sizeFromSceneBox, turnedExtents, turnRowsInScene, turnedBounds, between, gap as gapBetween, nearestWithin, length as mmText, fieldMm, layLabels } from '/static/measure.js';
         import { ADAPTER, presetStaged, endOf, betweenBody, paramsKey, label as endLabel } from '/static/ends.js';
         import { mountMeasureWorld } from '/static/measure_world.js';
@@ -3887,10 +3887,9 @@
                         cam.quaternion.copy(this.insideView.quaternion);
                         this.inside.zoom = this.insideView.zoom;
                     } else {
-                        // Opened facing the continent that holds the most, the first by name
-                        // of equals: its capital where it has one, else its middle.
-                        const most = [...continentsOf(nodes.map((n) => ({ ...n, key: nodeKey(n) })))]
-                            .sort((a, b) => b.members.length - a.members.length || (a.id < b.id ? -1 : 1))[0];
+                        // Opened facing the site that holds the most (sphere.js, opensOn): its
+                        // capital where it has one, else its middle.
+                        const most = opensOn(continentsOf(nodes.map((n) => ({ ...n, key: nodeKey(n) }))));
                         const capital = most && nodes.find((n) => n.site_ref && n.continent === most.id && n.world_bounds);
                         const toward = capital ? sceneAt(...middleOf(capital)) : most ? sceneAt(...most.centre) : new THREE.Vector3(0, 0, -1);
                         cam.up.set(0, 1, 0);

@@ -51,7 +51,7 @@ envelope 30 × 30 × 30 mm · measured 30 × 30 × 30 mm
 
 ## 4. A reload draws what the tab applied, marked at a glance
 
-The tab's address keeps the variant, so a reload, a bookmark or a link draws it again, and no other tab is touched. The universe opens facing its largest continent, so the view is turned to calibration_cube. With nothing selected, the amber dot over calibration_cube says it is drawn from a variant and not the saved part.
+The tab's address keeps the variant, so a reload, a bookmark or a link draws it again, and no other tab is touched. The universe opens facing its largest site, so the view is turned to calibration_cube. With nothing selected, the amber dot over calibration_cube says it is drawn from a variant and not the saved part.
 
 ![A reload draws what the tab applied, marked at a glance](screenshots/04-04-a-reload-draws-what-the-tab-applied-marked-at-a-gl.png)
 
