@@ -48,6 +48,19 @@ ON_SCREEN = """(index) => {
 }"""
 
 
+# Each problem's mark of the set: the badge it is about, where the mark stands along Y in
+# the part's frame, and that badge's far edge. Marks that stand together are drawn as one
+# count, so a mark is read where it stands and not where it is seen.
+MARKS_STAND = """() => {
+    const v = window.fractalViewer, said = v.partSays, shown = v.problemsDrawn.marks;
+    const problems = said.problems.filter((p) => p.where && Number.isInteger(p.badge));
+    return [...document.querySelectorAll('.world-badge.problem-mark')].map((el, n) => {
+        const badge = problems[n].badge;
+        return { badge, y: Number(el.dataset.at.split(',')[1]), edge: said.set.items[badge].max[1] };
+    });
+}"""
+
+
 @pytest.fixture(scope="module")
 def url(base_url, start_server):
     return start_server()
@@ -138,12 +151,14 @@ def test_a_badge_clicked_in_the_world_is_chosen_and_the_badge_window_composes_it
     """A click on the third badge of the set selected chooses it: its button pressed, its
     outline drawn, and the Badge window on badge 3 of 3. A face pressed there changes
     that badge alone in the list staged."""
-    # Made on a printer, so no mark of the router's stands over a badge: a mark over an
-    # item takes the click meant for it.
-    page.add_init_script("localStorage.setItem('apothecary.made-on', 'printer')")
+    # Made on either machine, so the router's marks are drawn: each stands behind its
+    # badge, clear of it, and the click meant for a badge reaches it.
     window = _set_window(page, url)
     page.wait_for_function("() => window.fractalViewer.partSays?.set?.items?.length === 3")
-    expect(page.locator(".world-badge.problem-mark")).to_have_count(0)
+    # Marks that stand together are drawn as one, so they are counted, not looked at.
+    expect(page.locator(".world-badge.problem-mark")).not_to_have_count(0, timeout=20000)
+    stand = page.evaluate(MARKS_STAND)
+    assert stand and all(each["y"] > each["edge"] for each in stand), stand
     at = page.evaluate(ON_SCREEN, 2)
     page.mouse.click(at["x"], at["y"])
     page.wait_for_function(f"() => ({SET})().place === 2", timeout=20000)

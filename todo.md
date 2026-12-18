@@ -28,9 +28,8 @@ here: run `apothecary problems`.
   Files grouped by end mill and setup, printed pieces on plates and stock kept for a
   site are planned, not built ([the plan](docs/plans/job-planner-2026-12-17.md),
   [docs/planner.md](docs/planner.md#not-built)).
-- Badges: the router does not cut a word's edges, though that is decided. A ⚠ mark
-  over an item of a set takes the click that would choose it. A joined piece's cut
-  and a batch's several solids in the slicer are untried on the machines
+- Badges: the router does not cut a word's edges, though that is decided. A joined
+  piece's cut and a batch's several solids in the slicer are untried on the machines
   ([the plan's Open](docs/plans/badges-2026-12-17.md#open-for-the-lane-that-reaches-it),
   [parts/badge_set](parts/badge_set/README.md)).
 - A machine switched: no deck screen and no key for a setup, the rack tells no page
