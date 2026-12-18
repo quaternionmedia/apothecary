@@ -33,7 +33,7 @@ import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Tuple, Type
+from typing import Any, Dict, List, Literal, Mapping, Optional, Sequence, Set, Tuple, Type
 
 from pydantic import BaseModel, Field, create_model, model_validator
 
@@ -148,6 +148,31 @@ class Windings(BaseModel):
 
 
 GROUPS = ("rotor", "stator", "windings")
+
+# The fields that do something only at some value of another (``AirgapPart.applies``):
+# what Parameters shows. A base curve's own numbers, each with the curves that read it;
+# a feature's other numbers, under the count that is 0 where there is none; and a
+# winding's, each with the field and the value it is read at.
+OF_A_BASE: Dict[str, Tuple[str, ...]] = {
+    "base_ratio": ("ellipse", "superellipse"),
+    "base_exp": ("superellipse",),
+    "base_sides": ("polygon",),
+    "base_round": ("polygon",),
+    "base_width_k": ("constwidth",),
+    "base_width_a": ("constwidth",),
+}
+OF_A_FEATURE: Dict[str, Tuple[str, ...]] = {
+    "spiral_b": ("spiral_k", "spiral_s"),
+    "rib_k": ("rib_w", "rib_p", "rib_mode"),
+    "teeth_n": ("teeth_h", "teeth_l", "teeth_m", "teeth_rho", "teeth_shape"),
+}
+OF_A_WINDING: Dict[str, Tuple[str, str]] = {
+    "span": ("topology", "tooth"),
+    "pitch": ("topology", "lap"),
+    "pole_pairs": ("topology", "sinusoidal"),
+    "custom_stations": ("topology", "custom"),
+    "layout": ("pattern", "custom"),
+}
 
 
 class Params(BaseModel):
@@ -915,6 +940,36 @@ class AirgapPart(BasePart):
             else:
                 out[name] = getattr(validated, name)
         return out
+
+    def applies(self, params: Optional[Mapping[str, Any]] = None) -> Set[str]:
+        """Every field but those that do nothing at these numbers: a base curve's own
+        for another curve, a nautilus's, a ribbon's and the teeth's while there is none,
+        and a winding's for another topology or pattern (``OF_A_BASE``,
+        ``OF_A_FEATURE``, ``OF_A_WINDING``)."""
+        p = Params(**(params or {}))
+        idle: Set[str] = set()
+        for prefix in ("rotor", "stator"):
+            side = getattr(p, prefix)
+
+            def at(name: str, side=side, prefix=prefix) -> Any:
+                return getattr(side, f"{prefix}_{name}")
+
+            own = [n for n, curves in OF_A_BASE.items() if at("base_form") not in curves]
+            for count, others in OF_A_FEATURE.items():
+                if at(count) <= 0:
+                    own.extend(others)
+            idle |= {f"{prefix}.{prefix}_{name}" for name in own}
+        idle |= {
+            f"windings.{name}"
+            for name, (by, value) in OF_A_WINDING.items()
+            if getattr(p.windings, by) != value
+        }
+        out: Set[str] = set()
+        for name in Params.model_fields:
+            out.add(name)
+            if name in GROUPS:
+                out |= {f"{name}.{sub}" for sub in _group_names(name)}
+        return out - idle
 
     def scad_overrides(self, params: Mapping[str, Any]) -> Dict[str, Any]:
         """A group's fields are SCAD assignments of their own: ``rotor`` becomes ``rotor_*``."""

@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Dict, List, Literal, Mapping, Optional, Tuple
+from typing import Dict, List, Literal, Mapping, Optional, Set, Tuple
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -320,6 +320,18 @@ class Params(BaseModel):
         return self
 
 
+# Which fields apply to which kind (``BadgePart.applies``): what Parameters shows. A face
+# and an emoji are cut on the router as well as printed, so each has the toolpath's
+# three; a word is printed alone.
+OF_EVERY_KIND: Tuple[str, ...] = ("kind", "thickness", "depth", "hang_hole")
+OF_A_CUT: Tuple[str, ...] = ("tool", "skin", "stock_margin")
+OF_KIND: Dict[str, Tuple[str, ...]] = {
+    "face": ("face", "diameter", "stroke", *OF_A_CUT),
+    "emoji": ("emoji", "diameter", *OF_A_CUT),
+    "word": ("text", "font", "width", "height", "text_size"),
+}
+
+
 PRESETS: Dict[str, Preset] = {
     **{
         face: Preset(
@@ -343,6 +355,10 @@ class Refused(ValueError):
 
 class BadgePart(BasePart):
     """A face or a word engraved in a plate, printed, or a face cut on the router."""
+
+    def applies(self, params: Optional[Mapping[str, object]] = None) -> Set[str]:
+        """The fields of the kind chosen, and those every kind has (``OF_KIND``)."""
+        return {*OF_EVERY_KIND, *OF_KIND[Params(**(params or {})).kind]}
 
     def get_bounds(self, params: Optional[Dict] = None) -> BoundingBox3D:
         p = Params(**(params or {}))

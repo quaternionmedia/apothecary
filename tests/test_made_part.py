@@ -212,7 +212,7 @@ def test_the_made_routes_answer_the_parts_routes_shapes():
     assert ParamsSpec(**spec.json()).part == coin
     checked = c.post(f"/sites/garage/made/{coin}/validate", json={"params": {"width": 60}})
     assert checked.status_code == 200, checked.text
-    assert list(checked.json()) == ["valid", "params", "errors", "bounds"]
+    assert list(checked.json()) == ["valid", "params", "errors", "bounds", "applies"]
     assert Validation(**checked.json()).valid
     refused = c.post(f"/sites/garage/made/{coin}/validate", json={"params": {"width": 0}}).json()
     assert refused["valid"] is False and refused["errors"][0]["field"] == "width"

@@ -364,6 +364,14 @@ class BasePart(BaseModel):
         """Whether this part says how it is cut: its wrapper defines ``cuts``."""
         return type(self).cuts is not BasePart.cuts
 
+    def applies(self, params: Optional[Mapping[str, Any]] = None) -> Optional[Set[str]]:
+        """The fields that apply at ``params`` (as ``Params`` reads them): what a
+        control surface shows of the part, the rest doing nothing at these numbers. A
+        nested model's field is named ``group.field``. None where every field applies,
+        which is a part whose wrapper does not say. ``params.applying`` is this answer
+        checked against the model, and what the routes give."""
+        return None
+
     def for_nozzle(self, bore: float, layer: Optional[float] = None):
         """This part as it is drawn and sliced for a nozzle of ``bore`` mm laying a first
         layer ``layer`` mm high: the numbers it is built at and the print settings it
