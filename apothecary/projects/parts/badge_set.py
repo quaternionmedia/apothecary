@@ -53,7 +53,6 @@ from apothecary.badges import (
     BadgeSet,
     Emoji,
     Face,
-    Path,
     Plate,
     Problem,
     Stood,
@@ -62,6 +61,7 @@ from apothecary.badges import (
     mesh_problems,
 )
 from apothecary.badges.marks import Mark
+from apothecary.badges.marks import Path as PathMark
 from apothecary.badges.sets import ringed
 from apothecary.core import OpenSCADObject
 from apothecary.models import BoundingBox3D, Color, PrintSettings
@@ -679,7 +679,7 @@ class BadgeSetPart(BasePart):
                 boxes.append((x - wide / 2, y - high / 2, x + wide / 2, y + high / 2))
             given, size, pairs = p.items(), (made.plate.width, made.plate.height), []
             seen: Dict[str, Any] = {}
-            for model in (Face, Word, Emoji, Path):
+            for model in (Face, Word, Emoji, PathMark):
                 for field in model_fields(model):
                     seen.setdefault(field.name, field)
             fields = [field for name, field in seen.items() if name != "kind"]
@@ -816,7 +816,7 @@ class BadgeSetPart(BasePart):
                         f"mark {i + 1}: a word is printed, not cut: its letters are a font's "
                         "outlines, which the router's one end mill cannot follow"
                     )
-                if isinstance(mark, (Emoji, Path)):
+                if isinstance(mark, (Emoji, PathMark)):
                     ops = [
                         Groove(points=[(round(x, 3), round(y, 3)) for x, y in line], depth=p.depth)
                         for line in mark.lines()
