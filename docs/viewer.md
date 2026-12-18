@@ -1050,16 +1050,27 @@ It has Play, Back, Step, Reset, a slider and a Bought tick
 
 **A badge composed.** The Badge window composes the selected badge, `parts/badge`, in
 the universe. ⊞ Windows, or a stage of *Design a part*'s worked example a badge, opens
-it.
+it. The window holds no table of its own: its kinds, faces and sizes, and the fields of
+each kind, are the part's answer of what a badge can be (`GET /parts/badge/composing`).
 
-- **Its buttons** are six faces (😮 🙂 😐 😉 🙁 😀) and the word. Each is a cell of the
-  badge's ring, Part › View › Badge, and stages the face or the word in the badge's
-  editor.
-- **Its sizes** are tiny, small, medium and large. Each sets the face's diameter and
-  the end mill that cuts it.
+- **Its kinds** are 🙂 Face, 🤖 Emoji and ✎ Word. Pressing one stages the kind in the
+  badge's editor and draws it. The fields under them are the kind's own, the controls
+  Parameters builds, and the rest of the kind's fields are in Parameters.
+- **Its faces** are six (😮 🙂 😐 😉 🙁 😀), shown for a face. Each is a cell of the
+  badge's ring, Part › View › Badge, as the word is.
+- **Its sizes** are tiny, small, medium and large, shown for a face. Each sets the
+  face's diameter and the end mill that cuts it.
+- **Made on** says what the badge is made on: Either, A printer or The router. It
+  starts at Either, and this browser keeps the choice.
+- **What is wrong with the badge as drawn** is listed under Made on, as the part says it
+  for what is staged (`GET /parts/badge/problems`). A problem that is one machine's
+  alone says whose it is, and is listed only for that machine or for Either. Every
+  emoji starts with one of the router's. A control that a problem names is outlined.
+  Nothing is refused for a problem: the badge is drawn as asked.
 - **⚒ Print** and **⚒ Cut** make the badge drawn on the first printer or router of any
-  site that makes it, as ⚒ Make does. ⚒ Cut is greyed for a word, which the router does
-  not cut ([parts/badge](../parts/badge/README.md)).
+  site that makes it, as ⚒ Make does, whatever is listed as wrong. ⚒ Cut is greyed for
+  a word, which the router does not cut
+  ([parts/badge](../parts/badge/README.md)).
 
 ### The windows that apply
 

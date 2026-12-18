@@ -1576,6 +1576,11 @@
                 // file's path is drawn there (fadeUnderPaths): not drawn.
                 this.underPath = new Set();
                 this.ownPath = new Set();
+                // What the piece selected says of itself as drawn (askPartSays), each
+                // part's answer of what it can be, and the item chosen of each set.
+                this.partSays = null;
+                this.composings = {};
+                this.setChosen = {};
                 this.renderNodeByKey = {};    // nodeKey() -> node data for every node in the
                                               // hierarchy tree (not just what's rendered),
                                               // rebuilt each renderFocus()
@@ -2413,7 +2418,7 @@
                 };
                 this.panels.register('badge', {
                     title: 'Badge', group: 'Part', home: 'column', after: 'selected', open: false,
-                    hint: 'Compose the selected badge as a face or a word, then make it on a printer or the router',
+                    hint: 'Compose the selected badge as a face, a word or an emoji, see what is wrong with it as drawn, then make it on a printer or the router',
                     body: (slot) => {
                         this.badge = mountBadge(slot, {
                             selected: () => {
@@ -2455,7 +2460,15 @@
                                 return { said };
                             },
                             make: (key, kind) => this.makeNow(key, { kind }),
-                            controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
+                            // What the part can be, and what it says of itself as drawn
+                            // at what is staged: the server's answers, kept by the hub.
+                            composing: (ref) => this.composingOf(ref),
+                            setOf: (key) => this.partSaysOf(key)?.set ?? null,
+                            chosen: (key) => this.setChosen[key] ?? 0,
+                            problems: (key) => this.partSaysOf(key)?.problems ?? [],
+                            making: () => this.makingOn(),
+                            setMaking: (name) => this.setMakingOn(name),
+                            controlFor: (field, value, onStage, onPick) => buildParamControl(field, value, { onStage, onPick }),
                             addressOf: (action) => (this.badgeTaught ? this.badgeTaught[action] || null : null),
                             say: (text, kind) => text && this.setStatus(text, kind),
                         });
@@ -2464,6 +2477,8 @@
                         // while the window is in front; brought forward again, it follows
                         // what was selected meanwhile.
                         window.addEventListener('apothecary:selected', () => { if (this.panels.isShown('badge')) this.badge.follow(); });
+                        // What the piece says of itself as drawn, answered again: read.
+                        window.addEventListener('apothecary:part-says', () => { if (this.panels.isShown('badge')) this.badge.refresh(); });
                         this.badge.follow();
                     },
                     onOpen: async () => { await this.badge?.follow(); this.badge?.refresh(); },
@@ -6596,6 +6611,7 @@
                 this.windowsAnswer = answer || null;
                 for (const id of ['motion', 'badge']) this.panels.setApplies(id, this.whyNot(id));
                 this.showPartSections();
+                this.askPartSays();
             }
 
             // Why a window does not apply to the piece selected, by the server's answer;
@@ -6909,6 +6925,8 @@
             async refreshStage() {
                 // The Tool says what is staged for its machine's tool, as it changes.
                 if (this.tool) this.tool.redraw();
+                // What the piece says of itself is asked again at what is staged now.
+                this.askPartSaysSoon();
                 const target = this.editorTarget;
                 const summary = this.partEl('#stage-summary');
                 const apply = this.partEl('#apply-btn');
@@ -7293,6 +7311,71 @@
                 const stage = target && this.partStages[target.key];
                 if (!stage) return null;
                 return { fields: stage.modelFields ?? [], applies: stage.says ? stage.applies ?? null : null, staged: { ...stage.staged } };
+            }
+
+            // ---- what a part says of itself as drawn --------------------------------------
+            //
+            // A part that is composed in a window (the badge) says what it can be
+            // (GET /parts/{name}/composing) and what is wrong with it as drawn
+            // (GET /parts/{name}/problems). The second is asked for the piece selected,
+            // at what its editor has staged or else at the variant drawn, and again
+            // whenever that changes. `apothecary:part-says` is said on `window` with the
+            // piece's key when an answer is in, and the windows that list it read it here.
+            composingOf(ref) {
+                this.composings[ref] ??= fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/composing`)
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((body) => body?.composing ?? null)
+                    .catch(() => { delete this.composings[ref]; return null; });
+                return this.composings[ref];
+            }
+
+            partSaysOf(key) {
+                return this.partSays && this.partSays.key === key ? this.partSays : null;
+            }
+
+            // What a badge is made on, for which its problems are listed: a printer, the
+            // router, or either as it starts. Kept by this browser.
+            makingOn() {
+                let kept = null;
+                try { kept = localStorage.getItem('apothecary.made-on'); } catch (e) { kept = null; }
+                return kept === 'printer' || kept === 'router' ? kept : 'either';
+            }
+
+            setMakingOn(name) {
+                try { localStorage.setItem('apothecary.made-on', name); } catch (e) { /* not kept */ }
+                window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key: this.partSays?.key ?? null } }));
+            }
+
+            askPartSaysSoon() {
+                clearTimeout(this._saysTimer);
+                this._saysTimer = setTimeout(() => this.askPartSays(), VALIDATE_QUIET_MS);
+            }
+
+            async askPartSays() {
+                clearTimeout(this._saysTimer);
+                const key = this.selectedName, node = key ? this.renderNodeByKey[key] : null;
+                const ref = node?.part_ref || null;
+                const said = () => window.dispatchEvent(new CustomEvent('apothecary:part-says', { detail: { key: this.partSays?.key ?? null } }));
+                // Asked for a piece the Badge window applies to, once the server has said so.
+                if (!ref || this.windowsFor !== this.windowsAsked || this.whyNot('badge')) {
+                    if (this.partSays) { this.partSays = null; said(); }
+                    return;
+                }
+                const target = this.editorTarget;
+                const stage = target && this.editorOpenFor === key ? this.partStages[target.key] : null;
+                const variant = this.variantByPart?.[ref] || null;
+                const query = new URLSearchParams(stage ? { params: JSON.stringify(stage.staged) } : variant ? { variant } : {});
+                const asked = `${key}|${query}`;
+                if (this.partSays?.asked === asked) return;
+                const got = await fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/problems?${query}`)
+                    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+                // Another piece selected meanwhile: its own asking answers for it.
+                if (this.selectedName !== key) return;
+                // Values the part refuses have no problems read from them: the last
+                // answer stands, and Parameters says what is refused.
+                if (!got) return;
+                this.partSays = { key, ref, asked, problems: got.problems ?? [], set: null };
+                said();
             }
 
             // Part › Apply: what the editor has staged, checked now rather than once
@@ -14087,7 +14170,8 @@
             viewer.motionTaught = addresses(ring);
             // The Badge window's faces and word are the cells of Part › View › Badge.
             viewer.badgeTaught = viewer.motionTaught;
-            for (const el of document.querySelectorAll('.badge-face[data-face]')) pairs.push([el, el.dataset.face === 'word' ? 'part:badge:word' : `part:badge:face:${el.dataset.face}`]);
+            for (const el of document.querySelectorAll('.badge-face[data-face]')) pairs.push([el, `part:badge:face:${el.dataset.face}`]);
+            for (const el of document.querySelectorAll('.badge-kind[data-kind="word"]')) pairs.push([el, 'part:badge:word']);
             for (const el of document.querySelectorAll('.badge-size[data-size]')) pairs.push([el, `part:badge:size:${el.dataset.size}`]);
             for (const [selector, action] of MOTION_VERBS) for (const el of document.querySelectorAll(selector)) pairs.push([el, action]);
             // The Preset drop-down is Part › Presets, the ring of the part's presets; the

@@ -1235,13 +1235,25 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a tick-box that draws what is bought -- pins, inserts -- in a colour of its own",
     ),
     # ---- the Badge, apothecary/static/widgets/badge.js ----------------------------
-    # A badge composed through its part's editor: a face or the word, each a cell of its
-    # ring's Part › View › Badge, and made on a machine as ⚒ Make makes a part. Its word,
-    # font and size are the Parameters window's own controls.
+    # A badge composed through its part's editor: a kind, then a face, each drawn from
+    # the server's answer of what a badge can be; a face and the word each a cell of its
+    # ring's Part › View › Badge, and made on a machine as ⚒ Make makes a part. A kind's
+    # fields are the Parameters window's own controls.
+    "badge-kind": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a button that stages the badge's kind, a face, a word or an emoji, and draws it",
+    ),
     "badge-face": (
         WIDGET,
         WHAT_IS_THERE,
-        "a button that stages a face of the badge, or the word, and draws it",
+        "a button that stages a face of the badge and draws it",
+    ),
+    "badge-making": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that says what the badge is made on, a printer, the router or either:"
+        " what is wrong with it is listed for that machine",
     ),
     "badge-size": (
         WIDGET,
@@ -1417,6 +1429,7 @@ RING_BACKED: Dict[str, str] = {
     # A face or the word is its cell of Part › View › Badge; ⚒ Print and ⚒ Cut do what a
     # part's Slice and Toolpath cells do on the first machine of their kind that makes it,
     # as ⚒ Make does across sites.
+    "badge-kind": "part:badge:word",
     "badge-face": "part:badge:face:smile",
     "badge-size": "part:badge:size:small",
     "badge-make": "slice:piece:printer_1",
@@ -2756,7 +2769,8 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
     "badgeEl:click:clicked": (
         WIDGET,
         WHAT_IS_THERE,
-        "a face, the word, ⚒ Print or ⚒ Cut, each doing what its cell or ⚒ Make does",
+        "a kind, a face, a size, what it is made on, ⚒ Print or ⚒ Cut, each doing what its"
+        " cell or ⚒ Make does",
     ),
     # ---- the Workspace ------------------------------------------------------
     "root:click:closest": (
