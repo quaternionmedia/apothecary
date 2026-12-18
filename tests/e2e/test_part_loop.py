@@ -367,7 +367,7 @@ IN_VIEW = """(key) => {
 
 def _turned_to_the_part(page: Page) -> None:
     """The view facing the part with nothing selected, as it is once the part's row is
-    chosen and let go: the universe opens facing its largest continent, and the part
+    chosen and let go: the universe opens facing its largest site, and the part
     stands on another."""
     if page.evaluate(IN_VIEW, PART):
         return
@@ -822,7 +822,7 @@ def test_designing_a_part_twice_round(
         "A reload draws what the tab applied, marked at a glance",
         "The tab's address keeps the variant, so a reload, a bookmark or a link draws it "
         "again, and no other tab is touched. The universe opens facing its largest "
-        f"continent, so the view is turned to {PART}. With nothing selected, the amber "
+        f"site, so the view is turned to {PART}. With nothing selected, the amber "
         f"dot over {PART} says it is drawn from a variant and not the saved part.",
     )
     _edit(page)

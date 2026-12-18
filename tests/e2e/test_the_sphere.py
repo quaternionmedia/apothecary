@@ -154,14 +154,15 @@ def _tick(page: Page, layer: str):
 
 
 @pytest.mark.e2e
-def test_the_universe_opens_from_its_middle_facing_its_largest_continent(page: Page, url: str):
+def test_the_universe_opens_from_its_middle_facing_its_largest_site(page: Page, url: str):
     _universe(page, url)
     view = page.evaluate(VIEW)
     assert view["inside"] and view["at"] == 0, f"the viewer is not at the middle: {view}"
     assert view["orbit"] is False and view["grid"] is False
     assert view["zoom"] == 1 and view["rest"] is None
     sphere = page.evaluate(SPHERE)
-    largest = max(sphere["continents"], key=lambda c: (len(c["members"]), c["id"]))
+    sites = [c for c in sphere["continents"] if c["id"].startswith("site:")]
+    largest = max(sites, key=lambda c: (len(c["members"]), c["id"]))
     assert largest["id"] == "site:garage"
     assert sphere["ahead"] == "site:garage"
     piece = page.evaluate(WHERE, "site-garage")
@@ -295,7 +296,9 @@ def test_a_node_chosen_turns_to_face_the_viewer_and_its_continent_comes_nearer(
     page: Page, url: str, choose
 ):
     _universe(page, url)
-    key = "fifel"
+    # A part on a small shelf: a shelf that fills the view already comes no nearer, and
+    # Things, with the chess pieces on it, is one.
+    key = "airgap"
     choose(page, key)
     page.wait_for_function("(k) => window.fractalViewer.selectedName === k", arg=key)
     settled(page)
@@ -306,7 +309,7 @@ def test_a_node_chosen_turns_to_face_the_viewer_and_its_continent_comes_nearer(
     assert view["zoom"] > 1.05, f"its continent came no nearer: {view}"
     assert view["rest"] == 1
     sphere = page.evaluate(SPHERE)
-    assert sphere["ahead"] == "kind:Things"
+    assert sphere["ahead"] == "kind:Motors"
     # Let go, it goes back: as far as it was, the view left facing where it faced.
     page.keyboard.press("Escape")
     page.wait_for_function("() => window.fractalViewer.selectedName === null")
@@ -560,22 +563,22 @@ def test_the_universe_is_gone_through_from_its_middle(page: Page, url: str, walk
     assert view["inside"] and view["at"] == 0 and view["zoom"] == 1
     assert page.evaluate(SPHERE)["ahead"] == "site:garage"
     story.shows(
-        "The universe opens facing its largest continent",
+        "The universe opens facing its largest site",
         "The garage is a site, so it is a continent with land under it. The garage's "
         "piece stands in the middle and the parts the garage holds stand round it, each "
         "drawn as far across as the others. The continent ahead has its parts named.",
         blank=CHANGING,
     )
 
-    select(page, "fifel")
+    select(page, "airgap")
     settled(page)
-    there = page.evaluate(WHERE, "fifel")
+    there = page.evaluate(WHERE, "airgap")
     assert math.dist((there["x"], there["y"]), there["centre"]) < 2
     assert page.evaluate(VIEW)["zoom"] > 1.05
     story.shows(
         "A part chosen comes to the viewer",
-        "Choose fifel's row in Site. The view turns to face fifel and its shelf, "
-        "Things, comes near enough to fill the view. The chosen part is drawn in the "
+        "Choose airgap's row in Site. The view turns to face it and its shelf, "
+        "Motors, comes near enough to fill the view. The chosen part is drawn in the "
         "one colour, and every other part stays neutral.",
         blank=CHANGING,
     )

@@ -23,7 +23,7 @@ MODULE = ROOT / "apothecary" / "static" / "sphere.js"
 pytestmark = pytest.mark.skipif(not HAVE_NODE, reason="node is not installed")
 
 SCRIPT = """
-import { continentsOf, continentName, outlineOf, landOf, linksOf, aheadOf, fitZoom, middleOf, shellLabel, pieceNear } from "%(module)s";
+import { continentsOf, continentName, outlineOf, landOf, linksOf, aheadOf, opensOn, fitZoom, middleOf, shellLabel, pieceNear } from "%(module)s";
 import { readFileSync } from "node:fs";
 const tree = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const nodes = tree.children.map((n) => ({ key: n.name, ...n }));
@@ -42,6 +42,14 @@ out.ahead = out.continents.map((c) => (aheadOf(out.continents, c.centre) || {}).
 out.nowhere = aheadOf([{ id: "a", centre: [0, 0, 1], angle: 0.2 }], [0, 0, -1]);
 out.justOutside = (aheadOf([{ id: "a", centre: [0, 0, 1], angle: 0.2 }], [Math.sin(0.25), 0, Math.cos(0.25)]) || {}).id || null;
 out.farOutside = aheadOf([{ id: "a", centre: [0, 0, 1], angle: 0.2 }], [Math.sin(0.5), 0, Math.cos(0.5)]);
+out.opens = (opensOn(out.continents) || {}).id || null;
+const held = (id, site, n) => ({ id, site, members: Array.from({ length: n }, (_, i) => id + i) });
+out.opening = [
+    opensOn([held("kind:Things", false, 16), held("site:garage", true, 14), held("site:theatre", true, 1)]),
+    opensOn([held("site:b", true, 3), held("site:a", true, 3), held("kind:Shop", false, 9)]),
+    opensOn([held("kind:Shop", false, 2), held("kind:Things", false, 5)]),
+    opensOn([]),
+].map((c) => (c ? c.id : null));
 out.zooms = [fitZoom(0.4, 0.4), fitZoom(0.1, 0.4), fitZoom(0.6, 0.4), fitZoom(0.001, 0.4), fitZoom(0.001, 0.4, 3)];
 out.labels = [...new Set(nodes.map((n) => n.shell))].sort().map((s) => shellLabel(s, nodes));
 // A part that stands in two sites, shown once in each, and a part built from it on a shelf.
@@ -164,6 +172,17 @@ def test_a_part_in_two_sites_is_joined_from_each_showing_to_the_other_site(drawn
 def test_built_from_goes_to_the_showing_on_its_own_continent_else_to_every_one(drawn):
     built = {(link["from"], link["to"]) for link in drawn["two"] if link["kind"] == "built-from"}
     assert built == {("hat", "pi-in-b"), ("case", "pi"), ("case", "pi-in-b")}
+
+
+def test_the_universe_opens_on_the_site_that_holds_the_most_whatever_a_shelf_holds(drawn):
+    """A shelf of loose parts larger than every site is not what the universe opens on:
+    it is in the universe as it stands, where Things holds more than the garage."""
+    sizes = {c["id"]: len(c["members"]) for c in drawn["continents"]}
+    sites = {name: n for name, n in sizes.items() if name.startswith("site:")}
+    assert drawn["opens"] == max(sites, key=lambda name: (sites[name], name)) == "site:garage"
+    assert max(sizes.values()) > sizes["site:garage"]
+    # Of equals the first by name; a shelf only where there is no site; nothing of nothing.
+    assert drawn["opening"] == ["site:garage", "site:a", "kind:Things", None]
 
 
 def test_the_continent_ahead_is_the_one_the_view_faces_or_nearly(drawn):

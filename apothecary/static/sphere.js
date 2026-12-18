@@ -15,6 +15,9 @@
  *                                  each node it is built from (the one on its continent,
  *                                  else every one); "stands-in", a part's node to the
  *                                  piece of each other site that holds the part
+ *   opensOn(continents)            the continent the universe opens facing: the site that
+ *                                  holds the most, the first by name of equals; where
+ *                                  there is no site, the continent that holds the most
  *   aheadOf(continents, forward, slack)   the continent the view faces: the one whose
  *                                  patch the view's direction is in, or nearest to within
  *                                  `slack` radians
@@ -153,6 +156,15 @@ export function linksOf(nodes) {
         }
     }
     return out;
+}
+
+/* The continent the universe opens facing. A site is where the work stands, and a shelf
+ * of loose parts grows with every part added, so a shelf is faced only where there is
+ * no site. */
+export function opensOn(continents) {
+    const most = (some) => [...some]
+        .sort((a, b) => b.members.length - a.members.length || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0] || null;
+    return most(continents.filter((c) => c.site)) || most(continents);
 }
 
 export function aheadOf(continents, forward, slack = AHEAD_SLACK) {
