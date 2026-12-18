@@ -11,6 +11,17 @@ how:
 
 The presets are each way of making it: `plate`, `batch`, and the four joins.
 
+## A grid of cells
+
+A batch and a joined piece are a grid of `columns` by `rows` cells, 24 at most. `emoji`
+is the emoji the cells take in order, written together or apart by spaces. Past the
+last one, `fill` says what a cell takes: `cycle` starts again from the first, and `last`
+takes the last one again. As it starts, the grid is one row of three, `😀🤖🚀`.
+
+`badges` holds the cells changed by hand, each at its place, with `null` where a cell is
+the grid's own. A cell held there keeps its own numbers when the emoji change. A list
+longer than the grid adds its cells after it.
+
 ## Laid out, and moved by hand
 
 `lay` stands the marks or the badges in a `row`, in a `grid` of `columns` read as a page
@@ -77,7 +88,8 @@ leaves a tab of its own making: the cut over a tab is the same groove stopped sh
 ## The lists
 
 `marks` and `badges` are lists, and the page's Parameters has no editor for a list. The
-Set window edits the list: an item added, removed, chosen, moved and turned. The Badge
+Set window edits the list: a mark added and removed, and an item chosen, moved and
+turned. The Badge
 window composes the item chosen ([docs/viewer.md](../../docs/viewer.md#the-windows)). At the command line `-p` takes either as JSON:
 
 ```bash

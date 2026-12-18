@@ -6,8 +6,10 @@ piece. A batch is arranged here: the part lays its badges out and is one file of
 solids, which a printer is given whole.
 
 One plate has ``marks``, each a face, a word or an emoji with its size, on a plate of
-the set's own numbers. A batch and a joined piece have ``badges``, each the single
-badge's own fields, so every badge of a set has its own numbers. Either list is laid in a
+the set's own numbers. A batch and a joined piece are a grid of ``columns`` by ``rows``
+cells (``cells``). A cell is the badge ``badges`` holds at its place, where it holds one:
+the single badge's own fields, so every badge of a set can have its own numbers. Every
+other cell is a small emoji badge, taking the next of ``emoji`` as ``fill`` says. Either list is laid in a
 row, in a grid read as a page is, or placed, and each mark or badge has an ``at`` that
 moves it from where the layout puts it and a ``turn`` about its own middle: a set is
 arranged by hand as well as by rule.
@@ -44,7 +46,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple, Union
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from apothecary.badges import (
     Badge,
@@ -69,6 +71,8 @@ from .skeleton import ROOT
 MM = {"unit": "mm"}
 
 Made = Literal["plate", "batch", "joined"]
+# The most badges a set holds, and marks one plate holds.
+MOST = 24
 
 
 class OneBadge(single.Params):
@@ -94,9 +98,32 @@ def _a_list(value: Any) -> Any:
     return read
 
 
-# The set as it starts: three small emoji badges, and for one plate three marks.
+# A cell's badge where ``badges`` holds none: a small emoji badge. The set as it starts
+# is a grid of one row of three, its emoji these; for one plate, three marks.
 SMALL = {"diameter": 30.0, "thickness": 3.0, "depth": 1.0}
-BADGES = [{"kind": "emoji", "emoji": emoji, **SMALL} for emoji in "😀🤖🚀"]
+EMOJI = "😀🤖🚀"
+# What joins one emoji's characters into one: a zero-width joiner, a variation selector,
+# a skin's tone, and a keycap.
+_JOINED_ON = {"\u200d", "\ufe0e", "\ufe0f", "\u20e3", *map(chr, range(0x1F3FB, 0x1F400))}
+
+
+def each_emoji(text: str) -> List[str]:
+    """The emoji ``text`` holds, in order: written together or apart by spaces, each
+    with what joins its characters into one kept with it."""
+    found: List[str] = []
+    joining = False
+    for ch in text:
+        if ch.isspace() or ch == ",":
+            joining = False
+            continue
+        if found and (joining or ch in _JOINED_ON):
+            found[-1] += ch
+            joining = ch == "\u200d"
+            continue
+        found.append(ch)
+        joining = False
+    return found
+
 MARKS = [
     {"kind": "emoji", "emoji": "🚀", "size": 30.0},
     {"kind": "word", "text": "GO", "size": 18.0},
@@ -108,15 +135,29 @@ class Params(BaseModel):
     """The set: how it is made, what it holds, how that is laid out, and what joins it."""
 
     made: Made = Field("batch", description="Marks on one plate, a batch, or badges joined")
-    badges: List[OneBadge] = Field(
-        default_factory=lambda: [OneBadge(**b) for b in BADGES],
-        max_length=24,
-        description="A batch's or a joined piece's badges, each with its own numbers",
-        examples=[[{"kind": "emoji", "emoji": "⭐", **SMALL}, {"kind": "emoji", **SMALL}]],
+    badges: List[Optional[OneBadge]] = Field(
+        default_factory=list,
+        max_length=MOST,
+        description="A batch's or a joined piece's cells changed by hand, each by its "
+        "place, with its own numbers; null where a cell is the grid's own",
+        examples=[[{"kind": "emoji", "emoji": "⭐", **SMALL}, None, {"kind": "emoji", **SMALL}]],
+    )
+    rows: int = Field(1, ge=1, le=12, description="A batch's or a joined piece's rows of cells")
+    emoji: str = Field(
+        EMOJI,
+        min_length=1,
+        max_length=96,
+        description="The emoji the grid's cells take in order, together or apart by spaces",
+        examples=["⭐ 🌙"],
+    )
+    fill: Literal["cycle", "last"] = Field(
+        "cycle",
+        description="A cell past the emoji given: the emoji again from the first, or the "
+        "last one again",
     )
     marks: List[Mark] = Field(
         default_factory=lambda: Params._marks(MARKS),
-        max_length=24,
+        max_length=MOST,
         description="One plate's marks: each a face, a word or an emoji",
         examples=[[{"kind": "emoji", "emoji": "⭐", "size": 24.0}, {"kind": "word", "text": "HI"}]],
     )
@@ -138,9 +179,9 @@ class Params(BaseModel):
         json_schema_extra=MM,
     )  # fmt: skip
     lay: Literal["row", "grid", "placed"] = Field(
-        "row", description="In a row, in a grid read as a page is, or each where its `at` says"
+        "grid", description="In a row, in a grid read as a page is, or each where its `at` says"
     )
-    columns: int = Field(2, ge=1, le=12, description="A grid's columns")
+    columns: int = Field(3, ge=1, le=12, description="A grid's columns")
     gap: float = Field(
         4.0, ge=-50, le=100, description="Between one and the next", json_schema_extra=MM
     )
@@ -221,6 +262,37 @@ class Params(BaseModel):
         joined(pairs)  # ValueError, in words, for what is no pair
         return pairs
 
+    @field_validator("emoji")
+    @classmethod
+    def _emoji_each_one(cls, emoji: str) -> str:
+        if not each_emoji(emoji):
+            raise ValueError("at least one emoji, such as 😀🤖🚀")
+        return emoji
+
+    @model_validator(mode="after")
+    def _cells_at_most(self) -> "Params":
+        if self.made != "plate" and len(self.cells()) > MOST:
+            raise ValueError(
+                f"{len(self.cells())} cells: a set holds {MOST} at most, as columns by rows"
+            )
+        return self
+
+    def cells(self) -> List[OneBadge]:
+        """A batch's or a joined piece's badges, one for each cell of its grid: the badge
+        ``badges`` holds at that place, or a small emoji badge taking the next emoji. A
+        list longer than the grid adds its cells after it."""
+        emoji = each_emoji(self.emoji)
+        count = max(self.columns * self.rows, len(self.badges))
+        out: List[OneBadge] = []
+        for i in range(count):
+            given = self.badges[i] if i < len(self.badges) else None
+            if given is not None:
+                out.append(given)
+                continue
+            which = emoji[i % len(emoji)] if self.fill == "cycle" else emoji[min(i, len(emoji) - 1)]
+            out.append(OneBadge(kind="emoji", emoji=which, **SMALL))
+        return out
+
 
 def joined(pairs: str) -> Optional[List[Tuple[int, int]]]:
     """The pairs a text names, each counted from nought: ``1-2 2-3`` is (0, 1), (1, 2).
@@ -264,7 +336,7 @@ def made_of(p: Params) -> Union[Badge, BadgeSet]:
         return Badge(plate=plate, marks=marks, depth=p.depth)
     try:
         return BadgeSet(
-            badges=[Stood(badge=single.badge_of(b), at=b.at, turn=b.turn) for b in p.badges],
+            badges=[Stood(badge=single.badge_of(b), at=b.at, turn=b.turn) for b in p.cells()],
             lay=p.lay,
             columns=p.columns,
             gap=p.gap,
@@ -295,8 +367,8 @@ OF_MADE: Dict[str, Tuple[str, ...]] = {
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
         "heavy_stroke", "heavy_gap",
     ),
-    "batch": ("badges", "gap"),
-    "joined": ("badges", "join", "hold"),
+    "batch": ("badges", "rows", "columns", "emoji", "fill", "gap"),
+    "joined": ("badges", "rows", "columns", "emoji", "fill", "join", "hold"),
 }  # fmt: skip
 OF_JOIN: Dict[str, Tuple[str, ...]] = {
     "tabs": ("gap", "tab_width", "tab_thickness", "pairs"),
@@ -334,7 +406,7 @@ PRESETS: Dict[str, Preset] = {
 
 # The set's own fields that lay it out, which a surface composing a set offers beside
 # its list (``BadgeSetPart.set_of``): those of them that apply at its numbers.
-LAYOUT: Tuple[str, ...] = ("made", "lay", "columns", "gap", "join", "hold")
+LAYOUT: Tuple[str, ...] = ("made", "lay", "columns", "rows", "emoji", "fill", "gap", "join", "hold")
 # What `+` adds: a small emoji badge, or an emoji mark.
 NEW_BADGE: Dict[str, Any] = {"kind": "emoji", "emoji": "⭐", **SMALL}
 NEW_MARK: Dict[str, Any] = {"kind": "emoji", "emoji": "⭐", "size": 24.0}
@@ -436,7 +508,7 @@ class BadgeSetPart(BasePart):
                 x0, y0, x1, y1 = made.plate(i).box()
                 boxes.append((x0 + ox, y0 + oy, x1 + ox, y1 + oy))
             x0, y0, x1, y1 = made.box()
-            given, size, pairs = p.badges, (x1 - x0, y1 - y0), made.joins()
+            given, size, pairs = p.cells(), (x1 - x0, y1 - y0), made.joins()
             fields = model_fields(OneBadge)
         return {
             "part": self.name,
@@ -452,13 +524,20 @@ class BadgeSetPart(BasePart):
                     "min": [round(box[0], 3), round(box[1], 3)],
                     "max": [round(box[2], 3), round(box[3], 3)],
                     "middle": [round((box[0] + box[2]) / 2, 3), round((box[1] + box[3]) / 2, 3)],
+                    # The item whole, as the part makes it; a cell of a grid also says
+                    # whether it was changed by hand.
+                    "given": item.model_dump(mode="json"),
+                    **({} if p.made == "plate" else {"held": i < len(p.badges) and p.badges[i] is not None}),
                 }
                 for i, (item, box) in enumerate(zip(given, boxes, strict=True))
             ],
+            # A batch's or a joined piece's items are its grid's cells: as many as its
+            # columns by its rows, none added or removed by itself.
+            "grid": p.made != "plate",
             "box": [round(size[0], 3), round(size[1], 3)],
             "pairs": [[a, b] for a, b in pairs],
             "new": dict(NEW_MARK if p.made == "plate" else NEW_BADGE),
-            "most": 24,
+            "most": MOST,
             "layout": [name for name in LAYOUT if name in applies],
             "fields": [field.model_dump(mode="json") for field in fields],
             "composing": composing(p.made),
@@ -494,7 +573,7 @@ class BadgeSetPart(BasePart):
                     )
                 )
         else:
-            rules = [{"heavy_stroke": b.heavy_stroke, "heavy_gap": b.heavy_gap} for b in p.badges]
+            rules = [{"heavy_stroke": b.heavy_stroke, "heavy_gap": b.heavy_gap} for b in p.cells()]
             found = made.problems(nozzle=bore, tool=p.tool, bed=bed, rules=rules)
         if mesh is not None:
             found = [*found, *mesh_problems(mesh)]
@@ -583,7 +662,7 @@ class BadgeSetPart(BasePart):
             thickness = thick[0]
             through = thickness - p.skin if p.skin else thickness + 0.5
             stands = [(x + m, y + m) for x, y in made.stands()]
-            for i, (item, stood) in enumerate(zip(p.badges, made.badges, strict=True)):
+            for i, (item, stood) in enumerate(zip(p.cells(), made.badges, strict=True)):
                 fields = item.model_dump(exclude={"at", "turn", "tool", "skin", "stock_margin"})
                 r = stood.badge.plate.width / 2
                 operations += _stood(own(f"badge {i + 1}", fields), (r, r), stood.turn, stands[i])

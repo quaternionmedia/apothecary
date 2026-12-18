@@ -1087,11 +1087,13 @@ is the one part that says it is one (`GET /parts/{name}/set`), and the window kn
 badge: another part that says so is composed the same way.
 
 - **Its fields** are the part's own that lay the set out: for `badge_set`, how it is
-  made, its layout, its gap, and for a joined piece its join and hold. The join's
-  numbers are in Parameters.
-- **Its items** are a button each, with + and − to add one and remove the chosen one.
-  Choose an item by its button, or click it on the piece in the world. The chosen item
-  is outlined on the piece.
+  made, its layout, its grid's columns, rows, emoji and fill, its gap, and for a
+  joined piece its join and hold. The join's numbers are in Parameters.
+- **Its items** are a button each. Choose an item by its button, or click it on the
+  piece in the world. The chosen item is outlined on the piece. One plate's marks have
+  + and − to add one and remove the chosen one. A batch's or a joined piece's badges are
+  its grid's cells, as many as its columns by its rows. A cell changed here is held at
+  its place, and the others go on taking the grid's emoji.
 - **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
   puts it, `turn` in degrees about its own middle. Type them, or step them with the
   arrow keys.
