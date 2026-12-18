@@ -1000,8 +1000,8 @@ def sources_of(part: BasePart) -> List[Path]:
     includes, uses or imports, its part.json when it has one, and each loaded
     wrapper module whose DEFAULT is this part; either sets its output path and
     how it rests. A part built by Python geometry is also built from its code:
-    the module that defines its class, and every module of a wrapper that is
-    a package."""
+    the module that defines its class, every module of a wrapper that is
+    a package, and what the part names beside them (``built_from``)."""
     python = part.geometry({}) is not None
     sources = [part.source_file]
     if not python:
@@ -1020,6 +1020,15 @@ def sources_of(part: BasePart) -> List[Path]:
             continue
         if python and path.name == "__init__.py":
             sources.extend(sorted(path.parent.glob("*.py")))
+        else:
+            sources.append(path)
+    package = Path(__file__).resolve().parents[2]
+    for named in part.built_from:
+        path = package / named
+        if path.is_dir():
+            sources.extend(
+                sorted(p for p in path.rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+            )
         else:
             sources.append(path)
     sidecar = getattr(part, "sidecar_path", None)

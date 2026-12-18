@@ -389,14 +389,18 @@ When it returns an object:
 
 - Every build renders that object's SCAD from a scratch file, with no `-D`.
 - `apothecary parts render NAME -o FILE` writes that SCAD.
-- The STL goes stale when the part's code changes.
+- The STL goes stale when the part's code changes: its wrapper's, and whatever else of
+  the package the part says it is built from (`built_from`, as the badge names
+  `badges`, the fonts and `emoji_outline.py`).
 
 The SCAD file stays as the geometry at the default parameters, for a reader and the
 registry. The snowplow is one. `SnowplowPart.geometry` returns `snowplow_assembly(...)`,
 `apothecary parts render snowplow -o parts/rc/snowplow/snowplow.scad` rewrites the
 file, and `tests/test_snowplow_part.py` fails when the two differ. A parameter of such
 a part lives in `Params` and in the code. `tests/test_parameter_coverage.py` fails on
-one that leaves the generated SCAD unchanged.
+one that changes nothing: not the generated SCAD, not the interfaces, not the cuts. A
+field that applies to one kind of the part is tried with that kind chosen, and a word
+as each of the `examples` its field gives.
 
 **`interfaces(params)`** is where another part meets this one. It returns a list of
 `apothecary.models.interfaces` objects (a spigot, a socket, a bolt hole, a slot), each
@@ -407,6 +411,15 @@ solid. `hose_adapter` and `dust_port` are two. A described part lists them under
 `interfaces` in its `part.json`. `apothecary parts verify` reads each round one on the
 render and fails on drift, and `apothecary parts interfaces NAME` lists them.
 [connections.md](connections.md) says how two fit and how parts are placed by them.
+
+**`problems(params, nozzle, mesh)`** is what is wrong with the part as drawn, for a part
+that can say. It returns a list, each a `kind`, what is wrong in words (`says`), the
+part's own `fields` that would change it, and `where` on the part it is, as a box in the
+part's frame. Nothing is refused for having problems: the part is drawn as asked and
+still made. `GET /parts/{name}/problems` serves it for a set of values, with a cached
+render's mesh read too where `variant` names one, and `apothecary parts problems
+NAME[@PRESET]` says it. The badge is the one that says so far
+([parts/badge](../parts/badge/README.md#what-is-wrong-with-it-as-drawn)).
 
 **`bought(params)`** is what the part needs and does not print. It returns a list of
 `apothecary.models.bought.Bought`, each kind with its count, its diameter and length in

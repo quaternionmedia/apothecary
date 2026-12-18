@@ -72,26 +72,64 @@ def test_every_scad_number_has_a_parameter(part):
     assert not missing, f"{part.name}: no control for {missing}"
 
 
+def _cut(part, params):
+    """How the part is cut at ``params``, for a part that says: its cuts, or the words
+    it refuses them in."""
+    if not part.has_cuts:
+        return None
+    try:
+        return part.cuts(params)
+    except ValueError as refused:
+        return str(refused)
+
+
+def _said(part, params):
+    """What is said to be wrong with the part at ``params``, for a part that says."""
+    return [p.model_dump() for p in part.problems(params)] if part.has_problems else None
+
+
 def _reaches(part, field: str) -> bool:
     """Whether moving ``field`` changes the SCAD a part built by Python geometry
-    generates or the interfaces it declares, from its defaults or from one of its
-    presets: a move the part refuses there is no move, and a number is tried a step
-    either side of one, for a part that bounds it close."""
-    for at in [{}, *(part.preset(name) for name in part.presets)]:
-        here = part.params_model(**at)
+    generates, the interfaces it declares, how it is cut or what is said to be wrong
+    with it (a number that sets where a problem starts draws nothing), from its defaults or from
+    one of its presets, or from either with one of its choices chosen otherwise (a field
+    that applies to one kind of the part, where no preset is of that kind): a move the
+    part refuses there is no move, a number is tried a step either side of one, for a
+    part that bounds it close, and a word is tried as each example its field gives."""
+    starts = [{}, *(part.preset(name) for name in part.presets)]
+    chosen = [
+        {**at, name: other}
+        for at in starts
+        for name in part.params_model.model_fields
+        if name != field
+        for other in _choices(part, name)
+    ]
+    for at in [*starts, *chosen]:
+        try:
+            here = part.params_model(**at)
+            before = part.validate_overrides(at)
+        except ValueError:
+            continue
         value = getattr(here, field)
         moves = [_moved(value, _choices(part, field))]
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             moves += [value + 0.1, value + 3]
-        before = part.validate_overrides(at)
+        moves += [e for e in part.params_model.model_fields[field].examples or [] if e != value]
         for move in moves:
             try:
                 moved = part.validate_overrides({**at, field: move})
             except ValueError:
                 continue
-            if (geometry_scad(part, moved), part.interfaces(moved or None)) != (
+            if (
+                geometry_scad(part, moved),
+                part.interfaces(moved or None),
+                _cut(part, moved),
+                _said(part, moved),
+            ) != (
                 geometry_scad(part, before),
                 part.interfaces(before or None),
+                _cut(part, before),
+                _said(part, before),
             ):
                 return True
     return False
@@ -101,10 +139,13 @@ def _reaches(part, field: str) -> bool:
 def test_no_parameter_is_dead(part):
     """A parameter that reaches nothing is reported as a success while the
     slider moves and the part does not. A part built by Python geometry must
-    generate different SCAD, or declare different interfaces (a hose's give
-    reaches every fit, and nothing it draws), for each, from its defaults or
-    from one of its presets; any other must pass each as `-D` names its SCAD
-    assigns, since OpenSCAD ignores the rest."""
+    generate different SCAD, declare different interfaces (a hose's give
+    reaches every fit, and nothing it draws) or be cut differently (a badge's
+    tool and the skin left under it are the router's, and nothing it draws),
+    for each, from its defaults, from one of its presets, or from either with
+    another of its choices chosen (an emoji's, where no preset is an emoji);
+    any other must pass each as `-D` names its SCAD assigns, since OpenSCAD
+    ignores the rest."""
     defaults = part.params_model()
     fields = list(part.params_model.model_fields)
     if part.geometry({}) is not None:

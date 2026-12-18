@@ -223,6 +223,8 @@ class TestTheBadge:
                 "hang_hole",
                 "skin",
                 "stock_margin",
+                "heavy_stroke",
+                "heavy_gap",
             ],
             "emoji": [
                 "kind",

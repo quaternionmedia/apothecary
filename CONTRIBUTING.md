@@ -41,6 +41,7 @@ uv run apothecary test all --steps              # the same, and the step-through
 uv run apothecary test run --slow               # the ordinary command, with full renders and accuracy benches
 uv run pytest                                   # the quick inner loop: unit tests, the walkthrough and the window manager's page; other browser tests skip
 uv run pytest --slow                            # also full renders and accuracy benches
+uv run pytest tests/test_badge_renders.py --whole-font   # by hand: a badge of every emoji of the font, rendered (some minutes)
 uv run pytest tests/e2e --start-server          # the browser tests, on a server of their own
 uv run pytest tests/e2e --start-server -n auto --dist loadfile --max-worker-restart 0   # the same, a worker per core, files kept whole, a crash ending the run
 uv run pytest tests/e2e --start-server --shard 2/3               # one CI shard: whole files, by tests/e2e/durations.json

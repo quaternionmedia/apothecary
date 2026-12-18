@@ -202,6 +202,12 @@ class BasePart(BaseModel):
     # (``Preset``). Empty for most parts.
     presets: Dict[str, Preset] = Field(default_factory=dict)
 
+    # What a part built by Python geometry is built from beside its own wrapper: files
+    # and folders of the package, each from the package's own folder (``badges``,
+    # ``emoji_outline.py``). Its STL is stale once any of them is newer
+    # (``stl_renderer.sources_of``). Empty for most parts.
+    built_from: Tuple[str, ...] = ()
+
     @model_validator(mode="before")
     @classmethod
     def _not_turned(cls, data: Any) -> Any:
@@ -505,6 +511,30 @@ class BasePart(BaseModel):
         the SCAD file is the source. A part that returns an object is rendered
         from that object's SCAD, and its SCAD file is only what a reader sees."""
         return None
+
+    def problems(
+        self,
+        params: Optional[Mapping[str, Any]] = None,
+        nozzle: Optional[float] = None,
+        mesh: Any = None,
+        bed: Optional[Tuple[float, float]] = None,
+    ) -> List[Any]:
+        """What is wrong with the part as drawn at already-validated ``params``: each a
+        model with a ``kind``, what is wrong in words (``says``), the part's own
+        ``fields`` that would change it and ``where`` on the part it is
+        (``apothecary.badges.Problem``). ``nozzle`` is the bore of the nozzle that prints
+        it, the part's own where none is named; ``mesh`` the triangles it rendered to,
+        where they are to be read too; ``bed`` how wide and how deep the bed or the stock
+        it is made on is, where a part larger than it is to be said. A part with problems is still drawn and still
+        made: nothing here refuses. Empty for a part that says none, which is most of
+        them."""
+        return []
+
+    @property
+    def has_problems(self) -> bool:
+        """Whether this part says what is wrong with it as drawn: its wrapper defines
+        ``problems``."""
+        return type(self).problems is not BasePart.problems
 
     def get_bounds(self, params: Optional[Dict] = None) -> Optional[BoundingBox3D]:
         """

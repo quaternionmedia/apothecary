@@ -1,157 +1,17 @@
-// Badge: a face, a word or an emoji engraved in a plate. A face is drawn after its emoji from
-// circles and strokes; its wrapper (apothecary/projects/parts/badge.py) places every
-// eye, open mouth and stroke as this file does, as shares of the face's radius, and
-// says the cuts that make a face on the router. A word is drawn in a font's outlines,
-// and printed. An emoji is one of Noto Emoji's, on a face's round plate: its wrapper
-// reads its shapes from the font and hands them over as points (emoji_one_way,
-// emoji_other_way, emoji_layers), since text() draws no emoji where a colour emoji font is installed.
-// Opened alone, with no points handed over, an emoji's plate is blank.
-//
-// The plate stands at the origin, its top at z = thickness: a face's centre at
-// (diameter / 2, diameter / 2), a word's plate from (0, 0) to (width, height).
-//
-// Parameters:
-//   kind          face, word or emoji
-//   face          open, smile, neutral, wink, frown or grin: 😮 🙂 😐 😉 🙁 😀
-//   emoji         the emoji, one character: the wrapper draws it
-//   text, font    the word, and the font it is drawn in (OpenSCAD's Liberation family)
-//   diameter      a face, across (mm)
-//   width, height a word's plate (mm)
-//   text_size     the word's letters, high (mm)
-//   thickness     the plate's (mm)
-//   depth         how deep the face or the word is engraved (mm)
-//   stroke        a face's strokes, wide: the router cuts them its tool's width (mm)
-//   stock_margin  stock beyond a face on each side: the toolpath's, not drawn
-//   tool          the router's end mill, across: the toolpath's, not drawn
-//   hang_hole     a hole through the plate to hang it by, across; 0 for none (mm)
-//   skin          left under a face cut around: the toolpath's, not drawn
-
-kind = "face";
-face = "smile";
-emoji = "🤖";
-text = "HELLO";
-font = "Liberation Sans:style=Bold";
-diameter = 80;         // [10:1:200]
-width = 120;           // [10:1:220]
-height = 40;           // [6:1:120]
-text_size = 16;        // [2:0.5:80]
-thickness = 6;         // [0.6:0.2:40]
-depth = 2;             // [0.2:0.2:20]
-stroke = 6;            // [0.4:0.2:12]
-stock_margin = 10;     // [0:1:50]
-tool = 6;              // [0.5:0.5:12]
-hang_hole = 0;         // [0:0.5:10]
-skin = 0;              // [0:0.1:1]
-
-/* [Hidden] */
-$fn = 96;
-// An emoji's shapes, about its plate's centre, from the wrapper. A font fills a point
-// where more of its lines go one way round it than the other. emoji_one_way and
-// emoji_other_way are the closed lines of each way. emoji_layers says the rule without
-// counting: for each depth k, the sets of k lines one way that could all lie over a
-// point, then the sets of k the other way, each line by its place in its list.
-emoji_one_way = [];
-emoji_other_way = [];
-emoji_layers = [];
-// Shares of the face's radius, as the wrapper has them: each eye out and up and its
-// diameter; an open mouth down and its diameter; the smile's arc about the centre and the
-// frown's below it, each in ARC_SEGMENTS chords; a line's half length and its drop.
-EYE_OUT = 0.35; EYE_UP = 0.3; EYE = 0.3;
-MOUTH_DOWN = 0.4; MOUTH = 0.5;
-ARC = 0.55; ARC_SEGMENTS = 12; FROWN_DOWN = 0.95;
-LINE_HALF = 0.3; LINE_DOWN = 0.4;
-// What a word keeps clear of its plate's edge, or the share of a low plate's height.
-WORD_MARGIN = 3; WORD_MARGIN_SHARE = 6;
-word_margin = min(WORD_MARGIN, height / WORD_MARGIN_SHARE);
-// A hanging hole: its edge this far in from the plate's at least, or its own radius.
-HANG_EDGE = 1;
-hang_edge = max(HANG_EDGE, hang_hole / 2);
-// Where a word's letters begin along X: past the hanging hole, where there is one.
-word_from = hang_hole > 0 ? 2 * hang_edge + hang_hole : 0;
-
-function arc(cy, r, a0, a1) =
-    [for (k = [0:ARC_SEGMENTS]) let (a = a0 + (a1 - a0) * k / ARC_SEGMENTS) [r * cos(a), cy + r * sin(a)]];
-
-// A stroke the width of `stroke` along a line's points: what a tool that wide leaves
-// when its centre runs along them.
-module stroke_along(points) {
-    for (i = [0:len(points) - 2])
-        hull() {
-            translate(points[i]) circle(d = stroke);
-            translate(points[i + 1]) circle(d = stroke);
-        }
-}
-
-module face_marks(r) {
-    // The eyes: both, or the left alone where the right winks.
-    for (side = face == "wink" ? [-1] : [-1, 1])
-        translate([side * EYE_OUT * r, EYE_UP * r]) circle(d = EYE * r);
-    if (face == "open") translate([0, -MOUTH_DOWN * r]) circle(d = MOUTH * r);
-    if (face == "smile" || face == "wink") stroke_along(arc(0, ARC * r, 215, 325));
-    if (face == "grin") let (a = arc(0, ARC * r, 200, 340)) stroke_along(concat(a, [a[0]]));
-    if (face == "frown") stroke_along(arc(-FROWN_DOWN * r, ARC * r, 55, 125));
-    if (face == "neutral") stroke_along([[-LINE_HALF * r, -LINE_DOWN * r], [LINE_HALF * r, -LINE_DOWN * r]]);
-    if (face == "wink") stroke_along([[(EYE_OUT - EYE / 2) * r, EYE_UP * r], [(EYE_OUT + EYE / 2) * r, EYE_UP * r]]);
-}
-
-module face_badge() {
-    r = diameter / 2;
-    translate([r, r, 0])
-        difference() {
-            cylinder(r = r, h = thickness);
-            translate([0, 0, thickness - depth]) linear_extrude(depth + 1) face_marks(r);
-            if (hang_hole > 0)
-                translate([0, r - hang_edge - hang_hole / 2, -1]) cylinder(d = hang_hole, h = thickness + 2);
-        }
-}
-
-// Where every line of `set` lies over a point.
-module emoji_meet(lines, set, i = 0) {
-    if (i == len(set) - 1) polygon(lines[set[i]]);
-    else intersection() { polygon(lines[set[i]]); emoji_meet(lines, set, i + 1); }
-}
-
-// Where k lines of one way lie over a point, for the layer's sets of k.
-module emoji_deep(lines, sets) { for (set = sets) emoji_meet(lines, set); }
-
-// Ink: at any depth, where one way's lines lie that deep and the other way's do not.
-module emoji_marks() {
-    for (layer = emoji_layers) {
-        difference() { emoji_deep(emoji_one_way, layer[0]); emoji_deep(emoji_other_way, layer[1]); }
-        difference() { emoji_deep(emoji_other_way, layer[1]); emoji_deep(emoji_one_way, layer[0]); }
+// A badge, generated from its numbers (apothecary/badges). The plate's edge and
+// what is engraved in it are closed lines, written here as points: the ink is
+// every mark's, joined as its font fills it.
+translate([40, 40, 0])
+difference() {
+  // The plate, and its hanging hole where it has one.
+  linear_extrude(height = 6)
+    polygon([[2.6161, -39.9144], [5.221, -39.6578], [7.8036, -39.2314], [10.3528, -38.637], [12.8576, -37.8772], [15.3073, -36.9552], [17.6915, -35.8749], [20, -34.641], [22.2228, -33.2588], [24.3505, -31.7341], [26.3738, -30.0736], [28.2843, -28.2843], [30.0736, -26.3738], [31.7341, -24.3505], [33.2588, -22.2228], [34.641, -20], [35.8749, -17.6915], [36.9552, -15.3073], [37.8772, -12.8576], [38.637, -10.3528], [39.2314, -7.8036], [39.6578, -5.221], [39.9144, -2.6161], [40, 0], [39.9144, 2.6161], [39.6578, 5.221], [39.2314, 7.8036], [38.637, 10.3528], [37.8772, 12.8576], [36.9552, 15.3073], [35.8749, 17.6915], [34.641, 20], [33.2588, 22.2228], [31.7341, 24.3505], [30.0736, 26.3738], [28.2843, 28.2843], [26.3738, 30.0736], [24.3505, 31.7341], [22.2228, 33.2588], [20, 34.641], [17.6915, 35.8749], [15.3073, 36.9552], [12.8576, 37.8772], [10.3528, 38.637], [7.8036, 39.2314], [5.221, 39.6578], [2.6161, 39.9144], [0, 40], [-2.6161, 39.9144], [-5.221, 39.6578], [-7.8036, 39.2314], [-10.3528, 38.637], [-12.8576, 37.8772], [-15.3073, 36.9552], [-17.6915, 35.8749], [-20, 34.641], [-22.2228, 33.2588], [-24.3505, 31.7341], [-26.3738, 30.0736], [-28.2843, 28.2843], [-30.0736, 26.3738], [-31.7341, 24.3505], [-33.2588, 22.2228], [-34.641, 20], [-35.8749, 17.6915], [-36.9552, 15.3073], [-37.8772, 12.8576], [-38.637, 10.3528], [-39.2314, 7.8036], [-39.6578, 5.221], [-39.9144, 2.6161], [-40, 0], [-39.9144, -2.6161], [-39.6578, -5.221], [-39.2314, -7.8036], [-38.637, -10.3528], [-37.8772, -12.8576], [-36.9552, -15.3073], [-35.8749, -17.6915], [-34.641, -20], [-33.2588, -22.2228], [-31.7341, -24.3505], [-30.0736, -26.3738], [-28.2843, -28.2843], [-26.3738, -30.0736], [-24.3505, -31.7341], [-22.2228, -33.2588], [-20, -34.641], [-17.6915, -35.8749], [-15.3073, -36.9552], [-12.8576, -37.8772], [-10.3528, -38.637], [-7.8036, -39.2314], [-5.221, -39.6578], [-2.6161, -39.9144], [0, -40]]);
+  // The ink, engraved 2 into the top.
+  translate([0, 0, 4])
+  linear_extrude(height = 3)
+    union() {
+      polygon([[-13.6078, 6.0148], [-13.2171, 6.0533], [-12.8298, 6.1173], [-12.8298, 6.1172], [-12.4477, 6.2063], [-12.0721, 6.3203], [-11.7046, 6.4586], [-11.3472, 6.6206], [-11.0011, 6.8055], [-10.6677, 7.0129], [-10.3487, 7.2414], [-10.0453, 7.4905], [-9.7589, 7.7588], [-9.4905, 8.0453], [-9.2415, 8.3486], [-9.0129, 8.6677], [-8.8056, 9.0009], [-8.6206, 9.3472], [-8.4586, 9.7046], [-8.3203, 10.072], [-8.2063, 10.4476], [-8.1172, 10.8298], [-8.1173, 10.8298], [-8.0533, 11.217], [-8.0148, 11.6077], [-8.002, 11.9999], [-8.0148, 12.3922], [-8.0533, 12.7829], [-8.1173, 13.1702], [-8.1172, 13.1702], [-8.2063, 13.5523], [-8.3203, 13.9279], [-8.4586, 14.2954], [-8.6206, 14.6528], [-8.8055, 14.9989], [-9.0128, 15.3322], [-9.2414, 15.6513], [-9.4905, 15.9547], [-9.7588, 16.2411], [-10.0453, 16.5095], [-10.3486, 16.7585], [-10.6677, 16.9871], [-11.0009, 17.1944], [-11.3472, 17.3794], [-11.7046, 17.5414], [-12.0721, 17.6797], [-12.4477, 17.7937], [-12.8298, 17.8828], [-12.8298, 17.8827], [-13.2171, 17.9467], [-13.6078, 17.9852], [-14, 17.998], [-14.3922, 17.9852], [-14.7829, 17.9467], [-15.1702, 17.8827], [-15.1702, 17.8828], [-15.5523, 17.7937], [-15.9279, 17.6797], [-16.2954, 17.5414], [-16.6528, 17.3794], [-16.9991, 17.1944], [-17.3323, 16.9871], [-17.6514, 16.7585], [-17.9547, 16.5095], [-18.2412, 16.2411], [-18.5095, 15.9547], [-18.7586, 15.6513], [-18.9872, 15.3322], [-19.1945, 14.9989], [-19.3794, 14.6528], [-19.5414, 14.2954], [-19.6797, 13.9279], [-19.7937, 13.5523], [-19.8828, 13.1702], [-19.8827, 13.1702], [-19.9467, 12.7829], [-19.9852, 12.3922], [-19.998, 12.0001], [-19.9852, 11.6078], [-19.9467, 11.2171], [-19.8827, 10.8298], [-19.8828, 10.8298], [-19.7937, 10.4477], [-19.6797, 10.0721], [-19.5414, 9.7046], [-19.3794, 9.3472], [-19.1945, 9.0011], [-18.9872, 8.6678], [-18.7586, 8.3487], [-18.5095, 8.0453], [-18.2412, 7.7589], [-17.9547, 7.4905], [-17.6514, 7.2415], [-17.3323, 7.0129], [-16.9991, 6.8056], [-16.6528, 6.6206], [-16.2954, 6.4586], [-15.9279, 6.3203], [-15.5523, 6.2063], [-15.1702, 6.1172], [-15.1702, 6.1173], [-14.7829, 6.0533], [-14.3922, 6.0148], [-14, 6.002]]);
+      polygon([[14.3922, 6.0148], [14.7829, 6.0533], [15.1702, 6.1173], [15.1702, 6.1172], [15.5523, 6.2063], [15.9279, 6.3203], [16.2954, 6.4586], [16.6528, 6.6206], [16.9989, 6.8055], [17.3323, 7.0129], [17.6513, 7.2414], [17.9547, 7.4905], [18.2411, 7.7588], [18.5095, 8.0453], [18.7585, 8.3486], [18.9871, 8.6677], [19.1944, 9.0009], [19.3794, 9.3472], [19.5414, 9.7046], [19.6797, 10.072], [19.7937, 10.4476], [19.8828, 10.8298], [19.8827, 10.8298], [19.9467, 11.217], [19.9852, 11.6077], [19.998, 11.9999], [19.9852, 12.3922], [19.9467, 12.7829], [19.8827, 13.1702], [19.8828, 13.1702], [19.7937, 13.5523], [19.6797, 13.9279], [19.5414, 14.2954], [19.3794, 14.6528], [19.1945, 14.9989], [18.9872, 15.3322], [18.7586, 15.6513], [18.5095, 15.9547], [18.2412, 16.2411], [17.9547, 16.5095], [17.6514, 16.7585], [17.3323, 16.9871], [16.9991, 17.1944], [16.6528, 17.3794], [16.2954, 17.5414], [15.9279, 17.6797], [15.5523, 17.7937], [15.1702, 17.8828], [15.1702, 17.8827], [14.7829, 17.9467], [14.3922, 17.9852], [14, 17.998], [13.6078, 17.9852], [13.2171, 17.9467], [12.8298, 17.8827], [12.8298, 17.8828], [12.4477, 17.7937], [12.0721, 17.6797], [11.7046, 17.5414], [11.3472, 17.3794], [11.0009, 17.1944], [10.6677, 16.9871], [10.3486, 16.7585], [10.0453, 16.5095], [9.7588, 16.2411], [9.4905, 15.9547], [9.2414, 15.6513], [9.0128, 15.3322], [8.8055, 14.9989], [8.6206, 14.6528], [8.4586, 14.2954], [8.3203, 13.9279], [8.2063, 13.5523], [8.1172, 13.1702], [8.1173, 13.1702], [8.0533, 12.7829], [8.0148, 12.3922], [8.002, 12.0001], [8.0148, 11.6078], [8.0533, 11.2171], [8.1173, 10.8298], [8.1172, 10.8298], [8.2063, 10.4477], [8.3203, 10.0721], [8.4586, 9.7046], [8.6206, 9.3472], [8.8055, 9.0011], [9.0128, 8.6678], [9.2414, 8.3487], [9.4905, 8.0453], [9.7588, 7.7589], [10.0453, 7.4905], [10.3486, 7.2415], [10.6677, 7.0129], [11.0009, 6.8056], [11.3472, 6.6206], [11.7046, 6.4586], [12.0721, 6.3203], [12.4477, 6.2063], [12.8298, 6.1172], [12.8298, 6.1173], [13.2171, 6.0533], [13.6078, 6.0148], [14, 6.002]]);
+      polygon([[0.1961, -24.9916], [3.6302, -24.7129], [3.701, -24.7106], [3.8963, -24.6913], [4.09, -24.6594], [4.09, -24.6595], [4.2809, -24.6149], [4.3162, -24.6042], [7.6959, -23.7789], [7.8836, -23.7219], [8.0674, -23.6527], [11.1984, -22.324], [11.3054, -22.2837], [11.484, -22.2028], [11.6569, -22.1104], [11.8236, -22.0067], [11.8318, -22.0008], [14.8026, -20.1397], [14.962, -20.0256], [15.1137, -19.901], [17.6203, -17.6949], [17.7576, -17.582], [17.9008, -17.4479], [18.035, -17.3046], [20.3995, -14.4441], [20.5137, -14.2846], [20.6173, -14.1181], [20.7098, -13.945], [20.7907, -13.7664], [20.8599, -13.5827], [20.9169, -13.395], [20.9615, -13.204], [20.9614, -13.204], [20.9933, -13.0104], [21.0126, -12.8151], [21.019, -12.6191], [21.0126, -12.423], [20.9933, -12.2277], [20.9614, -12.034], [20.9615, -12.034], [20.9169, -11.8431], [20.8599, -11.6554], [20.7907, -11.4716], [20.7098, -11.293], [20.6174, -11.1201], [20.5138, -10.9535], [20.3996, -10.794], [20.275, -10.6424], [20.1409, -10.4992], [19.9976, -10.365], [19.8461, -10.2405], [19.6866, -10.1263], [19.5201, -10.0227], [19.347, -9.9302], [19.1684, -9.8493], [18.9846, -9.7801], [18.7969, -9.7231], [18.606, -9.6785], [18.606, -9.6786], [18.4123, -9.6467], [18.217, -9.6274], [18.021, -9.621], [17.825, -9.6274], [17.6297, -9.6467], [17.436, -9.6786], [17.436, -9.6785], [17.2451, -9.7231], [17.0574, -9.7801], [16.8736, -9.8493], [16.695, -9.9302], [16.5219, -10.0227], [16.3554, -10.1263], [16.1959, -10.2405], [16.0444, -10.365], [15.9011, -10.4992], [15.767, -10.6424], [13.6307, -13.2268], [11.3621, -15.2235], [8.7748, -16.8443], [5.9861, -18.0278], [3.0275, -18.7502], [0, -18.9959], [-3.0275, -18.7502], [-5.9861, -18.0278], [-8.7748, -16.8443], [-11.3621, -15.2235], [-13.6307, -13.2268], [-15.767, -10.6424], [-15.9011, -10.4992], [-16.0444, -10.365], [-16.1959, -10.2405], [-16.3554, -10.1263], [-16.5219, -10.0227], [-16.695, -9.9302], [-16.8736, -9.8493], [-17.0574, -9.7801], [-17.2451, -9.7231], [-17.436, -9.6785], [-17.436, -9.6786], [-17.6297, -9.6467], [-17.825, -9.6274], [-18.021, -9.621], [-18.217, -9.6274], [-18.4123, -9.6467], [-18.606, -9.6786], [-18.606, -9.6785], [-18.7969, -9.7231], [-18.9846, -9.7801], [-19.1684, -9.8493], [-19.347, -9.9302], [-19.5201, -10.0227], [-19.6866, -10.1263], [-19.8461, -10.2405], [-19.9976, -10.365], [-20.1409, -10.4992], [-20.275, -10.6424], [-20.3996, -10.794], [-20.5138, -10.9535], [-20.6174, -11.1201], [-20.7098, -11.293], [-20.7907, -11.4716], [-20.8599, -11.6554], [-20.9169, -11.8431], [-20.9615, -12.034], [-20.9614, -12.034], [-20.9933, -12.2277], [-21.0126, -12.423], [-21.019, -12.6189], [-21.0126, -12.815], [-20.9933, -13.0103], [-20.9614, -13.204], [-20.9615, -13.204], [-20.9169, -13.3949], [-20.8599, -13.5826], [-20.7907, -13.7664], [-20.7098, -13.945], [-20.6174, -14.1179], [-20.5138, -14.2845], [-20.3996, -14.444], [-18.035, -17.3046], [-17.9009, -17.4478], [-17.7576, -17.582], [-17.6203, -17.6949], [-15.1137, -19.901], [-14.9621, -20.0255], [-14.8026, -20.1397], [-11.8318, -22.0008], [-11.8236, -22.0067], [-11.6571, -22.1103], [-11.484, -22.2028], [-11.3054, -22.2837], [-11.1984, -22.324], [-8.0674, -23.6527], [-7.8836, -23.7219], [-7.6959, -23.7789], [-4.3162, -24.6042], [-4.2809, -24.6149], [-4.09, -24.6595], [-4.09, -24.6594], [-3.8963, -24.6913], [-3.701, -24.7106], [-3.6302, -24.7129], [-0.1961, -24.9916], [0, -24.998]]);
     }
 }
-
-module emoji_badge() {
-    r = diameter / 2;
-    translate([r, r, 0])
-        difference() {
-            cylinder(r = r, h = thickness);
-            translate([0, 0, thickness - depth]) linear_extrude(depth + 1) emoji_marks();
-            if (hang_hole > 0)
-                translate([0, r - hang_edge - hang_hole / 2, -1]) cylinder(d = hang_hole, h = thickness + 2);
-        }
-}
-
-module plate() {
-    c = min(height / 4, 6);
-    translate([c, c]) offset(r = c) square([width - 2 * c, height - 2 * c]);
-}
-
-module word_badge() {
-    difference() {
-        linear_extrude(thickness) plate();
-        translate([0, 0, thickness - depth])
-            linear_extrude(depth + 1)
-                intersection() {
-                    offset(delta = -word_margin) plate();
-                    translate([word_from, 0]) square([width - word_from, height]);
-                    translate([(word_from + width) / 2, height / 2])
-                        text(text, size = text_size, font = font, halign = "center", valign = "center");
-                }
-        if (hang_hole > 0)
-            translate([hang_edge + hang_hole / 2, height / 2, -1]) cylinder(d = hang_hole, h = thickness + 2);
-    }
-}
-
-if (kind == "word") word_badge(); else if (kind == "emoji") emoji_badge(); else face_badge();

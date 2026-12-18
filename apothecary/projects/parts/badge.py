@@ -1,14 +1,28 @@
-"""A badge composed in the page: a round face drawn from circles and strokes, or a word
-in a font, engraved in a plate. The Badge window picks one and types the word; the faces
-and the word are also the part's presets, each its numbers over the part's defaults.
+"""A badge composed in the page: a face, a word or an emoji engraved in a plate. The
+Badge window picks one and types the word; the faces and the word are also the part's
+presets, each its numbers over the part's defaults.
+
+It is built in Python (``geometry``): its fields say one mark on one plate
+(``badge_of``), and ``apothecary/badges`` draws that as closed lines of ink, engraved.
+Its SCAD is what was generated, read and downloaded and not edited:
+``parts/badge/badge.scad`` is that at the defaults, rewritten by ``apothecary parts
+render badge -o parts/badge/badge.scad``. A word's letters are read from the Liberation
+fonts copied in and an emoji's shapes from Noto Emoji, so either is drawn the same
+wherever the part renders.
+
+A badge is drawn as asked. What is wrong with it as drawn is said (``problems``), with
+the fields that would change it and where on the plate it is, and it is still made: an
+eye run into the mouth, ink off the plate or into the hanging hole, a word wider than
+its plate, a line finer than the nozzle. What the router refuses, so a tool does not
+break, stays refused (``cuts``).
 
 A face is made on either machine: printed, or cut on the router -- its eyes and an open
 mouth bored, a smile, a frown, a line or a wink a groove the tool's width, then the face
 cut around from outside (``cuts``), with the end mill the badge names (``tool``), so a
-small face is cut with a small tool. A word is printed alone: OpenSCAD draws it in a
-font's outlines, which the router's one end mill cannot follow, so its toolpath is
-refused, saying so. The fonts offered are the Liberation family, which OpenSCAD's own
-manual says it includes, so a word draws the same wherever the part renders.
+small face is cut with a small tool. A word is printed alone: its toolpath is refused,
+saying so. An emoji is cut as its edges, the tool following each closed line of it, then
+the plate cut around; the lines are the tool's width, so a tool that is wide for the
+emoji closes its detail.
 
 A badge is made at any size from a charm to a sign. ``sized`` gives the numbers that go
 with a face's diameter: the widest end mill its eyes take, a plate and an engraving in
@@ -16,83 +30,48 @@ proportion, a hole to hang it by, and a skin left under a small face so the rout
 not throw it when it is cut free. ``SIZES`` names four of them, which the Badge window
 offers.
 
-Its SCAD places every hole and stroke as ``eyes_at``, ``mouth_at`` and ``strokes`` here
-do, as shares of the face's radius, so what is cut is what is drawn.
-
-An emoji is the third kind: any one emoji of Noto Emoji, on a face's round plate
-(``apothecary/emoji_outline.py``). Its shapes are read from the font here and handed to
-the SCAD as points, so it is printed as the emoji's shape engraved. The router cuts it as
-the emoji's edges, the tool following each closed line of it, then the plate cut around.
-The lines are the tool's width, so a tool that is wide for the emoji closes its detail.
+Every eye, mouth and stroke is placed by ``eyes_at``, ``mouth_at`` and ``strokes``
+(``apothecary/badges/faces.py``), as shares of the face's radius, for the ink and for
+the cuts alike, so what is cut is what is drawn.
 """
 
 from __future__ import annotations
 
-import math
 from pathlib import Path
-from typing import Dict, List, Literal, Mapping, Optional, Set, Tuple
+from typing import Any, Dict, List, Literal, Mapping, Optional, Set, Tuple
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from apothecary import emoji_outline
-from apothecary.models import BoundingBox3D, Color, PrintSettings, Vector3D
+from apothecary.badges import Badge, Emoji, Face, Plate, Problem, Word, mesh_problems
+from apothecary.badges.faces import (  # noqa: F401  (the face's shares, said here too)
+    ARC,
+    ARC_SEGMENTS,
+    EYE,
+    EYE_OUT,
+    EYE_UP,
+    FACE_WORDS,
+    FACES,
+    FROWN_DOWN,
+    LINE_DOWN,
+    LINE_HALF,
+    MOUTH,
+    MOUTH_DOWN,
+    eyes_at,
+    mouth_at,
+    strokes,
+)
+from apothecary.badges.marks import FaceName, FontName
+from apothecary.badges.plates import HANG_EDGE, hang_edge  # noqa: F401
+from apothecary.badges.words import FONTS  # noqa: F401
+from apothecary.core import OpenSCADObject
+from apothecary.models import BoundingBox3D, Color, PrintSettings
 
 from .base import BasePart, Preset
 from .skeleton import ROOT
 
 MM = {"unit": "mm"}
 
-# Each face, and the emoji it is drawn after.
-FACES: Dict[str, str] = {
-    "open": "😮",
-    "smile": "🙂",
-    "neutral": "😐",
-    "wink": "😉",
-    "frown": "🙁",
-    "grin": "😀",
-}
-# What each face is, as its preset says it.
-FACE_WORDS: Dict[str, str] = {
-    "open": "a face with its mouth open",
-    "smile": "a smiling face",
-    "neutral": "a face with a straight mouth",
-    "wink": "a winking face",
-    "frown": "a frowning face",
-    "grin": "a grinning face",
-}
-Face = Literal["open", "smile", "neutral", "wink", "frown", "grin"]
-# The fonts a word is drawn in: OpenSCAD's own, its Liberation family, as fontconfig names them.
-FONTS = (
-    "Liberation Sans:style=Bold",
-    "Liberation Sans",
-    "Liberation Serif:style=Bold",
-    "Liberation Serif:style=Italic",
-    "Liberation Mono:style=Bold",
-)
-Font = Literal[
-    "Liberation Sans:style=Bold",
-    "Liberation Sans",
-    "Liberation Serif:style=Bold",
-    "Liberation Serif:style=Italic",
-    "Liberation Mono:style=Bold",
-]
-
-# Where the eyes and the mouth stand, as shares of the face's radius from its centre, as
-# the SCAD places them: each eye out and up, an open mouth down; the eye's and the open
-# mouth's diameters; the smile's arc, about the centre, and the frown's, below it.
-EYE_OUT, EYE_UP, EYE = 0.35, 0.3, 0.3
-MOUTH_DOWN, MOUTH = 0.4, 0.5
-ARC, ARC_SEGMENTS = 0.55, 12
-FROWN_DOWN = 0.95
-LINE_HALF, LINE_DOWN = 0.3, 0.4
-# What a word keeps clear of its plate's edge, in millimetres, and the share of a low
-# plate's height it keeps where that is less.
-WORD_MARGIN = 3.0
-WORD_MARGIN_SHARE = 6
-# A hanging hole: how far its edge is in from the plate's, at least, and what it keeps
-# clear of a face's eyes.
-HANG_EDGE = 1.0
-HANG_CLEAR = 0.2
 # An emoji, across, as a share of its plate's diameter.
 EMOJI = 0.62
 # The end mills a face is sized for, widest first, and the faces the Badge window offers
@@ -101,19 +80,15 @@ TOOLS = (6.0, 3.0, 2.0, 1.0)
 SIZES: Dict[str, float] = {"tiny": 12.0, "small": 20.0, "medium": 40.0, "large": 80.0}
 
 
-def word_margin(height: float) -> float:
-    """What a word keeps clear of its plate's edge: ``WORD_MARGIN``, or less on a low plate."""
-    return min(WORD_MARGIN, height / WORD_MARGIN_SHARE)
-
-
-def hang_edge(hole: float) -> float:
-    """How far a hanging hole's edge is in from the plate's: as far as its own radius."""
-    return max(HANG_EDGE, hole / 2)
-
-
 def hang_at(radius: float, hole: float) -> Tuple[float, float]:
     """A face's hanging hole's centre, from the face's centre: at the top, over the eyes."""
     return (0.0, round(radius - hang_edge(hole) - hole / 2, 3))
+
+
+def word_from(hole: float) -> float:
+    """Where a word's letters begin along its plate: past the hanging hole, where there
+    is one, and its edge's room on each side of it."""
+    return 2 * hang_edge(hole) + hole if hole else 0.0
 
 
 def sized(diameter: float) -> Dict[str, float]:
@@ -140,65 +115,24 @@ def sized(diameter: float) -> Dict[str, float]:
     }
 
 
-def eyes_at(radius: float, face: str) -> Tuple[Tuple[float, float], ...]:
-    """The centres of the eyes bored, from the face's centre: both, or the left alone
-    where the right is winking (a stroke)."""
-    left, right = (-EYE_OUT * radius, EYE_UP * radius), (EYE_OUT * radius, EYE_UP * radius)
-    return (left,) if face == "wink" else (left, right)
-
-
-def mouth_at(radius: float) -> Tuple[float, float]:
-    """An open mouth's centre, from the face's centre."""
-    return (0.0, -MOUTH_DOWN * radius)
-
-
-def _arc(cy: float, r: float, start: float, end: float) -> List[Tuple[float, float]]:
-    return [
-        (
-            round(r * math.cos(math.radians(start + (end - start) * k / ARC_SEGMENTS)), 3),
-            round(cy + r * math.sin(math.radians(start + (end - start) * k / ARC_SEGMENTS)), 3),
-        )
-        for k in range(ARC_SEGMENTS + 1)
-    ]
-
-
-def strokes(radius: float, face: str) -> List[List[Tuple[float, float]]]:
-    """Each stroke of the face, the points its centre line runs through, from the face's
-    centre: the mouth's, and a winking eye's. An open face has none."""
-    r = ARC * radius
-    out: List[List[Tuple[float, float]]] = []
-    if face in ("smile", "wink"):
-        out.append(_arc(0.0, r, 215, 325))
-    elif face == "grin":
-        arc = _arc(0.0, r, 200, 340)
-        out.append([*arc, arc[0]])  # the arc closed by its chord: a mouth open wide
-    elif face == "frown":
-        out.append(_arc(-FROWN_DOWN * radius, r, 55, 125))
-    elif face == "neutral":
-        out.append(
-            [(-LINE_HALF * radius, -LINE_DOWN * radius), (LINE_HALF * radius, -LINE_DOWN * radius)]
-        )
-    if face == "wink":
-        half = EYE * radius / 2
-        x, y = EYE_OUT * radius, EYE_UP * radius
-        out.append([(round(x - half, 3), round(y, 3)), (round(x + half, 3), round(y, 3))])
-    return out
-
-
 class Params(BaseModel):
-    """The badge, each field the SCAD's variable of the same name."""
+    """The badge: one mark on one plate, and what the router cuts it with."""
 
     kind: Literal["face", "word", "emoji"] = Field(
         "face", description="A face, a word, or an emoji"
     )
-    face: Face = Field("smile", description="The face, drawn after its emoji")
+    face: FaceName = Field("smile", description="The face, drawn after its emoji")
     emoji: str = Field(
-        "🤖", min_length=1, max_length=4, description="The emoji, on an emoji's round plate"
+        "🤖",
+        min_length=1,
+        max_length=4,
+        description="The emoji, on an emoji's round plate",
+        examples=["🚀"],
     )
     text: str = Field(
         "HELLO", min_length=1, max_length=24, description="The word, on a word's plate"
     )
-    font: Font = Field("Liberation Sans:style=Bold", description="The word's font")
+    font: FontName = Field("Liberation Sans:style=Bold", description="The word's font")
     diameter: float = Field(
         80.0, ge=10, le=200, description="The face, across", json_schema_extra=MM
     )
@@ -257,6 +191,22 @@ class Params(BaseModel):
         description="Stock beyond the face on every side (the router's)",
         json_schema_extra=MM,
     )
+    heavy_stroke: float = Field(
+        0.15,
+        ge=0,
+        le=1,
+        description="A face's strokes are said to be heavy past this share of the face "
+        "across: an eye's width as it starts, 0 for never",
+        examples=[0.05],
+    )
+    heavy_gap: float = Field(
+        1.0,
+        ge=0,
+        le=5,
+        description="Two parts of a face are said to be crowded closer than this many "
+        "strokes: 0 for never",
+        examples=[3.0],
+    )
 
     @field_validator("text")
     @classmethod
@@ -290,43 +240,16 @@ class Params(BaseModel):
             )
         return self
 
-    @model_validator(mode="after")
-    def _the_hanging_hole_clear_of_what_is_drawn(self) -> "Params":
-        hole = self.hang_hole
-        if not hole:
-            return self
-        if self.kind == "emoji":
-            r = self.diameter / 2
-            if hang_at(r, hole)[1] - hole / 2 < EMOJI * r + HANG_CLEAR:
-                raise ValueError(
-                    f"a {hole:g} mm hanging hole reaches the emoji on a {self.diameter:g} mm "
-                    "plate: a smaller hole, or a wider plate"
-                )
-        elif self.kind == "face":
-            r = self.diameter / 2
-            low = hang_at(r, hole)[1] - hole / 2
-            eyes = (EYE_UP + EYE / 2) * r + HANG_CLEAR
-            if low < eyes:
-                most = r - eyes - hang_edge(hole) if hole / 2 <= HANG_EDGE else (r - eyes) / 1.5
-                raise ValueError(
-                    f"a {hole:g} mm hanging hole reaches the eyes of a {self.diameter:g} mm "
-                    f"face: a hole of {max(most, 0):.1f} mm or less, or a wider face"
-                )
-        elif 2 * hang_edge(hole) + hole > min(self.height, self.width / 2):
-            raise ValueError(
-                f"a {hole:g} mm hanging hole does not fit a plate {self.width:g} by "
-                f"{self.height:g} mm: a smaller hole, or a larger plate"
-            )
-        return self
-
 
 # Which fields apply to which kind (``BadgePart.applies``): what Parameters shows. A face
 # and an emoji are cut on the router as well as printed, so each has the toolpath's
 # three; a word is printed alone.
 OF_EVERY_KIND: Tuple[str, ...] = ("kind", "thickness", "depth", "hang_hole")
 OF_A_CUT: Tuple[str, ...] = ("tool", "skin", "stock_margin")
+# What is said of a face's strokes, each a number a person sets.
+OF_A_STROKE: Tuple[str, ...] = ("heavy_stroke", "heavy_gap")
 OF_KIND: Dict[str, Tuple[str, ...]] = {
-    "face": ("face", "diameter", "stroke", *OF_A_CUT),
+    "face": ("face", "diameter", "stroke", *OF_A_CUT, *OF_A_STROKE),
     "emoji": ("emoji", "diameter", *OF_A_CUT),
     "word": ("text", "font", "width", "height", "text_size"),
 }
@@ -353,20 +276,105 @@ class Refused(ValueError):
     """A badge the router does not cut, saying why."""
 
 
+def badge_of(p: Params) -> Badge:
+    """The badge the fields say: one mark on one plate. A face is as wide as its round
+    plate; an emoji is ``EMOJI`` of its round plate across; a word stands in the middle
+    of what its plate has right of the hanging hole."""
+    if p.kind == "word":
+        return Badge(
+            plate=Plate.rounded(p.width, p.height, p.thickness, p.hang_hole),
+            marks=[
+                Word(
+                    text=p.text,
+                    font=p.font,
+                    size=p.text_size,
+                    at=(word_from(p.hang_hole) / 2, 0.0),
+                )
+            ],
+            depth=p.depth,
+        )
+    plate = Plate.round(p.diameter, p.thickness, p.hang_hole)
+    if p.kind == "emoji":
+        return Badge(
+            plate=plate, marks=[Emoji(emoji=p.emoji, size=EMOJI * p.diameter)], depth=p.depth
+        )
+    return Badge(
+        plate=plate, marks=[Face(face=p.face, size=p.diameter, stroke=p.stroke)], depth=p.depth
+    )
+
+
+# The part's field for each of a badge's own numbers (``Problem.fields``), by kind: a
+# face and an emoji are sized by their plate's diameter, a word by its letters.
+_FIELD: Dict[str, Dict[str, str]] = {
+    "face": {
+        "marks.0.size": "diameter",
+        "marks.0.stroke": "stroke",
+        "plate.width": "diameter",
+        "plate.height": "diameter",
+    },
+    "emoji": {"marks.0.size": "diameter", "plate.width": "diameter", "plate.height": "diameter"},
+    "word": {
+        "marks.0.size": "text_size",
+        "marks.0.text": "text",
+        "marks.0.font": "font",
+        "plate.width": "width",
+        "plate.height": "height",
+    },
+}
+_FIELD_OF_ANY = {"plate.hang_hole": "hang_hole", "plate.thickness": "thickness", "depth": "depth"}
+
+
 class BadgePart(BasePart):
-    """A face or a word engraved in a plate, printed, or a face cut on the router."""
+    """A face, a word or an emoji engraved in a plate: printed, or a face or an emoji cut
+    on the router."""
+
+    def geometry(self, params: Mapping[str, Any]) -> OpenSCADObject:
+        return badge_of(Params(**params)).geometry()
 
     def applies(self, params: Optional[Mapping[str, object]] = None) -> Set[str]:
         """The fields of the kind chosen, and those every kind has (``OF_KIND``)."""
         return {*OF_EVERY_KIND, *OF_KIND[Params(**(params or {})).kind]}
 
     def get_bounds(self, params: Optional[Dict] = None) -> BoundingBox3D:
+        return badge_of(Params(**(params or {}))).bounds()
+
+    def problems(
+        self,
+        params: Optional[Mapping[str, Any]] = None,
+        nozzle: Optional[float] = None,
+        mesh=None,
+        bed: Optional[Tuple[float, float]] = None,
+    ) -> List[Problem]:
+        """What is wrong with the badge as drawn at ``params``, each naming the part's
+        own fields: read from its ink, for the nozzle that prints it (``nozzle``, across;
+        the part's own where none is named) and the end mill it names (``tool``). With
+        ``mesh``, the triangles it rendered to, what is wrong with that too."""
         p = Params(**(params or {}))
-        x, y = (p.width, p.height) if p.kind == "word" else (p.diameter, p.diameter)
-        return BoundingBox3D(
-            min_point=Vector3D(x=0.0, y=0.0, z=0.0),
-            max_point=Vector3D(x=x, y=y, z=p.thickness),
+        bore = nozzle or (self.print_settings.nozzle_diameter if self.print_settings else None)
+        names = {**_FIELD[p.kind], **_FIELD_OF_ANY, "tool": "tool"}
+        found = badge_of(p).problems(
+            nozzle=bore, tool=p.tool, heavy_stroke=p.heavy_stroke, heavy_gap=p.heavy_gap
         )
+        if mesh is not None:
+            found = [*found, *mesh_problems(mesh)]
+        box = self.get_bounds(p.model_dump()).max_point
+        if bed is not None and (box.x > bed[0] + 1e-6 or box.y > bed[1] + 1e-6):
+            found.append(
+                Problem(
+                    kind="off_bed",
+                    says=f"the plate is {box.x:g} by {box.y:g} mm, larger than the "
+                    f"{bed[0]:g} by {bed[1]:g} mm it is made on",
+                    fields=["plate.width", "plate.height"],
+                )
+            )
+        return [
+            problem.model_copy(
+                update={
+                    "fields": list(dict.fromkeys(names[f] for f in problem.fields if f in names))
+                }
+            )
+            for problem in found
+        ]
 
     def cuts(self, params: Optional[Mapping[str, object]] = None):
         """A face from its stock: the face's square plus its margin on every side, the work
@@ -489,34 +497,22 @@ class BadgePart(BasePart):
             step_down=min(2.0, tool.diameter / 2),
         )
 
-    def scad_overrides(self, params: Mapping[str, object]) -> Dict[str, object]:
-        """The params, and for an emoji its shapes as the SCAD draws them, about the
-        plate's centre: its lines by the way round each is drawn, and the layers that
-        say what is ink (``emoji_outline.Filled``)."""
-        out = dict(params)
-        p = Params(**params)
-        if p.kind == "emoji":
-            filled = emoji_outline.Filled(p.emoji, EMOJI * p.diameter)
-            out["emoji_one_way"] = [[list(pt) for pt in line] for line in filled.one_way]
-            out["emoji_other_way"] = [[list(pt) for pt in line] for line in filled.other_way]
-            out["emoji_layers"] = [[a, b] for a, b in filled.layers]
-        return out
-
 
 def emoji_lines(p: Params) -> List[List[Tuple[float, float]]]:
-    """The emoji's closed lines on its plate, about the plate's centre: the emoji
-    ``EMOJI`` of the plate's diameter across."""
-    return emoji_outline.contours(p.emoji, EMOJI * p.diameter)
+    """The emoji's closed lines on its plate, about the plate's centre, each ending
+    where it began: the emoji ``EMOJI`` of the plate's diameter across."""
+    return Emoji(emoji=p.emoji, size=EMOJI * p.diameter).lines()
 
 
 def create(root: Path) -> BasePart:
     return BadgePart(
         name="badge",
         source_file=root / "parts" / "badge" / "badge.scad",
-        description="A face or a word engraved in a plate: printed, or a face cut on the router",
+        description="A face, a word or an emoji engraved in a plate: printed, or a face or an "
+        "emoji cut on the router (Python parametric)",
         params_model=Params,
         category="misc",
-        tags=["badge", "emoji", "text", "router", "cnc"],
+        tags=["badge", "emoji", "text", "router", "cnc", "python"],
         readme_path=root / "parts" / "badge" / "README.md",
         preview_color=Color.from_hex("#f2c230"),
         # printer_1's nozzle and layers; three lines to a wall.
@@ -524,6 +520,8 @@ def create(root: Path) -> BasePart:
             nozzle_diameter=0.4, layer_height=0.2, wall_thickness=1.2, tolerance=0.2
         ),
         presets=PRESETS,
+        # Drawn by apothecary/badges from the fonts copied in.
+        built_from=("badges", "emoji_outline.py", "fonts"),
     )
 
 
