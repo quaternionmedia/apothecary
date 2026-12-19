@@ -1585,17 +1585,27 @@ making the variant the part's source takes, as the server words it:
 **A part in a submodule** (gridfinity) is saved as its **overlay**. The submodule is
 never touched, and an edit of the upstream file itself is refused.
 
+**A part built by Python geometry** (`badge_set`, the snowplow) is saved as a **numbers
+variant**: its numbers alone, every value of its Parameters as staged, in
+`<stem>.variant.json` on the variant's ref. Its SCAD is generated from them and is not
+saved. The editor keeps its *as* box and Save, and Ctrl+S saves too. A merge of the
+variant adds that file, which nothing reads: the part is still drawn at its own
+defaults. Part › Save comes last in the part's ring, after Presets and Adapter, where
+the ring has room for it.
+
 ### The Variants window
 
 The part's **Variants** window lists every saved variant, newest first, each with
-whether HEAD holds it. Choosing a variant's name in the list draws it, as Draw does.
+whether HEAD holds it. Choosing a variant's name in the list draws it, as Draw does. A
+numbers variant is marked **numbers**, and its numbers are those that differ from the
+part's defaults.
 
 **Part › Variants** › a saved variant's name opens a ring of what can be done to it.
 Each cell is also a button of the variant's row, under **⋯**.
 
 | Cell | Does |
 |---|---|
-| **Draw** | Loads the variant: its SCAD into the editor with its values in it, checked and drawn. A variant whose values are in a `.variant.json` and not its text has them written in when it is read |
+| **Draw** | Loads the variant: its SCAD into the editor with its values in it, checked and drawn. A variant whose values are in a `.variant.json` and not its text has them written in when it is read. A numbers variant has its numbers staged over the part's defaults and applied, and the SCAD they generate shown |
 | **Rename**, **Duplicate** | Under the name typed in its row's box |
 | **Saves** | Each save, newest first. An earlier save's **Restore** restores it as a new save, and the history keeps what came between |
 | **Compare** | Draws the variant beside another, overlaid or side by side: what is drawn, the part's own, or another saved variant. It gives each one's measured size, every number that differs and what the SCAD changes |
@@ -1613,8 +1623,8 @@ Choosing a piece opens its drawer in **Feedback**
 
 ### What has no editor
 
-- A part built by Python geometry shows the SCAD its geometry generates, read only, and
-  has no Save.
+- A part built by Python geometry shows the SCAD its geometry generates, read only. Its
+  Save keeps its numbers, as a numbers variant.
 - A made piece shows its few lines, read only.
 - A camera has none.
 

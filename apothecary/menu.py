@@ -1397,10 +1397,10 @@ def _panels(
             label=labels["characters"],
             group=PANEL_GROUPS.get("characters"),
             children=[
+                Option(id="panel:characters:open", label="Open", action="panel:toggle:characters"),
                 Option(
-                    id="panel:characters:open", label="Open", action="panel:toggle:characters"
+                    id="part:characters:before", label="‹ Page", action="part:characters:before"
                 ),
-                Option(id="part:characters:before", label="‹ Page", action="part:characters:before"),
                 Option(id="part:characters:after", label="Page ›", action="part:characters:after"),
                 Option(id="part:characters:mark", label="★ Mark", action="part:characters:mark"),
             ],
@@ -2366,7 +2366,8 @@ def _feedback() -> Option:
     """Part › View › Feedback: the part's cabinet in Part › Feedback, a drawer for each
     piece made of it (apothecary/cabinet.py), then what is done to the piece chosen there
     (widgets/feedback.js): Measure files what is read or seen, Note a note, and Take turn
-    and Undo turn the turn it makes in its printer's next slices. Try again, on a print
+    and Undo turn the turn it makes in its printer's next slices, and New variant copies the
+    saved variant drawn under a new name to compose next. Try again, on a print
     that stopped, slices the piece again: Probe first, Brim or Raft chosen."""
     return Option(
         id="feedback",
@@ -2377,6 +2378,7 @@ def _feedback() -> Option:
             Option(id="feedback:note", label="Note", action="feedback:note"),
             Option(id="feedback:tune-apply", label="Take turn", action="feedback:tune-apply"),
             Option(id="feedback:tune-undo", label="Undo turn", action="feedback:tune-undo"),
+            Option(id="feedback:another", label="New variant", action="feedback:another"),
             Option(
                 id="feedback:try",
                 label="Try again",
@@ -3140,9 +3142,10 @@ def _node_ring(
         verbs.append(Option(id="part:revert", label="Revert", action="part:revert"))
         # Its SCAD, edited in Selected's editor: Save, a variant in git under the name
         # the editor shows; Variants, the saved ones, choosing one draws it. Told
-        # by the server (``picture.part``); a part built by Python has no Save and
-        # no Variants, and a part with none saved has no Variants. After Revert,
-        # so the loop's cells keep their seats: eight at the most.
+        # by the server (``picture.part``); a part with none saved has no Variants.
+        # After Revert, so the loop's cells keep their seats: eight at the most. A
+        # part built by Python saves its numbers alone, and its Save and Variants
+        # come last, where the ring has room after its Presets and Adapter.
         part_of_the_folder = bool(node.part_ref and not camera and not made)
         seen = picture.part if part_of_the_folder else None
         if seen is not None and seen.editable:
@@ -3209,8 +3212,7 @@ def _node_ring(
             if chosen is not None:
                 verbs.append(chosen)
         # A part's presets and, on an end, the adapter between it and an end kept: after
-        # the rest, where the ring has room (a part built by Python has no Save or
-        # Variants), so no cell above moves.
+        # the rest, where the ring has room, so no cell above moves.
         if seen is not None and seen.presets and len(verbs) < MOST_OPTIONS:
             verbs.append(
                 Option(
@@ -3236,6 +3238,11 @@ def _node_ring(
             )
         if seen is not None and seen.end and len(verbs) < MOST_OPTIONS:
             verbs.append(Option(id="part:adapter", label="Adapter", action="part:adapter"))
+        if seen is not None and not seen.editable and len(verbs) < MOST_OPTIONS:
+            verbs.append(Option(id="part:save", label="Save", action="part:save"))
+            chosen = _variants_group(seen.variants, seen.deleted)
+            if chosen is not None and len(verbs) < MOST_OPTIONS:
+                verbs.append(chosen)
         options.append(Option(id="part", label="Part", group="Part", children=verbs))
     # A made piece with a printer pinned in its site to print it on: Print,
     # appended after Part so no cell above moves. A piece with nowhere to be

@@ -16,8 +16,9 @@
  * Save keeps the variant under, and Save. Made big, the editor is its window
  * maximised, the page's (panels.js): Escape in it asks the page to put the window
  * back (onEscape, true when it did). A part whose SCAD is not its
- * own source (its geometry is Python, or a made piece's few lines) is read-only,
- * and has no name and no Save. The part's variants saved in git are listed in its
+ * own source (its geometry is Python, or a made piece's few lines) is read-only;
+ * a made piece's has no name and no Save, and a part built by Python keeps its
+ * name and Save (saves), which keep its numbers alone. The part's variants saved in git are listed in its
  * Variants window, the page's, drawn by the markup functions below.
  *
  * OpenSCAD's own keys work inside it, and only there: F5 checks and draws
@@ -37,7 +38,7 @@
  * Apply is pressed; what a person types here is checked and drawn once it reads.
  *
  * mountScadEditor(slot, options) renders into slot and resolves to the editor:
- *   options: { text, readOnly, editable, name, onChange(text, { staged }), onSave(),
+ *   options: { text, readOnly, editable, saves, name, onChange(text, { staged }), onSave(),
  *              onEscape(), onCheck(), onApply(), onName(name), shownAs }
  *   editor:  { root, text(), setText(text), writeValues(values, { join }),
  *              replaceText(text), undo(), redo(), canUndo(), canRedo(),
@@ -195,7 +196,8 @@ export function variantChoices(list, { chosen = null } = {}) {
         const head = v.merged
             ? `<span class="in-head" title="HEAD already holds it: merged">in HEAD</span>`
             : `<span class="not-in-head" title="${esc(mergeSaid(v))}">not merged</span>`;
-        const overlay = v.kind === "overlay" ? `<span class="saved-kind" title="Saved as ${esc(v.scad_path)}: it includes ${esc(v.upstream || "the upstream SCAD")} and sets its values; the submodule is never touched">overlay</span>` : "";
+        const overlay = v.kind === "overlay" ? `<span class="saved-kind" title="Saved as ${esc(v.scad_path)}: it includes ${esc(v.upstream || "the upstream SCAD")} and sets its values; the submodule is never touched">overlay</span>`
+            : v.kind === "numbers" ? `<span class="saved-kind" title="Its numbers alone, kept beside ${esc(v.scad_path)}: the part's geometry is Python, so its SCAD is generated from them">numbers</span>` : "";
         const changes = v.diff !== null && v.diff !== undefined
             ? `<details class="variant-diff"><summary>what it changes</summary><pre>${v.diff ? esc(v.diff) : "nothing: its SCAD is the part's own"}</pre></details>`
             : "";
@@ -281,7 +283,7 @@ export function trashRows(list) {
 // --- the editor --------------------------------------------------------------------
 
 export async function mountScadEditor(slot, options = {}) {
-    const { text = "", readOnly = false, editable = !readOnly, name = "", shownAs = null } = options;
+    const { text = "", readOnly = false, editable = !readOnly, saves = editable, name = "", shownAs = null } = options;
     // What the page is told, through one object it can point elsewhere (rebind).
     const on = {};
     for (const key of ["onChange", "onSave", "onEscape", "onCheck", "onApply", "onName"]) on[key] = options[key];
@@ -291,7 +293,8 @@ export async function mountScadEditor(slot, options = {}) {
     const nameBox = root.querySelector("#scad-name");
     const saveBtn = root.querySelector("#scad-save");
     nameBox.value = name;
-    for (const el of [nameBox.parentElement, saveBtn]) el.hidden = !editable;
+    for (const el of [nameBox.parentElement, saveBtn]) el.hidden = !saves;
+    if (saves && !editable) saveBtn.title = "Save: the numbers staged, alone, committed to this part's own ref in git under the name beside it; its SCAD is generated from them. Nothing in the checkout changes (Ctrl+S; Part › Save)";
     saveBtn.onclick = () => on.onSave && on.onSave();
     nameBox.oninput = () => on.onName && on.onName(nameBox.value);
     // Escape, with the editor's window maximised, puts the window back: the page

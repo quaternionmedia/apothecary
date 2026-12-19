@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 
+from apothecary.badges_site import create_badges_site
 from apothecary.example_hierarchy import create_example_site
 from apothecary.journeys import JOURNEYS, PUTS, by_id, manifest
 from apothecary.machine_plans import kind_of_part, kinds_that_make
@@ -68,20 +69,25 @@ def test_an_id_a_journey_was_made_of_is_never_a_journey_s_own_again():
 
 def test_the_page_is_taken_to_a_stage_by_verbs_it_has_on_pieces_the_simulated_server_s_site_has():
     """What the tour does to stand on a stage is from the page's own short list, and its
-    subjects are pieces of the site each journey names -- the garage, or the universe,
-    where every part stands -- each the simulated server's, so the tour opens it from
+    subjects are pieces of the site each journey or stage names -- the garage, the
+    universe, where every part stands, or badges -- each the simulated server's, so the tour opens it from
     any other. What a machine makes, its file and its cabinet may name a part no piece
     stands for, where the machine the journey is staged on is of a kind that makes it:
     the router's 😮, chosen under makes as a person chooses it."""
     garage = create_example_site()  # the simulated server's garage
     universe = create_universe_site()  # every part, and every other site, one piece each
-    sites = {garage.name.lower(): garage, UNIVERSE: universe}
+    # The badges site's one set, where a stage of Cut a badge stands (Step.site).
+    sites = {garage.name.lower(): garage, UNIVERSE: universe, "badges": create_badges_site()}
     for journey in JOURNEYS:
         assert journey.site in sites, journey.id
-        pieces = {child.name for child in sites[journey.site].children}
-        machines = [subject for verb, subject in journey.staged_on if verb == "machine"]
-        kinds = {kind_of_part(_part_of(sites[journey.site], m)) for m in machines}
-        for verb, subject in [*journey.staged_on, *(p for s in journey.steps for p in s.puts)]:
+        staged = [(journey.site, put) for put in journey.staged_on]
+        each = [(s.site or journey.site, put) for s in journey.steps for put in s.puts]
+        for site, (verb, subject) in [*staged, *each]:
+            assert site in sites, (journey.id, site)
+            pieces = {child.name for child in sites[site].children}
+            # The machines the journey is staged on, or that this stage's own puts open.
+            machines = [m for at, (v, m) in [*staged, *each] if v == "machine" and at == site]
+            kinds = {kind_of_part(_part_of(sites[site], m)) for m in machines}
             assert verb in PUTS, (journey.id, verb)
             piece, _, what = subject.partition(":")
             if verb == "pin":

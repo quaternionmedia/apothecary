@@ -91,6 +91,9 @@ class Step:
     # name. Journeys are kept small and chained by these, so one does not repeat
     # another's stages.
     hands_to: Tuple[Tuple[str, str], ...] = ()
+    # The site the stage stands in, where it is not its journey's: the page opens it, the
+    # variants the tab drew going with it, and the stage's puts name its pieces.
+    site: str = ""
 
 
 # The verbs of a put. Each takes the page toward a stage as the reader would, and the
@@ -1060,6 +1063,123 @@ DRAWING = Journey(
 )
 
 
+# Cut a badge, a worked example of Cut a part. The badges site's set is one plate whose
+# marks are an emoji ring round a word (parts/badge_set). Its marks are changed in the
+# Badge window, an emoji chosen in Characters, and its numbers saved as a variant. The
+# router's Cut window then makes it as drawn, writes its toolpath and draws it, and the job
+# is sent and followed. What was measured of the piece is kept in its cabinet, and
+# New variant goes back to the first stage on a copy of the variant.
+BADGES = "badges"
+BADGE_CUT = Journey(
+    id="badge-cut",
+    title="Cut",
+    group="Machine",
+    requires="selected",
+    opened_by="the badges site's set, and Cut a part in the Tour box",
+    view={
+        "row": [
+            {"world": True, "size": 62},
+            {
+                "column": [
+                    {"stack": ["badge", "characters", "machine"], "size": 26, "active": "badge"},
+                    {"stack": ["set", "part-variants"], "size": 14, "active": "set"},
+                    {"stack": ["site", "selected", "jobs"], "size": 12, "active": "site"},
+                    {
+                        "stack": ["part-parameters", "part-scad", "part-feedback"],
+                        "size": 20,
+                        "active": "part-parameters",
+                    },
+                    # The Machine stands apart from its Cut window, so that at Send its arm
+                    # and ▶ Cut are both in sight.
+                    {
+                        "stack": ["machine-print", "machine-status"],
+                        "size": 28,
+                        "active": "machine-print",
+                    },
+                ],
+                "size": 38,
+            },
+        ]
+    },
+    name="Cut a badge",
+    example_of="cut",
+    example="a badge",
+    steps=(
+        Step(
+            "compose",
+            "Compose",
+            "Choose a mark in the Set window and change it in the Badge window. Press ☺ to "
+            "choose an emoji in Characters, or type the word. The plate is drawn once the "
+            "controls rest.",
+            forward=("badge", "set"),
+            owns=("badge", "set", "characters"),
+            puts=(("edit", "set"),),
+            site=BADGES,
+            shown_by=("67-several-badges-as-one-part.md", "57-a-badge-composed.md"),
+        ),
+        Step(
+            "save",
+            "Save",
+            "Type the variant's name in the SCAD window and press Save there, or Ctrl+S. Its "
+            "numbers are saved in git and listed in Variants, and what is cut of it is filed "
+            "under it.",
+            forward=("part-scad", "part-variants"),
+            owns=("part-scad", "part-variants", "part-parameters"),
+            puts=(("edit", "set"), ("scad", "set")),
+            site=BADGES,
+        ),
+        Step(
+            "toolpath",
+            "Toolpath",
+            "The router's Cut window has the badge under makes, as it was drawn. Set the "
+            "stock, the depth and the tool, then press Toolpath.",
+            forward=("machine-print",),
+            owns=("machine-print",),
+            puts=(("machine", "cnc_router"), ("makes", "badge_set")),
+            shown_by=("24-a-cut-from-the-card.md#1", "24-a-cut-from-the-card.md#2"),
+        ),
+        Step(
+            "see",
+            "See",
+            "The toolpath is drawn on the table. The preview's slider steps through it a pass "
+            "at a time.",
+            forward=("machine-print",),
+            draws=True,
+            puts=(("machine", "cnc_router"), ("makes", "badge_set"), ("file", "badge_set")),
+            shown_by=("24-a-cut-from-the-card.md#3", "21-a-toolpath-previewed.md"),
+        ),
+        Step(
+            "send",
+            "Send",
+            "Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in "
+            "Jobs.",
+            forward=("machine", "machine-print", "jobs"),
+            owns=("machine",),
+            puts=(("machine", "cnc_router"), ("makes", "badge_set")),
+            shown_by=("24-a-cut-from-the-card.md#5", "24-a-cut-from-the-card.md#6"),
+        ),
+        Step(
+            "watch",
+            "Watch",
+            "Jobs follows the job as it runs, and Status shows the router's state.",
+            forward=("jobs", "machine-status"),
+            owns=("jobs", "machine-status"),
+            puts=(("machine", "cnc_router"),),
+            shown_by=("24-a-cut-from-the-card.md#8",),
+        ),
+        Step(
+            "feedback",
+            "Feedback",
+            "Type what you measured of the badge in Feedback and press Keep. New variant "
+            "saves a copy of the variant under a new name and goes back to Compose.",
+            forward=("part-feedback",),
+            owns=("part-feedback",),
+            puts=(("machine", "cnc_router"), ("feedback", "badge_set")),
+        ),
+    ),
+)
+
+
 # Compose a badge. The badge is a face drawn after its emoji, a word in a font, or an
 # emoji, engraved in a plate (parts/badge). It is composed in the Badge window. The badge's
 # numbers are in Parameters, and it is drawn in the world. ⚒ Print or ⚒ Cut then takes
@@ -1719,6 +1839,7 @@ JOURNEYS: Tuple[Journey, ...] = (
     UPGRADE,
     RETOOL,
     DIAGNOSE,
+    BADGE_CUT,
     COMPOSE,
     JOIN,
 )
@@ -1768,8 +1889,9 @@ def manifest(journeys: Tuple[Journey, ...] = JOURNEYS) -> List[Dict[str, Any]]:
                     "forward": list(s.forward),
                     "owns": list(s.owns),
                     "draws": s.draws,
-                    "puts": [_now(j.site, put) for put in s.puts],
+                    "puts": [_now(s.site or j.site, put) for put in s.puts],
                     "stands_alone": s.stands_alone,
+                    "site": s.site or j.site,
                 }
                 for s in j.steps
             ],

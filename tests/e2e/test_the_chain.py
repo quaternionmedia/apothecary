@@ -239,6 +239,20 @@ PICTURED = {
         "and Read again reads it. Fix is the failure left. The picture is Board. The tour "
         "files no reading and touches no machine.",
     ),
+    "badge-cut": (
+        "see",
+        "Cut a part, a badge: one badge composed, saved, and its toolpath drawn on the table",
+        "A badge is taken from its marks to its cabinet. The badges site opens on its set, "
+        "and the set's editor opens at the numbers the set was kept with. Compose is the "
+        "Badge window, with the Set window to choose a mark and Characters to choose an "
+        "emoji. Save is the set's Variants, where its numbers are saved under a name. Then "
+        "the garage opens, with the variants the tab drew. Toolpath is the router's Cut "
+        "window, with badge_set under makes as it was drawn. See writes its toolpath and "
+        "draws it on the table. Send is the Machine and Jobs, and Watch is Jobs and "
+        "Status. Feedback is badge_set's cabinet, where New variant copies the saved "
+        "variant and goes back to Compose. The picture is See. The tour arms nothing and "
+        "starts nothing.",
+    ),
     "compose": (
         "pick",
         "Compose a badge: a face, a word or an emoji, in the Badge window",
@@ -281,6 +295,15 @@ def simulated(base_url):
     env["APOTHECARY_ORCASLICER"] = str(write_fake_orcaslicer(folder / "their-orcaslicer"))
     env["FAKE_ORCA_LAYERS"], env["FAKE_ORCA_DWELL"] = "6", "20"
     url, proc = start_simulated(folder, env)
+    # The badges site's set kept drawn for the end mill the router starts with, as Keep
+    # here leaves it: Cut a part's badge is refused a toolpath drawn for another tool.
+    kept = httpx.put(
+        f"{url}/sites/badges/nodes/set/built",
+        json={"params": {"made": "plate", "plate": "round", "width": 54, "lay": "ring",
+                         "words": "⭐🌙 ONE", "ring_count": 6, "tool": 6}},
+        timeout=60.0,
+    )  # fmt: skip
+    assert kept.status_code == 200, kept.text
     yield {"url": url, "touched": Path(env["APOTHECARY_TEST_SERIAL_GUARD"])}
     stop(proc)
 
@@ -511,6 +534,16 @@ STANDS = {
     ("diagnose", "on"): lambda page: _says(page, "part-circuit", "apothecary circuit read bench"),
     ("diagnose", "cable"): lambda page: _says(page, "part-circuit", "usb waits for rail-5v"),
     ("diagnose", "fix"): lambda page: _says(page, "part-circuit", "7 of 7 remain."),
+    ("badge-cut", "compose"): lambda page: (
+        _selected("set")(page),
+        _shown(page, "set"),
+    ),
+    ("badge-cut", "save"): lambda page: _shown(page, "part-variants"),
+    ("badge-cut", "toolpath"): lambda page: _says(page, "machine-print", "badge_set"),
+    ("badge-cut", "see"): _path_drawn_on("cnc_router"),
+    ("badge-cut", "send"): lambda page: _shown(page, "jobs"),
+    ("badge-cut", "watch"): lambda page: _shown(page, "machine-status"),
+    ("badge-cut", "feedback"): lambda page: _says(page, "part-feedback", "badge_set"),
     ("compose", "pick"): lambda page: (
         _selected("badge")(page),
         _says(page, "badge", "printed, or cut on the router"),
@@ -589,8 +622,15 @@ DID = {
     "diagnose": [
         "anolex_4060_evo_ultra_2's board in Part › Circuit, as Part › View › Circuit does"
     ],
+    "badge-cut": [
+        "badges opened, where Cut a part, a badge › Compose stands",
+        "set's editor opened, as Part › Edit does",
+        "garage opened, where Cut a part, a badge › Toolpath stands",
+        "badge_set named under makes in cnc_router's Cut window",
+        "badge_set's toolpath written for cnc_router, as Toolpath does",
+    ],
     "compose": [
-        "apothecary opened, where Design a part, a badge stands (garage was open)",
+        "apothecary opened, where Design a part, a badge › Pick stands (garage was open)",
         "badge's editor opened, as Part › Edit does",
     ],
     "join": [
@@ -627,7 +667,9 @@ def test_the_tour_takes_the_page_to_every_stage_of_the_chain(page, simulated, wa
             "printer. A photographed drawing is read into shapes, which stand up as "
             "parts to design. A printer's bed is levelled by shims computed from its "
             "readings. A machine is set up as it is built, its numbers kept for it, and "
-            "upgraded when it changes. Its end mill or its nozzle is changed. Design a part has two worked examples, shown inside "
+            "upgraded when it changes. Its end mill or its nozzle is changed. Cut a part has a worked "
+            "example, a badge composed in the badges site, saved, cut on the router and fed "
+            "back. Design a part has two, shown inside "
             "it in the Tour box: a badge composed in a window, as a face, a word or an emoji, and a "
             "hose, two ends joined by an adapter the server derives between them. Each "
             "journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said "

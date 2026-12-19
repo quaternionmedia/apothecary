@@ -34,6 +34,17 @@ its SCAD has them written into it (``values_in`` says where they are in its
 commit, and the merge advice that a merge of it would not apply them); saved
 or restored again, it is written as text alone and that file goes.
 
+A *numbers variant* is a part whose SCAD its Python geometry generates (the
+snowplow, ``badge_set``; ``drafts.refuse_read_only``), saved as its numbers
+alone (``kind`` "numbers"): its commit's tree changes only
+``<stem>.variant.json`` beside where its SCAD is, holding ``{"params": {...}}``
+-- every value of the part's model, checked as a render's are, so it draws the
+same whatever the part's defaults become. Served, its ``params`` are those
+that differ from the part's defaults now, and its ``scad`` the SCAD its
+geometry generates at them. A merge of it adds that file, which nothing
+reads. Renamed, duplicated, restored, deleted and compared, it is as any
+variant; a piece made at its numbers is listed under it (``save_texts``).
+
 Where a variant's values are kept is a choice with one built answer and one
 stub (``KEPT_IN``): in its text; the part's own description -- its Params
 model or its part.json -- remains a stub, refused, saying what it would do.
@@ -87,7 +98,7 @@ from typing import Any, Dict, List, Mapping, NamedTuple, Optional
 from pydantic import BaseModel, Field
 
 from .base import BasePart
-from .drafts import refuse_read_only
+from .drafts import ReadOnly, editable, refuse_read_only
 
 REF_ROOT = "refs/apothecary/variants"
 # Where a deleted variant's ref goes: listed, restorable, gone only when emptied.
@@ -103,6 +114,8 @@ OVERLAY_SUFFIX = ".overlay.scad"
 # submodule, an overlay that includes the upstream SCAD and sets its values.
 KIND_SCAD = "scad"
 KIND_OVERLAY = "overlay"
+# A part whose SCAD its Python geometry generates: saved as its numbers alone.
+KIND_NUMBERS = "numbers"
 
 GIT_TIMEOUT = 30.0
 
@@ -307,14 +320,18 @@ class SavedVariant(BaseModel):
     kind: str = Field(
         KIND_SCAD,
         description='"scad": the part\'s SCAD as edited; "overlay": a part in a submodule, '
-        "saved as a SCAD that includes the upstream file and sets the variant's values",
+        "saved as a SCAD that includes the upstream file and sets the variant's values; "
+        '"numbers": a part whose geometry is Python, saved as its numbers alone in '
+        "<stem>.variant.json, its scad the SCAD they generate",
     )
     upstream: Optional[str] = Field(
         None, description="An overlay's upstream SCAD, from the top of the checkout"
     )
     params: Dict[str, Any] = Field(
         default_factory=dict,
-        description="What its text sets otherwise than the part's own, by the names its SCAD uses",
+        description="What its text sets otherwise than the part's own, by the names its SCAD "
+        "uses; a numbers variant's, what its numbers set otherwise than the part's defaults, "
+        "by its model's names",
     )
     merged: bool = Field(description="HEAD already holds it")
     scad: Optional[str] = Field(None, description="Its SCAD, when one variant is read")
@@ -355,6 +372,10 @@ class Where(NamedTuple):
     def overlay(self) -> bool:
         return self.kind == KIND_OVERLAY
 
+    @property
+    def numbers(self) -> bool:
+        return self.kind == KIND_NUMBERS
+
 
 def superproject_of(top: Path) -> Optional[Path]:
     """The checkout the repository at ``top`` is a submodule of, or None."""
@@ -384,6 +405,9 @@ def where_saved(part: BasePart, repo: Optional[Path] = None) -> Where:
     except ValueError:
         raise NotInGit(f"{part.name}'s SCAD is not in the repository at {outer}") from None
     scad = PurePosixPath(rel.as_posix())
+    if not editable(part):
+        # Its SCAD is generated: what is saved is its numbers, beside where its SCAD is.
+        return Where(variants_repository() or outer, scad, outer, KIND_NUMBERS)
     if len(chain) == 1:
         return Where(variants_repository() or top, scad, top)
     # Beside the submodule of the outermost checkout that the SCAD is in.
@@ -425,7 +449,13 @@ def merge_advice(
         if len(commands) > 1
         else f"In {here}, "
     )
-    if where.overlay:
+    if where.numbers:
+        does = (
+            f"`git merge {ref}` adds {where.params}, which nothing reads: {part.name}'s "
+            "geometry is Python, so the part is still drawn at its own defaults, and its "
+            "variant's numbers are drawn by choosing it among its variants."
+        )
+    elif where.overlay:
         does = (
             f"`git merge {ref}` adds {where.scad}, which includes {where.upstream} and sets "
             f"the variant's values; the submodule and the part {part.name} are not changed, "
@@ -446,7 +476,7 @@ def merge_advice(
         repository=repository,
         checkout=checkout,
         commands=commands,
-        applies_params=not old,
+        applies_params=not old and not where.numbers,
         advice=elsewhere + does,
     )
 
@@ -522,6 +552,12 @@ def _first_saved(base: Optional[str]) -> str:
 def _message(part: BasePart, name: str, where: Where, base: Optional[str] = None) -> str:
     """The commit's message: what is now true, what it holds, and the commit
     the variant was first saved on top of. No trailer."""
+    if where.numbers:
+        return (
+            f"{part.name} is saved as the variant {name}\n\n"
+            f"Its numbers alone, in {where.params}: its geometry is Python,\n"
+            f"so its SCAD is generated from them and not saved.\n" + _first_saved(base)
+        )
     if where.overlay:
         return (
             f"{part.name} is saved as the variant {name}\n\n"
@@ -561,6 +597,8 @@ def save_variant(
     upstream file, ``UpstreamEdit``."""
     from .texts import as_edited, with_params
 
+    if not editable(part):
+        return _save_numbers(part, name, scad, params, repo, kept_in)
     refuse_read_only(part)
     keeping(kept_in)
     ref = ref_for(part, name)
@@ -573,6 +611,98 @@ def save_variant(
     return _commit_text(
         part, name, where, ref, text, old, parent, _message(part, name, where, first)
     )
+
+
+def _save_numbers(
+    part: BasePart,
+    name: str,
+    scad: Optional[str],
+    params: Optional[Mapping[str, Any]],
+    repo: Optional[Path],
+    kept_in: str,
+) -> SavedVariant:
+    """A part whose SCAD its Python geometry generates, saved as its numbers alone:
+    a commit whose tree changes only ``<stem>.variant.json``, holding
+    ``{"params": {...}}`` -- every value of the part's model at ``params``, checked
+    as a render's are (ValueError for a bad one), so the variant draws the same
+    whatever the part's defaults become. ``scad`` is refused (``ReadOnly``): its
+    SCAD is generated, not edited."""
+    if scad is not None:
+        raise ReadOnly(
+            f"{part.name}'s geometry is Python ({type(part).__module__}): its SCAD is generated "
+            "from its parameters and shown read-only. Its parameters are what to edit, and a "
+            "variant of it is its numbers alone: send params, no scad"
+        )
+    keeping(kept_in)
+    ref = ref_for(part, name)
+    where = where_saved(part, repo)
+    numbers = _all_numbers(part, params)
+    old = _verify(where.repo, f"{ref}^{{commit}}")
+    parent = old or _verify(where.repo, "HEAD^{commit}")
+    first = _base_of(where.repo, where, old) if old else parent
+    return _commit_files(
+        part,
+        name,
+        where,
+        ref,
+        {where.params.name: _numbers_text(numbers)},
+        old,
+        parent,
+        _message(part, name, where, first),
+    )
+
+
+def _all_numbers(part: BasePart, params: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
+    """Every value of the part's model at ``params``, checked as a render's are, as
+    JSON: what a numbers variant's file keeps. A part with no model keeps ``params``."""
+    from pydantic_core import to_jsonable_python
+
+    checked = part.validate_overrides(dict(params or {}))
+    if part.params_model is None:
+        return to_jsonable_python(checked)
+    return part.params_model(**checked).model_dump(mode="json")
+
+
+def _numbers_text(numbers: Mapping[str, Any]) -> str:
+    return (
+        json.dumps({"params": dict(numbers)}, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    )
+
+
+def _numbers_at(where: Where, commit: str) -> Dict[str, Any]:
+    """The numbers a numbers variant's commit keeps: none when its file is not there."""
+    kept = _blob(where.repo, commit, where.params)
+    try:
+        return dict(json.loads(kept).get("params") or {}) if kept else {}
+    except (ValueError, AttributeError, TypeError):
+        return {}
+
+
+def _overrides(part: BasePart, numbers: Mapping[str, Any]) -> Dict[str, Any]:
+    """Of ``numbers``, those that differ from the part's defaults now, checked."""
+    from .variants import without_defaults
+
+    try:
+        return without_defaults(part, part.validate_overrides(dict(numbers)))
+    except (ValueError, TypeError):
+        return dict(numbers)
+
+
+def _shown_numbers(part: BasePart, numbers: Mapping[str, Any]) -> Dict[str, Any]:
+    """What a numbers variant sets otherwise than the part's defaults, as JSON."""
+    from pydantic_core import to_jsonable_python
+
+    return to_jsonable_python(_overrides(part, numbers))
+
+
+def _generated(part: BasePart, numbers: Mapping[str, Any]) -> str:
+    """The SCAD the part's geometry generates at ``numbers``; empty where it cannot."""
+    from .stl_renderer import geometry_scad
+
+    try:
+        return geometry_scad(part, _overrides(part, numbers)) or ""
+    except Exception:  # a variant's numbers the geometry no longer takes: listed still
+        return ""
 
 
 def _commit_text(
@@ -588,12 +718,33 @@ def _commit_text(
     """A commit on ``ref`` whose tree is ``parent``'s with ``text`` as the
     variant's SCAD (and the variant's own old parameters file gone), moved to
     from ``old``; none when the tree would not change."""
+    files: Dict[str, Optional[str]] = {where.scad.name: text}
+    if old is not None and _blob(where.repo, old, where.params) is not None:
+        files[where.params.name] = None  # its values are in its text
+    return _commit_files(part, name, where, ref, files, old, parent, message)
+
+
+def _commit_files(
+    part: BasePart,
+    name: str,
+    where: Where,
+    ref: str,
+    texts: Mapping[str, Optional[str]],
+    old: Optional[str],
+    parent: Optional[str],
+    message: str,
+) -> SavedVariant:
+    """A commit on ``ref`` whose tree is ``parent``'s with ``texts`` ({name: text,
+    or None to remove it}) in the folder of the variant's SCAD, moved to from
+    ``old``; none when the tree would not change."""
     repo = where.repo
     base = _verify(repo, f"{parent}^{{tree}}") if parent else None
-    blob = git(repo, "hash-object", "-w", "--stdin", input=text).strip()
-    files: Dict[str, Optional[str]] = {where.scad.name: blob}
-    if old is not None and _blob(repo, old, where.params) is not None:
-        files[where.params.name] = None  # its values are in its text
+    files: Dict[str, Optional[str]] = {
+        file: None
+        if text is None
+        else git(repo, "hash-object", "-w", "--stdin", input=text).strip()
+        for file, text in texts.items()
+    }
     tree = _with_files(
         repo,
         base,
@@ -709,7 +860,13 @@ def _variants(
         if not ref.startswith(prefix):
             continue
         name = ref[len(prefix) :]
-        scad, values_in, old = _served(part, where, commit)
+        if where.numbers:
+            numbers = _numbers_at(where, commit)
+            scad = _generated(part, numbers) if with_scad or with_diff else None
+            values_in, old, params = IN_FILE, False, _shown_numbers(part, numbers)
+        else:
+            scad, values_in, old = _served(part, where, commit)
+            params = _shown_params(part, scad)
         merged = (
             head is not None
             and _run(repo, ["merge-base", "--is-ancestor", commit, head]).returncode == 0
@@ -728,7 +885,7 @@ def _variants(
                 scad_path=str(where.scad),
                 kind=where.kind,
                 upstream=str(where.upstream) if where.upstream else None,
-                params=_shown_params(part, scad),
+                params=params,
                 merged=merged,
                 scad=scad if with_scad else None,
                 diff=_diff(part, where, scad) if with_diff else None,
@@ -911,7 +1068,10 @@ def variant_history(
     for commit in _own_commits(where.repo, where, part, tip):
         line = git(where.repo, "log", "-1", f"--format={_LOG_FORMAT}", commit).rstrip("\n")
         sha, parents, author, email, date, subject = line.split("\0")
-        text, _, _ = _served(part, where, sha)
+        if where.numbers:
+            params = _shown_numbers(part, _numbers_at(where, sha))
+        else:
+            params = _shown_params(part, _served(part, where, sha)[0])
         history.append(
             VariantCommit(
                 commit=sha,
@@ -920,7 +1080,7 @@ def variant_history(
                 author_email=email,
                 date=date,
                 subject=subject,
-                params=_shown_params(part, text),
+                params=params,
                 current=sha == tip,
             )
         )
@@ -946,6 +1106,8 @@ def restore_variant(
         raise NoSuchVariant(
             f"{commit!r} is not one of the commits of {part.name}'s variant {name!r}"
         )
+    if where.numbers:
+        return _restore_numbers(part, name, where, ref, chosen, tip, repo)
     text, _, _ = _served(part, where, chosen)
     current, _, _ = _served(part, where, tip)
     if text == current and _blob(where.repo, tip, where.params) is None:
@@ -957,6 +1119,30 @@ def restore_variant(
         + _first_saved(_base_of(where.repo, where, tip))
     )
     return _commit_text(part, name, where, ref, text, tip, tip, message)
+
+
+def _restore_numbers(
+    part: BasePart,
+    name: str,
+    where: Where,
+    ref: str,
+    chosen: str,
+    tip: str,
+    repo: Optional[Path],
+) -> SavedVariant:
+    """A numbers variant restored: a new commit on its ref with ``chosen``'s numbers."""
+    numbers = _numbers_at(where, chosen)
+    if numbers == _numbers_at(where, tip):
+        return read_saved(part, name, repo, with_scad=False)
+    when = git(where.repo, "log", "-1", "--format=%aI", chosen).strip()
+    message = (
+        f"{part.name}'s variant {name} is restored to {chosen[:12]}\n\n"
+        f"Its numbers, in {where.params}, as they were saved in {chosen[:12]} ({when}).\n"
+        + _first_saved(_base_of(where.repo, where, tip))
+    )
+    return _commit_files(
+        part, name, where, ref, {where.params.name: _numbers_text(numbers)}, tip, tip, message
+    )
 
 
 def delete_variant(part: BasePart, name: str, repo: Optional[Path] = None) -> SavedVariant:
@@ -1029,13 +1215,19 @@ def save_texts(
             name = ref[len(refs) + 1 :]
             commits = _own_commits(where.repo, where, part, tip) if history else [tip]
             for commit in commits or [tip]:
-                text, _, _ = _served(part, where, commit)
+                if where.numbers:
+                    # Made of its numbers, a piece is drawn from none of its text: tied by them.
+                    numbers = _numbers_at(where, commit)
+                    text, params = _numbers_text(numbers), _shown_numbers(part, numbers)
+                else:
+                    text, _, _ = _served(part, where, commit)
+                    params = _shown_params(part, text)
                 found.append(
                     SaveText(
                         name=name,
                         commit=commit,
                         digest=hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                        params=_shown_params(part, text),
+                        params=params,
                         current=commit == tip,
                         deleted=root == TRASH_ROOT,
                     )
@@ -1092,6 +1284,7 @@ __all__ = [
     "GitError",
     "KEEP_DEFAULT",
     "KEPT_IN",
+    "KIND_NUMBERS",
     "KIND_OVERLAY",
     "IN_FILE",
     "KIND_SCAD",

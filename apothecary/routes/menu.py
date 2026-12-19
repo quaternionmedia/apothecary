@@ -227,17 +227,15 @@ def _part_seen(site: str, path: str) -> Optional[PartSeen]:
     except HTTPException:
         return None
     own = editable(part)
-    deleted: List[str] = []
-    if own:
-        # Its trash, which Part › Variants › Deleted holds.
-        try:
-            deleted = [v.name for v in list_trash(part)]
-        except (GitError, NotInGit):
-            deleted = []
+    # Its trash, which Part › Variants › Deleted holds.
+    try:
+        deleted = [v.name for v in list_trash(part)]
+    except (GitError, NotInGit):
+        deleted = []
     round_ends = [i for i in part.interfaces() if i.type in ("spigot", "socket")]
     return PartSeen(
         editable=own,
-        variants=saved_names(part) if own else [],
+        variants=saved_names(part),
         deleted=deleted,
         board="board" in part.tags,
         cuts=part.has_cuts,

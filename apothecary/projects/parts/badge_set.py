@@ -1044,10 +1044,13 @@ class BadgeSetPart(BasePart):
                 hx, hy = plate.hole_at()
                 operations.append(
                     Hole(x=round(cx + hx, 3), y=round(cy + hy, 3), diameter=plate.hang_hole,
-                         depth=thickness + 0.5)
+                         depth=thickness + 0.5, name="hole")
                 )  # fmt: skip
             if plate.shape == "round":
-                operations.append(Disc(x=cx, y=cy, diameter=plate.width, depth=through))
+                # Named, so the toolpath's record says it is measured across.
+                operations.append(
+                    Disc(x=cx, y=cy, diameter=plate.width, depth=through, name="plate")
+                )
             else:
                 operations += _round_a_free_edge(plate.outline(), p.tool, through, (cx, cy))
             wide, deep = plate.width, plate.height
@@ -1100,9 +1103,10 @@ class BadgeSetPart(BasePart):
                         "a skin, or hold `drawn`"
                     )
                 for i, stood in enumerate(made.badges):
+                    # Named by its letter, as a tile is, so each is measured by itself.
                     operations.append(
                         Disc(x=stands[i][0], y=stands[i][1], diameter=stood.badge.plate.width,
-                             depth=through)
+                             depth=through, name=f"plate {chr(97 + i)}")
                     )  # fmt: skip
             elif made.join == "tabs":
                 over = thickness - made.tab_thickness

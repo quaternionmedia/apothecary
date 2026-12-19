@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import BaseModel
+from pydantic import Field as PydanticField
 from scripted_openscad import scripted_openscad
 
 from apothecary import api
@@ -1053,3 +1055,154 @@ class TestThePiecesMadeOfEachVariant:
         body = TestClient(app).get("/cabinet/block/variants").json()
         assert body["variants"] == {}
         assert [(p["id"], p["how"]) for p in body["unsaved"]] == [(piece, "values")]
+
+
+# --- a part whose geometry is Python: a variant of its numbers alone ---------------------
+
+
+class Bar(BaseModel):
+    width: float = PydanticField(34.0, ge=10, le=100)
+    height: float = PydanticField(3.0, gt=0)
+
+
+class BarPart(BasePart):
+    """A part built by Python geometry: its SCAD is generated, read only."""
+
+    def geometry(self, params):
+        from apothecary.models.vectors import Vector3D
+        from apothecary.primitives import Cube
+
+        at = Bar(**params)
+        return Cube(size=Vector3D(x=at.width, y=20, z=at.height))
+
+
+@pytest.fixture
+def bar(checkout, monkeypatch) -> BasePart:
+    folder = checkout / "parts" / "bar"
+    folder.mkdir()
+    part = BarPart(name="bar", source_file=folder / "bar.scad", params_model=Bar)
+    part.source_file.write_text(stl_renderer.geometry_scad(part, {}))
+    git(checkout, "add", "parts/bar/bar.scad")
+    git(checkout, "commit", "-q", "-m", "A part built by Python")
+    real = api.load_part_wrapper
+    monkeypatch.setattr(
+        api, "load_part_wrapper", lambda name: part if name == "bar" else real(name)
+    )
+    return part
+
+
+class TestANumbersVariant:
+    """A part whose SCAD its Python geometry generates is saved as its numbers alone,
+    ``<stem>.variant.json``, and is then a variant as any other."""
+
+    def test_saved_its_numbers_alone_in_a_file_beside_its_scad(self, checkout, bar):
+        client = TestClient(app)
+        before = _as_it_stands(checkout)
+        r = client.post("/parts/bar/saved", json={"name": "wide", "params": {"width": 50}})
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert (body["kind"], body["values_in"], body["params"]) == (
+            "numbers",
+            "variant-file",
+            {"width": 50.0},
+        )
+        assert body["merge"]["applies_params"] is False
+        assert _as_it_stands(checkout) == before
+        changed = git(checkout, "diff", "--name-only", "HEAD", body["ref"]).split()
+        assert changed == ["parts/bar/bar.variant.json"]
+        kept = json.loads(git(checkout, "show", f"{body['ref']}:parts/bar/bar.variant.json"))
+        assert kept == {"params": {"width": 50.0, "height": 3.0}}
+        again = client.post("/parts/bar/saved", json={"name": "wide", "params": {"width": 50}})
+        assert again.json()["commit"] == body["commit"]
+
+    def test_a_text_or_a_bad_number_is_refused(self, checkout, bar):
+        client = TestClient(app)
+        r = client.post("/parts/bar/saved", json={"name": "x", "scad": "cube(1);"})
+        assert r.status_code == 403 and "geometry is Python" in r.json()["detail"]
+        assert (
+            client.post(
+                "/parts/bar/saved", json={"name": "x", "params": {"width": 500}}
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post("/parts/bar/saved", json={"name": "x", "params": {"deep": 1}}).status_code
+            == 422
+        )
+        assert git(checkout, "for-each-ref", "refs/apothecary/") == ""
+
+    def test_listed_and_read_with_the_scad_it_generates(self, checkout, bar):
+        client = TestClient(app)
+        client.post("/parts/bar/saved", json={"name": "wide", "params": {"width": 50}})
+        listed = client.get("/parts/bar/saved", params={"diff": "true"}).json()
+        assert [(v["name"], v["kind"], v["params"]) for v in listed] == [
+            ("wide", "numbers", {"width": 50.0})
+        ]
+        added = [line for line in listed[0]["diff"].splitlines() if line.startswith("+cube")]
+        assert len(added) == 1 and "50.0" in added[0]
+        one = client.get("/parts/bar/saved/wide").json()
+        assert one["scad"] == stl_renderer.geometry_scad(bar, {"width": 50.0})
+
+    def test_renamed_duplicated_restored_and_trashed_as_any(self, checkout, bar):
+        client = TestClient(app)
+        client.post("/parts/bar/saved", json={"name": "wide", "params": {"width": 50}})
+        client.post("/parts/bar/saved", json={"name": "wide", "params": {"width": 60}})
+        assert client.post("/parts/bar/saved/wide/rename", json={"to": "wider"}).status_code == 200
+        r = client.post("/parts/bar/saved/wider/duplicate", json={"to": "copy"})
+        assert r.status_code == 201 and r.json()["params"] == {"width": 60.0}
+        history = client.get("/parts/bar/saved/wider/history").json()
+        assert [c["params"] for c in history] == [{"width": 60.0}, {"width": 50.0}]
+        r = client.post("/parts/bar/saved/wider/restore", json={"commit": history[1]["commit"]})
+        assert r.status_code == 200 and r.json()["params"] == {"width": 50.0}
+        assert len(client.get("/parts/bar/saved/wider/history").json()) == 3
+        assert client.delete("/parts/bar/saved/copy").json()["deleted"] is True
+        assert [v["name"] for v in client.get("/parts/bar/trash").json()] == ["copy"]
+        assert client.post("/parts/bar/trash/copy/restore").status_code == 200
+        assert sorted(v["name"] for v in client.get("/parts/bar/saved").json()) == ["copy", "wider"]
+
+    def test_compared_by_its_numbers(self, checkout, bar):
+        client = TestClient(app)
+        client.post("/parts/bar/saved", json={"name": "wide", "params": {"width": 50}})
+        client.post("/parts/bar/saved", json={"name": "tall", "params": {"height": 9}})
+        body = client.get(
+            "/parts/bar/compare", params={"a": "wide", "b": "tall", "measure": "false"}
+        ).json()
+        assert body["params"] == [
+            {"name": "height", "a": None, "b": 9.0},
+            {"name": "width", "a": 50.0, "b": None},
+        ]
+        assert body["diff"]
+        body = client.get(
+            "/parts/bar/compare", params={"a": "@part", "b": "wide", "measure": "false"}
+        ).json()
+        assert body["params"] == [{"name": "width", "a": None, "b": 50.0}]
+        measured = client.get("/parts/bar/compare", params={"a": "@part", "b": "wide"}).json()
+        assert measured["b"]["measured"] is not None, measured["b"]
+        assert measured["b"]["stl_url"].startswith("/parts/bar/variants/")
+
+    def test_a_piece_made_at_its_numbers_is_listed_under_it(
+        self, checkout, bar, tmp_path, monkeypatch
+    ):
+        from datetime import datetime, timezone
+
+        from apothecary import cabinet
+
+        monkeypatch.setenv("APOTHECARY_STATE_DIR", str(tmp_path / "state"))
+        TestClient(app).post("/parts/bar/saved", json={"name": "wide", "params": {"width": 50}})
+
+        def made(at, params):
+            return cabinet._open(
+                "bar",
+                datetime(2026, 12, 19, 12, at, tzinfo=timezone.utc),
+                made="print",
+                file=cabinet.MadeFrom(name=f"bar-{at}", file_id=f"file-{at}"),
+                variant=f"{at:024x}",
+                params=params,
+                draft=None,
+                machine=cabinet.Machine(kind="printer", name="m"),
+            ).id
+
+        of_it, other = made(1, {"width": 50.0}), made(2, {"width": 70.0})
+        body = TestClient(app).get("/cabinet/bar/variants").json()
+        assert [(p["id"], p["how"]) for p in body["variants"]["wide"]] == [(of_it, "values")]
+        assert [p["id"] for p in body["unsaved"]] == [other]

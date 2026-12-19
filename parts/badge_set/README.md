@@ -178,6 +178,12 @@ the badge. Badges of different thickness are not cut from one piece of stock. A 
 strokes are the tool's width, as a single badge's are. The router has no cut that
 leaves a tab of its own making: the cut over a tab is the same groove stopped short.
 
+A cut set names what is measured of it: one round plate is `plate`, measured across, and
+its hanging hole `hole`, where the tool bores it; each plate of a batch is `plate a`,
+`plate b` and on. Its cabinet's **measured** row takes them and keeps the tool's
+allowance for that router, as it does the 😮's ([docs/cam.md](../../docs/cam.md#measured-by-hand-fed-back)).
+A groove is the tool's own width and is not named.
+
 ## The lists
 
 `marks` and `badges` are lists, and the page's Parameters has no editor for a list. The
