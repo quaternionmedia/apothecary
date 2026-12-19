@@ -21,8 +21,9 @@ preset:
     plate | {'made': 'plate'} | 160 by 50 by 4
     batch | {'made': 'batch'} | 98 by 30 by 3
     grid | {'made': 'batch', 'columns': 4, 'rows': 2, 'emoji': '⭐🌙'} | 132 by 64 by 3
-    ring | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': 'LOVE HOME', 'centre_size': 12} | 100 by 100 by 4
+    ring | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': 'LOVE HOME', 'centre_size': 12, 'edge': 'rounded'} | 100 by 100 by 4
     wreath | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': '⭐ WISH', 'ring_of': 'word', 'ring_count': 8, 'ring_size': 14, 'centre_size': 12} | 100 by 100 by 4
+    wreaths | {'made': 'plates', 'plate': 'round', 'width': 80, 'columns': 4, 'rows': 1, 'words': '⭐🌙', 'ring_count': 6, 'ring_size': 9, 'centre_size': 10, 'centres': 'ONE, TWO, THREE, FOUR', 'gap': 6, 'tool': 1} | 338 by 80 by 4
     tabs | {'made': 'joined', 'join': 'tabs'} | 98 by 30 by 3
     bars | {'made': 'joined', 'join': 'bars'} | 98 by 30 by 3
     overlap | {'made': 'joined', 'join': 'overlap'} | 78 by 30 by 3
@@ -146,7 +147,7 @@ says so. On one plate, `words` makes the marks from two words: the second word i
 middle, and round it the first word's letters, one mark each. `ring_of` `word` puts the
 first word round whole, `ring_count` times. A word, an emoji or several emoji is a
 word here. The preset `ring` is the example, LOVE round HOME on a round plate 100 mm
-across, HOME 12 mm high:
+across, HOME 12 mm high, its edge rounded over:
 
     >>> ring = DEFAULT.preset("ring")
     >>> ring["words"], ring["lay"]
@@ -184,6 +185,36 @@ At the command line the two words are one value:
 ```bash
 uv run apothecary parts problems badge_set@ring -p 'words=🌍 EARTH' -p ring_of=word -p ring_count=8
 ```
+
+## A row of wreaths
+
+`made` `plates` is a batch whose cells are plates, each laid out round a ring as one
+plate is. The ring's emoji are the set's `words`, the same on every plate, and each
+plate's middle word is its own, from `centres`. The preset `wreaths` is a row of four:
+
+    >>> row = made_of(Params(**DEFAULT.preset("wreaths")))
+    >>> [stood.badge.marks[0].text for stood in row.badges]
+    ['ONE', 'TWO', 'THREE', 'FOUR']
+    >>> "".join(mark.emoji for mark in row.badges[0].badge.marks[1:])
+    '⭐🌙⭐🌙⭐🌙'
+
+The router cuts the row from one piece of flat stock, each plate's own cuts where it
+stands, then each plate round:
+
+    >>> cuts = DEFAULT.cuts(DEFAULT.preset("wreaths"))
+    >>> cuts.stock.x, cuts.stock.y
+    (354.0, 96.0)
+
+## Its edge
+
+`edge` rounds one plate's top edge over, or domes its top, `edge_size` mm. The router
+cuts it from the stock's top in stairs with the flat end mill (`edge_cut` `stairs`,
+each `edge_step` high), or in passes half as high with a ball-nose bit (`ball`). A
+dome's stock is as thick as its top:
+
+    >>> domed = DEFAULT.cuts({**DEFAULT.preset("ring"), "edge": "domed", "edge_size": 2, "tool": 1})
+    >>> domed.stock.thickness, domed.tool.label
+    (6.0, '1 mm two-flute end mill')
 
 ## As a site
 
@@ -263,11 +294,13 @@ the field `hold`:
     >>> [(type(op).__name__, round(op.depth, 1)) for op in skin.operations[-3:]]
     [('Disc', 2.7), ('Disc', 2.7), ('Disc', 2.7)]
 
-A word is not cut, as a single badge's is not:
+One plate's word is cut along its letters' outlines, each a closed groove, as an
+emoji's lines are. A badge's word alone, the single badge's, is printed and not cut:
 
-    >>> DEFAULT.cuts({"made": "plate"})
-    Traceback (most recent call last):
-    apothecary.projects.parts.badge_set.Refused: mark 2: a word is printed, not cut: its letters are a font's outlines, which the router's one end mill cannot follow
+    >>> from apothecary.cam.models import Groove
+    >>> grooves = [op for op in DEFAULT.cuts({"made": "plate"}).operations if isinstance(op, Groove)]
+    >>> all(op.points[0] == op.points[-1] for op in grooves)
+    True
 
 This page does not show the set drawn. OpenSCAD draws it from the SCAD the part
 generates: `tests/test_badge_renders.py` renders each way of making it and reads each

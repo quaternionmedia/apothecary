@@ -56,7 +56,7 @@ class Badge(BaseModel):
             max_point=Vector3D(
                 x=self.plate.width,
                 y=self.plate.height,
-                z=self.plate.thickness + (self.depth if self.raised and self.marks else 0.0),
+                z=self.plate.top + (self.depth if self.raised and self.marks else 0.0),
             ),
         )
 

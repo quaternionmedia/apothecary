@@ -58,7 +58,8 @@ def test_it_is_a_part_beside_the_badge_built_in_python():
 
 def test_its_presets_are_each_way_of_making_it():
     assert list(PRESETS) == [
-        "plate", "batch", "grid", "ring", "wreath", "tabs", "bars", "overlap", "runner",
+        "plate", "batch", "grid", "ring", "wreath", "wreaths", "tabs", "bars", "overlap",
+        "runner",
     ]  # fmt: skip
     assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2, "emoji": "⭐🌙"}
     assert DEFAULT.preset("plate") == {"made": "plate"}
@@ -70,6 +71,7 @@ def test_its_presets_are_each_way_of_making_it():
         "grid": (4 * 30 + 3 * 4, 2 * 30 + 4, 3),
         "ring": (100, 100, 4),
         "wreath": (100, 100, 4),
+        "wreaths": (4 * 80 + 3 * 6, 80, 4),
         "batch": (98, 30, 3),
         "tabs": (98, 30, 3),
         "bars": (98, 30, 3),
@@ -183,7 +185,7 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     assert shown["batch"] == every | grid | {"gap"}
     assert shown["plate"] == every | {
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
-        "heavy_stroke", "heavy_gap", "columns", "words", "marks_are",
+        "heavy_stroke", "heavy_gap", "columns", "words", "marks_are", "edge",
     }  # fmt: skip
     joined_ = every | grid | {"join", "hold"}
     assert shown["tabs"] == joined_ | {"gap", "tab_width", "tab_thickness", "pairs"}
@@ -194,10 +196,11 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     # Every field of the set is shown for some way of making it.
     seen = set().union(*shown.values()) | {"columns"}
     assert "ring_count" in applying(DEFAULT, {**DEFAULT.preset("ring"), "ring_of": "word"})
-    assert seen | {"ring_count"} == set(Params.model_fields)
+    assert seen | {"edge_size", "edge_cut", "edge_step"} == set(Params.model_fields)
+    assert "edge_size" in applying(DEFAULT, {"made": "plate", "edge": "domed"})
     ring = set(applying(DEFAULT, DEFAULT.preset("ring")))
     assert {"words", "ring_of", "ring_size", "centre_size", "ring_radius", "ring_start"} <= ring
-    assert "ring_count" not in ring and "ring_radius" not in shown["plate"]
+    assert "ring_count" in ring and "ring_radius" not in shown["plate"]
 
 
 def test_what_is_wrong_is_said_in_the_set_s_own_fields_with_the_mark_or_badge_it_is_of():
@@ -463,8 +466,11 @@ def test_one_plate_s_marks_are_engraved_where_they_stand_and_the_plate_cut_round
 
 
 def test_what_the_router_does_not_cut_is_refused_of_the_mark_or_badge_it_is():
-    with pytest.raises(Refused, match="mark 2: a word is printed, not cut"):
-        DEFAULT.cuts({"made": "plate"})
+    """One plate's word is cut along its letters' outlines, as the badges plan decided a
+    word is cut; a badge's word, the single badge's, is still refused."""
+    plate = DEFAULT.cuts({"made": "plate"}).operations
+    grooved = [op for op in plate if isinstance(op, Groove) and closed(op)]
+    assert len(grooved) > 3
     word = {"kind": "word", "width": 50, "height": 20, "text_size": 10, "thickness": 3, "depth": 1}
     with pytest.raises(Refused, match="badge 2: a word is printed, not cut"):
         DEFAULT.cuts({"badges": [{"kind": "emoji", **SMALL}, word]})
@@ -570,9 +576,16 @@ def test_the_word_goes_round_whole_and_an_emoji_is_an_emoji():
     marks = made_of(Params(**words)).marks
     assert [type(m).__name__ for m in marks] == ["Word"] + ["Emoji"] * 6
     assert marks[0].text == "EARTH" and {m.emoji for m in marks[1:]} == {"🌍"}
-    alone = made_of(Params(**{**words, "words": "STARS", "ring_of": "letters"})).marks
+    alone = made_of(Params(**{**words, "words": "STARS", "ring_of": "letters", "ring_count": 0})).marks
     assert [m.text for m in alone] == list("STARS")  # one word: round, nothing in the middle
     assert all(math.hypot(*m.at) > 1 for m in alone)
+    # Many emoji round, repeated in order to fill the count: one swapped in the list
+    # changes every place it stands.
+    listed = {**DEFAULT.preset("ring"), "words": "🌙⭐🌸 DREAM", "ring_count": 7}
+    around = [m.emoji for m in made_of(Params(**listed)).marks[1:]]
+    assert around == list("🌙⭐🌸🌙⭐🌸🌙")
+    swapped = [m.emoji for m in made_of(Params(**{**listed, "words": "🌙❤🌸 DREAM"})).marks[1:]]
+    assert swapped == list("🌙❤🌸🌙❤🌸🌙")
 
 
 def test_each_character_is_changed_by_itself_and_a_path_stands_in_for_one():
@@ -586,6 +599,14 @@ def test_each_character_is_changed_by_itself_and_a_path_stands_in_for_one():
         ("HOME", False), ("L", False), ("✎", True), ("o", True), ("E", False),
     ]  # fmt: skip
     assert "path" in [k["name"] for k in said["composing"]["kinds"]]
+
+
+def test_every_mark_of_one_plate_is_said_to_be_cut_a_word_included():
+    """One plate's word is cut as grooves, so the Badge window offers it for the router."""
+    said = DEFAULT.set_of(DEFAULT.preset("ring"))
+    assert {k["name"]: (k["cut"], k["not_cut"]) for k in said["composing"]["kinds"]} == {
+        "face": (True, None), "emoji": (True, None), "word": (True, None), "path": (True, None),
+    }  # fmt: skip
 
 
 def test_raised_marks_stand_above_the_plate_and_the_router_refuses_them():
@@ -605,3 +626,125 @@ def test_a_batch_round_a_ring_is_joined_round_it():
     assert made.joins() == [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (1, 7)]
     middle, top = made.places()[0], made.places()[1]
     assert middle == (0, 0) and top[0] == 0 and top[1] > 30
+
+
+# --- a batch of plates -----------------------------------------------------------------
+
+
+def test_a_row_of_wreaths_shares_its_ring_and_gives_each_its_own_word():
+    """The preset wreaths: four round plates, each a ring of the set's emoji round a word
+    of its own from `centres`; the ring's emoji changed once changes every plate."""
+    wreaths = DEFAULT.preset("wreaths")
+    made = made_of(Params(**wreaths))
+    middles = [s.badge.marks[0].text for s in made.badges]
+    assert middles == ["ONE", "TWO", "THREE", "FOUR"]
+    rings = {"".join(m.emoji for m in s.badge.marks[1:]) for s in made.badges}
+    assert rings == {"⭐🌙" * 3}
+    swapped = made_of(Params(**{**wreaths, "words": "🌸"}))
+    assert {m.emoji for s in swapped.badges for m in s.badge.marks[1:]} == {"🌸"}
+    bare = made_of(Params(**{**wreaths, "words": ""}))
+    assert [[m.text for m in s.badge.marks] for s in bare.badges] == [["ONE"], ["TWO"], ["THREE"], ["FOUR"]]
+    assert all(s.badge.marks[0].at == (0, 0) for s in bare.badges)
+    fewer = made_of(Params(**{**wreaths, "centres": "ANNA, BEN"}))
+    assert [len(s.badge.marks) for s in fewer.badges] == [7, 7, 6, 6]
+    said = DEFAULT.set_of(wreaths)
+    assert (said["field"], said["item"]) == ("plates", "plate")
+    assert [i["label"] for i in said["items"]] == ["ONE", "TWO", "THREE", "FOUR"]
+    assert {"words", "centres", "columns", "rows"} <= set(applying(DEFAULT, wreaths))
+    assert [p.kind for p in DEFAULT.problems(wreaths) if p.machine is None] == []
+
+
+def test_a_row_of_wreaths_is_cut_from_one_piece_each_plate_its_own_cuts_and_round():
+    wreaths = DEFAULT.preset("wreaths")
+    cuts = DEFAULT.cuts(wreaths)
+    assert (cuts.stock.x, cuts.stock.y) == (338 + 16, 80 + 16)
+    rounds = [op for op in cuts.operations if isinstance(op, Disc) and op.diameter == 80]
+    assert [(d.x, d.y) for d in rounds] == [(48, 48), (134, 48), (220, 48), (306, 48)]
+    each = [
+        DEFAULT.cuts({**badge_set.plate_of(Params(**wreaths), i).model_dump(), "stock_margin": 0})
+        for i in range(4)
+    ]
+    assert len(cuts.operations) == sum(len(one.operations) for one in each)
+    with pytest.raises(Refused, match="the router does for round plates"):
+        DEFAULT.cuts({**wreaths, "plate": "rounded"})
+    with pytest.raises(ValueError, match="30 plates: a set holds 24 at most"):
+        Params(**{**wreaths, "columns": 6, "rows": 5})
+
+
+
+# --- the edge ----------------------------------------------------------------------------
+
+
+def test_a_plate_s_edge_is_square_rounded_or_domed_and_its_marks_follow_its_top():
+    """A rounded edge steps in round a quarter circle at the top; a domed top rises
+    `edge_size` in the middle, so the set is that much higher, and the marks are cut from
+    above it down to their depth under the flat top."""
+    from apothecary.badges import Plate
+
+    rounded = Plate.round(80, 4).model_copy(update={"edge": "rounded", "edge_size": 2}).steps()
+    assert rounded[0] == (0, 2, 0) and rounded[-1][1:] == (4, 2)
+    insets = [step[2] for step in rounded]
+    assert insets == sorted(insets)
+    domed = Plate.round(80, 4).model_copy(update={"edge": "domed", "edge_size": 2})
+    assert domed.top == 6 and domed.steps()[0] == (0, 4, 0)
+    assert max(step[1] for step in domed.steps()) <= 6
+    wreaths = DEFAULT.preset("wreaths")
+    for edge, high in (("square", 4), ("rounded", 4), ("domed", 5.5)):
+        assert DEFAULT.get_bounds({**wreaths, "edge": edge}).max_point.z == high
+    scad = geometry_scad(DEFAULT, DEFAULT.validate_overrides({**DEFAULT.preset("ring"), "edge": "rounded"}))
+    assert "its edge rounded 1.5, in steps" in scad and "offset(delta = -" in scad
+
+
+
+def test_the_router_cuts_a_rounded_or_domed_edge_in_stairs_or_with_a_ball_nose():
+    """A round plate's edge is cut from the stock's top, step by step, shallow first: in
+    stairs of `edge_step` with the flat end mill, or twice as many with a ball-nose. A
+    dome's stock is as thick as its top, and its marks end under the flat top. A
+    rounded rectangle's edge is refused in words."""
+    ring = {**DEFAULT.preset("ring"), "tool": 1, "edge_size": 2}
+    flat = DEFAULT.cuts({**ring, "edge": "rounded"})
+    passes = [op for op in flat.operations if isinstance(op, Disc) and op.diameter < 100]
+    depths = [d.depth for d in passes]
+    assert depths == sorted(depths) and depths[0] == 0.25 and max(depths) <= 2
+    assert all(98 - 4 <= d.diameter <= 100 for d in passes)
+    assert flat.tool.label == "1 mm two-flute end mill"
+    domed = DEFAULT.cuts({**ring, "edge": "domed"})
+    assert domed.stock.thickness == 6
+    square = DEFAULT.cuts({**ring, "edge": "square"})
+    under = [op.depth for op in domed.operations if isinstance(op, Groove)]
+    assert under and set(under) == {op.depth + 2 for op in square.operations if isinstance(op, Groove)}
+    ball = DEFAULT.cuts({**ring, "edge": "domed", "edge_cut": "ball"})
+    assert ball.tool.label == "1 mm ball-nose end mill"
+    count = lambda cuts: len([op for op in cuts.operations if isinstance(op, Disc)])  # noqa: E731
+    assert count(ball) > count(domed)
+    with pytest.raises(Refused, match="a rounded edge is cut on round plates"):
+        DEFAULT.cuts({**ring, "plate": "rounded", "edge": "rounded"})
+    wreaths = DEFAULT.cuts({**DEFAULT.preset("wreaths"), "edge": "domed"})
+    assert wreaths.stock.thickness == 4 + 1.5
+
+
+def test_one_plate_of_a_row_is_composed_by_itself_and_held_at_its_place():
+    """A plate composed in the Badge window is held in `plates` at its place: its own
+    middle word, and its ring written out place by place, so one place is swapped alone.
+    The other plates go on taking the set's ring and the names in `centres`."""
+    wreaths = DEFAULT.preset("wreaths")
+    ben = {"kind": "plate", "centre": "BEN", "ring": "⭐🌙🍀⭐🌙⭐", "ring_size": 9, "centre_size": 10}
+    asked = {**wreaths, "plates": [None, ben], "words": "🌸"}
+    made = made_of(Params(**asked))
+    rings = [[m.emoji for m in s.badge.marks[1:]] for s in made.badges]
+    assert rings[1] == list("⭐🌙🍀⭐🌙⭐")
+    assert {e for i, r in enumerate(rings) if i != 1 for e in r} == {"🌸"}
+    assert [s.badge.marks[0].text for s in made.badges] == ["ONE", "BEN", "THREE", "FOUR"]
+    said = DEFAULT.set_of(asked)
+    assert [(i["label"], i["held"]) for i in said["items"]] == [
+        ("ONE", False), ("BEN", True), ("THREE", False), ("FOUR", False),
+    ]  # fmt: skip
+    assert said["items"][0]["given"] == {
+        "kind": "plate", "centre": "ONE", "ring": "🌸", "ring_count": 6, "ring_size": 9.0,
+        "centre_size": 10.0,
+    }  # fmt: skip
+    assert [k["name"] for k in said["composing"]["kinds"]] == ["plate"]
+    picks = {f["name"]: f["picks"] for f in said["fields"] if f["picks"]}
+    assert picks == {"centre": "+Liberation Sans:style=Bold", "ring": "+Noto Emoji"}
+    bare = made_of(Params(**{**wreaths, "plates": [{"kind": "plate", "centre": "ZED"}]}))
+    assert [m.text for m in bare.badges[0].badge.marks] == ["ZED"]

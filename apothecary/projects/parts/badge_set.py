@@ -72,9 +72,33 @@ from .skeleton import ROOT
 
 MM = {"unit": "mm"}
 
-Made = Literal["plate", "batch", "joined"]
+Made = Literal["plate", "batch", "joined", "plates"]
 # The most badges a set holds, and marks one plate holds.
 MOST = 24
+
+
+class OnePlate(BaseModel):
+    """One plate of a batch of plates, composed by itself: its own middle word, its ring's
+    emoji or letters in order, and their numbers. Written out place by place, as
+    `⭐🌙🌸⭐🌙⭐`, one place of its ring is swapped alone."""
+
+    kind: Literal["plate"] = "plate"
+    centre: str = Field(
+        "", max_length=60, description="Its middle word",
+        json_schema_extra={"picks": "+Liberation Sans:style=Bold"},
+    )  # fmt: skip
+    ring: str = Field(
+        "",
+        max_length=96,
+        description="The emoji or letters round its ring, in order, repeated to fill "
+        "`ring_count`; empty for its middle word alone",
+        json_schema_extra={"picks": "+Noto Emoji"},
+    )
+    ring_count: int = Field(
+        0, ge=0, le=MOST, description="How many go round: 0 for each of the ring once"
+    )
+    ring_size: float = Field(12.0, gt=0, le=200, description="Each round its ring", json_schema_extra=MM)
+    centre_size: float = Field(16.0, gt=0, le=200, description="Its middle word, high", json_schema_extra=MM)
 
 
 class OneBadge(single.Params):
@@ -136,7 +160,25 @@ MARKS = [
 class Params(BaseModel):
     """The set: how it is made, what it holds, how that is laid out, and what joins it."""
 
-    made: Made = Field("batch", description="Marks on one plate, a batch, or badges joined")
+    made: Made = Field(
+        "batch",
+        description="Marks on one plate, a batch, badges joined, or a batch of plates each "
+        "laid out as one plate is, a wreath its own middle word",
+    )
+    plates: List[Optional[OnePlate]] = Field(
+        default_factory=list,
+        max_length=MOST,
+        description="A batch of plates' plates composed by themselves, each by its "
+        "place, null where a plate is the set's own",
+        examples=[[None, {"kind": "plate", "centre": "BEN", "ring": "🌸"}]],
+    )
+    centres: str = Field(
+        "ONE, TWO, THREE, FOUR",
+        max_length=400,
+        description="A batch of plates' middle words, one for each plate in order, apart by "
+        "commas; a plate past them takes the words' own middle word, or none",
+        examples=["ANNA, BEN, CLEO, DEV"],
+    )
     badges: List[Optional[OneBadge]] = Field(
         default_factory=list,
         max_length=MOST,
@@ -178,7 +220,12 @@ class Params(BaseModel):
         description="What goes round the ring of the words: the first word's letters, or "
         "the first word repeated `ring_count` times",
     )
-    ring_count: int = Field(8, ge=2, le=MOST, description="How many times the word goes round")
+    ring_count: int = Field(
+        0, ge=0, le=MOST,
+        description="How many go round: the first word's letters or emoji repeated in "
+        "order to fill it, or the word that many times; 0 for each letter once, or the "
+        "word eight times",
+    )  # fmt: skip
     ring_size: float = Field(
         12.0, gt=0, le=200, description="Each mark round the ring, high or across",
         json_schema_extra=MM,
@@ -186,6 +233,26 @@ class Params(BaseModel):
     centre_size: float = Field(
         16.0, gt=0, le=200, description="The middle mark, high or across", json_schema_extra=MM
     )
+    edge: Literal["square", "rounded", "domed"] = Field(
+        "square",
+        description="One plate's top edge: square, rounded over, or the top domed",
+    )
+    edge_size: float = Field(
+        1.5, gt=0, le=20,
+        description="A rounded edge's radius, or a dome's height in the middle",
+        json_schema_extra=MM,
+    )  # fmt: skip
+    edge_cut: Literal["stairs", "ball"] = Field(
+        "stairs",
+        description="How the router cuts a rounded or domed edge: in stairs with the flat "
+        "end mill fitted, or in fine passes with a ball-nose bit of `tool`'s width",
+    )
+    edge_step: float = Field(
+        0.25, ge=0.05, le=2,
+        description="How high each stair of a rounded or domed edge is on the router: a "
+        "ball-nose's passes are half as high",
+        json_schema_extra=MM,
+    )  # fmt: skip
     marks_are: Literal["engraved", "raised"] = Field(
         "engraved",
         description="One plate's marks cut into it, or standing up from it in relief, "
@@ -299,7 +366,7 @@ class Params(BaseModel):
         kinds = {"face": Face, "word": Word, "emoji": Emoji}
         return [kinds[m["kind"]](**m) for m in given]
 
-    @field_validator("badges", "marks", mode="before")
+    @field_validator("badges", "marks", "plates", mode="before")
     @classmethod
     def _a_list_as_json_too(cls, value: Any) -> Any:
         return _a_list(value)
@@ -326,7 +393,12 @@ class Params(BaseModel):
 
     @model_validator(mode="after")
     def _cells_at_most(self) -> "Params":
-        if self.made != "plate" and len(self.cells()) > MOST:
+        if self.made == "plates" and self.columns * self.rows > MOST:
+            raise ValueError(
+                f"{self.columns * self.rows} plates: a set holds {MOST} at most, as columns "
+                "by rows"
+            )
+        if self.made not in ("plate", "plates") and len(self.cells()) > MOST:
             raise ValueError(
                 f"{len(self.cells())} cells: a set holds {MOST} at most, as columns by rows"
             )
@@ -375,16 +447,19 @@ def _one(token: str, size: float) -> Any:
 
 def worded(p: "Params") -> List[Any]:
     """The marks two words make: the second in the middle, first, and round it the first
-    word's letters or emoji, one mark each, or the first word whole ``ring_count`` times.
+    word's letters or emoji, one mark each, repeated in order to fill ``ring_count`` where
+    it is more than none, or the first word whole ``ring_count`` times (eight for none).
     One word alone goes round with nothing in the middle."""
     tokens = p.words.split()
     if not tokens:
         return []
     ring, middle = tokens[0], " ".join(tokens[1:])
     if p.ring_of == "letters":
-        around = [_one(c, p.ring_size) for c in each_emoji(ring)]
+        listed = each_emoji(ring)
+        count = p.ring_count or len(listed)
+        around = [_one(listed[i % len(listed)], p.ring_size) for i in range(count)]
     else:
-        around = [_one(ring, p.ring_size) for _ in range(p.ring_count)]
+        around = [_one(ring, p.ring_size) for _ in range(p.ring_count or 8)]
     return ([_one(middle, p.centre_size)] if middle else []) + around
 
 
@@ -419,14 +494,69 @@ def footprint(mark) -> Tuple[float, float]:
     return (box[2] - box[0], box[3] - box[1])
 
 
+def composed(p: Params, i: int) -> OnePlate:
+    """Plate ``i`` of a batch of plates as it is composed: the plate ``plates`` holds at
+    its place, or the set's own, its ring the set's first word and its middle word its
+    own from ``centres``."""
+    if i < len(p.plates) and p.plates[i] is not None:
+        return p.plates[i]
+    words = p.words.split()
+    middles = [w.strip() for w in p.centres.split(",") if w.strip()]
+    return OnePlate(
+        centre=middles[i] if i < len(middles) else " ".join(words[1:]),
+        ring=words[0] if words else "",
+        ring_count=p.ring_count,
+        ring_size=p.ring_size,
+        centre_size=p.centre_size,
+    )
+
+
+def plate_of(p: Params, i: int) -> Params:
+    """Plate ``i`` of a batch of plates: the set's own one plate, laid round a ring of
+    its composed ring, its composed middle word in the middle (``composed``)."""
+    one = composed(p, i)
+    words, middle = one.ring.split()[:1], one.centre
+    p = p.model_copy(
+        update={"ring_count": one.ring_count, "ring_size": one.ring_size, "centre_size": one.centre_size}
+    )
+    if not words:
+        # No ring: the plate is its middle word alone, standing in its middle.
+        return Params(
+            **{
+                **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "words", "plates"}),
+                "made": "plate",
+                "lay": "placed",
+                "marks": [{"kind": "word", "text": middle, "size": p.centre_size}] if middle else [],
+            }
+        )
+    own = " ".join(w for w in (words[0], middle) if w)
+    return Params(
+        **{
+            **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "plates"}),
+            "made": "plate",
+            "lay": "ring",
+            "words": own,
+        }
+    )
+
+
 def made_of(p: Params) -> Union[Badge, BadgeSet]:
     """What the fields say: one badge of several marks, or a set of badges."""
+    if p.made == "plates":
+        # Each plate laid out as one plate is, stood as a batch's badges are.
+        plates = [made_of(plate_of(p, i)) for i in range(p.columns * p.rows)]
+        return BadgeSet(
+            badges=[Stood(badge=b) for b in plates],
+            lay="grid" if p.lay == "ring" else p.lay,
+            columns=p.columns,
+            gap=p.gap,
+        )
     if p.made == "plate":
         plate = (
             Plate.round(p.width, p.thickness, p.hang_hole)
             if p.plate == "round"
             else Plate.rounded(p.width, p.height, p.thickness, p.hang_hole)
-        )
+        ).model_copy(update={"edge": p.edge, "edge_size": p.edge_size})
         given = p.items()
         sizes = [footprint(m) for m in given]
         if p.lay == "ring":
@@ -499,10 +629,16 @@ OF_EVERY: Tuple[str, ...] = ("made", "lay", "tool", "skin", "stock_margin")
 OF_MADE: Dict[str, Tuple[str, ...]] = {
     "plate": (
         "marks", "words", "plate", "width", "height", "thickness", "depth", "hang_hole",
-        "gap", "heavy_stroke", "heavy_gap", "marks_are",
+        "gap", "heavy_stroke", "heavy_gap", "marks_are", "edge",
     ),
     "batch": ("badges", "rows", "columns", "emoji", "fill", "gap"),
     "joined": ("badges", "rows", "columns", "emoji", "fill", "join", "hold"),
+    "plates": (
+        "plates", "words", "centres", "rows", "columns", "gap", "plate", "width", "height",
+        "thickness", "depth", "hang_hole", "marks_are", "ring_of", "ring_count",
+        "ring_size", "centre_size", "ring_radius", "ring_start", "ring_face", "centre",
+        "heavy_stroke", "heavy_gap", "edge",
+    ),
 }  # fmt: skip
 OF_JOIN: Dict[str, Tuple[str, ...]] = {
     "tabs": ("gap", "tab_width", "tab_thickness", "pairs"),
@@ -530,7 +666,7 @@ PRESETS: Dict[str, Preset] = {
     "ring": Preset(
         params={
             "made": "plate", "plate": "round", "width": 100, "lay": "ring",
-            "words": "LOVE HOME", "centre_size": 12,
+            "words": "LOVE HOME", "centre_size": 12, "edge": "rounded",
         },  # fmt: skip
         description="two words on one round plate: the first's letters round a ring, the "
         "second in the middle",
@@ -544,6 +680,16 @@ PRESETS: Dict[str, Preset] = {
         },  # fmt: skip
         description="an emoji round a round plate eight times, a word in the middle",
         label="❀ Wreath",
+    ),
+    "wreaths": Preset(
+        params={
+            "made": "plates", "plate": "round", "width": 80, "columns": 4, "rows": 1,
+            "words": "⭐🌙", "ring_count": 6, "ring_size": 9, "centre_size": 10,
+            "centres": "ONE, TWO, THREE, FOUR", "gap": 6, "tool": 1,
+        },  # fmt: skip
+        description="a row of four wreaths, the same emoji round each, a word of its own "
+        "in each middle",
+        label="⁘ Wreaths",
     ),
     **{
         join: Preset(
@@ -564,9 +710,9 @@ PRESETS: Dict[str, Preset] = {
 # The set's own fields that lay it out, which a surface composing a set offers beside
 # its list (``BadgeSetPart.set_of``): those of them that apply at its numbers.
 LAYOUT: Tuple[str, ...] = (
-    "made", "words", "lay", "columns", "rows", "emoji", "fill", "ring_of", "ring_count",
+    "made", "words", "centres", "lay", "columns", "rows", "emoji", "fill", "ring_of", "ring_count",
     "ring_size", "centre_size", "ring_radius", "ring_start", "ring_face", "centre", "gap",
-    "marks_are", "join", "hold",
+    "marks_are", "edge", "edge_size", "join", "hold",
 )  # fmt: skip
 # What `+` adds: a small emoji badge, or an emoji mark.
 NEW_BADGE: Dict[str, Any] = {"kind": "emoji", "emoji": "⭐", **SMALL}
@@ -587,6 +733,8 @@ def label_of(item: Any) -> str:
         return item.text
     if item.kind == "path":
         return "✎"
+    if item.kind == "plate":
+        return item.centre or item.ring[:2] or "·"
     return item.emoji if item.kind == "emoji" else single.FACES[item.face]
 
 
@@ -594,8 +742,23 @@ def composing(made: str) -> Dict[str, Any]:
     """What one item of the set can be: a badge of a batch or a joined piece is the
     single badge less what the set cuts it with, and one plate's mark a face, a word or
     an emoji at a size. Every field of an item is shown where it is composed: Parameters
-    has no editor for a list."""
+    has no editor for a list. A batch of plates' item is a plate, its own middle word,
+    ring and numbers."""
     whole = single.composing()
+    if made == "plates":
+        fields = ["centre", "ring", "ring_count", "ring_size", "centre_size"]
+        return {
+            **whole,
+            "part": "badge_set",
+            "of_a_set": True,
+            "kinds": [
+                {"name": "plate", "label": "◎ Plate", "fields": ["kind", *fields], "shown": fields,
+                 "cut": True, "not_cut": None}
+            ],  # fmt: skip
+            "faces": [],
+            "sizes": [],
+            "sized_for": None,
+        }
     if made != "plate":
         cut = set(single.OF_A_CUT)
         kinds = []
@@ -605,8 +768,16 @@ def composing(made: str) -> Dict[str, Any]:
             shown = [name for name in fields if name != "kind"]
             kinds.append({**kind, "fields": fields, "shown": shown})
         return {**whole, "part": "badge_set", "of_a_set": True, "kinds": kinds}
+    # Every mark of one plate is cut: a word's letters as grooves the end mill follows
+    # (cuts), as a face's and an emoji's lines are.
     kinds = [
-        {**kind, "fields": list(OF_A_MARK[kind["name"]]), "shown": list(OF_A_MARK[kind["name"]])}
+        {
+            **kind,
+            "fields": list(OF_A_MARK[kind["name"]]),
+            "shown": list(OF_A_MARK[kind["name"]]),
+            "cut": True,
+            "not_cut": None,
+        }
         for kind in whole["kinds"]
     ]
     # A path is one plate's mark alone: an SVG path's data, or an SVG file's, cut as an
@@ -649,9 +820,9 @@ class BadgeSetPart(BasePart):
         if p.lay == "ring":
             said.update(("ring_radius", "ring_start", "ring_face", "centre"))
         if p.made == "plate" and p.words.strip():
-            said.update(("ring_of", "ring_size", "centre_size"))
-            if p.ring_of == "word":
-                said.add("ring_count")
+            said.update(("ring_of", "ring_count", "ring_size", "centre_size"))
+        if p.made in ("plate", "plates") and p.edge != "square":
+            said.update(("edge_size", "edge_cut", "edge_step"))
         if p.made == "joined":
             said.update(OF_JOIN[p.join])
         return said
@@ -690,26 +861,34 @@ class BadgeSetPart(BasePart):
                 x0, y0, x1, y1 = made.plate(i).box()
                 boxes.append((x0 + ox, y0 + oy, x1 + ox, y1 + oy))
             x0, y0, x1, y1 = made.box()
-            given, size, pairs = p.cells(), (x1 - x0, y1 - y0), made.joins()
-            fields = model_fields(OneBadge)
+            if p.made == "plates":
+                # A plate is chosen by its middle word and composed in the Badge window:
+                # its own middle word, ring and numbers, held at its place once changed.
+                given = [composed(p, i) for i in range(len(made.badges))]
+                size, pairs, fields = (x1 - x0, y1 - y0), [], model_fields(OnePlate)
+            else:
+                given, size, pairs = p.cells(), (x1 - x0, y1 - y0), made.joins()
+                fields = model_fields(OneBadge)
         return {
             "part": self.name,
-            "field": "marks" if p.made == "plate" else "badges",
-            "item": "mark" if p.made == "plate" else "badge",
+            "field": {"plate": "marks", "plates": "plates"}.get(p.made, "badges"),
+            "item": {"plate": "mark", "plates": "plate"}.get(p.made, "badge"),
             "items": [
                 {
                     "index": i,
                     "label": label_of(item),
                     "kind": item.kind,
-                    "at": [item.at[0], item.at[1]],
-                    "turn": item.turn,
+                    "at": list(getattr(item, "at", (0.0, 0.0))),
+                    "turn": getattr(item, "turn", 0.0),
                     "min": [round(box[0], 3), round(box[1], 3)],
                     "max": [round(box[2], 3), round(box[3], 3)],
                     "middle": [round((box[0] + box[2]) / 2, 3), round((box[1] + box[3]) / 2, 3)],
                     # The item whole, as the part makes it; a cell of a grid also says
                     # whether it was changed by hand.
                     "given": item.model_dump(mode="json"),
-                    "held": _held(p.marks if p.made == "plate" else p.badges, i),
+                    "held": _held(
+                        {"plate": p.marks, "plates": p.plates}.get(p.made, p.badges), i
+                    ),
                 }
                 for i, (item, box) in enumerate(zip(given, boxes, strict=True))
             ],
@@ -761,7 +940,11 @@ class BadgeSetPart(BasePart):
                     )
                 )
         else:
-            rules = [{"heavy_stroke": b.heavy_stroke, "heavy_gap": b.heavy_gap} for b in p.cells()]
+            rules = (
+                [{"heavy_stroke": p.heavy_stroke, "heavy_gap": p.heavy_gap}] * len(made.badges)
+                if p.made == "plates"
+                else [{"heavy_stroke": b.heavy_stroke, "heavy_gap": b.heavy_gap} for b in p.cells()]
+            )
             found = made.problems(nozzle=bore, tool=p.tool, bed=bed, rules=rules)
         if mesh is not None:
             found = [*found, *mesh_problems(mesh)]
@@ -779,7 +962,16 @@ class BadgeSetPart(BasePart):
         from apothecary.cam.models import Cuts, Disc, Feeds, Groove, Hole, Stock, Tool
 
         p = Params(**(params or {}))
-        tool = Tool(diameter=p.tool, label=f"{p.tool:g} mm two-flute end mill")
+        ball = p.edge != "square" and p.edge_cut == "ball" and p.made in ("plate", "plates")
+        tool = Tool(
+            diameter=p.tool,
+            label=f"{p.tool:g} mm ball-nose end mill" if ball else f"{p.tool:g} mm two-flute end mill",
+        )
+        if p.made in ("plate", "plates") and p.edge != "square" and p.plate != "round":
+            raise Refused(
+                f"a {p.edge} edge is cut on round plates: plate round, or a square edge on "
+                "the router and this one printed"
+            )
         if p.made == "plate" and p.marks_are == "raised":
             raise Refused(
                 "raised marks are printed, not cut: the router would clear the plate round "
@@ -806,20 +998,29 @@ class BadgeSetPart(BasePart):
 
         if isinstance(made, Badge):
             plate = made.plate
-            thickness = plate.thickness
+            # A domed plate is cut from stock as thick as its top.
+            thickness = plate.top
             cx, cy = m + plate.width / 2, m + plate.height / 2
             through = thickness - p.skin if p.skin else thickness + 0.5
             for i, mark in enumerate(made.marks):
                 to = (cx + mark.at[0], cy + mark.at[1])
-                if isinstance(mark, Word):
-                    raise Refused(
-                        f"mark {i + 1}: a word is printed, not cut: its letters are a font's "
-                        "outlines, which the router's one end mill cannot follow"
+                if isinstance(mark, (Emoji, PathMark, Word)):
+                    # Its lines, grooved: an emoji's and a path's, and a word's letters'
+                    # outlines, as the badges plan decided a word is cut.
+                    lines = (
+                        [line for part in mark.parts() for line in part.ink.lines]
+                        if isinstance(mark, Word)
+                        else mark.lines()
                     )
-                if isinstance(mark, (Emoji, PathMark)):
                     ops = [
-                        Groove(points=[(round(x, 3), round(y, 3)) for x, y in line], depth=p.depth)
-                        for line in mark.lines()
+                        Groove(
+                            points=[
+                                (round(x, 3), round(y, 3))
+                                for x, y in (line if line[0] == line[-1] else [*line, line[0]])
+                            ],
+                            depth=p.depth,
+                        )
+                        for line in lines
                     ]
                     operations += _stood(ops, (0.0, 0.0), mark.turn, to)
                 else:
@@ -829,6 +1030,11 @@ class BadgeSetPart(BasePart):
                     }  # fmt: skip
                     r = mark.size / 2
                     operations += _stood(own(f"mark {i + 1}", fields), (r, r), mark.turn, to)
+            # Engraved under a dome, each mark ends under the flat top, as it is printed.
+            rise = plate.top - plate.thickness
+            if rise:
+                operations = [op.model_copy(update={"depth": round(op.depth + rise, 3)}) for op in operations]
+            operations += _edge_passes(plate, (cx, cy), p, ball)
             if plate.hang_hole:
                 if plate.hang_hole < p.tool - 1e-6:
                     raise Refused(
@@ -846,7 +1052,10 @@ class BadgeSetPart(BasePart):
                 operations += _round_a_free_edge(plate.outline(), p.tool, through, (cx, cy))
             wide, deep = plate.width, plate.height
         else:
-            thick = sorted({s.badge.plate.thickness for s in made.badges})
+            # A batch of plates is cut from stock as thick as their tops, a dome's too.
+            thick = sorted(
+                {s.badge.plate.top if p.made == "plates" else s.badge.plate.thickness for s in made.badges}
+            )
             if len(thick) != 1:
                 raise Refused(
                     f"badges {' and '.join(f'{t:g}' for t in thick)} mm thick are not cut "
@@ -855,7 +1064,31 @@ class BadgeSetPart(BasePart):
             thickness = thick[0]
             through = thickness - p.skin if p.skin else thickness + 0.5
             stands = [(x + m, y + m) for x, y in made.stands()]
-            for i, (item, stood) in enumerate(zip(p.cells(), made.badges, strict=True)):
+            if p.made == "plates":
+                if p.plate != "round":
+                    raise Refused(
+                        "a batch of plates is cut round each plate, which the router does "
+                        "for round plates: plate round, or one plate at a time"
+                    )
+                for i, stood in enumerate(made.badges):
+                    # Each plate's own cuts, less its cut round, where the plate stands.
+                    asked = {
+                        **plate_of(p, i).model_dump(),
+                        "skin": 0.0, "stock_margin": 0.0,
+                    }  # fmt: skip
+                    try:
+                        cut = self.cuts(asked)
+                    except ValueError as refused:
+                        raise Refused(f"plate {i + 1}: {refused}") from None
+                    r = stood.badge.plate.width / 2
+                    inner = [
+                        op for op in cut.operations
+                        if not (isinstance(op, Disc) and abs(op.diameter - 2 * r) < 1e-6)
+                    ]  # fmt: skip
+                    operations += _stood(inner, (r, r), stood.turn, stands[i])
+            for i, (item, stood) in enumerate(
+                zip([] if p.made == "plates" else p.cells(), made.badges, strict=False)
+            ):
                 fields = item.model_dump(exclude={"at", "turn", "tool", "skin", "stock_margin"})
                 r = stood.badge.plate.width / 2
                 operations += _stood(own(f"badge {i + 1}", fields), (r, r), stood.turn, stands[i])
@@ -926,6 +1159,33 @@ class BadgeSetPart(BasePart):
             operations=operations,
             step_down=min(2.0, p.tool / 2),
         )
+
+
+def _edge_passes(plate, centre: Tuple[float, float], p: "Params", ball: bool) -> list:
+    """A round plate's rounded or domed edge, cut from its stock's top: for each step of
+    the plate's edge (Plate.steps), the band of stock outside that step's height is cut
+    down to it, round after round of the tool outward to the step below. The flat end
+    mill leaves stairs of `edge_step`; a ball-nose takes steps half as high, its round
+    end smoothing what is between them. None for a square edge."""
+    from apothecary.cam.models import Disc
+
+    if plate.edge == "square":
+        return []
+    high = p.edge_step / (2 if ball else 1)
+    count = max(2, math.ceil(plate.edge_size / high))
+    steps = [s for s in plate.steps(count) if s[2] or s[0] == 0]
+    radius = plate.width / 2
+    reach = 0.8 * p.tool
+    found = []
+    for (_low, top, inset), (_, _, inner) in zip(steps, steps[1:], strict=False):
+        depth = round(plate.top - top, 3)
+        if depth <= 0:
+            continue
+        ring = radius - inner
+        while ring < radius - inset + reach / 2:
+            found.append(Disc(x=centre[0], y=centre[1], diameter=round(2 * ring, 3), depth=depth))
+            ring += reach
+    return sorted(found, key=lambda d: d.depth)
 
 
 class Refused(ValueError):

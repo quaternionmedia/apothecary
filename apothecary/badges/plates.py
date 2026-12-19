@@ -19,6 +19,8 @@ from .ink import Ink, circle
 CIRCLE = 96
 # A hanging hole's edge is this far in from the plate's at least, or its own radius.
 HANG_EDGE = 1.0
+# Steps a rounded or domed edge is drawn in: fine enough to print smooth.
+EDGE_STEPS = 12
 # A rectangle's corner: a quarter of its height, and no more than this.
 CORNER = 6.0
 
@@ -36,6 +38,14 @@ class Plate(BaseModel):
     height: float = Field(80.0, gt=0)
     thickness: float = Field(6.0, gt=0)
     hang_hole: float = Field(0.0, ge=0, description="A hole to hang it by, across: 0 for none")
+    edge: Literal["square", "rounded", "domed"] = Field(
+        "square",
+        description="Its top edge: square, rounded over by `edge_size`, or the top domed "
+        "`edge_size` high in the middle",
+    )
+    edge_size: float = Field(
+        1.5, gt=0, description="A rounded edge's radius, or a dome's height in the middle"
+    )
 
     @classmethod
     def round(cls, diameter: float, thickness: float, hang_hole: float = 0.0) -> "Plate":
@@ -89,3 +99,34 @@ class Plate(BaseModel):
     def face(self) -> Ink:
         """The plate's top: all within its edge and outside its hole."""
         return self.outline().less(self.hole())
+
+    @property
+    def top(self) -> float:
+        """How high the plate stands: its thickness, and a dome's height over it."""
+        return self.thickness + (self.edge_size if self.edge == "domed" else 0.0)
+
+    def steps(self, count: int = EDGE_STEPS) -> list:
+        """The plate's edge as steps, from the bottom up: each (from, to, inset), a layer
+        from height ``from`` to ``to`` drawn in ``inset`` from the plate's edge. A square
+        edge is one step; a rounded one the slab then steps in round a quarter circle; a
+        domed one the slab then steps in under a sphere's cap as wide as the plate's
+        narrower side."""
+        t, r = self.thickness, self.edge_size
+        if self.edge == "square":
+            return [(0.0, t, 0.0)]
+        if self.edge == "rounded":
+            r = min(r, t, min(self.width, self.height) / 2)
+            base = t - r
+            found = [(0.0, base, 0.0)]
+            for k in range(1, count + 1):
+                inset = r - math.sqrt(max(0.0, r * r - (k * r / count) ** 2))
+                found.append((base + (k - 1) * r / count, base + k * r / count, inset))
+            return found
+        half = min(self.width, self.height) / 2
+        sphere = (half * half + r * r) / (2 * r)
+        found = [(0.0, t, 0.0)]
+        for k in range(1, count + 1):
+            h = k * r / count
+            across = math.sqrt(max(0.0, sphere * sphere - (sphere - r + h) ** 2))
+            found.append((t + (k - 1) * r / count, t + h, half - across))
+        return [(a, b, round(inset, 4)) for a, b, inset in found if inset < half]

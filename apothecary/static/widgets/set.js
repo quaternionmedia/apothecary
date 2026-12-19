@@ -82,9 +82,13 @@ export function mountSet(root, world) {
 
     const items = () => itemsOf(set, staged);
     const place = () => Math.min(Math.max(world.chosen(subject.key) ?? 0, 0), Math.max(items().length - 1, 0));
-    // What an item is called on its button: its emoji, its word, or the emoji its face
-    // is drawn after, by the server's answer of what an item can be.
-    const labelOf = (item) => (item.kind === "word" ? item.text ?? "word" : item.kind === "emoji" ? item.emoji ?? "?" : set.composing?.faces?.find((f) => f.name === item.face)?.emoji ?? item.face ?? "?");
+    // What an item is called on its button: its emoji, its word, the emoji its face is
+    // drawn after (by the server's answer of what an item can be), a path's ✎, or a
+    // plate's middle word.
+    const labelOf = (item) => (item.kind === "word" ? item.text ?? "word" : item.kind === "emoji" ? item.emoji ?? "?"
+        : item.kind === "plate" ? item.centre || [...(item.ring || "")].slice(0, 2).join("") || "·"
+        : item.kind === "path" ? "✎"
+        : set.composing?.faces?.find((f) => f.name === item.face)?.emoji ?? item.face ?? "?");
     const said = (text) => { note = text || ""; const el = setEl.querySelector(".set-said"); if (el) el.textContent = note; };
     const signature = () => (set ? `${set.field}|${items().length}|${place()}|${set.layout.join(",")}` : "");
 

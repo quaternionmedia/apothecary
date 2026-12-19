@@ -10,8 +10,8 @@ how:
 | `joined` | the same badges held as one piece, by what `join` says |
 
 The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
-two), `ring` (two words round a round plate), `wreath` (an emoji round a word, eight
-times), and the four joins.
+two), `ring` (two words round a round plate, its edge rounded), `wreath` (an emoji round a word, eight
+times), `wreaths` (a row of four wreaths, a word each), and the four joins.
 
 ## A grid of cells
 
@@ -45,7 +45,10 @@ joined piece round a ring is joined round it, and its middle to the first.
 
 On one plate, `words` makes the marks from two words: the second in the middle,
 `centre_size` high, and round the ring the first word's letters, one mark each,
-`ring_size` high. `ring_of` `word` puts the first word round whole, `ring_count` times.
+`ring_size` high. `ring_count` fills the ring by repeating them in order, as `🌙⭐🌸`
+round ten times, so one emoji changed in the list changes every place it stands; 0 puts
+each round once. `ring_of` `word` puts the first word round whole, `ring_count` times
+(eight for 0).
 Each word may be a word, an emoji, or several emoji. One word alone goes round with
 nothing in the middle. The preset `ring` is LOVE round HOME on a round plate 100 mm
 across.
@@ -63,6 +66,47 @@ drawn the other way round inside another is a hole. An SVG file gives `d` every 
 data it holds, one after the other: the Badge window's **SVG file…** beside `d` reads
 one. A path's transforms, strokes and fills are not read. The router cuts a path's lines
 as it cuts an emoji's (`apothecary/badges/paths.py`).
+
+## A batch of plates
+
+`made` `plates` is a batch whose cells are plates, each laid out as one plate is, round
+a ring: a grid of wreaths. Every plate takes the set's own plate, ring and numbers, so
+the ring's emoji are changed for all of them at once in `words`. `centres` is each
+plate's own middle word, in order, apart by commas, as `ONE, TWO, THREE, FOUR`. The
+preset `wreaths` is a row of four.
+
+Each plate is also composed by itself: choose it in the Set window, and the Badge window
+composes it as **◎ Plate**, its own middle word (`centre`), its ring (`ring`), and their
+numbers. Its ☺ beside the ring adds the emoji chosen in Characters at the end. Written
+out place by place, as `⭐🌙🍀⭐🌙⭐`, one place of the ring is swapped alone. A plate so
+composed is held in `plates` at its place, and keeps its own ring when the set's
+changes; the others go on taking the set's.
+
+On the router each plate's own cuts stand where the
+plate does, and each is cut round; a batch of plates is cut for round plates.
+
+## The edge
+
+`edge` is one plate's top edge, and each plate's of a batch of plates: `square`, as it
+starts; `rounded`, rounded over a quarter circle of `edge_size`; or `domed`, its top
+rising `edge_size` in the middle under a sphere's cap as wide as the plate's narrower
+side. A rounded or domed plate is drawn in steps from the bottom up, fine enough to print
+smooth (`Plate.steps`). On a domed top the marks are cut from above it down to their
+depth under the flat top, so they are deeper in the middle by as much as the dome
+rises.
+
+## The edge on the router
+
+A rounded or domed edge is cut on round plates, from the stock's top, step by step,
+shallow first: each step's band outside it cut down to its height, round after round of
+the tool. `edge_cut` `stairs` uses the flat end mill fitted and leaves stairs of
+`edge_step`; `ball` writes the file for a ball-nose bit of `tool`'s width, in steps half
+as high, its round end smoothing what is between them. The router's record of what is
+fitted knows a tool's width and not its end, so a ball-nose file is not checked against
+a flat end mill fitted. A domed plate is cut from stock as thick as its top, and its
+marks end under the flat top. A rounded rectangle's edge is refused in words: print it,
+or cut it square. A dome cleared with a small bit is long: a row of four domed wreaths
+with a 1 mm bit is hours of cutting, which the toolpath says.
 
 ## Engraved or raised
 
@@ -128,8 +172,9 @@ where one is asked for:
 | joined, `hold` `drawn` | the piece as it is drawn. Tabs: each plate cut round, the cut rising over every tab to the tab's top, so the tab drawn is the tab left. Bars, overlap, a runner: the tool once round the whole edge |
 | joined, `hold` `skin` | each plate cut round down to the skin, which holds the pieces; the join is not cut |
 
-A word is not cut, as a single badge's is not, and the refusal names the mark or the
-badge. Badges of different thickness are not cut from one piece of stock. A face's
+One plate's word is cut along its letters' outlines, each a closed groove, as an
+emoji's lines are. A badge's word, the single badge's, is not cut, and the refusal names
+the badge. Badges of different thickness are not cut from one piece of stock. A face's
 strokes are the tool's width, as a single badge's are. The router has no cut that
 leaves a tab of its own making: the cut over a tab is the same groove stopped short.
 

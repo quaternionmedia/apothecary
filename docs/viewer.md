@@ -76,7 +76,8 @@ drawn in this site. Where none is drawn here, it makes the variant this tab drew
 part last, in any site. So a site opened from the banner, a reload or Back makes the
 same as ⚒ Make. The Print or Cut window's **as** line, under **makes**, says which:
 "the variant drawn in apothecary (f401fe67)", or "the part as saved" where no variant of
-the part was drawn.
+the part was drawn. A draw still in flight when ⚒ Make is pressed lands first, so the
+change made last is the one made.
 
 Nothing is armed, started or sent. The reader presses ▶.
 
@@ -1118,7 +1119,8 @@ badge: another part that says so is composed the same way.
   3", and its fields are that item's. What is wrong is listed for that item in the
   Badge window and for the whole set in the Set window. One plate's mark can also be a
   **◇ Path**: its `d` is an SVG path's data, typed, or read from a file by **SVG
-  file…** beside it.
+  file…** beside it. A plate of a batch of plates is composed as **◎ Plate**: its own
+  middle word and ring, the ☺ beside the ring adding the character chosen at its end.
 
 **A character chosen.** The Characters window is a palette of the characters a font
 draws, to choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does
@@ -1231,7 +1233,9 @@ Site's own windows are tabs beside it, and Panels › Site reaches each too:
 A piece can keep numbers of its own *as built*: the numbers of that one piece in this
 site, where they differ from its part's. In the part's editor, **⇩ Keep here** keeps the
 staged numbers for the piece, and **The part's own** lets them go. The part's source is
-not changed ([cnc.md](cnc.md#the-machines-size-and-changing-it)).
+not changed ([cnc.md](cnc.md#the-machines-size-and-changing-it)). A piece selected that
+keeps numbers opens its editor at them, and its Set and Badge windows follow, unless this
+tab has drawn the part another way.
 
 **The tabs** below them are **Pictures**, the **Bench**, **Settings**, and the
 **Machine** of the board opened.
