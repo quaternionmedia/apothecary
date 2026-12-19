@@ -101,8 +101,10 @@ def ringed(
     evenly apart, as a word is read round a coin. Each is turned to ``face``: ``outward``,
     its top away from the middle; ``inward``, toward it; ``upright``, not turned.
 
-    ``radius`` 0 is the least that holds them: the boxes round it ``gap`` apart, and clear
-    of the middle box by the gap. Each place, each turn in degrees, and the radius."""
+    ``radius`` 0 is the least that holds them: the boxes round it ``gap`` apart, and each
+    clear of the middle box by the gap in its own direction, as far as the middle box
+    reaches that way, so a long word in the middle leaves room above and below it. Each
+    place, each turn in degrees, and the radius."""
     count = len(sizes)
     if not count:
         return [], [], 0.0
@@ -114,8 +116,13 @@ def ringed(
     if radius <= 0:
         n = len(around)
         spaced = (reach + gap) / (2 * math.sin(math.pi / n)) if n > 1 else 0.0
-        clear = (math.hypot(*middle) / 2 if middle else 0.0) + reach / 2 + gap
-        radius = round(max(spaced, clear if middle else spaced, reach / 2 + gap), 4)
+        clear = 0.0
+        if middle:
+            for i in range(n):
+                a = math.radians(start - 360.0 * i / n)
+                towards = abs(math.cos(a)) * middle[0] / 2 + abs(math.sin(a)) * middle[1] / 2
+                clear = max(clear, towards + reach / 2 + gap)
+        radius = round(max(spaced, clear, reach / 2 + gap), 4)
     places: List[Point] = [(0.0, 0.0)] if middle else []
     turns: List[float] = [0.0] if middle else []
     for i in range(len(around)):

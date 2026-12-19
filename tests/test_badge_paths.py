@@ -45,7 +45,12 @@ def test_what_is_no_path_is_refused_in_words_and_a_file_gives_its_paths():
 def test_a_ring_holds_its_boxes_apart_and_clear_of_the_middle():
     places, turns, radius = ringed([(40, 16)] + [(10, 12)] * 4, gap=4)
     assert places[0] == (0, 0) and turns == [0, 0, 270, 180, 90]
-    assert radius == pytest.approx(math.hypot(40, 16) / 2 + 6 + 4, abs=1e-3)
+    # Clear of the middle box in each mark's own direction: at the sides, its half width.
+    assert radius == pytest.approx(40 / 2 + 6 + 4, abs=1e-3)
+    _, _, tall = ringed([(16, 40)] + [(10, 12)] * 4, gap=4)
+    assert tall == pytest.approx(40 / 2 + 6 + 4, abs=1e-3)
+    _, _, two = ringed([(40, 16)] + [(10, 12)] * 2, gap=4)
+    assert two == pytest.approx(16 / 2 + 6 + 4, abs=1e-3)  # above and below: room
     many, _, r = ringed([(10, 10)] * 24, centre=False, gap=2)
     assert math.dist(many[0], many[1]) >= 12 - 1e-3 and r > 0
     assert ringed([]) == ([], [], 0.0)
