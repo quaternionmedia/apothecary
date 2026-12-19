@@ -315,3 +315,22 @@ def test_a_site_reset_stands_its_pieces_as_they_are_kept(garage):
         "diameter"
     ] == 3
     assert client.get("/sites/garage/nodes/cnc_router/built").json()["params"]["tool_diameter"] == 3
+
+
+def test_a_set_with_a_badge_and_a_mark_changed_by_hand_is_kept_and_read_back(tmp_path, monkeypatch):
+    """badge_set's lists hold the items changed by hand as models: kept, they are written
+    as their numbers, not refused for being no JSON, and stood again after a restart."""
+    monkeypatch.setenv("APOTHECARY_STATE_DIR", str(tmp_path / "state"))
+    sites.store._sites.pop("badges", None)
+    held = {
+        "made": "plate", "plate": "round", "lay": "ring", "words": "🤰🩺 Family'27",
+        "badges": [None, {"kind": "emoji", "emoji": "🤰", "diameter": 30}],
+        "marks": [None, {"kind": "emoji", "emoji": "♟", "size": 6}],
+    }  # fmt: skip
+    kept = client.put("/sites/badges/nodes/set/built", json={"params": held})
+    assert kept.status_code == 200, kept.text
+    sites.store._sites.pop("badges", None)  # a restart
+    back = client.get("/sites/badges/nodes/set/built").json()["kept"]
+    assert back["marks"][0] is None and back["marks"][1]["emoji"] == "♟"
+    assert back["badges"][1]["emoji"] == "🤰"
+    sites.store._sites.pop("badges", None)

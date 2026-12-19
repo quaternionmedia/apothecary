@@ -32,6 +32,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+from pydantic_core import to_jsonable_python
+
 from . import renames, surfaces
 from .hierarchy import Assembly, find_node_by_path
 from .state_folder import state_dir, write_whole
@@ -255,8 +257,10 @@ def _keep(
         checked = part.validate_overrides(params)
     except ValueError as exc:
         raise Refused(f"{node.part_ref}: {exc}") from exc
+    # Kept as their numbers: a list's items changed by hand come back as models.
+    checked = to_jsonable_python(checked)
     if part.params_model is not None:
-        defaults = part.params_model().model_dump()
+        defaults = part.params_model().model_dump(mode="json")
         checked = {k: v for k, v in checked.items() if defaults.get(k) != v}
     pieces = _all(site_name)
     key = renames.written(site_name, path)
