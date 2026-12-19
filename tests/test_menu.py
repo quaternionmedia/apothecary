@@ -2592,11 +2592,12 @@ def test_a_part_s_ring_holds_its_scad_editor_too():
     for action in ("part:edit", "part:save", "part:scad", "part:fullscreen", "part:undo"):
         assert address_of(bare, action) == address_of(first, action)
     assert "part:variants" not in [c.id for c in bare.options[-1].children]
-    # Built by Python: its SCAD is read, so SCAD and Fullscreen and nothing to save.
+    # Built by Python: its SCAD is read, so SCAD and Fullscreen; its numbers saved last.
     python = resolve(on, garage, picture=PictureContext(part=PartSeen(editable=False)))
     assert [c.action or c.id for c in python.options[-1].children][4:] == [
         "part:view",
         "part:history",
+        "part:save",
     ]
     assert [c.action for c in python.options[-1].children[4].children][:2] == [
         "part:scad",
@@ -2660,6 +2661,23 @@ def test_a_part_s_presets_and_an_end_s_adapter_come_after_the_rest_of_its_ring()
     assert len(ids) == MOST_OPTIONS and "part:presets" not in ids and "part:adapter" not in ids
 
 
+def test_a_part_built_by_python_saves_its_numbers_where_its_ring_has_room():
+    """Its Save and Variants come after its Presets and Adapter, so none of those moves."""
+    from apothecary.menu import PartSeen, PictureContext
+
+    on = Context(pointing=Pointing.NODE, targets=["footpedal"])
+
+    def cells(**seen):
+        ring = resolve(on, _garage(), picture=PictureContext(part=PartSeen(editable=False, **seen)))
+        return [c.action or c.id for c in ring.options[-1].children]
+
+    loop = ["part:edit", "part:defaults", "part:apply", "part:revert", "part:view", "part:history"]
+    assert cells() == [*loop, "part:save"]
+    assert cells(variants=["wide"]) == [*loop, "part:save", "part:variants"]
+    assert cells(variants=["wide"], presets=["batch"]) == [*loop, "part:presets", "part:save"]
+    assert cells(presets=["hose_40"], end=True) == [*loop, "part:presets", "part:adapter"]
+
+
 def test_the_server_tells_the_ring_a_part_s_presets_and_whether_it_is_an_end():
     from apothecary.routes.menu import _part_seen
 
@@ -2696,7 +2714,12 @@ def test_the_server_tells_the_ring_what_a_part_s_scad_is(monkeypatch):
         "part:history",
         "part:variants",
     ]
-    assert part_cells("snowplow")[4:] == ["part:view", "part:history"]
+    assert part_cells("snowplow")[4:] == [
+        "part:view",
+        "part:history",
+        "part:save",
+        "part:variants",
+    ]
 
 
 def test_a_made_piece_with_a_printer_pinned_in_its_site_ends_with_print():
