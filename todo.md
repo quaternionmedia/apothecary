@@ -35,6 +35,20 @@ here: run `apothecary problems`.
 - A machine switched: no deck screen and no key for a setup, the rack tells no page
   of a change, the first-layer offset is kept by bore and not by plate, and the tour
   has no journey through Switch ([docs/switching.md](docs/switching.md#not-built)).
+- A grid of badges and the chess board as sites: whether a saved variant of the set makes
+  a site of its own, the cap of 24 badges and marks, the board's squares drawn only or a
+  part that can be cut, a path or relief for a batch's own badges, and each palette
+  button's tip naming its ring cell ([the plan](docs/plans/badge-and-chess-sites-2026-12-18.md#open)).
+  A joined set rebuilds each badge's outline once per tab: the coverage test was brought
+  back under its bound by changing the presets' emoji, not by making that faster.
+- `apothecary plan read` is reported to fail on a plan that cuts `chess_pawn`, whose cuts
+  are of round stock the planner does not know, and an indexed cut written after a turned
+  one in the same rotary file would turn back the long way. Neither is reproduced here
+  ([the chess plan](docs/plans/chess-on-the-rotary-2026-12-17.md)).
+- The router's controller went silent on 2026-12-18 with its CH340 listed, until its power
+  was cycled. A candidate, not tested: the machine link opens the port with DTR and RTS as
+  the serial library sets them, which an ESP32's reset answers; `serial_monitor.py` sets
+  both low before opening.
 - Chess on the rotary: six pieces are parts and the pawn's toolpath is written by a
   turned cut. The other pieces, bars of round stock in a plan, a piece parted from
   its bar and the bench are not built ([the plan](docs/plans/chess-on-the-rotary-2026-12-17.md)).

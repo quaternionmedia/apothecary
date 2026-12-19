@@ -284,6 +284,10 @@ A part's cuts are laid several times across one piece of stock, in one file
 columns along X and how many rows along Y. The stock is the one that holds them all, 4 mm
 between tiles, its front-left top corner the work zero as for one.
 
+Tiles are one part, one end mill and one thickness. Pieces of several parts, sizes or
+end mills on the sheets there are, nested outline against outline, are a plan
+([planner.md](planner.md)).
+
 The tiles may differ. The row's third box names one of the part's parameters and a value
 for each column, then after a semicolon another and a value for each row:
 
@@ -362,8 +366,9 @@ with the router chosen or its Machine open.
 
 ## Not built
 
-- Tabs on an outline, so a cut-out part is held. A climb or conventional choice. A
-  second tool. Arcs: a circle is written as its segments.
+- Tabs on an outline as a cut of a part's own. A plan's file leaves tabs round a nested
+  piece, as grooves ([planner.md](planner.md#the-hold)). A climb or conventional choice.
+  A second tool. Arcs: a circle is written as its segments.
 - A piece larger than the router's table, split into files cut one after another:
   [the plan](plans/split-cuts-2026-12-13.md). Tiles drawn in the world before Toolpath.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
