@@ -1964,7 +1964,7 @@ def test_a_file_that_marks_no_layers_is_printing_from_its_first_line(
     fake_arduino_cli, scripted_links, let_go
 ):
     port = "/dev/ttyFAKE1"
-    square = (Path(__file__).resolve().parents[1] / "docs" / "validation" / "dry-run-square.gcode").read_bytes()
+    square = (Path(__file__).resolve().parents[1] / "examples" / "gcode" / "dry-run-square.gcode").read_bytes()
     kept = devices.save_print_file("dry-run-square.gcode", square, machine="printer")
     scripted_links.control.arm(port)
     job = devices.start_print(port, kept.id, links=scripted_links)

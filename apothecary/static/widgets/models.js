@@ -4,7 +4,7 @@
  * one sentence (GET /vision, asked again each time the window is shown and after
  * each Ask). Origins: the plain reader and each of qmcp's models, each with its
  * switch (PUT /vision/origins/{origin}); a model is "not checked" -- checking one
- * is not built (docs/plans/image-models-through-qmcp-2026-10-30.md) -- and a guess
+ * is not built (governance/qm/project/plans/image-models-through-qmcp-2026-10-30.md) -- and a guess
  * from one is shown and used for nothing. Ask: the shape chosen on a picture's mat (POST
  * .../shapes/{i}/ask) -- the plain reader's colour read off its pixels, and each
  * model's colour, material and label beside it, with whether they agree -- and a

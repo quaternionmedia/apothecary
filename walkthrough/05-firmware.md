@@ -114,7 +114,7 @@ esp32_blink@rust-esp32 · esp32
 
 ## What this page does not show
 
-- **A real board.** The devkit is a simulation that says what esp32_blink says. Section H of the bench checklist (docs/bench-checklist.md) flashes the bench's own ESP32 and hears it.
+- **A real board.** The devkit is a simulation that says what esp32_blink says. Section H of the bench checklist (governance/qm/project/bench-checklist.md) flashes the bench's own ESP32 and hears it.
 - **A real build.** The scripted cargo writes a stand-in image. A real build is `apothecary firmware install --rust-esp32` and then the same Compile (docs/firmware.md).
 - **Rust with no arduino-cli.** The Rust module finds the devkit and listens to it itself when arduino-cli is not there. This module's last test goes round that way, and writes no page.
 - **What changes on every run.** When each task started and each log line arrived, when the board was flashed, and the folders the stand-in tools and the builds live in, which a task's output names, are blanked in the pictures and left out of the words. The page changes when the loop does, not when the clock does.

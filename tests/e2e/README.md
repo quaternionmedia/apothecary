@@ -189,7 +189,7 @@ Both are fixtures in `conftest.py`; the recorders themselves are in `doc_capture
   nothing that changes from run to run -- a temporary folder, a time, a count
   that varies -- and a step that would show one names it instead. A screenshot
   is rewritten only when its pixels change; commit the page's words when they
-  do, and its pictures as [the integration checklist](../../docs/integration-checklist.md#pictures-and-words)
+  do, and its pictures as [the integration checklist](../../governance/qm/project/integration-checklist.md#pictures-and-words)
   says: those whose change is the page's. What changes on every run whatever the page does -- a time, a
   picture's name made of one -- is blanked (`shows`'s `blank`), and the picture
   is taken once the page has drawn under its blanks, at the size they leave it
@@ -206,7 +206,7 @@ Both are fixtures in `conftest.py`; the recorders themselves are in `doc_capture
   round its loop at least twice, through the page's own controls and ring
   cells, asserting what a person sees; a loop that needs hardware runs against
   the scripted tools and the simulated printer, and its real run is a step of
-  [the bench checklist](../../docs/bench-checklist.md).
+  [the bench checklist](../../governance/qm/project/bench-checklist.md).
 - `doc_recorder` takes screenshots for `docs/generated/`. The tests that use it
   are marked `docs` and skip unless `--generate-docs` is given;
   `apothecary docs generate` runs them that way, on a scripted server of its own.

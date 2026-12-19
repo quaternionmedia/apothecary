@@ -71,7 +71,7 @@ printer_1 · cancelled (heaters and fan off, motors free) after ‒:‒‒ · ta
 ## What this page does not show
 
 - **The clocks.** Print says how long a print has run, which differs on every run. The server draws that time into the strip's picture. Where it shows, the strip is greyed in the picture and its words are written under it, with the time as ‒:‒‒. The graph on Temps and the spark line on the printer's key are drawn from this run's polls, so their shape differs from run to run.
-- **A real deck.** What only it shows is section J of the bench checklist (docs/bench-checklist.md): a finger's tap on a name, a knob's press, the strip's brightness under a hand.
+- **A real deck.** What only it shows is section J of the bench checklist (governance/qm/project/bench-checklist.md): a finger's tap on a name, a knob's press, the strip's brightness under a hand.
 - **A cut, Home's and Bed's keys.** A router's job is the same record, and its screens are Cut, Status and Table. HOME and PROBE, held, send the page's own home and probe. tests/test_firmware_deck_control.py holds them.
 
 Run it yourself:

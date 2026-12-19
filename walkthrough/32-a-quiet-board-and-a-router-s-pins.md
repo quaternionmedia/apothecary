@@ -51,8 +51,8 @@ pins	none	measured by its poll	now
 
 ## What this page does not show
 
-- **A board going quiet at the bench.** The simulated printer answers every poll. A board unplugged is the bench's ([docs/bench-checklist.md](../docs/bench-checklist.md)).
-- **A switch held.** The pins a real router reports are its switches and its probe. Section I of [docs/bench-checklist.md](../docs/bench-checklist.md) presses each.
+- **A board going quiet at the bench.** The simulated printer answers every poll. A board unplugged is the bench's ([governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md)).
+- **A switch held.** The pins a real router reports are its switches and its probe. Section I of [governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md) presses each.
 - **What changes on every run.** The moments and a temperature to its tenth are blanked in the pictures and left out of the words.
 
 Run it yourself:

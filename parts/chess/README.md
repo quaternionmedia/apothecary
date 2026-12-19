@@ -64,5 +64,5 @@ that runs OpenSCAD. [Walkthrough page 69](../../walkthrough/69-a-pawns-profile-r
 pawn's.
 
 The knight's horse and the queen's crown are meshes in the source. Every piece prints as
-it is drawn. [The plan](../../docs/plans/chess-on-the-rotary-2026-12-17.md) is to cut
+it is drawn. [The plan](../../governance/qm/project/plans/chess-on-the-rotary-2026-12-17.md) is to cut
 them on the router's rotary.

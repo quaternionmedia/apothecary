@@ -7,7 +7,7 @@ worked example, a job of emoji ornaments. `nesting.py` lays the cut pieces on th
 sheets, `drawing.py` draws them there, and `files.py` writes a toolpath for each sheet.
 
 [Walkthrough page 68](../walkthrough/68-a-job-of-many-pieces-read.md) reads the ornament
-job, nests it and writes its files. [The plan](plans/job-planner-2026-12-17.md) has what
+job, nests it and writes its files. [The plan](../governance/qm/project/plans/job-planner-2026-12-17.md) has what
 is built after this: files grouped by end mill and setup, and printed pieces on plates.
 
 A plan goes through three steps, each standing on the one before:
@@ -284,7 +284,7 @@ the kerf round each, and the offcuts. `--out` writes each toolpath as `NAME.gcod
 ## Not built
 
 - Files grouped by end mill and setup, printed pieces on plates, and stock kept for a
-  site: [the plan](plans/job-planner-2026-12-17.md).
+  site: [the plan](../governance/qm/project/plans/job-planner-2026-12-17.md).
 - A piece made either way given to one machine. It is not nested.
 - An outline that is not convex, and a set of badges nested as one piece.
 - A file fitted to a router: its fitted end mill, and the allowance measured for it

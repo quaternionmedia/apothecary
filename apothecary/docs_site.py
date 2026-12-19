@@ -22,8 +22,10 @@ to a generated page that is not there yet says how to make it.
 ``/walkthrough`` is an index of the walkthrough's pages, in order. The root
 README is ``/README.md`` (``routes/readme.py``), and every page's bar links it. A
 link from a page to a file of the repository these do not serve -- a part's README,
-CONTRIBUTING.md, todo.md, a sketch -- goes to that file in the repository, as the
-README's do, where it is a page rather than a 404 here.
+CONTRIBUTING.md, a sketch -- goes to that file in the repository, as the README's do,
+where it is a page rather than a 404 here. A file of the governance corpus, a plan or a
+checklist under governance/qm/project/ among them, goes to the corpus's repository at
+the commit this one pins.
 """
 
 from __future__ import annotations
@@ -32,7 +34,9 @@ import html
 import json
 import posixpath
 import re
+import subprocess
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional, Tuple
 
@@ -48,6 +52,10 @@ REFRESH_STATE = GENERATED_ROOT / ".refresh.json"  # written by `apothecary docs 
 SERVED = {"/docs": DOCS_ROOT, "/walkthrough": WALKTHROUGH_ROOT}
 # Where a file of the repository that is not served here is a page.
 REPOSITORY = "https://github.com/quaternionmedia/apothecary"
+# The governance corpus, pinned at governance/qm: a repository of its own.
+CORPUS = "https://github.com/quaternionmedia/qm"
+CORPUS_AT = "governance/qm"
+CORPUS_BRANCH = "project/apothecary"
 
 router = APIRouter()
 
@@ -496,9 +504,36 @@ def mark_absent(body: str, here: Path) -> str:
     return HREF.sub(mark, body)
 
 
+@lru_cache(maxsize=1)
+def corpus_commit() -> str:
+    """The commit of the governance corpus this checkout pins at governance/qm, or the
+    project's branch of it where git cannot say."""
+    try:
+        said = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "--verify", "--quiet", f"HEAD:{CORPUS_AT}"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return CORPUS_BRANCH
+    commit = said.stdout.strip()
+    return (
+        commit
+        if said.returncode == 0 and re.fullmatch(r"[0-9a-f]{40,64}", commit)
+        else CORPUS_BRANCH
+    )
+
+
 def in_the_repository(clean: str) -> str:
-    """The repository's page for ``clean``, a path from the repository's root."""
-    return f"{REPOSITORY}/{'tree' if (ROOT / clean).is_dir() else 'blob'}/main/{clean}"
+    """The repository's page for ``clean``, a path from the repository's root. A path
+    under governance/qm is the governance corpus's, a repository of its own that this
+    one pins, and its page is there at the pinned commit."""
+    kind = "tree" if (ROOT / clean).is_dir() else "blob"
+    if clean == CORPUS_AT or clean.startswith(CORPUS_AT + "/"):
+        inside = clean[len(CORPUS_AT) :].lstrip("/")
+        return f"{CORPUS}/{kind}/{corpus_commit()}/{inside}".rstrip("/")
+    return f"{REPOSITORY}/{kind}/main/{clean}"
 
 
 def is_served(target: Path) -> bool:
@@ -652,7 +687,7 @@ def _serve(root: Path, prefix: str, rel: str):
     if rel.lower().endswith((".md", ".markdown")):
         return render_page(root, prefix, rel)
     target = _resolve(root, rel)
-    media = {".gcode": "text/plain; charset=utf-8", ".webm": "video/webm", ".gif": "image/gif"}
+    media = {".webm": "video/webm", ".gif": "image/gif"}
     return FileResponse(target, media_type=media.get(target.suffix.lower()))
 
 

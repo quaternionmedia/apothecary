@@ -1727,7 +1727,7 @@ def test_the_canvas_ring_opens_and_closes_the_panels_the_page_registers():
     assert [(c.label, c.action, c.cell) for c in pictures.children] == [
         ("Pictures", "panel:toggle:pictures", 8),
         # Models before Gather, so Models keeps its address when Gather goes
-        # (docs/plans/ui-coordination-2026-10-31.md): the window, then its verbs,
+        # (governance/qm/project/plans/ui-coordination-2026-10-31.md): the window, then its verbs,
         # which the page carries to it -- Ask, and a person's word on a colour or a
         # material, each a word of the family's lists.
         ("Models", None, 6),

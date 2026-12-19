@@ -67,7 +67,7 @@ Choose Device › Control › Home on cnc_router's ring. Z is greyed from the sa
 
 ## What this page does not show
 
-- **A limit switch pressed.** The simulated router has no switch to press, so no home here is proved. Section I of [docs/bench-checklist.md](../docs/bench-checklist.md) presses each.
+- **A limit switch pressed.** The simulated router has no switch to press, so no home here is proved. Section I of [governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md) presses each.
 - **What changes on every run.** Moments, the time an armed latch has left, the tool's position and the log are blanked in the pictures.
 
 Run it yourself:

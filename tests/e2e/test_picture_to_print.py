@@ -228,7 +228,7 @@ def test_a_picture_to_a_print_twice(page, url, walkthrough, shots):
             "does and writes a few layers of moves and dwells, whatever the piece. The "
             "printer is a simulation that answers as Marlin does. docs/slicer.md has "
             "OrcaSlicer's real slices. Sections A to G of the bench checklist "
-            "(docs/bench-checklist.md) have the printer's real runs, and the optional last "
+            "(governance/qm/project/bench-checklist.md) have the printer's real runs, and the optional last "
             "step of its section F has the camera's.",
             "**A print that heats.** The start the slice writes sets the hotend and the "
             "bed, and the simulated printer is at once at what it is told. Nothing "

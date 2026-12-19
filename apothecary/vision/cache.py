@@ -9,7 +9,7 @@ on disk, or a description rewritten, is a different key and is looked at anew.
 
 Held in memory, behind its own lock, and lost on restart. Whether it may reach
 the disk waits on what the draft record *Personal data stays on the device*
-counts as this machine (todo.md). The lock is held for dictionary reads and
+counts as this machine (governance/qm/project/todo.md). The lock is held for dictionary reads and
 writes only, never while a finder looks: a slow finder does not hold up a
 reader of anything else.
 

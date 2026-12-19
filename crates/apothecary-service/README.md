@@ -18,7 +18,7 @@ version.
   running.
 - **A fast renderer the viewer talks to.** A process that takes a scene's JSON
   and returns an STL without OpenSCAD, on one of the kernels the 2026-10-09
-  survey compared ([the kernel spike](../../docs/plans/rust-geometry-kernels-2026-10-09.md));
+  survey compared ([the kernel spike](../../governance/qm/project/plans/rust-geometry-kernels-2026-10-09.md));
   the first to try is Manifold through its Rust bindings. The comparison
   tests in `tests/test_kernel_comparison.py` decide whether it earns the job.
   It would be a command reading the scene JSON `apothecary render` reads and

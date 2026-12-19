@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-The Models window asks image models through qmcp, and only when asked to. A shape is chosen on a picture's mat. The plain reader reads its colour off its pixels, beside each model's guess at its colour, material and label. Every guess is shown and used for nothing, and a typed answer comes ahead of any guess. [docs/models-checklist.md](../docs/models-checklist.md) walks the same paths by hand.
+The Models window asks image models through qmcp, and only when asked to. A shape is chosen on a picture's mat. The plain reader reads its colour off its pixels, beside each model's guess at its colour, material and label. Every guess is shown and used for nothing, and a typed answer comes ahead of any guess. [governance/qm/project/models-checklist.md](../governance/qm/project/models-checklist.md) walks the same paths by hand.
 
 **Runtime-bound.** It drives a real browser against a real server of its own, with the simulated qmcp and its one model. The stated picture is pinned at the workbench, and its shapes are found. No model runs, and nothing reaches a network.
 
@@ -62,7 +62,7 @@ the simulated qmcp is answering: simulated-vlm 0
 ## What this page does not show
 
 - **A real model.** The simulated qmcp answers the same each time. A model through a real qmcp is the checklist's.
-- **Checking a model.** It is not built ([the plan](../docs/plans/image-models-through-qmcp-2026-10-30.md)), so no guess is trusted, and the window says so.
+- **Checking a model.** It is not built ([the plan](../governance/qm/project/plans/image-models-through-qmcp-2026-10-30.md)), so no guess is trusted, and the window says so.
 - **What changes on every run.** Moments are blanked in the pictures.
 
 Run it yourself:

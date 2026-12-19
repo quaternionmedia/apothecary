@@ -599,7 +599,6 @@ GROUPS = {
             "CONTRIBUTING.md",
             "AGENTS.md",
             "CHANGELOG.md",
-            "todo.md",
             "docs/*",
             ".github/*",
             "walkthrough/*",

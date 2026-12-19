@@ -23,7 +23,7 @@ from apothecary.slicer import service as slicer
 from apothecary.state_folder import state_dir
 
 PORT = "/dev/ttyFAKE1"  # the scripted arduino-cli's unmatched board
-DRY_RUN = (Path(__file__).parents[1] / "docs" / "validation" / "dry-run-square.gcode").read_bytes()
+DRY_RUN = (Path(__file__).parents[1] / "examples" / "gcode" / "dry-run-square.gcode").read_bytes()
 A_CUT = b"G21 G90\nM3 S12000\nG4 P2\nG0 X-10 Y-10\nG1 Z-1 F200\nG1 X-50 F800\nG0 Z0\nM5\nM30\n"
 
 

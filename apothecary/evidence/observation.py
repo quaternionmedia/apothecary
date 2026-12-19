@@ -16,7 +16,7 @@ kinds, a value or the reason there is none, and never both.
 | ``at``, ``recorded_at`` | when it held, and when it was written |
 | ``evidence`` | references to what it rests on, never the bytes: a poll, a pin, a frame, a picture's region, a model's invocation |
 
-The image models' plan (``docs/plans/image-models-through-qmcp-2026-10-30.md``)
+The image models' plan (``governance/qm/project/plans/image-models-through-qmcp-2026-10-30.md``)
 reads and writes the same format; a region of a picture, the models' properties
 and ``overruled`` are its.
 """
@@ -68,7 +68,7 @@ PROPERTIES = frozenset(
         "rpm",
         "feed",
         "pins",
-        # The image models' (docs/plans/image-models-through-qmcp-2026-10-30.md), and
+        # The image models' (governance/qm/project/plans/image-models-through-qmcp-2026-10-30.md), and
         # rgb, a colour's measured sRGB, which only a reader of pixels gives.
         "label",
         "quantity",

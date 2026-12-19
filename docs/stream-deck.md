@@ -393,4 +393,4 @@ the optional package is not installed, that last test skips and says so.
 
 
 No test opens a HID device. What only a deck shows is a row of [the bench
-checklist](bench-checklist.md).
+checklist](../governance/qm/project/bench-checklist.md).

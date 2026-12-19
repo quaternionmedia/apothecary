@@ -1,7 +1,7 @@
 """The Stream Deck + as a part: the maker's envelope whatever its face's slope, its
 parameters refused outside their range, its tags, and its node on the garage's bench
 at the right end behind the boards, outside the stretch a pinned picture is laid over
-(docs/plans/stream-deck-2026-11-07.md, slice 1)."""
+(governance/qm/project/plans/stream-deck-2026-11-07.md, slice 1)."""
 
 from __future__ import annotations
 

@@ -104,7 +104,7 @@ the Workspace of garage: Choose a machine to see its hour: its state, its readin
 
 ## What this page does not show
 
-- **A real camera or a real printer.** The bench's three cameras, at the bed, the head and the room, and where each stands are the working-space plan's slice 1 (docs/plans/working-space-view-2026-10-30.md). The frames here are the fake cameras' test picture, blanked because it moves.
+- **A real camera or a real printer.** The bench's three cameras, at the bed, the head and the room, and where each stands are the working-space plan's slice 1 (governance/qm/project/plans/working-space-view-2026-10-30.md). The frames here are the fake cameras' test picture, blanked because it moves.
 - **A print going by.** The progress is held still, so the frames kept at every 5 % of a job and at each change of its state are not shown. This page keeps a set when a camera is newly chosen and when asked.
 - **What changes on every run.** The moments, how many observations the hour holds, where each poll fell in it, a temperature to its tenth and how much the frames take are blanked in the pictures and left out of the words.
 - **Looking back past the hour.** The window shows the last hour. An earlier one is `apothecary evidence changed --since` and the evidence document's `at` and `since` (docs/working-space.md).

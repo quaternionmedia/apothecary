@@ -5,7 +5,7 @@ and each origin with its switch. A shape clicked on the bench's mat is named
 there; Ask reads its colour off its pixels and asks the model, each guess not
 checked; a person's word strikes the model's guess through; and the model
 switched off leaves the view, its switch kept across a reload. A narrow window reads
-its table down, a wide one across. docs/models-checklist.md walks the same paths by
+its table down, a wide one across. governance/qm/project/models-checklist.md walks the same paths by
 hand; walkthrough pages 35 and 36 are what the two tests write.
 
 Its server is the module's own, with the simulated qmcp and the stated picture
@@ -102,7 +102,7 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
             "shape is chosen on a picture's mat. The plain reader reads its colour off "
             "its pixels, beside each model's guess at its colour, material and label. "
             "Every guess is shown and used for nothing, and a typed answer comes ahead "
-            "of any guess. [docs/models-checklist.md](../docs/models-checklist.md) walks "
+            "of any guess. [governance/qm/project/models-checklist.md](../governance/qm/project/models-checklist.md) walks "
             "the same paths by hand."
         ),
         runtime=(
@@ -114,7 +114,7 @@ def test_the_models_window_asks_about_a_shape_and_a_person_overrules_it(page, ur
             "**A real model.** The simulated qmcp answers the same each time. A model "
             "through a real qmcp is the checklist's.",
             "**Checking a model.** It is not built "
-            "([the plan](../docs/plans/image-models-through-qmcp-2026-10-30.md)), so no "
+            "([the plan](../governance/qm/project/plans/image-models-through-qmcp-2026-10-30.md)), so no "
             "guess is trusted, and the window says so.",
             "**What changes on every run.** Moments are blanked in the pictures.",
         ],

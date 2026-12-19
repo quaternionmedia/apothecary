@@ -4,14 +4,14 @@
 run pytest` and `apothecary test run` run this page as a doctest, so every value shown
 is the value the run computed. The examples drive the seam in this process against the
 simulated controller (`grbl.SimulatedRouter`), whose moves take no time. The real router
-is section I of [docs/bench-checklist.md](../docs/bench-checklist.md).
+is section I of [governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md).
 
 This page takes one part round the subtractive loop: a design that says how it is cut,
 the toolpath written from it, the cut streamed from here, the job watched, the cut
 measured against the design, and the design changed and cut again.
 [docs/cam.md](../docs/cam.md) is the reference for the toolpath,
 [docs/cnc.md](../docs/cnc.md) for the router, and [the
-plan](../docs/plans/subtractive-loop-2026-11-04.md) for what comes next. [Page
+plan](../governance/qm/project/plans/subtractive-loop-2026-11-04.md) for what comes next. [Page
 24](24-a-cut-from-the-card.md) is the same cut from the page's Cut card, pictured step
 by step. [Page 56](56-a-router-calibrated-by-a-face.md) is the 😮 of the last section,
 cut and measured in the page.

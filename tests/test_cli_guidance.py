@@ -82,8 +82,8 @@ def test_slicer_status_puts_its_stubs_under_planned(fake_orcaslicer):
 
 
 # Where a person reads a command's name: the page's words and the docs. The plans and
-# the dated validation records are left out: they name the commands they would build,
-# and those that were run then.
+# the dated records, in the governance corpus, are not read: they name the commands
+# they would build, and those that were run then.
 NAMING = (
     "apothecary/static/**/*.js",
     "templates/*.j2",
@@ -92,7 +92,6 @@ NAMING = (
     "README.md",
     "CONTRIBUTING.md",
 )
-NOT_NAMING = ("plans", "validation")
 # `apothecary` and the words after it, in code (a backtick before it, or `uv run`) or
 # not; a word running on into `_` or `:` is no command's ("apothecary esp32_blink:").
 NAMED = re.compile(r"((?:`|<code>|<kbd>)(?:uv run )?)?\bapothecary((?: [a-z][a-z0-9-]*)+)(?![\w:])")
@@ -169,12 +168,7 @@ def test_a_fenced_command_and_one_in_code_markup_are_read_as_code():
 
 def test_every_command_the_page_and_the_docs_name_is_one():
     root = Path(__file__).resolve().parents[1]
-    files = {
-        path
-        for pattern in NAMING
-        for path in root.glob(pattern)
-        if not set(NOT_NAMING) & set(path.relative_to(root).parts)
-    }
+    files = {path for pattern in NAMING for path in root.glob(pattern)}
     named = {
         f"{path.relative_to(root)}: apothecary {words}"
         for path in sorted(files)

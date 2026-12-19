@@ -186,7 +186,8 @@ a camera above it. Each loop above links its own pages. [Page 07](07-a-part.md) 
 is the library's tour, starting at what a part is and how its envelope is checked. [The
 documentation's index](../docs/README.md#the-walkthrough) says what every page in this
 folder shows, and `/walkthrough` on the server lists them in order.
-[`docs/`](../docs/README.md) holds the guides, the plans and the records. `apothecary
+[`docs/`](../docs/README.md) holds the guides, and
+[`governance/qm/project/`](../governance/qm/project/README.md) the plans and the records. `apothecary
 --help` is the command reference. After its commands it lists steps 2 to 4 above, then
 the dev loop:
 
@@ -238,7 +239,7 @@ render to OpenSCAD's own text, for `openscad` to build. The same scene as a file
 | The OpenSCAD renders use | `apothecary openscad status` |
 | The viewer, no hardware | `apothecary serve --simulated` |
 | The viewer, this machine's boards | `apothecary serve` |
-| The real printer and board, checked at the bench | [the bench checklist](../docs/bench-checklist.md) |
+| The real printer and board, checked at the bench | [the bench checklist](../governance/qm/project/bench-checklist.md) |
 | The ordinary tests | `apothecary test run` |
 | A second server beside the first | `apothecary serve --port 6284`, or `APOTHECARY_PORT` |
 | The dev loop, from a change to `main` | [docs/dev-loop.md](../docs/dev-loop.md) |

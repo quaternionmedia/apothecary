@@ -10,7 +10,7 @@ carlos as the rig at the values read, with each module's and lead's state
 record kept beside them (``concert``). ``simulated`` draws pictures of a rig at
 known values, so the reader can be measured where every answer is known.
 
-The plan is docs/plans/carlos-concert-rig-2026-10-29.md.
+The plan is governance/qm/project/plans/carlos-concert-rig-2026-10-29.md.
 """
 
 # An install point of the guard (apothecary/stays_local.py), before any module

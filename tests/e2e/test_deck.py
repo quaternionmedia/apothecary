@@ -9,7 +9,7 @@ first test writes, its pictures taken as it goes. The browser suite alone writes
 Runs against a server of its own with one simulated deck (APOTHECARY_SIMULATED_DECK),
 under the simulated serial engine: no HID device is listed or opened, and nothing
 reaches the network. A real deck is section J of the bench checklist
-(docs/bench-checklist.md).
+(governance/qm/project/bench-checklist.md).
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def test_the_deck_is_drawn_from_here_and_what_it_hears_is_listed(page: Page, url
         ),
         does_not_show=[
             "**A real deck.** What only a deck shows is section J of the bench checklist "
-            "(docs/bench-checklist.md): its screen, its knobs' feel, the udev rule.",
+            "(governance/qm/project/bench-checklist.md): its screen, its knobs' feel, the udev rule.",
             "**The knobs jogging a machine.** That is the controller (docs/stream-deck.md).",
         ],
         page=page,

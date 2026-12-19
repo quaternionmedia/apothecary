@@ -1,5 +1,5 @@
 """What each stage of the tour leaves under a fold: the measure the windows are made to
-make room by (docs/plans/reactive-windows-2026-12-12.md, slice 1).
+make room by (governance/qm/project/plans/reactive-windows-2026-12-12.md, slice 1).
 
 The page is taken to every stage of every journey as a reload takes it there, so no job
 is started. At each, every control of the stage's own windows -- the ones it brings

@@ -7,7 +7,7 @@ the value the run computed, and a run that computes another fails here.
 The chess pieces of [scad-chess](../parts/chess/README.md) are parts here, each calling
 its source's own module. A pawn turned on the router's rotary follows the pawn's
 **profile**: its radius along its axis. This page reads it.
-[The plan](../docs/plans/chess-on-the-rotary-2026-12-17.md) has what is cut from it, and
+[The plan](../governance/qm/project/plans/chess-on-the-rotary-2026-12-17.md) has what is cut from it, and
 nothing is cut here.
 
     >>> from apothecary.projects.parts import chess

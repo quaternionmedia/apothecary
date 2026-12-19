@@ -11,7 +11,7 @@ The figures are the maker's manual's for the kit. [`manual.json`](manual.json) i
 manual as a profile, page by page, read from the maker's own folder. The SCAD says which
 numbers are the maker's and which are chosen to look right; the manual gives no figure for
 the chuck's body or the plate's thickness. None has been checked at the machine yet:
-[docs/bench-checklist.md](../../docs/bench-checklist.md) has the checks.
+[governance/qm/project/bench-checklist.md](../../governance/qm/project/bench-checklist.md) has the checks.
 
 What the router does with it, and how it is fitted, is in
 [docs/cnc.md](../../docs/cnc.md#the-rotary-axis). The router draws it on its table when its

@@ -1,6 +1,6 @@
 """The whiteboard as a part: its writing surface's size is its parameters, the frame
 and the tray stand outside it, and the garage hangs it on its south wall clear of
-everything else (docs/plans/whiteboard-loop-2026-11-09.md, slice 3)."""
+everything else (governance/qm/project/plans/whiteboard-loop-2026-11-09.md, slice 3)."""
 
 from __future__ import annotations
 
