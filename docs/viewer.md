@@ -1119,7 +1119,8 @@ badge: another part that says so is composed the same way.
   3", and its fields are that item's. What is wrong is listed for that item in the
   Badge window and for the whole set in the Set window. One plate's mark can also be a
   **◇ Path**: its `d` is an SVG path's data, typed, or read from a file by **SVG
-  file…** beside it.
+  file…** beside it. A plate of a batch of plates is composed as **◎ Plate**: its own
+  middle word and ring, the ☺ beside the ring adding the character chosen at its end.
 
 **A character chosen.** The Characters window is a palette of the characters a font
 draws, to choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does

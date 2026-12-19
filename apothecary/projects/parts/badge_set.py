@@ -77,6 +77,30 @@ Made = Literal["plate", "batch", "joined", "plates"]
 MOST = 24
 
 
+class OnePlate(BaseModel):
+    """One plate of a batch of plates, composed by itself: its own middle word, its ring's
+    emoji or letters in order, and their numbers. Written out place by place, as
+    `⭐🌙🌸⭐🌙⭐`, one place of its ring is swapped alone."""
+
+    kind: Literal["plate"] = "plate"
+    centre: str = Field(
+        "", max_length=60, description="Its middle word",
+        json_schema_extra={"picks": "+Liberation Sans:style=Bold"},
+    )  # fmt: skip
+    ring: str = Field(
+        "",
+        max_length=96,
+        description="The emoji or letters round its ring, in order, repeated to fill "
+        "`ring_count`; empty for its middle word alone",
+        json_schema_extra={"picks": "+Noto Emoji"},
+    )
+    ring_count: int = Field(
+        0, ge=0, le=MOST, description="How many go round: 0 for each of the ring once"
+    )
+    ring_size: float = Field(12.0, gt=0, le=200, description="Each round its ring", json_schema_extra=MM)
+    centre_size: float = Field(16.0, gt=0, le=200, description="Its middle word, high", json_schema_extra=MM)
+
+
 class OneBadge(single.Params):
     """One badge of a set: the single badge's own fields, and where it stands. Its
     ``tool``, ``skin`` and ``stock_margin`` are the set's, which is cut as one."""
@@ -140,6 +164,13 @@ class Params(BaseModel):
         "batch",
         description="Marks on one plate, a batch, badges joined, or a batch of plates each "
         "laid out as one plate is, a wreath its own middle word",
+    )
+    plates: List[Optional[OnePlate]] = Field(
+        default_factory=list,
+        max_length=MOST,
+        description="A batch of plates' plates composed by themselves, each by its "
+        "place, null where a plate is the set's own",
+        examples=[[None, {"kind": "plate", "centre": "BEN", "ring": "🌸"}]],
     )
     centres: str = Field(
         "ONE, TWO, THREE, FOUR",
@@ -335,7 +366,7 @@ class Params(BaseModel):
         kinds = {"face": Face, "word": Word, "emoji": Emoji}
         return [kinds[m["kind"]](**m) for m in given]
 
-    @field_validator("badges", "marks", mode="before")
+    @field_validator("badges", "marks", "plates", mode="before")
     @classmethod
     def _a_list_as_json_too(cls, value: Any) -> Any:
         return _a_list(value)
@@ -463,17 +494,36 @@ def footprint(mark) -> Tuple[float, float]:
     return (box[2] - box[0], box[3] - box[1])
 
 
-def plate_of(p: Params, i: int) -> Params:
-    """Plate ``i`` of a batch of plates: the set's own one plate, laid round a ring, its
-    words the set's first word round it and its own middle word from ``centres``."""
+def composed(p: Params, i: int) -> OnePlate:
+    """Plate ``i`` of a batch of plates as it is composed: the plate ``plates`` holds at
+    its place, or the set's own, its ring the set's first word and its middle word its
+    own from ``centres``."""
+    if i < len(p.plates) and p.plates[i] is not None:
+        return p.plates[i]
     words = p.words.split()
     middles = [w.strip() for w in p.centres.split(",") if w.strip()]
-    middle = middles[i] if i < len(middles) else " ".join(words[1:])
+    return OnePlate(
+        centre=middles[i] if i < len(middles) else " ".join(words[1:]),
+        ring=words[0] if words else "",
+        ring_count=p.ring_count,
+        ring_size=p.ring_size,
+        centre_size=p.centre_size,
+    )
+
+
+def plate_of(p: Params, i: int) -> Params:
+    """Plate ``i`` of a batch of plates: the set's own one plate, laid round a ring of
+    its composed ring, its composed middle word in the middle (``composed``)."""
+    one = composed(p, i)
+    words, middle = one.ring.split()[:1], one.centre
+    p = p.model_copy(
+        update={"ring_count": one.ring_count, "ring_size": one.ring_size, "centre_size": one.centre_size}
+    )
     if not words:
         # No ring: the plate is its middle word alone, standing in its middle.
         return Params(
             **{
-                **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "words"}),
+                **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "words", "plates"}),
                 "made": "plate",
                 "lay": "placed",
                 "marks": [{"kind": "word", "text": middle, "size": p.centre_size}] if middle else [],
@@ -482,7 +532,7 @@ def plate_of(p: Params, i: int) -> Params:
     own = " ".join(w for w in (words[0], middle) if w)
     return Params(
         **{
-            **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks"}),
+            **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "plates"}),
             "made": "plate",
             "lay": "ring",
             "words": own,
@@ -584,7 +634,7 @@ OF_MADE: Dict[str, Tuple[str, ...]] = {
     "batch": ("badges", "rows", "columns", "emoji", "fill", "gap"),
     "joined": ("badges", "rows", "columns", "emoji", "fill", "join", "hold"),
     "plates": (
-        "words", "centres", "rows", "columns", "gap", "plate", "width", "height",
+        "plates", "words", "centres", "rows", "columns", "gap", "plate", "width", "height",
         "thickness", "depth", "hang_hole", "marks_are", "ring_of", "ring_count",
         "ring_size", "centre_size", "ring_radius", "ring_start", "ring_face", "centre",
         "heavy_stroke", "heavy_gap", "edge",
@@ -683,6 +733,8 @@ def label_of(item: Any) -> str:
         return item.text
     if item.kind == "path":
         return "✎"
+    if item.kind == "plate":
+        return item.centre or item.ring[:2] or "·"
     return item.emoji if item.kind == "emoji" else single.FACES[item.face]
 
 
@@ -690,8 +742,23 @@ def composing(made: str) -> Dict[str, Any]:
     """What one item of the set can be: a badge of a batch or a joined piece is the
     single badge less what the set cuts it with, and one plate's mark a face, a word or
     an emoji at a size. Every field of an item is shown where it is composed: Parameters
-    has no editor for a list."""
+    has no editor for a list. A batch of plates' item is a plate, its own middle word,
+    ring and numbers."""
     whole = single.composing()
+    if made == "plates":
+        fields = ["centre", "ring", "ring_count", "ring_size", "centre_size"]
+        return {
+            **whole,
+            "part": "badge_set",
+            "of_a_set": True,
+            "kinds": [
+                {"name": "plate", "label": "◎ Plate", "fields": ["kind", *fields], "shown": fields,
+                 "cut": True, "not_cut": None}
+            ],  # fmt: skip
+            "faces": [],
+            "sizes": [],
+            "sized_for": None,
+        }
     if made != "plate":
         cut = set(single.OF_A_CUT)
         kinds = []
@@ -787,15 +854,10 @@ class BadgeSetPart(BasePart):
                 boxes.append((x0 + ox, y0 + oy, x1 + ox, y1 + oy))
             x0, y0, x1, y1 = made.box()
             if p.made == "plates":
-                # A plate is chosen and outlined by its middle word; its words, ring and
-                # numbers are the set's own fields, beside the list.
-                given = [
-                    (s.badge.marks[0] if s.badge.marks else Word(text="·")).model_copy(
-                        update={"at": (0.0, 0.0), "turn": 0.0}
-                    )
-                    for s in made.badges
-                ]
-                size, pairs, fields = (x1 - x0, y1 - y0), [], []
+                # A plate is chosen by its middle word and composed in the Badge window:
+                # its own middle word, ring and numbers, held at its place once changed.
+                given = [composed(p, i) for i in range(len(made.badges))]
+                size, pairs, fields = (x1 - x0, y1 - y0), [], model_fields(OnePlate)
             else:
                 given, size, pairs = p.cells(), (x1 - x0, y1 - y0), made.joins()
                 fields = model_fields(OneBadge)
@@ -808,16 +870,17 @@ class BadgeSetPart(BasePart):
                     "index": i,
                     "label": label_of(item),
                     "kind": item.kind,
-                    "at": [item.at[0], item.at[1]],
-                    "turn": item.turn,
+                    "at": list(getattr(item, "at", (0.0, 0.0))),
+                    "turn": getattr(item, "turn", 0.0),
                     "min": [round(box[0], 3), round(box[1], 3)],
                     "max": [round(box[2], 3), round(box[3], 3)],
                     "middle": [round((box[0] + box[2]) / 2, 3), round((box[1] + box[3]) / 2, 3)],
                     # The item whole, as the part makes it; a cell of a grid also says
                     # whether it was changed by hand.
                     "given": item.model_dump(mode="json"),
-                    "held": p.made != "plates"
-                    and _held(p.marks if p.made == "plate" else p.badges, i),
+                    "held": _held(
+                        {"plate": p.marks, "plates": p.plates}.get(p.made, p.badges), i
+                    ),
                 }
                 for i, (item, box) in enumerate(zip(given, boxes, strict=True))
             ],

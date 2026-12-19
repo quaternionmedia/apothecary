@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- Each plate of a batch of plates is composed by itself in the Badge window as ◎ Plate: its own middle word and ring, one place of the ring swapped alone, held in `plates` at its place ([parts/badge_set](parts/badge_set/README.md#a-batch-of-plates)).
 - One plate's top edge, and each plate's of a batch of plates, is square, rounded over or domed (`edge`, `edge_size`), drawn in steps fine enough to print smooth, and cut on the router on round plates in stairs with the flat end mill or in passes with a ball-nose bit (`edge_cut`, `edge_step`) ([parts/badge_set](parts/badge_set/README.md#the-edge)).
 - `badge_set` makes a batch of plates (`made` `plates`): a grid whose cells are wreaths, each the set's own plate round a ring of its `words`, a middle word of its own from `centres`. The preset `wreaths` is a row of four. A ring's `ring_count` repeats its emoji in order, and one plate's word is cut on the router along its letters' outlines ([parts/badge_set](parts/badge_set/README.md#a-batch-of-plates)).
 - The site `chess`: a board of 8 by 8 squares and the full set of 32 on their squares as a game starts, each piece its chess part. The Site window lists each kind once with a count, and the six chess parts stand on the board's continent in the universe, off the Things shelf ([parts/chess](parts/chess/README.md#on-a-board)).

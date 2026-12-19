@@ -126,6 +126,7 @@ export function mountBadge(root, world) {
         if (!k) return "";
         const what = k.name === "word" ? `the word ${esc(v.text ?? "")} in ${esc(v.font ?? "")}`
             : k.name === "emoji" ? `the emoji ${esc(v.emoji ?? "")}`
+            : k.name === "plate" ? `${esc(v.centre || "no word")} in the middle, ${v.ring ? `${esc(v.ring)} round it` : "no ring"}`
             : `the face ${esc(faceOf(v.face)?.emoji ?? "")} ${esc(v.face ?? "")}`;
         const of = set ? `${esc(set.item)} ${place() + 1} of ${itemsOf(set, staged).length}, ` : "";
         return `${of}${what}. It can be printed${k.cut ? ", or cut on the router" : ""}.`;
@@ -181,11 +182,13 @@ export function mountBadge(root, world) {
     }
 
     // A character asked of the Characters window for a field that picks one: a font by
-    // name gives the field its one character, and `@field` the font another field names,
-    // the character added at the end.
+    // name gives the field its one character; `@field` the font another field names, and
+    // `+font` that font, each the character added at the end (a word's letters, a
+    // plate's ring).
     function picking(field, give) {
-        const adds = String(field.picks || "").startsWith("@");
-        const font = adds ? values()[field.picks.slice(1)] : field.picks;
+        const picks = String(field.picks || "");
+        const adds = picks.startsWith("@") || picks.startsWith("+");
+        const font = picks.startsWith("@") ? values()[picks.slice(1)] : picks.startsWith("+") ? picks.slice(1) : picks;
         if (!world.pick || !font) return;
         const key = subject.key;
         world.pick({
@@ -366,6 +369,13 @@ export function mountBadge(root, world) {
     // emoji, or the next letter of its word.
     async function take(character) {
         if (!subject || !kind()) return { refused: "no badge is selected to take it" };
+        if (kind() === "plate") {
+            // A plate's ring takes it at the end, in order.
+            const next = `${values().ring ?? ""}${character}`;
+            badgeEl.querySelector('.param[data-field="ring"]')?.setValue?.(next);
+            await staging("ring", next);
+            return { said: `${subject.key}: round the plate ${next}` };
+        }
         if (kind() === "word") {
             const next = `${values().text ?? ""}${character}`;
             badgeEl.querySelector('.param[data-field="text"]')?.setValue?.(next);

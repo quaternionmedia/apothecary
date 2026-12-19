@@ -713,3 +713,30 @@ def test_the_router_cuts_a_rounded_or_domed_edge_in_stairs_or_with_a_ball_nose()
         DEFAULT.cuts({**ring, "plate": "rounded", "edge": "rounded"})
     wreaths = DEFAULT.cuts({**DEFAULT.preset("wreaths"), "edge": "domed"})
     assert wreaths.stock.thickness == 4 + 1.5
+
+
+def test_one_plate_of_a_row_is_composed_by_itself_and_held_at_its_place():
+    """A plate composed in the Badge window is held in `plates` at its place: its own
+    middle word, and its ring written out place by place, so one place is swapped alone.
+    The other plates go on taking the set's ring and the names in `centres`."""
+    wreaths = DEFAULT.preset("wreaths")
+    ben = {"kind": "plate", "centre": "BEN", "ring": "⭐🌙🍀⭐🌙⭐", "ring_size": 9, "centre_size": 10}
+    asked = {**wreaths, "plates": [None, ben], "words": "🌸"}
+    made = made_of(Params(**asked))
+    rings = [[m.emoji for m in s.badge.marks[1:]] for s in made.badges]
+    assert rings[1] == list("⭐🌙🍀⭐🌙⭐")
+    assert {e for i, r in enumerate(rings) if i != 1 for e in r} == {"🌸"}
+    assert [s.badge.marks[0].text for s in made.badges] == ["ONE", "BEN", "THREE", "FOUR"]
+    said = DEFAULT.set_of(asked)
+    assert [(i["label"], i["held"]) for i in said["items"]] == [
+        ("ONE", False), ("BEN", True), ("THREE", False), ("FOUR", False),
+    ]  # fmt: skip
+    assert said["items"][0]["given"] == {
+        "kind": "plate", "centre": "ONE", "ring": "🌸", "ring_count": 6, "ring_size": 9.0,
+        "centre_size": 10.0,
+    }  # fmt: skip
+    assert [k["name"] for k in said["composing"]["kinds"]] == ["plate"]
+    picks = {f["name"]: f["picks"] for f in said["fields"] if f["picks"]}
+    assert picks == {"centre": "+Liberation Sans:style=Bold", "ring": "+Noto Emoji"}
+    bare = made_of(Params(**{**wreaths, "plates": [{"kind": "plate", "centre": "ZED"}]}))
+    assert [m.text for m in bare.badges[0].badge.marks] == ["ZED"]

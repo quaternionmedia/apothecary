@@ -73,7 +73,16 @@ as it cuts an emoji's (`apothecary/badges/paths.py`).
 a ring: a grid of wreaths. Every plate takes the set's own plate, ring and numbers, so
 the ring's emoji are changed for all of them at once in `words`. `centres` is each
 plate's own middle word, in order, apart by commas, as `ONE, TWO, THREE, FOUR`. The
-preset `wreaths` is a row of four. On the router each plate's own cuts stand where the
+preset `wreaths` is a row of four.
+
+Each plate is also composed by itself: choose it in the Set window, and the Badge window
+composes it as **◎ Plate**, its own middle word (`centre`), its ring (`ring`), and their
+numbers. Its ☺ beside the ring adds the emoji chosen in Characters at the end. Written
+out place by place, as `⭐🌙🍀⭐🌙⭐`, one place of the ring is swapped alone. A plate so
+composed is held in `plates` at its place, and keeps its own ring when the set's
+changes; the others go on taking the set's.
+
+On the router each plate's own cuts stand where the
 plate does, and each is cut round; a batch of plates is cut for round plates.
 
 ## The edge

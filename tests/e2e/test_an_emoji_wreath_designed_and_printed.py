@@ -166,3 +166,54 @@ def test_a_row_of_four_wreaths_a_name_each_is_made_on_the_router(page: Page, sim
     expect(machine.locator("#print-slice-said")).to_contain_text("badge_set (the variant")
     expect(machine.locator("#print-slice-said")).to_contain_text("stock 354 x 96")
     assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_one_plate_of_the_row_is_composed_in_the_badge_window_by_itself(page: Page, simulated):
+    """⁘ Wreaths applied, the second plate chosen in the Set window: the Badge window
+    composes it as ◎ Plate, its own middle word typed and a clover added to its ring from
+    the palette. That plate alone is held, the Set window lists it by its new word, and
+    the other three stay the set's. Every step a click, a choice or a key."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    status = page.locator("#status")
+    page.goto(f"{simulated}/viewer/sites/apothecary")
+    expect(row(page, "badge_set")).to_be_visible(timeout=30000)
+    edit(page, "badge_set", scad=False)
+    page.select_option("#part-preset", "wreaths")
+    expect(status).to_contain_text("wreaths staged")
+    page.locator("#apply-btn").click()
+    expect(status).to_contain_text("badge_set", timeout=DRAWN_MS)
+    select(page, "badge_set")
+    windows.from_the_windows_menu(page, "set")
+    set_window = windows.panel(page, "set")
+    items = set_window.locator(".set-item")
+    expect(items).to_have_count(4, timeout=DRAWN_MS)
+    items.nth(1).click()
+    windows.from_the_windows_menu(page, "badge")
+    badge = windows.panel(page, "badge")
+    expect(badge.locator(".badge-kind[data-kind='plate']")).to_have_attribute("aria-pressed", "true", timeout=20000)
+    expect(badge.locator(".badge-what")).to_contain_text("plate 2 of 4, TWO in the middle, ⭐🌙 round it")
+    _typed(badge.locator(".param[data-field='centre'] .param-text"), "BEN")
+    badge.locator(".param[data-field='ring'] .param-pick").click()
+    palette = windows.panel(page, "characters")
+    palette.locator(".characters-find").fill("four leaf clover")
+    clover = palette.locator(".characters-one[data-character='🍀']")
+    expect(clover).to_be_visible(timeout=20000)
+    clover.click()
+    windows.tab(page, "badge").click()
+    expect(badge.locator(".param[data-field='ring'] .param-text")).to_have_value("⭐🌙🍀", timeout=DRAWN_MS)
+    windows.tab(page, "set").click()
+    expect(items).to_have_text(["ONE1", "BEN2", "THREE3", "FOUR4"], timeout=DRAWN_MS)
+    expect(items.nth(1)).to_have_attribute("data-held", "true", timeout=DRAWN_MS)
+    for other in (0, 2, 3):
+        expect(items.nth(other)).to_have_attribute("data-held", "false")
+    # What the server makes at what is staged, read and not driven: plate 2 is BEN with
+    # the clover in its ring, and the others the set's.
+    said = page.evaluate(
+        """() => { const v = window.fractalViewer, staged = v.partStages[v.editorTarget.key].staged;
+            return fetch('/parts/badge_set/set?params=' + encodeURIComponent(JSON.stringify(staged)))
+                .then((r) => r.json()).then((b) => b.set.items.map((i) => i.label + ':' + i.given.ring)); }"""
+    )
+    assert said == ["ONE:⭐🌙", "BEN:⭐🌙🍀", "THREE:⭐🌙", "FOUR:⭐🌙"], said
+    assert errors == [], errors
