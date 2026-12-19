@@ -6643,7 +6643,7 @@
                         const numbers = this.partStages[target.key]?.tied && this.valuesOnly(target, body.sentScad);
                         // The next step named where it is: Save, beside the name, in the SCAD editor.
                         if (body.draft && !numbers) return `${how} from its edited SCAD: an applied variant, not saved; Save in the SCAD editor, or Part › Save, keeps it in git`;
-                        const keep = this.partStages[target.key]?.tied ? '; Save in the SCAD editor, or Part › Save, keeps it in git' : '';
+                        const keep = this.partStages[target.key]?.tied || target.editable === false ? '; Save in the SCAD editor, or Part › Save, keeps it in git' : '';
                         return variant ? `${how}: an applied variant, not saved${keep}` : `${how}: drawn as saved`;
                     },
                 };
@@ -9557,11 +9557,13 @@
                         if (drawn?.ok) scad.text = await drawn.text();
                     }
                     const editable = Boolean(target.part) && target.editable !== false;
+                    // A part built by Python: its SCAD read, its numbers saved as a variant.
+                    const numbers = Boolean(target.part) && !editable;
                     scad.editable = editable;
                     // SCAD only read follows what it is read from: a made piece rebuilt reads anew.
                     if (scad.text === null || !editable) scad.text = own;
                     scad.drawnText ??= scad.text;
-                    if (!editable) {
+                    if (!editable && !numbers) {
                         // Nothing of it is saved as a variant: its Variants window says so.
                         delete this.partSection.parts?.variants;
                         this.showPartSections();
@@ -9587,6 +9589,7 @@
                             text: scad.text,
                             readOnly: !editable,
                             editable,
+                            saves: editable || numbers,
                             name: scad.from && scad.text === scad.savedText ? scad.from : '',
                             shownAs: target.sourceFile ?? null,
                             ...handlers,
@@ -9598,11 +9601,11 @@
                     this.scadTarget = target;
                     // The Airgap panel follows the airgap part's text from the moment it is in the editor.
                     if (target.part === 'airgap' && editable && this.airgap) this.airgap.textChanged(scad.text);
-                    if (!editable) editor.say(target.part ? "Its geometry is Python: this is the SCAD it generates, read-only. Its parameters are what to edit." : 'Read-only: the few lines its shape is made from.');
+                    if (!editable) editor.say(target.part ? "Its geometry is Python: this is the SCAD it generates, read-only. Its parameters are what to edit, and Save keeps them as a variant in git." : 'Read-only: the few lines its shape is made from.');
                     else if (scad.text === own && target.upstreamUrl) editor.say(`${target.part}'s overlay: the upstream SCAD included, its values set after it. A control sets its line here; typed, it is checked once typing stops and rendered once it reads.`);
                     else if (scad.text === own) editor.say("The part's own SCAD: edit it here; it is checked once typing stops and rendered once it reads.");
                     else editor.say(scad.text === scad.savedText && scad.from ? `The variant ${scad.from}, as saved.` : 'Edited, not saved: Save keeps it in git.');
-                    if (editable) await this.loadSavedVariants(target);
+                    if (editable || numbers) await this.loadSavedVariants(target);
                     this.restoreKeptWork(target);
                 } catch (err) {
                     console.error(err);
@@ -9752,9 +9755,10 @@
                 if (refused) this.setStatus(refused, 'error');
             }
 
-            // Ctrl+S in the SCAD editor: Save, said as the editor's Save says it.
+            // Ctrl+S in the SCAD editor: Save, said as the editor's Save says it. A part
+            // built by Python saves its numbers.
             async saveScadKey(target) {
-                if (!target.part || target.editable === false) {
+                if (!target.part) {
                     this.setStatus(`${target.label}: its SCAD is read only here, and has nothing to save`, 'error');
                     return;
                 }
@@ -9909,9 +9913,10 @@
             }
 
             // Save: the SCAD as the editor has it and the numbers staged, a variant in
-            // git under the editor's name (the next free one when none is typed). A name
-            // already saved is asked about first: Save again replaces it. Whether it was
-            // saved, and what to say.
+            // git under the editor's name (the next free one when none is typed). A part
+            // built by Python sends its numbers alone: its SCAD is generated from them. A
+            // name already saved is asked about first: Save again replaces it. Whether it
+            // was saved, and what to say.
             async saveScad(target) {
                 const scad = this.scadStages[target.key];
                 const editor = this.scadEditor;
@@ -9921,9 +9926,10 @@
                 const name = editor.name() || scad.suggested;
                 if (!name) return { ok: false, said: `${target.part}: give the variant a name to save it under` };
                 const stage = this.partStages[target.key];
+                const numbers = target.editable === false;
                 // A tied part's values are in its text: nothing is sent beside it.
-                const params = stage?.tied ? {} : { ...(stage?.staged ?? {}) };
-                const asked = { name, text: editor.text(), params: JSON.stringify(params) };
+                const params = stage?.tied && !numbers ? {} : { ...(stage?.staged ?? {}) };
+                const asked = { name, text: numbers ? '' : editor.text(), params: JSON.stringify(params) };
                 const taken = (scad.saved ?? []).some((v) => v.name === name);
                 const again = scad.replacing && scad.replacing.name === asked.name && scad.replacing.text === asked.text && scad.replacing.params === asked.params;
                 if (taken && !again) {
@@ -9938,7 +9944,7 @@
                 const response = await fetch(`${BASE_URL}/parts/${encodeURIComponent(target.part)}/saved`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, scad: asked.text, params }),
+                    body: JSON.stringify(numbers ? { name, params } : { name, scad: asked.text, params }),
                 });
                 const body = await response.json().catch(() => ({}));
                 if (!response.ok) {
@@ -9953,19 +9959,20 @@
                     return { ok: false, said };
                 }
                 scad.from = name;
-                scad.savedText = body.kind === 'overlay' ? scad.own : asked.text;
+                scad.savedText = body.kind === 'overlay' ? scad.own : numbers ? editor.text() : asked.text;
                 editor.setName(name);
                 this.keepWork(target, { now: true });
                 await this.loadSavedVariants(target, name);
                 // The list follows it: the Variants window opened when it is closed, and
                 // left where it is, in front or not, when it is open.
                 if (!this.panels.isOpen('part-variants')) this.systems.part.showSection('variants');
-                this.noteSaved(target, name, asked.text);
+                this.noteSaved(target, name, numbers ? scad.drawnText : asked.text);
                 // How the variant becomes the part's source is the editor's to say; the
                 // status line says what was saved and what comes next.
                 const merging = body.merge?.advice ?? `git merge ${body.ref} makes it the part's source`;
                 editor.say(`Saved as ${name}: a commit on ${body.ref}. Nothing in the checkout changed. ${merging}`, 'valid');
-                const what = body.kind === 'overlay' ? `an overlay of ${body.upstream ?? 'its upstream SCAD'} setting its values, ` : '';
+                const what = body.kind === 'overlay' ? `an overlay of ${body.upstream ?? 'its upstream SCAD'} setting its values, `
+                    : body.kind === 'numbers' ? 'its numbers alone (its SCAD is generated from them), ' : '';
                 // The next step: the header's ⚒ Make, which takes the variant drawn to the
                 // machine it names; else, with a printer pinned, the ring's Slice.
                 const printer = this.pinnedPrinter();
@@ -9990,10 +9997,11 @@
                     this.setStatus(said, 'error');
                     return { ok: false, said };
                 }
+                const stage = this.partStages[target.key];
+                if (variant.kind === 'numbers') return this.drawSavedNumbers(target, name, variant);
                 // An overlay (a part in a submodule) is the upstream SCAD with its values:
                 // its own SCAD is never loaded into the editor as the part's.
                 const overlay = variant.kind === 'overlay';
-                const stage = this.partStages[target.key];
                 // Its text carries its values (an overlay's, the values it sets upstream's).
                 const text = overlay && !stage?.tied ? scad.own : (variant.scad ?? scad.own);
                 // Named before the text changes, so the name box keeps it.
@@ -10024,6 +10032,29 @@
                     ? `${target.part}: the variant ${name} is drawn, an overlay: the upstream SCAD with its values, staged; Save keeps a change of its values`
                     : `${target.part}: the variant ${name} is drawn, its SCAD in the editor and its numbers staged; Save keeps a change to it`;
                 return { ok: true, said };
+            }
+
+            // A part built by Python's saved variant drawn: its numbers staged over the
+            // part's defaults and applied, as Apply draws them; the SCAD they generate
+            // shown, read only. What to say.
+            async drawSavedNumbers(target, name, variant) {
+                const scad = this.scadStages[target.key];
+                const editor = this.scadEditor;
+                const stage = this.partStages[target.key];
+                if (!stage) return { ok: false, said: `${target.part}: its parameters are not open, so ${name}'s numbers have nowhere to be staged` };
+                scad.from = name;
+                scad.replacing = null;
+                editor.setName(name);
+                this.noteUndo(stage);
+                for (const key of Object.keys(stage.staged)) stage.staged[key] = stage.defaults?.[key] ?? stage.staged[key];
+                Object.assign(stage.staged, variant.params ?? {});
+                this.showStaged(target);
+                if (variant.scad) editor.setText(variant.scad);
+                scad.savedText = editor.text();
+                await this.loadSavedVariants(target, name);
+                await this.applyEditor(target);
+                this.noteSaved(target, name, scad.drawnText);
+                return { ok: true, said: `${target.part}: the variant ${name} is drawn, its numbers staged and applied, the SCAD they generate in the editor; Save keeps a change of them` };
             }
 
             // A saved variant chosen from a list, said on the status line as its cell says it.

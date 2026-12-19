@@ -31,6 +31,7 @@ import subprocess
 import pytest
 import windows
 from doc_capture import all_words
+from garage import row, to_site
 from garage import status as _status
 from playwright.sync_api import Page, expect
 from rings import RING_MS, on_row
@@ -759,3 +760,60 @@ def test_the_code_taken_before_the_controls_are_built_keeps_the_keys(
         "(want) => window.fractalViewer.scadEditor.text() === want", arg=own + typed
     )
     assert page.evaluate("() => window.fractalViewer.partParams.size") == 10
+
+
+@pytest.mark.e2e
+def test_a_part_built_by_python_saves_its_numbers_and_draws_them_back(page: Page, scad_url: str):
+    """badge_set's SCAD is what its Python geometry generates, read only, and its editor
+    keeps its name box and Save. Its gap staged and applied in Parameters, Ctrl+S saves
+    those numbers alone as a variant, listed in its Variants window as one of numbers.
+    The part's own numbers drawn again, the variant's Draw stages its gap once more and
+    draws it, named as saved."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"{scad_url}/viewer/sites/garage")
+    expect(page.locator("#contents-list .contents-item").first).to_be_visible(timeout=20000)
+    to_site(page, "apothecary")
+    expect(row(page, "badge_set")).to_be_visible(timeout=20000)
+    on_row(page, "badge_set", "Part", "Edit")
+    windows.part_view(page)
+    expect(_code(page)).to_be_visible(timeout=20000)
+    expect(_scad_said(page)).to_contain_text("Its geometry is Python")
+    expect(page.locator("#scad-save")).to_be_visible()
+
+    gap = page.locator("#part-params .param[data-field='gap'] .param-number")
+    gap.click()
+    gap.press("Control+a")
+    gap.press_sequentially("6", delay=30)
+    page.locator("#apply-btn").click()
+    expect(_status(page)).to_contain_text("an applied variant, not saved", timeout=60000)
+    settled(page)
+    page.locator("#scad-name").fill("wide-plate")
+    page.keyboard.press("Control+s")
+    expect(_status(page)).to_contain_text(
+        "badge_set saved as the variant wide-plate, its numbers alone", timeout=20000
+    )
+    saved = page.locator("#part-saved .saved-row[data-variant='wide-plate']")
+    expect(saved.locator(".saved-kind")).to_have_text("numbers")
+    expect(saved.locator(".saved-numbers")).to_have_text("gap 6")
+    expect(page.locator("#part-drawn")).to_have_text("wide-plate, saved in git")
+
+    # The part's own numbers back, drawn as saved.
+    going_back = page.locator("#revert-btn")
+    expect(going_back).to_have_text("Defaults")
+    going_back.click()
+    page.locator("#apply-btn").click()
+    expect(_status(page)).to_contain_text("drawn as saved", timeout=60000)
+    settled(page)
+    expect(gap).to_have_value("4")
+
+    windows.show(page, "part-variants")
+    saved.locator(".saved-variant").click()
+    expect(_status(page)).to_contain_text(
+        "the variant wide-plate is drawn, its numbers staged and applied", timeout=60000
+    )
+    settled(page)
+    expect(gap).to_have_value("6")
+    expect(page.locator("#part-drawn")).to_have_text("wide-plate, saved in git")
+    assert page.evaluate("() => window.fractalViewer.variantByPart.badge_set")
+    assert errors == []
