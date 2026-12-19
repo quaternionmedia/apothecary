@@ -630,7 +630,8 @@ def _save_numbers(
     if scad is not None:
         raise ReadOnly(
             f"{part.name}'s geometry is Python ({type(part).__module__}): its SCAD is generated "
-            "from its numbers, so a variant of it is its numbers alone: send params, no scad"
+            "from its parameters and shown read-only. Its parameters are what to edit, and a "
+            "variant of it is its numbers alone: send params, no scad"
         )
     keeping(kept_in)
     ref = ref_for(part, name)

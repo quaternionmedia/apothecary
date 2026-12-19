@@ -765,8 +765,9 @@ def _save_numbers(api, part: BasePart, body: SaveRequest) -> SavedVariant:
     if body.scad is not None:
         raise HTTPException(
             status_code=403,
-            detail=f"{part.name}'s geometry is Python: its SCAD is generated from its numbers, "
-            "so a variant of it is its numbers alone; send params, no scad",
+            detail=f"{part.name}'s geometry is Python: its SCAD is generated from its "
+            "parameters and shown read-only. Its parameters are what to edit, and a variant "
+            "of it is its numbers alone: send params, no scad",
         )
     try:
         check_name(body.name)
