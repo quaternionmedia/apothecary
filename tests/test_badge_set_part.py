@@ -185,7 +185,7 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     assert shown["batch"] == every | grid | {"gap"}
     assert shown["plate"] == every | {
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
-        "heavy_stroke", "heavy_gap", "columns", "words", "marks_are", "edge",
+        "heavy_stroke", "heavy_gap", "columns", "ring_word", "centre_word", "marks_are", "edge",
     }  # fmt: skip
     joined_ = every | grid | {"join", "hold"}
     assert shown["tabs"] == joined_ | {"gap", "tab_width", "tab_thickness", "pairs"}
@@ -199,7 +199,7 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     assert seen | {"edge_size", "edge_cut", "edge_step"} == set(Params.model_fields)
     assert "edge_size" in applying(DEFAULT, {"made": "plate", "edge": "domed"})
     ring = set(applying(DEFAULT, DEFAULT.preset("ring")))
-    assert {"words", "ring_of", "ring_size", "centre_size", "ring_radius", "ring_start"} <= ring
+    assert {"ring_word", "centre_word", "ring_of", "ring_size", "centre_size", "ring_radius", "ring_start"} <= ring
     assert "ring_count" in ring and "ring_radius" not in shown["plate"]
 
 
@@ -570,11 +570,12 @@ def test_the_grid_is_given_at_the_command_line():
 # --- a ring ----------------------------------------------------------------------------
 
 
-def test_two_words_make_a_ring_of_the_first_s_letters_round_the_second():
+def test_a_ring_word_s_letters_go_round_the_middle_word():
     """The Ring preset: LOVE's letters round the ring, each turned to face out, the first
     at the top and the rest clockwise, and HOME in the middle of one round plate."""
     ring = DEFAULT.preset("ring")
-    assert ring["words"] == "LOVE HOME" and ring["lay"] == "ring" and ring["made"] == "plate"
+    assert (ring["ring_word"], ring["centre_word"]) == ("LOVE", "HOME")
+    assert ring["lay"] == "ring" and ring["made"] == "plate"
     made = made_of(Params(**ring))
     said = [(m.text, round(m.at[0], 1), round(m.at[1], 1), round(m.turn)) for m in made.marks]
     assert said == [
@@ -591,20 +592,31 @@ def test_two_words_make_a_ring_of_the_first_s_letters_round_the_second():
 
 
 def test_the_word_goes_round_whole_and_an_emoji_is_an_emoji():
-    words = {**DEFAULT.preset("ring"), "words": "🌍 EARTH", "ring_of": "word", "ring_count": 6}
+    words = {
+        **DEFAULT.preset("ring"), "ring_word": "🌍", "centre_word": "EARTH", "ring_of": "word",
+        "ring_count": 6,
+    }  # fmt: skip
     marks = made_of(Params(**words)).marks
     assert [type(m).__name__ for m in marks] == ["Word"] + ["Emoji"] * 6
     assert marks[0].text == "EARTH" and {m.emoji for m in marks[1:]} == {"🌍"}
-    alone = made_of(Params(**{**words, "words": "STARS", "ring_of": "letters", "ring_count": 0})).marks
-    assert [m.text for m in alone] == list("STARS")  # one word: round, nothing in the middle
+    alone = {**words, "ring_word": "STARS", "centre_word": "", "ring_of": "letters", "ring_count": 0}
+    alone = made_of(Params(**alone)).marks
+    assert [m.text for m in alone] == list("STARS")  # a ring word alone: nothing in the middle
     assert all(math.hypot(*m.at) > 1 for m in alone)
     # Many emoji round, repeated in order to fill the count: one swapped in the list
     # changes every place it stands.
-    listed = {**DEFAULT.preset("ring"), "words": "🌙⭐🌸 DREAM", "ring_count": 7}
+    listed = {**DEFAULT.preset("ring"), "ring_word": "🌙⭐🌸", "centre_word": "DREAM", "ring_count": 7}
     around = [m.emoji for m in made_of(Params(**listed)).marks[1:]]
     assert around == list("🌙⭐🌸🌙⭐🌸🌙")
-    swapped = [m.emoji for m in made_of(Params(**{**listed, "words": "🌙❤🌸 DREAM"})).marks[1:]]
+    swapped = [m.emoji for m in made_of(Params(**{**listed, "ring_word": "🌙❤🌸"})).marks[1:]]
     assert swapped == list("🌙❤🌸🌙❤🌸🌙")
+    # The ring word's emoji may stand apart by spaces, and the middle word keeps its own.
+    spaced = made_of(Params(**{**listed, "ring_word": "🌙 ⭐ 🌸", "centre_word": "SWEET DREAMS"}))
+    assert [m.emoji for m in spaced.marks[1:]] == around
+    assert spaced.marks[0].text == "SWEET DREAMS"
+    # A middle word alone stands with no ring.
+    middle = made_of(Params(**{**listed, "ring_word": ""})).marks
+    assert [type(m).__name__ for m in middle] == ["Word"] and middle[0].text == "DREAM"
 
 
 def test_each_character_is_changed_by_itself_and_a_path_stands_in_for_one():
@@ -659,9 +671,9 @@ def test_a_row_of_wreaths_shares_its_ring_and_gives_each_its_own_word():
     assert middles == ["ONE", "TWO", "THREE", "FOUR"]
     rings = {"".join(m.emoji for m in s.badge.marks[1:]) for s in made.badges}
     assert rings == {"⭐🌙" * 3}
-    swapped = made_of(Params(**{**wreaths, "words": "🌸"}))
+    swapped = made_of(Params(**{**wreaths, "ring_word": "🌸"}))
     assert {m.emoji for s in swapped.badges for m in s.badge.marks[1:]} == {"🌸"}
-    bare = made_of(Params(**{**wreaths, "words": ""}))
+    bare = made_of(Params(**{**wreaths, "ring_word": ""}))
     assert [[m.text for m in s.badge.marks] for s in bare.badges] == [["ONE"], ["TWO"], ["THREE"], ["FOUR"]]
     assert all(s.badge.marks[0].at == (0, 0) for s in bare.badges)
     fewer = made_of(Params(**{**wreaths, "centres": "ANNA, BEN"}))
@@ -669,7 +681,7 @@ def test_a_row_of_wreaths_shares_its_ring_and_gives_each_its_own_word():
     said = DEFAULT.set_of(wreaths)
     assert (said["field"], said["item"]) == ("plates", "plate")
     assert [i["label"] for i in said["items"]] == ["ONE", "TWO", "THREE", "FOUR"]
-    assert {"words", "centres", "columns", "rows"} <= set(applying(DEFAULT, wreaths))
+    assert {"ring_word", "centre_word", "centres", "columns", "rows"} <= set(applying(DEFAULT, wreaths))
     assert [p.kind for p in DEFAULT.problems(wreaths) if p.machine is None] == []
 
 
@@ -748,7 +760,7 @@ def test_one_plate_of_a_row_is_composed_by_itself_and_held_at_its_place():
     The other plates go on taking the set's ring and the names in `centres`."""
     wreaths = DEFAULT.preset("wreaths")
     ben = {"kind": "plate", "centre": "BEN", "ring": "⭐🌙🍀⭐🌙⭐", "ring_size": 9, "centre_size": 10}
-    asked = {**wreaths, "plates": [None, ben], "words": "🌸"}
+    asked = {**wreaths, "plates": [None, ben], "ring_word": "🌸"}
     made = made_of(Params(**asked))
     rings = [[m.emoji for m in s.badge.marks[1:]] for s in made.badges]
     assert rings[1] == list("⭐🌙🍀⭐🌙⭐")
@@ -767,3 +779,4 @@ def test_one_plate_of_a_row_is_composed_by_itself_and_held_at_its_place():
     assert picks == {"centre": "+Liberation Sans:style=Bold", "ring": "+Noto Emoji"}
     bare = made_of(Params(**{**wreaths, "plates": [{"kind": "plate", "centre": "ZED"}]}))
     assert [m.text for m in bare.badges[0].badge.marks] == ["ZED"]
+

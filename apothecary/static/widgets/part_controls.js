@@ -279,7 +279,12 @@ export function buildParamControl(field, value, { onStage, onPick = null }) {
         const box = wrap.querySelector(".param-text");
         box.value = value ?? "";
         box.oninput = () => onStage(field.name, box.value);
-        wrap.setValue = (next) => { if (box.value !== String(next ?? "")) box.value = next ?? ""; };
+        // Not while it is being typed in: a draw of what was staged a moment before would
+        // put the box back to it, and the keys typed since would be lost.
+        wrap.setValue = (next) => {
+            if (document.activeElement === box) return;
+            if (box.value !== String(next ?? "")) box.value = next ?? "";
+        };
         wrap._input = box;
         // A path's data (picks "svg") is typed, or read from an SVG file: every path's
         // data the file holds, one after the other, as the server reads one

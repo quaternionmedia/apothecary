@@ -217,9 +217,10 @@ def test_two_words_typed_make_a_ring_and_one_letter_is_made_a_path_from_an_svg_f
     window.locator(".set-fields .param[data-field='made'] select").select_option(label="plate")
     page.wait_for_function(f"() => ({SET})().field === 'marks'", timeout=DRAWN_MS)
     window.locator(".set-fields .param[data-field='lay'] select").select_option(label="ring")
-    words = window.locator(".set-fields .param[data-field='words'] .param-text")
-    expect(words).to_be_visible(timeout=DRAWN_MS)
-    _typed(words, "LOVE HOME")
+    ring = window.locator(".set-fields .param[data-field='ring_word'] .param-text")
+    expect(ring).to_be_visible(timeout=DRAWN_MS)
+    _typed(ring, "LOVE")
+    _typed(window.locator(".set-fields .param[data-field='centre_word'] .param-text"), "HOME")
     page.wait_for_function(
         f"() => JSON.stringify(({SET})().labels) === JSON.stringify(['HOME','L','O','V','E'])",
         timeout=DRAWN_MS,
@@ -251,6 +252,52 @@ def test_two_words_typed_make_a_ring_and_one_letter_is_made_a_path_from_an_svg_f
     assert errors == [], errors
 
 
+# How wide a field's box is against its window: (box, window) in pixels.
+WIDTHS = """(sel) => {
+    const box = document.querySelector(sel);
+    const holder = box.closest('.panel') || box.closest('#part-params');
+    return [box.getBoundingClientRect().width, holder.getBoundingClientRect().width];
+}"""
+
+
+@pytest.mark.e2e
+def test_the_ring_word_and_the_middle_word_are_two_fields_each_as_wide_as_its_window(
+    page: Page, url: str
+):
+    """A ring of twelve emoji and a middle word with a space, each typed in a field of its
+    own in the Set window, make twelve marks round the middle word. Each field's box takes
+    three quarters of its window's width or more, in the Set window and in Parameters, and widens with it."""
+    window = _set_window(page, url)
+    window.locator(".set-fields .param[data-field='made'] select").select_option(label="plate")
+    page.wait_for_function(f"() => ({SET})().field === 'marks'", timeout=DRAWN_MS)
+    window.locator(".set-fields .param[data-field='lay'] select").select_option(label="ring")
+    ring = window.locator(".set-fields .param[data-field='ring_word'] .param-text")
+    middle = window.locator(".set-fields .param[data-field='centre_word'] .param-text")
+    expect(ring).to_be_visible(timeout=DRAWN_MS)
+    _typed(ring, "🤰🩺🫀🥁🌍♟🤰🩺🫀🥁🌍♟")
+    _typed(middle, "FAMILY 27")
+    try:
+        page.wait_for_function(f"() => ({SET})().labels.length === 13", timeout=DRAWN_MS)
+    except Exception:
+        staged = page.evaluate(STAGED)
+        pytest.fail(f"SAID {page.evaluate(f'() => ({SET})().labels')} {staged.get('ring_word')!r} {staged.get('centre_word')!r} {staged.get('made')} {staged.get('lay')} | {page.locator('#status').inner_text()}")
+    labels = page.evaluate(f"() => ({SET})().labels")
+    assert labels[0] == "FAMILY 27" and "".join(labels[1:]) == "🤰🩺🫀🥁🌍♟🤰🩺🫀🥁🌍♟", labels
+    for field in ("ring_word", "centre_word"):
+        for where in (".panel[data-panel='set'] .set-fields", "#part-params"):
+            box, whole = page.evaluate(WIDTHS, f"{where} .param[data-field='{field}'] .param-text")
+            assert box > 0.75 * whole, (field, where, box, whole)
+    # Narrowed and widened again, the box follows its window.
+    sel = ".panel[data-panel='set'] .set-fields .param[data-field='ring_word'] .param-text"
+    wide = page.evaluate(WIDTHS, sel)[0]
+    page.set_viewport_size({"width": 960, "height": 800})
+    # The windows are laid out again once the page has its new size.
+    page.wait_for_function(f"(w) => ({WIDTHS})({sel!r})[0] < w", arg=wide, timeout=10000)
+    narrow, whole = page.evaluate(WIDTHS, sel)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    assert narrow < wide and narrow > 0.75 * whole, (wide, narrow, whole)
+
+
 @pytest.mark.e2e
 def test_a_piece_kept_at_its_own_numbers_opens_at_them_and_its_word_can_be_cut(page: Page, url: str):
     """The badges site's set kept as one plate, a ring of stars round ONE: selected after
@@ -258,7 +305,7 @@ def test_a_piece_kept_at_its_own_numbers_opens_at_them_and_its_word_can_be_cut(p
     window lists the plate's marks as the server answers them for those numbers, and the
     Badge window says the middle word can be cut on the router."""
     kept = {
-        "made": "plate", "plate": "round", "width": 54, "lay": "ring", "words": "⭐ ONE",
+        "made": "plate", "plate": "round", "width": 54, "lay": "ring", "ring_word": "⭐", "centre_word": "ONE",
         "ring_count": 6, "ring_size": 6, "centre_size": 7,
     }  # fmt: skip
     put = page.request.put(f"{url}/sites/badges/nodes/set/built", data={"params": kept})

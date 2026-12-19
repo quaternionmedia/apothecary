@@ -300,7 +300,8 @@ def simulated(base_url):
     kept = httpx.put(
         f"{url}/sites/badges/nodes/set/built",
         json={"params": {"made": "plate", "plate": "round", "width": 54, "lay": "ring",
-                         "words": "⭐🌙 ONE", "ring_count": 6, "tool": 6}},
+                         "ring_word": "⭐🌙", "centre_word": "ONE", "ring_count": 6,
+                         "tool": 6}},
         timeout=60.0,
     )  # fmt: skip
     assert kept.status_code == 200, kept.text
