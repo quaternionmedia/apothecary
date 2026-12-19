@@ -249,3 +249,40 @@ def test_two_words_typed_make_a_ring_and_one_letter_is_made_a_path_from_an_svg_f
         timeout=DRAWN_MS,
     )
     assert errors == [], errors
+
+
+@pytest.mark.e2e
+def test_a_piece_kept_at_its_own_numbers_opens_at_them_and_its_word_can_be_cut(page: Page, url: str):
+    """The badges site's set kept as one plate, a ring of stars round ONE: selected after
+    a reload, its editor stages the kept numbers rather than the part's own, the Set
+    window lists the plate's marks as the server answers them for those numbers, and the
+    Badge window says the middle word can be cut on the router."""
+    kept = {
+        "made": "plate", "plate": "round", "width": 54, "lay": "ring", "words": "⭐ ONE",
+        "ring_count": 6, "ring_size": 6, "centre_size": 7,
+    }  # fmt: skip
+    put = page.request.put(f"{url}/sites/badges/nodes/set/built", data={"params": kept})
+    assert put.ok, put.text()
+    try:
+        page.goto(f"{url}/viewer/sites/badges")
+        expect(row(page, "set")).to_be_visible(timeout=20000)
+        select(page, "set")
+        windows.from_the_windows_menu(page, "set")
+        window = windows.panel(page, "set")
+        page.wait_for_function(f"() => ({SET})()?.field === 'marks'", timeout=DRAWN_MS)
+        staged = page.evaluate(STAGED)
+        assert {name: staged[name] for name in kept} == kept
+        served = _served(page)
+        page.wait_for_function(
+            f"(labels) => JSON.stringify(({SET})().labels) === JSON.stringify(labels)",
+            arg=[item["label"] for item in served["items"]],
+            timeout=DRAWN_MS,
+        )
+        word = [item["label"] for item in served["items"]].index("ONE")
+        window.locator(".set-item").nth(word).click()
+        windows.from_the_windows_menu(page, "badge")
+        badge = windows.panel(page, "badge")
+        expect(badge.locator(".badge-head")).to_contain_text("the word ONE", timeout=DRAWN_MS)
+        expect(badge.locator(".badge-head")).to_contain_text("or cut on the router")
+    finally:
+        page.request.delete(f"{url}/sites/badges/nodes/set/built")

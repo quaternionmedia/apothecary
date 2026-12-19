@@ -768,8 +768,16 @@ def composing(made: str) -> Dict[str, Any]:
             shown = [name for name in fields if name != "kind"]
             kinds.append({**kind, "fields": fields, "shown": shown})
         return {**whole, "part": "badge_set", "of_a_set": True, "kinds": kinds}
+    # Every mark of one plate is cut: a word's letters as grooves the end mill follows
+    # (cuts), as a face's and an emoji's lines are.
     kinds = [
-        {**kind, "fields": list(OF_A_MARK[kind["name"]]), "shown": list(OF_A_MARK[kind["name"]])}
+        {
+            **kind,
+            "fields": list(OF_A_MARK[kind["name"]]),
+            "shown": list(OF_A_MARK[kind["name"]]),
+            "cut": True,
+            "not_cut": None,
+        }
         for kind in whole["kinds"]
     ]
     # A path is one plate's mark alone: an SVG path's data, or an SVG file's, cut as an

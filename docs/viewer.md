@@ -1233,7 +1233,9 @@ Site's own windows are tabs beside it, and Panels › Site reaches each too:
 A piece can keep numbers of its own *as built*: the numbers of that one piece in this
 site, where they differ from its part's. In the part's editor, **⇩ Keep here** keeps the
 staged numbers for the piece, and **The part's own** lets them go. The part's source is
-not changed ([cnc.md](cnc.md#the-machines-size-and-changing-it)).
+not changed ([cnc.md](cnc.md#the-machines-size-and-changing-it)). A piece selected that
+keeps numbers opens its editor at them, and its Set and Badge windows follow, unless this
+tab has drawn the part another way.
 
 **The tabs** below them are **Pictures**, the **Bench**, **Settings**, and the
 **Machine** of the board opened.

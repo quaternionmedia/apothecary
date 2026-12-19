@@ -601,6 +601,14 @@ def test_each_character_is_changed_by_itself_and_a_path_stands_in_for_one():
     assert "path" in [k["name"] for k in said["composing"]["kinds"]]
 
 
+def test_every_mark_of_one_plate_is_said_to_be_cut_a_word_included():
+    """One plate's word is cut as grooves, so the Badge window offers it for the router."""
+    said = DEFAULT.set_of(DEFAULT.preset("ring"))
+    assert {k["name"]: (k["cut"], k["not_cut"]) for k in said["composing"]["kinds"]} == {
+        "face": (True, None), "emoji": (True, None), "word": (True, None), "path": (True, None),
+    }  # fmt: skip
+
+
 def test_raised_marks_stand_above_the_plate_and_the_router_refuses_them():
     ring = {**DEFAULT.preset("ring"), "marks_are": "raised", "depth": 1.5}
     assert DEFAULT.get_bounds(ring).max_point.z == 4 + 1.5
