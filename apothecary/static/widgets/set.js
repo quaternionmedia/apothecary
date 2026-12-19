@@ -7,8 +7,9 @@
  * draws from that answer: the layout's fields as the controls Parameters builds, a
  * button for each item, + and − to add and remove one, and the chosen item's move and
  * turn. A set that is a grid (`set.grid`) has as many items as its cells, which its
- * layout's fields say, and no + or − (widgets/set_items.js). parts/badge_set is the one
- * part that says so yet.
+ * layout's fields say, and no + or − (widgets/set_items.js). Its cells are drawn as the
+ * grid, its columns across, a page of whole rows at a time (widgets/pages.js): no list
+ * holds a button for each of many. parts/badge_set is the one part that says so yet.
  *
  * An item is chosen by its button, or by clicking it on the piece in the world. The
  * chosen item is outlined on the piece, and is the one the Badge window composes. A
@@ -28,13 +29,16 @@
  *            setOf(key) -> { field, item, items, new, most, layout, fields, composing } | null,
  *            chosen(key) -> place, choose(key, place),
  *            problems(key) -> [...], making() -> "either" | "printer" | "router",
- *            controlFor(field, value, onStage) -> element, say(text, kind) }
- *   act: "choose:<n>" | "add" | "remove" | "move:<x>,<y>" | "turn:<degrees>", n from 1
+ *            controlFor(field, value, onStage) -> element, say(text, kind),
+ *            pageSize() -> how many items to a page }
+ *   act: "choose:<n>" | "add" | "remove" | "move:<x>,<y>" | "turn:<degrees>"
+ *        | "page:<n>", n from 1
  *        -> Promise<{ said } | { refused }>
  */
 
 import { shownFor } from "/static/widgets/badge.js";
 import { itemsOf, withItem } from "/static/widgets/set_items.js";
+import { pageOf, pageHolding, pagerHtml } from "/static/widgets/pages.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -46,6 +50,9 @@ const STYLE = `
 .set-window .set-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: baseline; }
 .set-window .set-item { font-size: 16px; min-width: 2.2em; }
 .set-window .set-item sub { font-size: 9px; opacity: 0.7; }
+.set-window .set-items.as-grid { display: grid; grid-template-columns: repeat(var(--set-columns, 3), minmax(2.4em, 3.2em)); }
+.set-window .set-item[data-held="true"] { border-style: dashed; }
+.set-window .set-paging { margin: 2px 0 6px; }
 .set-window button[aria-pressed="true"] { outline: 2px solid var(--group-part, #a9c868); }
 .set-window .set-fields .param, .set-window .set-placing .param { margin: 4px 0; }
 .set-window .set-problems { list-style: none; margin: 6px 0; padding: 0; }
@@ -70,6 +77,8 @@ export function mountSet(root, world) {
     let resting = null;
     let reading = null;
     let painted = null;  // what the controls were drawn for
+    let page = 0;        // the page of items shown
+    let pageFor = null;  // the item the page was last moved to hold
 
     const items = () => itemsOf(set, staged);
     const place = () => Math.min(Math.max(world.chosen(subject.key) ?? 0, 0), Math.max(items().length - 1, 0));
@@ -89,13 +98,34 @@ export function mountSet(root, world) {
         return `${items().length} ${esc(set.item)}${items().length === 1 ? "" : "s"}${made}.`;
     }
 
+    // How many items go to a page: for a grid, whole rows of its columns.
+    function perPage() {
+        const size = Math.max(1, Number(world.pageSize?.()) || 12);
+        if (!set?.grid) return size;
+        const columns = Math.max(1, Number(staged.columns) || 1);
+        return columns * Math.max(1, Math.floor(size / columns));
+    }
+
+    function shownPage() {
+        const at = place();
+        if (pageFor !== at) { page = pageHolding(at, perPage()); pageFor = at; }
+        return pageOf(items().length, page, perPage());
+    }
+
     function showList() {
         const row = setEl.querySelector(".set-items");
         if (!row) return;
         const at = place();
-        row.innerHTML = items().map((item, i) => `<button type="button" class="set-item" data-item="${i}" aria-pressed="${i === at}" title="${esc(`${set.item} ${i + 1}: chosen, outlined on the piece, and composed in the Badge window`)}">${esc(labelOf(item))}<sub>${i + 1}</sub></button>`).join("")
+        const shown = shownPage();
+        const grid = set.grid && staged.lay !== "placed";
+        row.classList.toggle("as-grid", grid);
+        if (grid) row.style.setProperty("--set-columns", String(Math.max(1, Number(staged.columns) || 1)));
+        const held = (i) => set.grid && set.items?.[i]?.held;
+        row.innerHTML = items().slice(shown.start, shown.end).map((item, j) => { const i = shown.start + j; return `<button type="button" class="set-item" data-held="${held(i) ? "true" : "false"}" data-item="${i}" aria-pressed="${i === at}" title="${esc(`${set.item} ${i + 1}${held(i) ? ", changed here" : ""}: chosen, outlined on the piece, and composed in the Badge window`)}">${esc(labelOf(item))}<sub>${i + 1}</sub></button>`; }).join("")
             + (set.grid ? "" : `<button type="button" class="set-add" title="${esc(`Adds a ${set.item} at the end of the ${items().length} there are; at most ${set.most}`)}">+</button>`
             + `<button type="button" class="set-remove" title="${esc(`Removes the ${set.item} chosen`)}">−</button>`);
+        const paging = setEl.querySelector(".set-paging");
+        if (paging) paging.innerHTML = pagerHtml(shown, { label: `the ${set.item}s` });
         const what = setEl.querySelector(".set-what");
         if (what) what.innerHTML = head();
         const list = setEl.querySelector(".set-problems");
@@ -113,6 +143,7 @@ export function mountSet(root, world) {
             <div class="set-head"><strong>${esc(subject.key)}</strong>: <span class="set-what"></span></div>
             <div class="set-fields"></div>
             <div class="set-row set-items" role="group" aria-label="The ${esc(set.item)}s"></div>
+            <div class="set-paging"></div>
             <div class="set-placing"></div>
             <ul class="set-problems" aria-label="What is wrong with the set as drawn"></ul>
             <p class="set-said">${esc(note)}</p>`;
@@ -246,6 +277,15 @@ export function mountSet(root, world) {
             paint();
             return { said: `${key}: ${one} ${gone + 1} removed, ${list.length} left` };
         }
+        if (what === "page") {
+            const n = Number(name), pages = pageOf(items().length, 0, perPage()).pages;
+            if (!Number.isInteger(n) || n < 1 || n > pages) return { refused: `${key}'s ${one}s are ${pages} page${pages === 1 ? "" : "s"}: no page ${name}` };
+            page = n - 1;
+            pageFor = place();
+            showList();
+            const shown = shownPage();
+            return { said: `${key}: ${one}s ${shown.start + 1}–${shown.end} of ${items().length}` };
+        }
         if (what === "move" || what === "turn") {
             const numbers = name.split(",").map(Number);
             if (numbers.some((n) => !Number.isFinite(n)) || numbers.length !== (what === "move" ? 2 : 1)) return { refused: what === "move" ? "a move is two lengths in mm, as 0,4" : "a turn is degrees, as 15" };
@@ -257,6 +297,13 @@ export function mountSet(root, world) {
     }
 
     async function clicked(ev) {
+        const step = ev.target.closest("button.pager-step");
+        if (step) {
+            if (step.disabled) return;
+            const done = await act(`page:${Number(step.dataset.page) + 1}`);
+            world.say(done.refused || done.said || "", done.refused ? "error" : "success");
+            return;
+        }
         const button = ev.target.closest("button.set-item, button.set-add, button.set-remove");
         if (!button) return;
         const verb = button.classList.contains("set-add") ? "add" : button.classList.contains("set-remove") ? "remove" : `choose:${Number(button.dataset.item) + 1}`;
@@ -273,6 +320,8 @@ export function mountSet(root, world) {
             field: set?.field ?? null,
             item: set?.item ?? null,
             count: set ? items().length : 0,
+            page: set ? shownPage().page : null,
+            shown: set ? [...setEl.querySelectorAll(".set-item")].map((b) => Number(b.dataset.item)) : [],
             place: subject && set ? place() : null,
             labels: set ? items().map(labelOf) : [],
             chosen: subject && set ? items()[place()] ?? null : null,

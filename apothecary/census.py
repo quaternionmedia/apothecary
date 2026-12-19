@@ -1279,6 +1279,24 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a button per character that hands it to the control that asked: a badge's emoji,"
         " or the next letter of its word",
     ),
+    "characters-kind": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button per category of the emoji font, Recent and the favourites among them:"
+        " lists that category's characters",
+    ),
+    "characters-mark": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a button that turns ★ Mark on and off: while on, a character pressed is made a"
+        " favourite or its mark taken off",
+    ),
+    # ---- Pages, apothecary/static/widgets/pages.js --------------------------------
+    "pager-step": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "a ‹ or › under a list shown a page at a time: the page before or after",
+    ),
     "param-pick": (
         WIDGET,
         WHAT_YOU_SEE,
@@ -1467,6 +1485,10 @@ RING_BACKED: Dict[str, str] = {
     "badge-kind": "part:badge:word",
     "badge-face": "part:badge:face:smile",
     "badge-make": "part:badge:make:printer",
+    # ★ Mark and the page before and after are cells of Panels › Part › Characters. The
+    # ‹ › of pages.js serve every paged list; the ring reaches the palette's.
+    "characters-mark": "part:characters:mark",
+    "pager-step": "part:characters:after",
     "badgeEl:click:clicked": "part:badge:face:smile",
     "motionEl:click:clicked": "part:motion:play",
     "motionEl:input:scrubbed": "part:motion:step",
@@ -2100,6 +2122,11 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
     ),
     "caret:click:delete": (LIST, WHAT_YOU_SEE, "an arrow that opens a branch"),
     "li:click:selectChild": (LIST, WHAT_YOU_SEE, "picking a piece from the list"),
+    # Site's grouped rows (groupedRows): one part's pieces opened or closed, the ‹ › row
+    # under a page, and a set's cell chosen.
+    "li:click:delete": (LIST, WHAT_YOU_SEE, "a part's row of pieces opened on a page, or closed"),
+    "li:click:closest": (LIST, WHAT_YOU_SEE, "the page before or after of a list in Site"),
+    "li:click:chooseOfSet": (LIST, WHAT_YOU_SEE, "a set's item chosen from its row in Site"),
     # A board's badge, at the board in the world (anchors.js, machine_marks.js).
     "badge:click:selectPath": (
         LIST,

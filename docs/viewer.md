@@ -12,7 +12,7 @@ printers are in [firmware.md](firmware.md), and the slicer is in
 | Address | Opens |
 |---|---|
 | `/viewer` (or `/`) | the garage |
-| `/viewer/sites/<name>` | a site: `garage`, `datum_core`, `theatre`, `badges`, or `apothecary`, the universe ([below](#the-world)) |
+| `/viewer/sites/<name>` | a site: `garage`, `datum_core`, `theatre`, `badges`, `chess`, or `apothecary`, the universe ([below](#the-world)) |
 | `/viewer/parts/<name>` | the universe, stepped into that part |
 | `?focus=<path>` | stepped into that piece |
 | `?panel=bench` | with the Bench in front (`/firmware` redirects here) |
@@ -1094,33 +1094,69 @@ each kind, are the part's answer of what a badge can be (`GET /parts/badge/compo
 is the one part that says it is one (`GET /parts/{name}/set`), and the window knows no
 badge: another part that says so is composed the same way.
 
-- **Its fields** are the part's own that lay the set out: for `badge_set`, how it is
-  made, its layout, its grid's columns, rows, emoji and fill, its gap, and for a
-  joined piece its join and hold. The join's numbers are in Parameters.
-- **Its items** are a button each. Choose an item by its button, or click it on the
-  piece in the world. The chosen item is outlined on the piece. One plate's marks have
-  + and − to add one and remove the chosen one. A batch's or a joined piece's badges are
-  its grid's cells, as many as its columns by its rows. A cell changed here is held at
-  its place, and the others go on taking the grid's emoji.
+- **Its fields** are the part's own that lay the set out, those that apply at its
+  numbers: for `badge_set`, how it is made, its layout, its grid's columns, rows, emoji
+  and fill, a ring's numbers, one plate's two words and whether its marks are engraved
+  or raised, its gap, and for a joined piece its join and hold. The join's numbers are
+  in Parameters.
+- **Its items** are a button each, drawn as the grid where the set is one, its columns
+  across. A page of them is shown at a time, whole rows of the grid, with ‹ and › and
+  *1–12 of 24* under them ([Pages](#pages)). Choose an item by its button, or click it
+  on the piece in the world. The chosen item is outlined on the piece, and the page
+  holding it is shown. One plate's marks as listed have + and − to add one and remove
+  the chosen one.
+- **Items made for it.** A batch's or a joined piece's badges are its grid's cells, as
+  many as its columns by its rows. One plate's marks from two words are the words'
+  ([parts/badge_set](../parts/badge_set/README.md#two-words)): type `LOVE HOME` in
+  **words** with the layout a ring, and HOME stands in the middle with L, O, V and E
+  round it, each an item of its own. An item changed here is held at its place, drawn
+  dashed, and the others go on following the grid or the words.
 - **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
   puts it, `turn` in degrees about its own middle. Type them, or step them with the
   arrow keys.
 - **The Badge window composes the chosen item.** Its head says which, as "badge 3 of
   3", and its fields are that item's. What is wrong is listed for that item in the
-  Badge window and for the whole set in the Set window.
+  Badge window and for the whole set in the Set window. One plate's mark can also be a
+  **◇ Path**: its `d` is an SVG path's data, typed, or read from a file by **SVG
+  file…** beside it.
 
-**A character chosen.** The Characters window lists the characters a font draws, to
-choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does ☺ beside a
-field that picks a character: a badge's emoji or its word, in the Badge window and in
-Parameters.
+**A character chosen.** The Characters window is a palette of the characters a font
+draws, to choose one from. ⊞ Windows or Panels › Part on the ring opens it, and so does
+☺ beside a field that picks a character: a badge's emoji or its word, in the Badge
+window and in Parameters.
 
 - **Font** is the emoji font, or one of the fonts a word is drawn in.
+- **Categories**, for the emoji font: All, **Recent**, the emoji taken last, **★**, the
+  favourites, then faces, people, animals and plants, food, travel and places,
+  activities, objects and symbols. An emoji's category is read from its Unicode name,
+  or where it stands in Unicode. Recent and the favourites are kept by the server
+  (`GET /characters/kept`), so a reload and another browser see them.
+- **★ Mark**, while on, makes a character pressed a favourite, or takes its mark off,
+  and hands it to nobody. A favourite is underlined in gold.
+- **A page at a time.** The characters are shown a page at a time, with ‹ and › under
+  them ([Pages](#pages)).
+- **On the ring**, Panels › Part › Characters is Open, then ‹ Page, Page › and ★ Mark,
+  each doing what its button does.
 - **Find** lists the characters whose Unicode name has every word typed, the best
   first: `rocket` finds 🚀. An emoji pasted finds itself. The server does the finding
   (`GET /characters`), in one function that fuzzy search replaces later.
 - **A character pressed** goes to the control that asked. An emoji replaces the field's
   emoji, and a letter is added at the end of the word. With no control asking, it goes
   to the badge the Badge window is on.
+
+### Pages
+
+A list that can grow past what a window holds is shown a page at a time, never one row
+for each of many: the pieces of one part in the Site window, a set's items in the Site
+and Set windows, and the characters of a font. Under the page, ‹ and › step it, and the
+words between them say which, as *13–24 of 24*. How many go to a page is a setting:
+**Pieces to a page** and **Characters to a page** ([Settings](#settings)).
+
+**In the Site window**, the pieces of one part that stands more than once among the same
+pieces are one row: the part and how many, as `chess_pawn ×16`. Choose the row to open
+it on a page of them, and again to close it. A set selected says its items in its row,
+as `set, 24 badges`, and its ▸ opens a page of them, each choosing its item as the Set
+window does. A cell changed by hand says so.
 
 ### The windows that apply
 
@@ -1612,6 +1648,8 @@ said there and not set.
 | Farthest | 8 | How far out of a level it may go, as a multiple of the distance that frames the level |
 | See-through | off | Whether the windows are [see-through](#the-windows) |
 | Opacity | 60 | How opaque a window is while see-through, in per cent: 10 to 90 |
+| Pieces to a page | 12 | How many of one part's pieces, or of a set's items, the Site and Set windows show at once |
+| Characters to a page | 96 | How many characters the Characters window shows at once |
 
 **A shortcut's field** takes the next key pressed, with Ctrl, Alt, Shift or Meta if
 they are to be held.

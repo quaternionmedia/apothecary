@@ -110,6 +110,7 @@ def test_one_plate_s_marks_are_the_set_and_each_kind_has_a_mark_s_fields():
         "face": ["face", "size", "stroke"],
         "emoji": ["emoji", "size"],
         "word": ["text", "font", "size"],
+        "path": ["d", "size"],
     }
     assert said["composing"]["sizes"] == []
     served = {field["name"] for field in said["fields"]}
@@ -141,12 +142,12 @@ def test_values_the_part_refuses_are_refused_in_words():
 def test_a_field_that_picks_a_character_says_which_font_it_is_picked_from():
     """The badge's emoji is one character of the emoji font, and its word takes the
     font its `font` names: `picks` on each, for the badge and for a set's marks, and on
-    no other field."""
+    no other field. One plate's path picks an SVG file's paths."""
     picks = {f.name: f.picks for f in params_spec(badge.DEFAULT).fields if f.picks}
     assert picks == {"emoji": "Noto Emoji", "text": "@font"}
-    for made in ("plate", "batch"):
+    for made, more in (("plate", {"d": "svg"}), ("batch", {})):
         fields = asked("/parts/badge_set/set", made=made)["set"]["fields"]
-        assert {f["name"]: f["picks"] for f in fields if f["picks"]} == picks
+        assert {f["name"]: f["picks"] for f in fields if f["picks"]} == {**picks, **more}
     fonts = [font["name"] for font in client.get("/characters").json()["fonts"]]
     assert picks["emoji"] in fonts and badge.Params().font in fonts
 

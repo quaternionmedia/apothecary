@@ -11,6 +11,8 @@
  * may come (a fraction of the level's size) and how far out (a multiple of the
  * distance that frames it). The windows: whether they are see-through, the world
  * drawn under them (panels.js), and how opaque each is then; the key that turns it.
+ * The lists: how many pieces or cells, and how many characters, go to a page
+ * (widgets/pages.js).
  *
  * makeSettings() is the store the page reads: values(), set(id, value), reset(id),
  * resetAll(), holder(combo) -- whose a key is -- shortcuts() -- the viewer's own keys,
@@ -66,6 +68,10 @@ export const SETTINGS = [
       title: "The world drawn under every window, showing through it; what the world's own window shows stays as it was" },
     { id: "windowOpacity", kind: "number", group: "Windows", label: "Opacity", unit: "% while see-through", def: 60, min: 10, max: 90, step: 5,
       title: "How opaque a window is while see-through: the less, the more of the world shows through it" },
+    { id: "piecesPage", kind: "number", group: "Lists", label: "Pieces to a page", unit: "pieces", def: 12, min: 4, max: 96, step: 4,
+      title: "How many of one part's pieces, or of a set's cells, the Site and Set windows show at once, the rest a page away by ‹ and ›" },
+    { id: "charactersPage", kind: "number", group: "Lists", label: "Characters to a page", unit: "characters", def: 96, min: 24, max: 480, step: 24,
+      title: "How many characters of a font the Characters window shows at once, the rest a page away by ‹ and ›" },
 ];
 const BY_ID = Object.fromEntries(SETTINGS.map((s) => [s.id, s]));
 

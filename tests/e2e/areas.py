@@ -270,7 +270,10 @@ AREAS = {
             "apothecary/static/widgets/badge.js",
             "apothecary/static/widgets/characters.js",
             "apothecary/static/widgets/set.js",
+            "apothecary/static/widgets/set_items.js",
+            "apothecary/static/widgets/pages.js",
             "apothecary/characters.py",
+            "apothecary/badges_site.py",
             "parts/*",
             "walkthrough/04-*",
             "walkthrough/screenshots/04-*",
@@ -293,6 +296,7 @@ AREAS = {
             "test_badge_emoji_in_parameters.py",
             "test_characters_window.py",
             "test_set_window.py",
+            "test_pages_of_a_list.py",
         ),
     },
     "lighting": {

@@ -87,6 +87,46 @@ def laid(
     return found
 
 
+def ringed(
+    sizes: Sequence[Point],
+    radius: float = 0.0,
+    gap: float = 4.0,
+    start: float = 90.0,
+    centre: bool = True,
+    face: str = "outward",
+) -> Tuple[List[Point], List[float], float]:
+    """Several boxes (wide, high) round a circle, by their middles about (0, 0): with
+    ``centre``, the first in the middle and the rest round it, else all round. The first
+    round the circle stands at ``start`` degrees (90 is the top), the rest clockwise and
+    evenly apart, as a word is read round a coin. Each is turned to ``face``: ``outward``,
+    its top away from the middle; ``inward``, toward it; ``upright``, not turned.
+
+    ``radius`` 0 is the least that holds them: the boxes round it ``gap`` apart, and clear
+    of the middle box by the gap. Each place, each turn in degrees, and the radius."""
+    count = len(sizes)
+    if not count:
+        return [], [], 0.0
+    middle = sizes[0] if centre else None
+    around = list(sizes[1:] if centre else sizes)
+    if not around:
+        return [(0.0, 0.0)], [0.0], 0.0
+    reach = max(max(w, h) for w, h in around)
+    if radius <= 0:
+        n = len(around)
+        spaced = (reach + gap) / (2 * math.sin(math.pi / n)) if n > 1 else 0.0
+        clear = (math.hypot(*middle) / 2 if middle else 0.0) + reach / 2 + gap
+        radius = round(max(spaced, clear if middle else spaced, reach / 2 + gap), 4)
+    places: List[Point] = [(0.0, 0.0)] if middle else []
+    turns: List[float] = [0.0] if middle else []
+    for i in range(len(around)):
+        angle = start - 360.0 * i / len(around)
+        a = math.radians(angle)
+        places.append((round(radius * math.cos(a), 4), round(radius * math.sin(a), 4)))
+        turned = {"outward": angle - 90.0, "inward": angle + 90.0}.get(face, 0.0)
+        turns.append(round(turned % 360.0, 4))
+    return places, turns, radius
+
+
 def neighbours(count: int, lay: str = "row", columns: int = 3) -> List[Tuple[int, int]]:
     """The pairs a tab joins: each and the next along a row, in a grid also each and the
     one below it, and when placed each and the next in the list."""

@@ -17,7 +17,7 @@ mark on one plate.
 
 from .badge import Badge
 from .ink import Ink, Shape
-from .marks import Emoji, Face, Mark, Word
+from .marks import Emoji, Face, Mark, Path, Word
 from .plates import Plate
 from .problems import Problem, Where, mesh_problems, problems, set_problems, unshared_edges
 from .sets import BadgeSet, Stood, laid, neighbours
@@ -29,6 +29,7 @@ __all__ = [
     "Face",
     "Ink",
     "Mark",
+    "Path",
     "Plate",
     "Problem",
     "Shape",

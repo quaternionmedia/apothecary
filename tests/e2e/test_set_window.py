@@ -201,3 +201,51 @@ def test_one_plate_s_marks_are_the_set_and_the_single_badge_is_no_set(page: Page
         timeout=20000,
     )
     assert page.evaluate(SET)["field"] is None
+
+
+@pytest.mark.e2e
+def test_two_words_typed_make_a_ring_and_one_letter_is_made_a_path_from_an_svg_file(
+    page: Page, url: str, tmp_path
+):
+    """One plate laid round a ring, `LOVE HOME` typed in the Set window's words: HOME in
+    the middle and LOVE's letters round it, each an item of its own. The O chosen, the
+    Badge window makes it a path, and an SVG file's paths are read into it: that mark
+    alone is held at its place in the list staged."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    window = _set_window(page, url)
+    window.locator(".set-fields .param[data-field='made'] select").select_option(label="plate")
+    page.wait_for_function(f"() => ({SET})().field === 'marks'", timeout=DRAWN_MS)
+    window.locator(".set-fields .param[data-field='lay'] select").select_option(label="ring")
+    words = window.locator(".set-fields .param[data-field='words'] .param-text")
+    expect(words).to_be_visible(timeout=DRAWN_MS)
+    _typed(words, "LOVE HOME")
+    page.wait_for_function(
+        f"() => JSON.stringify(({SET})().labels) === JSON.stringify(['HOME','L','O','V','E'])",
+        timeout=DRAWN_MS,
+    )
+    expect(window.locator(".set-add, .set-remove")).to_have_count(0)
+    served = _served(page)
+    assert served["grid"] is True and [i["held"] for i in served["items"]] == [False] * 5
+    window.locator(".set-item").nth(2).click()
+    windows.from_the_windows_menu(page, "badge")
+    badge = windows.panel(page, "badge")
+    expect(badge.locator(".badge-what")).to_contain_text("mark 3 of 5", timeout=20000)
+    badge.locator(".badge-kind[data-kind='path']").click()
+    page.wait_for_function(f"() => ({STAGED})().marks[2]?.kind === 'path'", timeout=DRAWN_MS)
+    svg = tmp_path / "heart.svg"
+    svg.write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg"><path d="M 10 30 A 20 20 0 0 1 50 30 '
+        'A 20 20 0 0 1 90 30 Q 90 60 50 90 Q 10 60 10 30 Z"/></svg>'
+    )
+    badge.locator(".param[data-field='d'] .param-file input").set_input_files(str(svg))
+    page.wait_for_function(
+        f"() => ({STAGED})().marks[2]?.d?.startsWith('M 10 30 A 20 20')", timeout=DRAWN_MS
+    )
+    staged = page.evaluate(STAGED)["marks"]
+    assert staged[:2] == [None, None] and len(staged) == 3
+    page.wait_for_function(
+        "() => (window.fractalViewer.partSaysOf('badge_set')?.set?.items || [])[2]?.held === true",
+        timeout=DRAWN_MS,
+    )
+    assert errors == [], errors

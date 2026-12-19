@@ -403,6 +403,14 @@
         }
         .render-dot.rendered { background: #4caf50; border-color: #7fdb84; }
         .contents-item .item-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* A part's pieces as one row with a count, a set's cells, and a page of either
+           (widgets/pages.js). */
+        .contents-item.contents-group .item-label .count, .contents-item .item-label .cells { color: #9a9a9a; }
+        .contents-item.contents-pager { cursor: default; }
+        .contents-item.contents-pager:hover { background: none; }
+        .pager { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; color: #aaa; }
+        .pager .pager-step { padding: 0 0.45rem; min-width: 1.6rem; }
+        .contents-item.contents-cell .cell-mark { width: 1.3em; text-align: center; }
 
         .prop-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
         .prop-row label { width: 70px; font-size: 0.8rem; color: #999; }
@@ -1029,6 +1037,7 @@
         import { mountPictureMarks, axes as cameraAxes } from '/static/picture_marks.js';
         import { mountPictures } from '/static/pictures.js';
         import { makeSettings, mountSettings, keyLabel, modifierLabel } from '/static/widgets/settings.js';
+        import { pageOf, pageHolding, pagerHtml } from '/static/widgets/pages.js';
         import { comboOf, matches, mayAct, worldHasKeys } from '/static/keys.js';
         import { again } from '/static/twice.js';
         import { mountLighting } from '/static/lighting.js';
@@ -1600,6 +1609,14 @@
                                               // rebuilt each renderFocus()
                 this.expandedLayers = new Set();  // Systems' and categories' layers rendered at full depth
                 this.facets = null;  // the site's Kinds or Systems, as its payload sends them
+                // The page each grouped row of the Site window is on, by its key
+                // (groupedRows): a part's pieces, or a set's cells.
+                this.listPages = {};
+                // A set's answer or its chosen cell changed: its row's count and its page
+                // of cells are drawn again, where it is the piece selected.
+                window.addEventListener('apothecary:part-says', () => {
+                    if (this.contentsEl && this.selectedName && this.partSaysOf(this.selectedName)?.set) this.renderContentsList(this.currentFocusNode());
+                });
                 this.treeExpanded = new Set();  // paths expanded for *browsing* in the
                                                  // hierarchy tree -- independent of whether
                                                  // that subtree is actually rendered
@@ -2546,6 +2563,7 @@
                             making: () => this.makingOn(),
                             controlFor: (field, value, onStage) => buildParamControl(field, value, { onStage }),
                             say: (text, kind) => text && this.setStatus(text, kind),
+                            pageSize: () => this.settings.values().piecesPage,
                         });
                         window.apothecarySet = this.set;
                         window.addEventListener('apothecary:selected', () => { if (this.panels.isShown('set')) this.set.follow(); });
@@ -2564,7 +2582,12 @@
                     body: (slot) => {
                         this.characters = mountCharacters(slot, {
                             fonts: () => fetch(`${BASE_URL}/characters`).then((r) => (r.ok ? r.json() : null)).then((body) => body?.fonts ?? []).catch(() => []),
-                            found: (font, query) => fetch(`${BASE_URL}/characters?${new URLSearchParams({ font, q: query })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            found: (font, query, { category = '', start = 0, limit = 0 } = {}) => fetch(`${BASE_URL}/characters?${new URLSearchParams({ font, q: query, category, start: String(start), limit: String(limit) })}`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            // The emoji taken last and the favourites, kept by the server.
+                            kept: () => fetch(`${BASE_URL}/characters/kept`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            took: (character) => fetch(`${BASE_URL}/characters/kept/took`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ character }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            favour: (character, on) => fetch(`${BASE_URL}/characters/kept/favourites`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ character, on }) }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+                            pageSize: () => this.settings.values().charactersPage,
                             // No control asking: the badge selected takes it, where the
                             // Badge window is on one.
                             unasked: async (character) => (this.badge ? this.badge.take(character) : { refused: 'no control asked for a character: press ☺ beside a field, or open the Badge window on a badge' }),
@@ -5296,6 +5319,12 @@
                     if (!this.inside) this.orbitControls.update();
                     this.invalidate();
                 }
+                // A list's page size: the Site and Set windows drawn again at it; the
+                // Characters window takes it at its next page.
+                if (id === null || id === 'piecesPage') {
+                    if (this.contentsEl) this.renderContentsList(this.currentFocusNode());
+                    if (this.set && this.panels.isShown('set')) this.set.refresh();
+                }
                 this.wheelPastLimit = 0;
                 this.sayInputs();
                 // A place's facts name the ring's ways in.
@@ -5418,17 +5447,131 @@
                 const focusPrefix = this.focusPath.join('.');
                 // A focused leaf lists itself, for the same reason it renders
                 // itself: the panel is about what is on screen.
-                const listed = focus.children.length ? focus.children : [focus];
-                listed.forEach((child) => {
-                    const path = child === focus ? focusPrefix : pathForChild(focusPrefix, child.name);
-                    this.contentsEl.appendChild(this.buildTreeRows(child, path, 0));
-                });
+                if (focus.children.length) this.contentsEl.appendChild(this.groupedRows(focus.children, focusPrefix, 0));
+                else this.contentsEl.appendChild(this.buildTreeRows(focus, focusPrefix, 0));
                 scroller.scrollTop = scrolled;
+            }
+
+            // Siblings as the Site window lists them: a piece alone a row of its own,
+            // and the pieces of one part that stands here more than once one row with
+            // a count, as "chess_pawn ×16", opened a page at a time. No list holds a row
+            // for each of many pieces of a part (docs/viewer.md, "Pages").
+            groupedRows(children, prefix, depth) {
+                const fragment = document.createDocumentFragment();
+                const many = {};
+                for (const child of children) if (child.part_ref && !child.site_ref) (many[child.part_ref] ||= []).push(child);
+                const done = new Set();
+                for (const child of children) {
+                    const ref = child.part_ref;
+                    if (ref && !child.site_ref && many[ref].length > 1) {
+                        if (done.has(ref)) continue;
+                        done.add(ref);
+                        fragment.appendChild(this.groupRows(ref, many[ref], prefix, depth));
+                        continue;
+                    }
+                    fragment.appendChild(this.buildTreeRows(child, pathForChild(prefix, child.name), depth));
+                }
+                return fragment;
+            }
+
+            // One part's pieces as one row, "chess_pawn ×16", and when it is open the
+            // page of them it is on, with ‹ and ›. The page holding the selected piece is
+            // the one shown when the selection moves into the group.
+            groupRows(ref, members, prefix, depth) {
+                const fragment = document.createDocumentFragment();
+                const key = `group:${prefix}:${ref}`;
+                const paths = members.map((m) => pathForChild(prefix, m.name));
+                const open = this.treeExpanded.has(key);
+                const li = document.createElement('li');
+                li.className = 'contents-item contents-group' + (paths.includes(this.selectedName) ? ' selected-inside' : '');
+                li.dataset.group = ref;
+                li.dataset.count = String(members.length);
+                li.style.paddingLeft = `${0.5 + depth * 0.9}rem`;
+                const caret = document.createElement('span');
+                caret.className = 'tree-caret';
+                caret.textContent = open ? '▾' : '▸';
+                li.appendChild(caret);
+                const swatch = document.createElement('span');
+                swatch.className = 'contents-swatch';
+                swatch.style.background = '#' + baseColorFor(members[0]).toString(16).padStart(6, '0');
+                li.appendChild(swatch);
+                const label = document.createElement('span');
+                label.className = 'item-label';
+                label.innerHTML = `${esc(ref)} <span class="count">×${members.length}</span>`;
+                li.appendChild(label);
+                li.title = `${members.length} pieces of ${ref}: opened a page at a time`;
+                li.addEventListener('click', () => {
+                    if (open) this.treeExpanded.delete(key); else this.treeExpanded.add(key);
+                    this.renderContentsList(this.currentFocusNode());
+                });
+                fragment.appendChild(li);
+                if (!open) return fragment;
+                const size = this.settings.values().piecesPage;
+                const held = paths.indexOf(this.selectedName);
+                if (held >= 0 && this.listPages[`${key}:held`] !== this.selectedName) {
+                    this.listPages[key] = pageHolding(held, size);
+                    this.listPages[`${key}:held`] = this.selectedName;
+                }
+                const at = pageOf(members.length, this.listPages[key] ?? 0, size);
+                for (let i = at.start; i < at.end; i++) fragment.appendChild(this.buildTreeRows(members[i], paths[i], depth + 1));
+                fragment.appendChild(this.pagerRow(at, `${ref}'s pieces`, depth + 1, (page) => { this.listPages[key] = page; }));
+                return fragment;
+            }
+
+            // The row of ‹ and › under a page, or nothing for a list of one page.
+            pagerRow(at, label, depth, go) {
+                const fragment = document.createDocumentFragment();
+                const html = pagerHtml(at, { label });
+                if (!html) return fragment;
+                const li = document.createElement('li');
+                li.className = 'contents-item contents-pager';
+                li.style.paddingLeft = `${0.5 + depth * 0.9}rem`;
+                li.innerHTML = html;
+                li.addEventListener('click', (e) => {
+                    const step = e.target.closest('.pager-step');
+                    e.stopPropagation();
+                    if (!step || step.disabled) return;
+                    go(Number(step.dataset.page));
+                    this.renderContentsList(this.currentFocusNode());
+                });
+                fragment.appendChild(li);
+                return fragment;
+            }
+
+            // A set's cells under its row, while the set is the piece selected and the
+            // row is open: a page of them, each choosing its cell as the Set window does.
+            cellRows(path, depth) {
+                const fragment = document.createDocumentFragment();
+                const set = this.partSaysOf(path)?.set;
+                if (!set) return fragment;
+                const key = `cells:${path}`;
+                const size = this.settings.values().piecesPage;
+                const chosen = this.setChosen[path] ?? 0;
+                if (this.listPages[`${key}:held`] !== chosen) {
+                    this.listPages[key] = pageHolding(chosen, size);
+                    this.listPages[`${key}:held`] = chosen;
+                }
+                const at = pageOf(set.items.length, this.listPages[key] ?? 0, size);
+                for (let i = at.start; i < at.end; i++) {
+                    const item = set.items[i];
+                    const li = document.createElement('li');
+                    li.className = 'contents-item contents-cell' + (i === chosen ? ' selected' : '');
+                    li.dataset.cell = String(i);
+                    li.style.paddingLeft = `${0.5 + depth * 0.9}rem`;
+                    li.innerHTML = `<span class="tree-caret tree-caret-empty"></span><span class="cell-mark">${esc(item.label)}</span><span class="item-label">${esc(set.item)} ${i + 1}${item.held ? ' · changed here' : ''}</span>`;
+                    li.title = `${set.item} ${i + 1}: chosen, outlined on the piece, and composed in the Badge window`;
+                    li.addEventListener('click', () => { this.chooseOfSet(path, i); this.renderContentsList(this.currentFocusNode()); });
+                    fragment.appendChild(li);
+                }
+                fragment.appendChild(this.pagerRow(at, `${path}'s ${set.item}s`, depth, (page) => { this.listPages[key] = page; this.listPages[`${key}:held`] = chosen; }));
+                return fragment;
             }
 
             buildTreeRows(node, path, depth) {
                 const fragment = document.createDocumentFragment();
-                const hasChildren = node.children.length > 0;
+                // A set selected opens on its cells (cellRows), which are no pieces.
+                const cells = this.selectedName === path ? this.partSaysOf(path)?.set : null;
+                const hasChildren = node.children.length > 0 || !!cells;
                 const isExpanded = this.treeExpanded.has(path);
 
                 const li = document.createElement('li');
@@ -5461,7 +5604,7 @@
 
                 const label = document.createElement('span');
                 label.className = 'item-label';
-                const inside = hasChildren ? ` — ${node.children.length} inside` : '';
+                const inside = cells ? `, ${cells.items.length} ${cells.item}${cells.items.length === 1 ? '' : 's'}` : node.children.length ? ` — ${node.children.length} inside` : '';
                 // Its role only where it is not what a piece at this level usually is.
                 const role = ['structure', 'substructure'].includes(node.role) ? '' : ` (${node.role})`;
                 // A site's piece reads as its site's name: "garage (site)".
@@ -5496,9 +5639,8 @@
 
                 fragment.appendChild(li);
                 if (hasChildren && isExpanded) {
-                    for (const child of node.children) {
-                        fragment.appendChild(this.buildTreeRows(child, pathForChild(path, child.name), depth + 1));
-                    }
+                    if (cells) fragment.appendChild(this.cellRows(path, depth + 1));
+                    if (node.children.length) fragment.appendChild(this.groupedRows(node.children, path, depth + 1));
                 }
                 return fragment;
             }
@@ -14151,6 +14293,17 @@
                     else refuse('select a machine with a board pinned to it first');
                     return;
                 }
+                // Panels › Part › Characters: the palette shown, and its page before or
+                // after, or ★ Mark turned (widgets/characters.js); what it did is said.
+                if (action.startsWith('part:characters:')) {
+                    viewer.panels.open('characters');
+                    const palette = viewer.characters;
+                    if (!palette) { refuse('the Characters window did not open'); return; }
+                    const verb = action.slice('part:characters:'.length), now = palette.state();
+                    const done = await palette.act(verb === 'mark' ? `mark:${now.marking ? 'off' : 'on'}` : `page:${now.page + (verb === 'before' ? 0 : 2)}`);
+                    if (done.refused) refuse(done.refused); else viewer.setStatus(`${done.said}${tail}`, 'success');
+                    return;
+                }
                 // Part › View › Badge: the Badge window shown on the badge, and the button
                 // pressed there (widgets/badge.js); what it did, or refused, is said.
                 if (action.startsWith('part:badge:')) {
@@ -14431,6 +14584,8 @@
             for (const el of document.querySelectorAll('.badge-kind[data-kind="word"]')) pairs.push([el, 'part:badge:word']);
             for (const el of document.querySelectorAll('.badge-kind[data-kind="emoji"]')) pairs.push([el, 'part:badge:emoji']);
             for (const el of document.querySelectorAll('.badge-make[data-make]')) pairs.push([el, `part:badge:make:${el.dataset.make}`]);
+            for (const el of document.querySelectorAll('.characters-mark')) pairs.push([el, 'part:characters:mark']);
+            for (const el of document.querySelectorAll('.characters-paging .pager-step')) pairs.push([el, Number(el.dataset.page) < (window.apothecaryCharacters?.state().page ?? 0) ? 'part:characters:before' : 'part:characters:after']);
             for (const [selector, action] of MOTION_VERBS) for (const el of document.querySelectorAll(selector)) pairs.push([el, action]);
             // The Preset drop-down is Part › Presets, the ring of the part's presets; the
             // Stream Deck +'s Open Deck, its ring's Deck.

@@ -22,7 +22,7 @@ from playwright.sync_api import Page, expect
 from viewer_ready import settled
 
 UNIVERSE = "apothecary"
-SITES = ("badges", "datum_core", "garage", "theatre")
+SITES = ("badges", "chess", "datum_core", "garage", "theatre")
 PIECE = "site-garage"
 
 # What the level draws once its geometry is in: each piece's mesh (whether it is still

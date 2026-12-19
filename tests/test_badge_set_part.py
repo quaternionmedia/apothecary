@@ -57,8 +57,10 @@ def test_it_is_a_part_beside_the_badge_built_in_python():
 
 
 def test_its_presets_are_each_way_of_making_it():
-    assert list(PRESETS) == ["plate", "batch", "grid", "tabs", "bars", "overlap", "runner"]
-    assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2}
+    assert list(PRESETS) == [
+        "plate", "batch", "grid", "ring", "wreath", "tabs", "bars", "overlap", "runner",
+    ]  # fmt: skip
+    assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2, "emoji": "⭐🌙"}
     assert DEFAULT.preset("plate") == {"made": "plate"}
     assert DEFAULT.preset("runner") == {"made": "joined", "join": "runner"}
     assert all(len(preset.label) <= 12 for preset in PRESETS.values())
@@ -66,6 +68,8 @@ def test_its_presets_are_each_way_of_making_it():
     assert {n: (p.x, p.y, p.z) for n, p in sizes.items()} == {
         "plate": (160, 50, 4),
         "grid": (4 * 30 + 3 * 4, 2 * 30 + 4, 3),
+        "ring": (100, 100, 4),
+        "wreath": (100, 100, 4),
         "batch": (98, 30, 3),
         "tabs": (98, 30, 3),
         "bars": (98, 30, 3),
@@ -179,7 +183,7 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     assert shown["batch"] == every | grid | {"gap"}
     assert shown["plate"] == every | {
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
-        "heavy_stroke", "heavy_gap", "columns",
+        "heavy_stroke", "heavy_gap", "columns", "words", "marks_are",
     }  # fmt: skip
     joined_ = every | grid | {"join", "hold"}
     assert shown["tabs"] == joined_ | {"gap", "tab_width", "tab_thickness", "pairs"}
@@ -189,7 +193,11 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     assert "columns" in applying(DEFAULT, {"lay": "grid"})
     # Every field of the set is shown for some way of making it.
     seen = set().union(*shown.values()) | {"columns"}
-    assert seen == set(Params.model_fields)
+    assert "ring_count" in applying(DEFAULT, {**DEFAULT.preset("ring"), "ring_of": "word"})
+    assert seen | {"ring_count"} == set(Params.model_fields)
+    ring = set(applying(DEFAULT, DEFAULT.preset("ring")))
+    assert {"words", "ring_of", "ring_size", "centre_size", "ring_radius", "ring_start"} <= ring
+    assert "ring_count" not in ring and "ring_radius" not in shown["plate"]
 
 
 def test_what_is_wrong_is_said_in_the_set_s_own_fields_with_the_mark_or_badge_it_is_of():
@@ -532,3 +540,68 @@ def test_the_grid_is_given_at_the_command_line():
     )  # fmt: skip
     assert out.exit_code == 0, out.output
     assert {p["badge"] for p in json.loads(out.output)} == {0, 1, 2, 3}
+
+
+# --- a ring ----------------------------------------------------------------------------
+
+
+def test_two_words_make_a_ring_of_the_first_s_letters_round_the_second():
+    """The Ring preset: LOVE's letters round the ring, each turned to face out, the first
+    at the top and the rest clockwise, and HOME in the middle of one round plate."""
+    ring = DEFAULT.preset("ring")
+    assert ring["words"] == "LOVE HOME" and ring["lay"] == "ring" and ring["made"] == "plate"
+    made = made_of(Params(**ring))
+    said = [(m.text, round(m.at[0], 1), round(m.at[1], 1), round(m.turn)) for m in made.marks]
+    assert said == [
+        ("HOME", 0, 0, 0), ("L", 0, 40.1, 0), ("O", 40.1, 0, 270), ("V", 0, -40.1, 180),
+        ("E", -40.1, 0, 90),
+    ]  # fmt: skip
+    assert [p.kind for p in DEFAULT.problems(ring) if p.machine is None] == []
+    wreath = made_of(Params(**DEFAULT.preset("wreath"))).marks
+    assert [m.kind for m in wreath] == ["word"] + ["emoji"] * 8 and wreath[0].text == "WISH"
+    upright = made_of(Params(**ring, ring_face="upright"))
+    assert {m.turn for m in upright.marks} == {0}
+    turned = made_of(Params(**{**ring, "ring_start": 0, "ring_radius": 30}))
+    assert (round(turned.marks[1].at[0], 3), round(turned.marks[1].at[1], 3)) == (30, 0)
+
+
+def test_the_word_goes_round_whole_and_an_emoji_is_an_emoji():
+    words = {**DEFAULT.preset("ring"), "words": "🌍 EARTH", "ring_of": "word", "ring_count": 6}
+    marks = made_of(Params(**words)).marks
+    assert [type(m).__name__ for m in marks] == ["Word"] + ["Emoji"] * 6
+    assert marks[0].text == "EARTH" and {m.emoji for m in marks[1:]} == {"🌍"}
+    alone = made_of(Params(**{**words, "words": "STARS", "ring_of": "letters"})).marks
+    assert [m.text for m in alone] == list("STARS")  # one word: round, nothing in the middle
+    assert all(math.hypot(*m.at) > 1 for m in alone)
+
+
+def test_each_character_is_changed_by_itself_and_a_path_stands_in_for_one():
+    """Each mark the words make is an item of its own: one changed by hand is held at
+    its place, the rest stay the words'. A path is one of a mark's kinds."""
+    ring = DEFAULT.preset("ring")
+    star = {"kind": "path", "size": 10}
+    said = DEFAULT.set_of({**ring, "marks": [None, None, star, {"kind": "word", "text": "o", "size": 20}]})
+    assert said["grid"] is True
+    assert [(i["label"], i["held"]) for i in said["items"]] == [
+        ("HOME", False), ("L", False), ("✎", True), ("o", True), ("E", False),
+    ]  # fmt: skip
+    assert "path" in [k["name"] for k in said["composing"]["kinds"]]
+
+
+def test_raised_marks_stand_above_the_plate_and_the_router_refuses_them():
+    ring = {**DEFAULT.preset("ring"), "marks_are": "raised", "depth": 1.5}
+    assert DEFAULT.get_bounds(ring).max_point.z == 4 + 1.5
+    scad = geometry_scad(DEFAULT, DEFAULT.validate_overrides(ring))
+    assert "union() {" in scad and "raised 1.5 above the top" in scad
+    assert "difference() {" not in scad
+    with pytest.raises(ValueError, match="raised marks are printed, not cut"):
+        DEFAULT.cuts(ring)
+    assert "difference() {" in geometry_scad(DEFAULT, DEFAULT.validate_overrides(DEFAULT.preset("ring")))
+
+
+def test_a_batch_round_a_ring_is_joined_round_it():
+    ring = {"made": "joined", "lay": "ring", "columns": 4, "rows": 2, "join": "bars"}
+    made = made_of(Params(**ring))
+    assert made.joins() == [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (1, 7)]
+    middle, top = made.places()[0], made.places()[1]
+    assert middle == (0, 0) and top[0] == 0 and top[1] > 30

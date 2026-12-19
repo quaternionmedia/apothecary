@@ -17,6 +17,15 @@ uv run apothecary parts list | grep chess
 uv run apothecary parts info chess_king
 ```
 
+## On a board
+
+The site `chess` (`apothecary/chess_site.py`, `/viewer/sites/chess`) is a board of 8 by
+8 squares at the source's 32 mm, with the full set of 32 on their squares as a game
+starts: white on ranks 1 and 2, black on 7 and 8, turned to face white. Each piece is
+its part at the part's own numbers. The Site window lists each kind once with how many
+there are, as `chess_pawn ×16`, and opens a page of them. The six parts stand on the
+board's continent in the universe, and not on the Things shelf.
+
 ## Numbers
 
 | Number | As shipped | |

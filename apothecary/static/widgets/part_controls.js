@@ -281,9 +281,22 @@ export function buildParamControl(field, value, { onStage, onPick = null }) {
         box.oninput = () => onStage(field.name, box.value);
         wrap.setValue = (next) => { if (box.value !== String(next ?? "")) box.value = next ?? ""; };
         wrap._input = box;
-        // A field that picks a character (ParamField.picks) wears a ☺: pressed, the
-        // Characters window is asked for one, and what it hands back is set here.
-        if (field.picks && onPick) {
+        // A path's data (picks "svg") is typed, or read from an SVG file: every path's
+        // data the file holds, one after the other, as the server reads one
+        // (apothecary/badges/paths.py, of_svg). Nothing is sent but the data.
+        if (field.picks === "svg") {
+            box.insertAdjacentHTML("afterend", `<label class="param-file" title="Reads every path's data an SVG file holds into ${esc(field.name)}">SVG file…<input type="file" accept=".svg,image/svg+xml" hidden></label>`);
+            wrap.querySelector(".param-file input").onchange = async (ev) => {
+                const file = ev.target.files?.[0];
+                if (!file) return;
+                const text = await file.text();
+                const data = [...text.matchAll(/\sd\s*=\s*(["'])([\s\S]*?)\1/g)].map((m) => m[2].trim()).filter(Boolean).join(" ");
+                if (!data) { box.setCustomValidity(`${file.name} holds no path with data`); box.reportValidity(); return; }
+                box.setCustomValidity("");
+                wrap.setValue(data);
+                onStage(field.name, data);
+            };
+        } else if (field.picks && onPick) {
             box.insertAdjacentHTML("afterend", `<button type="button" class="param-pick" aria-label="Choose ${esc(field.name)} in Characters" title="Opens Characters, and takes the character pressed there">☺</button>`);
             wrap.querySelector(".param-pick").onclick = () => onPick(field, (next) => wrap.setValue(next));
         }
