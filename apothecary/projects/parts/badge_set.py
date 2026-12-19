@@ -469,7 +469,17 @@ def plate_of(p: Params, i: int) -> Params:
     words = p.words.split()
     middles = [w.strip() for w in p.centres.split(",") if w.strip()]
     middle = middles[i] if i < len(middles) else " ".join(words[1:])
-    own = " ".join(w for w in (words[0] if words else "", middle) if w)
+    if not words:
+        # No ring: the plate is its middle word alone, standing in its middle.
+        return Params(
+            **{
+                **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "words"}),
+                "made": "plate",
+                "lay": "placed",
+                "marks": [{"kind": "word", "text": middle, "size": p.centre_size}] if middle else [],
+            }
+        )
+    own = " ".join(w for w in (words[0], middle) if w)
     return Params(
         **{
             **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks"}),

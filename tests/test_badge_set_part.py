@@ -634,6 +634,9 @@ def test_a_row_of_wreaths_shares_its_ring_and_gives_each_its_own_word():
     assert rings == {"⭐🌙" * 3}
     swapped = made_of(Params(**{**wreaths, "words": "🌸"}))
     assert {m.emoji for s in swapped.badges for m in s.badge.marks[1:]} == {"🌸"}
+    bare = made_of(Params(**{**wreaths, "words": ""}))
+    assert [[m.text for m in s.badge.marks] for s in bare.badges] == [["ONE"], ["TWO"], ["THREE"], ["FOUR"]]
+    assert all(s.badge.marks[0].at == (0, 0) for s in bare.badges)
     fewer = made_of(Params(**{**wreaths, "centres": "ANNA, BEN"}))
     assert [len(s.badge.marks) for s in fewer.badges] == [7, 7, 6, 6]
     said = DEFAULT.set_of(wreaths)
