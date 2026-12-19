@@ -2437,6 +2437,7 @@ def test_a_part_that_is_made_has_its_cabinet_under_view_after_motion():
         ("Note", "feedback:note"),
         ("Take turn", "feedback:tune-apply"),
         ("Undo turn", "feedback:tune-undo"),
+        ("New variant", "feedback:another"),
         ("Try again", None),
     ]
     tries = feedback.children[-1].children

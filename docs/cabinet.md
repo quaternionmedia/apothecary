@@ -220,6 +220,12 @@ Undo turn are beside Keep. The status line names the next step after each: Take 
 once a turn or a look is filed, and a Slice in the printer's Print window once a turn
 is taken.
 
+**New variant**, beside them, keeps what is typed first, then copies the saved variant
+the part is drawn as under the next free name (`ONE` to `ONE-2`), which the next Save
+keeps to, and takes a journey back to its stage that composes the part (*Cut a part, a
+badge* › Compose). With no saved variant drawn it says to save one first
+(Part › View › Feedback › New variant).
+
 Below are the tuning's history and what the drawer holds. An undone filing is struck
 through, and a measured filing's checks are under it. Machine › Print and Cut print and
 cut. They measure nothing.

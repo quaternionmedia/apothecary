@@ -2366,7 +2366,8 @@ def _feedback() -> Option:
     """Part › View › Feedback: the part's cabinet in Part › Feedback, a drawer for each
     piece made of it (apothecary/cabinet.py), then what is done to the piece chosen there
     (widgets/feedback.js): Measure files what is read or seen, Note a note, and Take turn
-    and Undo turn the turn it makes in its printer's next slices. Try again, on a print
+    and Undo turn the turn it makes in its printer's next slices, and New variant copies the
+    saved variant drawn under a new name to compose next. Try again, on a print
     that stopped, slices the piece again: Probe first, Brim or Raft chosen."""
     return Option(
         id="feedback",
@@ -2377,6 +2378,7 @@ def _feedback() -> Option:
             Option(id="feedback:note", label="Note", action="feedback:note"),
             Option(id="feedback:tune-apply", label="Take turn", action="feedback:tune-apply"),
             Option(id="feedback:tune-undo", label="Undo turn", action="feedback:tune-undo"),
+            Option(id="feedback:another", label="New variant", action="feedback:another"),
             Option(
                 id="feedback:try",
                 label="Try again",

@@ -2110,6 +2110,7 @@
                                 base: BASE_URL,
                                 say: (t, kind) => this.setStatus(t, kind === 'error' ? 'error' : 'success'),
                                 retry: (drawer, how) => this.sliceAgain(drawer, how),
+                                another: (part) => this.anotherVariant(part),
                             });
                             window.apothecaryFeedback = this.feedback;
                             // Circuit is the part's board, filled by its own widget
@@ -9874,6 +9875,39 @@
                 return true;
             }
 
+            // New variant, in Feedback: the saved variant the part is drawn as copied
+            // under the next free name (name-2, name-3, ...), which the next Save keeps to,
+            // and the journey taken back to its stage that composes the part, where it has
+            // one (Cut a badge › Compose). The copy is drawn as the variant it copies.
+            async anotherVariant(part) {
+                const from = this.savedName(part);
+                if (!from) return { refused: `${part} is drawn as no saved variant here: save it first (Part › Save, or Ctrl+S)` };
+                const listed = await fetch(`${BASE_URL}/parts/${encodeURIComponent(part)}/saved`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+                const names = new Set(listed.map((v) => v.name));
+                const stem = from.replace(/-\d+$/, '');
+                let n = 2;
+                while (names.has(`${stem}-${n}`)) n += 1;
+                const to = `${stem}-${n}`;
+                const response = await fetch(`${BASE_URL}/parts/${encodeURIComponent(part)}/saved/${encodeURIComponent(from)}/duplicate`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to }),
+                });
+                if (!response.ok) {
+                    const detail = (await response.json().catch(() => ({}))).detail;
+                    return { refused: `${from} was not copied: ${typeof detail === 'string' ? detail : response.statusText}` };
+                }
+                this.savedAs[part] = { ...this.savedAs[part], name: to };
+                try { sessionStorage.setItem(SAVED_AS_KEY, JSON.stringify(this.savedAs)); } catch (e) { /* named until the tab is left */ }
+                const key = `part:${part}`, scad = this.scadStages[key];
+                if (scad) scad.from = to;
+                if (this.scadTarget?.key === key) this.scadEditor?.setName(to);
+                if (this.editorTarget?.key === key) await this.loadSavedVariants(this.editorTarget, to);
+                this.showDrawn(part);
+                const journey = this.journey && JOURNEYS.find((j) => j.id === this.journey.id);
+                const back = journey?.steps.find((step) => (step.puts || []).some(([verb]) => verb === 'edit'));
+                if (back && this.tourPop?.isOpen()) await this.tourPop.openOn(journey.id, back.id);
+                return { said: `${part}: ${to} saved, a copy of ${from}${back ? `. ${journey.name} is back at ${back.label}` : ''}. Change it, then Save keeps it as ${to}` };
+            }
+
             // Save: the SCAD as the editor has it and the numbers staged, a variant in
             // git under the editor's name (the next free one when none is typed). A name
             // already saved is asked about first: Save again replaces it. Whether it was
@@ -11059,6 +11093,7 @@
                 await Promise.allSettled(Object.values(this._applying ?? {}));
                 const variant = this.madeAs(ref);
                 const away = chosen.site !== this.siteName;
+                if (away && variant && variant === this.builtVariantOf(ref)) await this.adoptBuilt(ref);
                 if (away) {
                     await this.chooseSite(chosen.site, variant ? { [ref]: variant } : {});
                     if (this.siteName !== chosen.site) return say({ refused: `${chosen.site} did not open` });
@@ -11084,8 +11119,16 @@
                 // Tour box goes to the journey of this machine, at the stage its Print or
                 // Cut window is in front, which goes on with the piece (stageJourney).
                 const left = this.journey && JOURNEYS.find((j) => j.id === this.journey.id);
+                const leftStep = left?.steps.find((step) => step.id === this.journey.step);
+                const leftSite = leftStep?.site || left?.site;
+                // A journey whose own later stage opens this machine (Cut a badge's
+                // Toolpath) goes on there; else this machine's journey takes the piece.
+                const onward = left?.steps.slice(left.steps.indexOf(leftStep) + 1)
+                    .find((step) => (step.site || left.site) === this.siteName && (step.puts || []).some(([verb, at]) => verb === 'machine' && at === chosen.path));
                 const next = JOURNEYS.find((j) => j.id === (chosen.kind === 'router' ? 'cut' : 'make'));
-                if (left && left.site && left.site !== this.siteName && this.tourPop?.isOpen() && next && next.site === this.siteName
+                if (left && leftSite && leftSite !== this.siteName && this.tourPop?.isOpen() && onward) {
+                    await this.tourPop.openOn(left.id, onward.id);
+                } else if (left && leftSite && leftSite !== this.siteName && this.tourPop?.isOpen() && next && next.site === this.siteName
                     && (next.staged_on || []).some(([verb, at]) => verb === 'machine' && at === chosen.path)) {
                     await this.tourPop.openOn(next.id, chosen.kind === 'router' ? 'toolpath' : 'slice');
                 }
@@ -11560,18 +11603,26 @@
                 const step = journey.steps.find((x) => x.id === stepId) || journey.steps[0];
                 const did = [], started = performance.now();
                 // The site its subjects stand in, opened where another is, as the banner's ▾
-                // does: a stage is the same from wherever the tour is opened.
-                if (journey.site && this.siteName !== journey.site) {
-                    if (!SITE_NAMES.includes(journey.site)) return { did, said: `${journey.name} stands in ${journey.site}, and this server has no site of that name`, refused: true };
+                // does: a stage is the same from wherever the tour is opened. A stage may
+                // stand in a site of its own (step.site), as a badge composed in badges is
+                // cut in the garage's.
+                const site = step.site || journey.site;
+                const moved = Boolean(site && this.siteName !== site);
+                if (moved) {
+                    if (!SITE_NAMES.includes(site)) return { did, said: `${journey.name} stands in ${site}, and this server has no site of that name`, refused: true };
                     const from = this.siteName;
                     // The variants this tab drew go with it, as ⚒ Make carries the one it
-                    // makes: a part composed in one site is made in the journey's as drawn.
-                    await this.chooseSite(journey.site, { ...this.variantByPart });
-                    if (this.siteName !== journey.site) return { did, said: `${journey.site} did not open: ${document.getElementById('status').textContent}`, refused: true };
+                    // makes: a part composed in one site is made in the journey's as drawn,
+                    // a kept piece's part at its kept numbers where nothing was drawn.
+                    const editing = this.editorTarget?.part;
+                    if (editing) await this.adoptBuilt(editing);
+                    await this.chooseSite(site, { ...this.variantByPart });
+                    if (this.siteName !== site) return { did, said: `${site} did not open: ${document.getElementById('status').textContent}`, refused: true };
                     // The site the page was on before the tour first moved it: leaving the
                     // journey opens it again.
                     this.siteBeforeTour ??= from;
-                    did.push(`${journey.site} opened, where ${journey.name} stands (${from} was open)`);
+                    const where = step.site ? `${journey.name} › ${step.label}` : journey.name;
+                    did.push(`${site} opened, where ${where} stands (${from} was open)`);
                 }
                 if (this.siteName === this.siteBeforeTour) this.siteBeforeTour = null;
                 // The site's own level: a piece is chosen and opened among the site's.
@@ -11623,7 +11674,8 @@
                     if (done.refused) { needs = done.refused; break; }
                     if (done.did) did.push(done.did);
                 }
-                const entered = this.journey?.id !== id;
+                // Another site opened is laid out again: its windows are another site's.
+                const entered = this.journey?.id !== id || moved;
                 const before = (JOURNEYS.find((j) => j.id === this.journey?.id)?.staged_on || []).find(([verb]) => verb === 'machine')?.[1];
                 if (entered && !this.viewRefusal(id)) await this.openView(id, { label: journey.name });
                 // The world laid out at its new size: a box over most of it is folded to its
@@ -12433,7 +12485,25 @@
             // where none was drawn. A variant let go (forgetVariant) is made no more.
             madeAs(ref) {
                 if (!ref) return null;
-                return this.variantByPart[ref] ?? this.drawnInTab[ref]?.key ?? null;
+                return this.variantByPart[ref] ?? this.builtVariantOf(ref) ?? this.drawnInTab[ref]?.key ?? null;
+            }
+            // The variant a piece of the part `ref` kept at its own numbers is drawn from in
+            // this site (loadNode's built): the piece selected, else the part's one piece
+            // here. A kept piece nobody changed in this tab is made at its kept numbers.
+            builtVariantOf(ref) {
+                const built = Object.entries(this.renderNodeByKey)
+                    .filter(([key, node]) => node?.part_ref === ref && this.meshByName[key]?.userData?.built)
+                    .map(([key]) => [key, this.meshByName[key].userData.built]);
+                const chosen = built.find(([key]) => key === this.selectedName) ?? (built.length === 1 ? built[0] : null);
+                return chosen ? chosen[1] : null;
+            }
+            // A kept piece's variant taken as this tab's drawing of its part, so it goes to
+            // another site as a variant the tab drew does (chooseSite's carried).
+            async adoptBuilt(ref) {
+                const key = !this.variantByPart[ref] && this.builtVariantOf(ref);
+                if (!key) return;
+                const response = await fetch(`${BASE_URL}/parts/${encodeURIComponent(ref)}/variants/${encodeURIComponent(key)}?${AS_IT_RESTS}`).catch(() => null);
+                if (response?.ok) this.useVariant(ref, key, await response.json());
             }
             // What a Machine says it makes of a part: the variant and the site it was drawn
             // in; null for the part as saved.

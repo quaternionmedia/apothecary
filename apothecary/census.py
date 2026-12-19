@@ -1642,6 +1642,7 @@ RING_BACKED: Dict[str, str] = {
     "feedback-note": "feedback:note",
     "feedback-tune-apply": "feedback:tune-apply",
     "feedback-tune-undo": "feedback:tune-undo",
+    "feedback-another": "feedback:another",
     # A print that stopped, tried again: Feedback › Try again's cells.
     "feedback-try-probe": "feedback:try-probe",
     "feedback-try-brim": "feedback:try-brim",

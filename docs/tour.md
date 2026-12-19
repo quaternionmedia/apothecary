@@ -39,9 +39,18 @@ particular thing, with stages of its own. The box shows an example inside the jo
 an example of, after the journey's own stages, as one button named for what it is of.
 Pressed, it goes to the example's first stage. There the box shows the example's
 stages, numbered from its first, and ◂ back to the journey's own. *Design a
-part* has two, a badge and a hose. An example keeps its own id in
-`apothecary/journeys.py` (`compose`, `join`, with `example_of`), so a link to one of its
+part* has two, a badge and a hose. *Cut a part* has one, a badge, the guided job of one
+badge: its marks composed in the badges site, an emoji chosen in Characters, its numbers
+saved as a variant, then its toolpath written and drawn on the garage's router, the job
+sent and watched, and what was measured kept in its cabinet, where **New variant** copies
+the variant and goes back to Compose. An example keeps its own id in
+`apothecary/journeys.py` (`compose`, `join`, `badge-cut`, with `example_of`), so a link to one of its
 stages and a word kept on it are as they were.
+
+**A stage's own site.** A stage can stand in a site other than its journey's
+(`Step.site`): the page opens it, the variants the tab drew going with it, and lays the
+journey's windows out again. *Cut a part, a badge* composes and saves in badges and cuts
+in the garage. ⚒ Cut pressed on its Compose goes on to its own Toolpath.
 
 **Handing on.** Journeys are kept small, and a stage says where it goes on
 (`hands_to`): the box offers each by name under the stage's words, as *Goes on: Print a

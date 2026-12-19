@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- Cut a part has a worked example in the Tour box, a badge: the guided job of one badge, composed in the badges site with an emoji from Characters, saved as a variant, its toolpath written and drawn on the garage's router, sent, watched, and fed back in its cabinet, where **New variant** (Part › View › Feedback › New variant) copies the saved variant under the next free name and goes back to Compose. A stage of a journey can stand in a site of its own (`Step.site`) ([docs/tour.md](docs/tour.md)).
 - A piece selected that keeps numbers as built opens its part's editor at them, and the Set and Badge windows list and compose it at them. The Badge window says one plate's word can be cut on the router ([docs/viewer.md](docs/viewer.md)).
 - Each plate of a batch of plates is composed by itself in the Badge window as ◎ Plate: its own middle word and ring, one place of the ring swapped alone, held in `plates` at its place ([parts/badge_set](parts/badge_set/README.md#a-batch-of-plates)).
 - One plate's top edge, and each plate's of a batch of plates, is square, rounded over or domed (`edge`, `edge_size`), drawn in steps fine enough to print smooth, and cut on the router on round plates in stairs with the flat end mill or in passes with a ball-nose bit (`edge_cut`, `edge_step`) ([parts/badge_set](parts/badge_set/README.md#the-edge)).

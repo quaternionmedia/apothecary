@@ -31,12 +31,12 @@
  * what the drawer holds, in the order it was filed, an undone filing struck through.
  * Nothing here sends anything to a machine.
  *
- * mountFeedback(root, { base, say, retry }) -> handle
+ * mountFeedback(root, { base, say, retry, another }) -> handle
  *   show(part, { drawer, job })   this part's cabinet, the drawer named (or that job's) chosen
  *   verb(action)                   feedback:measure (Keep), feedback:note (the note alone),
  *                                  feedback:tune-apply,
  *                                  feedback:tune-undo, feedback:try-probe, feedback:try-brim,
- *                                  feedback:try-raft: { said } or { refused }
+ *                                  feedback:try-raft, feedback:another: { said } or { refused }
  *   pick(name)                     the row of the dimension `name` of the piece chosen marked
  *                                  and its field given the caret, as a dimension clicked in
  *                                  the world does: { said } or { refused }
@@ -52,7 +52,9 @@
  *   pairs()                        each control by the ring verb it is, for the addresses
  * `say(text, kind)` is the page's status line, "error" for a refusal. `retry(drawer, how)`
  * slices the drawer's piece again for the printer that made it, `how` "probe" (probe first),
- * "brim" or "raft": { said } or { refused }. Each piece chosen, and
+ * "brim" or "raft": { said } or { refused }. `another(part)` saves a copy of the variant the
+ * part is drawn as under a new name and goes on composing it (New variant): { said }
+ * or { refused }; without it the button is not shown. Each piece chosen, and
  * again after each filing, it says so on the window as "apothecary:feedback-shown"
  * ({ part, drawer }), so what reads the same dimensions reads them again.
  */
@@ -65,7 +67,7 @@ import { TRIES, made as madeOf, tryRefused, words } from "/static/first_layer.js
 
 export const VERBS = [
     "feedback:measure", "feedback:note", "feedback:tune-apply", "feedback:tune-undo",
-    "feedback:try-probe", "feedback:try-brim", "feedback:try-raft",
+    "feedback:try-probe", "feedback:try-brim", "feedback:try-raft", "feedback:another",
 ];
 // The one Keep: whatever is typed or chosen in the drawer's fields, each filed.
 const KEEP_TIP = "File what is typed and chosen above in the piece's drawer, each a filing of its own: what was read, checked against what was made -- its printer's next turn of its tuning, said and not applied, or its router's tool allowance; what the piece shows, its printer's next look; the note. Nothing is sent to the machine";
@@ -83,7 +85,7 @@ export function stoppedSaid(s, job = null) {
     return `on layer ${s.layer} of ${s.layers}${s.z != null ? `, ${s.z} mm` : ""}`;
 }
 
-export function mountFeedback(root, { base = "", say = null, retry = null } = {}) {
+export function mountFeedback(root, { base = "", say = null, retry = null, another = null } = {}) {
     // part: shown; pieces: every part's drawers then its loose kept files, the part shown's
     // first ({ key, part, label, drawer?, record?, made });
     // chosen: the key of the piece chosen; whole: the drawer chosen, whole, as the server said it.
@@ -130,6 +132,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
             <button type="button" id="feedback-keep" title="${KEEP_TIP}">Keep</button>
             <button type="button" id="feedback-tune-apply" title="Take the last turn's changes into the next slices of the printer that made this piece">Take turn</button>
             <button type="button" id="feedback-tune-undo" title="Drop the last turn, and what it applied">Undo turn</button>
+            <button type="button" id="feedback-another" title="Save a copy of the variant this part is drawn as under a new name, and go on composing the copy" hidden>New variant</button>
         </div>
         <div class="row s" id="feedback-tune-history" hidden></div>
         <ol id="feedback-filed" class="feedback-filed" hidden></ol>
@@ -269,6 +272,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         $("feedback-measure-row").hidden = !shown;
         $("feedback-note-row").hidden = !shown;
         $("feedback-keep-row").hidden = !shown;
+        $("feedback-another").hidden = !another || !st.part;
         renderMade(st.whole);
         renderHeard(st.whole);
         renderStopped(shown && printed() ? st.whole : null);
@@ -380,6 +384,15 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         if (!retry) return refuse(`try ${how}: nothing here slices a piece again`);
         const answer = await retry(st.whole, how);
         return answer.refused ? refuse(`try ${how}: ${answer.refused}`) : tell(`${st.part} sliced again with ${words(TRIES[how].choice)}: ${answer.said}`);
+    }
+    // A copy of the variant the part is drawn as, under a new name, composed next. What is
+    // typed and not kept yet is kept first, so nothing read of this piece is left behind.
+    async function anotherVariant() {
+        if (!another) return refuse("another variant: nothing here saves a variant");
+        if (!st.part) return refuse("another variant: choose a piece of a part");
+        if (unfiled()) { const kept = await keep(); if (kept && kept.refused) return kept; }
+        const answer = await another(st.part);
+        return answer.refused ? refuse(`another variant: ${answer.refused}`) : tell(answer.said);
     }
     // A print's rows: a feature each, as its plan names it; a cut's one field of its sizes.
     function renderMeasure(r) {
@@ -629,6 +642,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
     $("feedback-try-raft").onclick = () => tryAgain("raft");
     $("feedback-tune-apply").onclick = () => tune("apply");
     $("feedback-tune-undo").onclick = () => tune("undo");
+    $("feedback-another").onclick = () => anotherVariant();
     // A slice or a toolpath kept, a job begun or ended (widgets/machine.js): the pieces listed
     // again, so a piece just made is there to choose and its drawer says how its job ended.
     const again = () => { if (st.part || st.pieces.length) load(); };
@@ -654,6 +668,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
             if (action === "feedback:try-probe") return tryAgain("probe");
             if (action === "feedback:try-brim") return tryAgain("brim");
             if (action === "feedback:try-raft") return tryAgain("raft");
+            if (action === "feedback:another") return anotherVariant();
             return null;
         },
         pick,
@@ -668,7 +683,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
                 [$("feedback-note"), "feedback:note"],
                 [$("feedback-tune-apply"), "feedback:tune-apply"], [$("feedback-tune-undo"), "feedback:tune-undo"],
                 [$("feedback-try-probe"), "feedback:try-probe"], [$("feedback-try-brim"), "feedback:try-brim"],
-                [$("feedback-try-raft"), "feedback:try-raft"]];
+                [$("feedback-try-raft"), "feedback:try-raft"], [$("feedback-another"), "feedback:another"]];
             for (const el of root.querySelectorAll("input.measure-read, select.seen-read")) out.push([el, "feedback:measure"]);
             return out;
         },
