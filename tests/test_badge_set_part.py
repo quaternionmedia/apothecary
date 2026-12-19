@@ -465,6 +465,25 @@ def test_one_plate_s_marks_are_engraved_where_they_stand_and_the_plate_cut_round
     assert (min(ys), max(ys)) == pytest.approx((8 - 1.5, 58 + 1.5), abs=0.01)
 
 
+def test_a_cut_set_names_what_is_measured_of_it_its_plate_across_and_its_hole():
+    """A wreath's toolpath names its plate, measured across, and a hanging hole bored: what
+    the measured row of its cabinet takes to keep the tool's allowance. A hole the tool
+    plunges is the tool's own size and is not named; each plate of a batch has its letter."""
+    wreath = {**DEFAULT.preset("wreath"), "tool": 1.0}
+    assert [(f.name, f.side, f.size) for f in toolpath.write(DEFAULT.cuts(wreath)).features] == [
+        ("plate", "outside", wreath["width"])
+    ]
+    holed = toolpath.write(DEFAULT.cuts({**wreath, "hang_hole": 4})).features
+    assert [(f.name, f.side, f.size) for f in holed] == [
+        ("hole", "inside", 4),
+        ("plate", "outside", wreath["width"]),
+    ]
+    plunged = toolpath.write(DEFAULT.cuts({**wreath, "hang_hole": 1})).features
+    assert [f.name for f in plunged] == ["plate"]
+    row = toolpath.write(DEFAULT.cuts(DEFAULT.preset("wreaths"))).features
+    assert [f.name for f in row] == ["plate a", "plate b", "plate c", "plate d"]
+
+
 def test_what_the_router_does_not_cut_is_refused_of_the_mark_or_badge_it_is():
     """One plate's word is cut along its letters' outlines, as the badges plan decided a
     word is cut; a badge's word, the single badge's, is still refused."""

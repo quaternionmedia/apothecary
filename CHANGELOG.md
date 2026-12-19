@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- A `badge_set` cut names what is measured of it, a round plate across and a hanging hole bored, each plate of a batch by its letter, so its cabinet's measured row keeps the tool's allowance from a wreath ([parts/badge_set](parts/badge_set/README.md#on-the-router)).
 - Cut a part has a worked example in the Tour box, a badge: the guided job of one badge, composed in the badges site with an emoji from Characters, saved as a variant, its toolpath written and drawn on the garage's router, sent, watched, and fed back in its cabinet, where **New variant** (Part › View › Feedback › New variant) copies the saved variant under the next free name and goes back to Compose. A stage of a journey can stand in a site of its own (`Step.site`) ([docs/tour.md](docs/tour.md)).
 - A part built by Python geometry (`badge_set`, the snowplow) is saved as a variant of its numbers alone, `<stem>.variant.json` on its ref (`POST /parts/{name}/saved` with `params` and no `scad`). It is listed, drawn, renamed, duplicated, restored, compared and trashed as any saved variant, and the pieces made at its numbers are listed under it. Its editor's Save, Ctrl+S and Part › Save save it ([docs/viewer.md](docs/viewer.md#saving-a-variant)).
 - A piece selected that keeps numbers as built opens its part's editor at them, and the Set and Badge windows list and compose it at them. The Badge window says one plate's word can be cut on the router ([docs/viewer.md](docs/viewer.md)).
