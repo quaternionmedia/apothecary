@@ -10,7 +10,7 @@ how:
 | `joined` | the same badges held as one piece, by what `join` says |
 
 The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
-two), `ring` (two words round a round plate, its edge rounded), `wreath` (an emoji round a word, eight
+two), `ring` (a ring word round a middle word on a round plate, its edge rounded), `wreath` (an emoji round a word, eight
 times), `wreaths` (a row of four wreaths, a word each), and the four joins.
 
 ## A grid of cells
@@ -43,15 +43,16 @@ joined piece round a ring is joined round it, and its middle to the first.
 
 ## Two words
 
-On one plate, `words` makes the marks from two words: the second in the middle,
-`centre_size` high, and round the ring the first word's letters, one mark each,
-`ring_size` high. `ring_count` fills the ring by repeating them in order, as `🌙⭐🌸`
-round ten times, so one emoji changed in the list changes every place it stands; 0 puts
-each round once. `ring_of` `word` puts the first word round whole, `ring_count` times
-(eight for 0).
-Each word may be a word, an emoji, or several emoji. One word alone goes round with
-nothing in the middle. The preset `ring` is LOVE round HOME on a round plate 100 mm
-across.
+On one plate, two fields make the marks: `centre_word` in the middle, `centre_size`
+high, and round the ring `ring_word`'s letters or emoji, one mark each, `ring_size` high.
+`ring_count` fills the ring by repeating them in order, as `🌙⭐🌸` round ten times, so
+one emoji changed in the ring word changes every place it stands; 0 puts each round
+once. The ring word's emoji may be written together or apart by spaces. `ring_of`
+`word` puts the ring word round whole, `ring_count` times (eight for 0).
+The middle word keeps its spaces, as `SWEET DREAMS`, and is drawn in a text font, so an
+emoji in it is not drawn and is listed as a problem. A ring word alone goes round with
+nothing in the middle, and a middle word alone stands with no ring. The preset `ring`
+is LOVE round HOME on a round plate 100 mm across.
 
 Each mark the words make is an item of its own, changed by itself as any mark is.
 `marks` then holds only the marks changed by hand, each at its place, `null` where a mark
@@ -71,7 +72,7 @@ as it cuts an emoji's (`apothecary/badges/paths.py`).
 
 `made` `plates` is a batch whose cells are plates, each laid out as one plate is, round
 a ring: a grid of wreaths. Every plate takes the set's own plate, ring and numbers, so
-the ring's emoji are changed for all of them at once in `words`. `centres` is each
+the ring's emoji are changed for all of them at once in `ring_word`. `centres` is each
 plate's own middle word, in order, apart by commas, as `ONE, TWO, THREE, FOUR`. The
 preset `wreaths` is a row of four.
 

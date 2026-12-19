@@ -1107,10 +1107,11 @@ badge: another part that says so is composed the same way.
   holding it is shown. One plate's marks as listed have + and − to add one and remove
   the chosen one.
 - **Items made for it.** A batch's or a joined piece's badges are its grid's cells, as
-  many as its columns by its rows. One plate's marks from two words are the words'
-  ([parts/badge_set](../parts/badge_set/README.md#two-words)): type `LOVE HOME` in
-  **words** with the layout a ring, and HOME stands in the middle with L, O, V and E
-  round it, each an item of its own. An item changed here is held at its place, drawn
+  many as its columns by its rows. One plate's marks from its two words are the words'
+  ([parts/badge_set](../parts/badge_set/README.md#two-words)): type `LOVE` in
+  **ring_word** and `HOME` in **centre_word** with the layout a ring, and HOME stands in
+  the middle with L, O, V and E round it, each an item of its own. A text field spans
+  the window, its name above it. An item changed here is held at its place, drawn
   dashed, and the others go on following the grid or the words.
 - **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
   puts it, `turn` in degrees about its own middle. Type them, or step them with the

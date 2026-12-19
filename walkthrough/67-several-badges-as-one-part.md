@@ -21,9 +21,9 @@ preset:
     plate | {'made': 'plate'} | 160 by 50 by 4
     batch | {'made': 'batch'} | 98 by 30 by 3
     grid | {'made': 'batch', 'columns': 4, 'rows': 2, 'emoji': '⭐🌙'} | 132 by 64 by 3
-    ring | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': 'LOVE HOME', 'centre_size': 12, 'edge': 'rounded'} | 100 by 100 by 4
-    wreath | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': '⭐ WISH', 'ring_of': 'word', 'ring_count': 8, 'ring_size': 14, 'centre_size': 12} | 100 by 100 by 4
-    wreaths | {'made': 'plates', 'plate': 'round', 'width': 80, 'columns': 4, 'rows': 1, 'words': '⭐🌙', 'ring_count': 6, 'ring_size': 9, 'centre_size': 10, 'centres': 'ONE, TWO, THREE, FOUR', 'gap': 6, 'tool': 1} | 338 by 80 by 4
+    ring | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'ring_word': 'LOVE', 'centre_word': 'HOME', 'centre_size': 12, 'edge': 'rounded'} | 100 by 100 by 4
+    wreath | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'ring_word': '⭐', 'centre_word': 'WISH', 'ring_of': 'word', 'ring_count': 8, 'ring_size': 14, 'centre_size': 12} | 100 by 100 by 4
+    wreaths | {'made': 'plates', 'plate': 'round', 'width': 80, 'columns': 4, 'rows': 1, 'ring_word': '⭐🌙', 'ring_count': 6, 'ring_size': 9, 'centre_size': 10, 'centres': 'ONE, TWO, THREE, FOUR', 'gap': 6, 'tool': 1} | 338 by 80 by 4
     tabs | {'made': 'joined', 'join': 'tabs'} | 98 by 30 by 3
     bars | {'made': 'joined', 'join': 'bars'} | 98 by 30 by 3
     overlap | {'made': 'joined', 'join': 'overlap'} | 78 by 30 by 3
@@ -140,18 +140,18 @@ One plate's items are its marks:
     >>> plate["item"], [item["label"] for item in plate["items"]]
     ('mark', ['🚀', 'GO', '😀'])
 
-## A ring of two words
+## A ring round a middle word
 
 `lay` `ring` stands the items round a circle, the first in the middle where `centre`
-says so. On one plate, `words` makes the marks from two words: the second word in the
-middle, and round it the first word's letters, one mark each. `ring_of` `word` puts the
-first word round whole, `ring_count` times. A word, an emoji or several emoji is a
-word here. The preset `ring` is the example, LOVE round HOME on a round plate 100 mm
-across, HOME 12 mm high, its edge rounded over:
+says so. On one plate, two fields make the marks: `centre_word` in the middle, and round
+it `ring_word`'s letters or emoji, one mark each. `ring_of` `word` puts the ring word
+round whole, `ring_count` times. The middle word keeps its spaces, and the ring word's
+emoji may be written together or apart. The preset `ring` is the example, LOVE round
+HOME on a round plate 100 mm across, HOME 12 mm high, its edge rounded over:
 
     >>> ring = DEFAULT.preset("ring")
-    >>> ring["words"], ring["lay"]
-    ('LOVE HOME', 'ring')
+    >>> ring["ring_word"], ring["centre_word"], ring["lay"]
+    ('LOVE', 'HOME', 'ring')
     >>> for mark in made_of(Params(**ring)).marks:
     ...     print(mark.text, [round(v, 1) for v in mark.at], round(mark.turn))
     HOME [0.0, 0.0] 0
@@ -180,16 +180,16 @@ engraving them. The printer makes it, and the router refuses it:
     >>> DEFAULT.get_bounds({**ring, "marks_are": "raised"}).max_point.z
     5.2
 
-At the command line the two words are one value:
+At the command line each word is a value of its own:
 
 ```bash
-uv run apothecary parts problems badge_set@ring -p 'words=🌍 EARTH' -p ring_of=word -p ring_count=8
+uv run apothecary parts problems badge_set@ring -p 'ring_word=🌍' -p 'centre_word=PLANET EARTH' -p ring_of=word -p ring_count=8
 ```
 
 ## A row of wreaths
 
 `made` `plates` is a batch whose cells are plates, each laid out round a ring as one
-plate is. The ring's emoji are the set's `words`, the same on every plate, and each
+plate is. The ring's emoji are the set's `ring_word`, the same on every plate, and each
 plate's middle word is its own, from `centres`. The preset `wreaths` is a row of four:
 
     >>> row = made_of(Params(**DEFAULT.preset("wreaths")))

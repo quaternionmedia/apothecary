@@ -29,7 +29,7 @@ from apothecary import journeys
 
 BOX = "#tour-pop"
 KEPT = {
-    "made": "plate", "plate": "round", "width": 54, "lay": "ring", "words": "⭐🌙 ONE",
+    "made": "plate", "plate": "round", "width": 54, "lay": "ring", "ring_word": "⭐🌙", "centre_word": "ONE",
     "ring_count": 6, "ring_size": 6, "centre_size": 7, "gap": 3, "thickness": 6.5,
     "stock_margin": 6, "tool": 1,
 }  # fmt: skip
@@ -142,7 +142,7 @@ def test_a_badge_is_composed_saved_cut_and_fed_back_a_stage_at_a_time(page: Page
     assert page.locator("#print-part").input_value() == "badge_set"
     # Made as it was drawn: the set's kept numbers with its larger word, carried from badges.
     drawn = page.evaluate(f"() => {VIEWER}.variantRecords.badge_set?.params ?? null")
-    assert drawn and drawn["words"] == KEPT["words"] and drawn["tool"] == 1, drawn
+    assert drawn and drawn["ring_word"] == KEPT["ring_word"] and drawn["tool"] == 1, drawn
     assert drawn["centre_size"] == 8, drawn
 
     _next(page)

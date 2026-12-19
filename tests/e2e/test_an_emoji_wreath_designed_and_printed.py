@@ -60,7 +60,8 @@ def test_an_emoji_wreath_is_designed_in_the_page_and_printed_on_the_simulated_pr
     edit(page, "badge_set", scad=False)
     page.select_option("#part-preset", "wreath")
     expect(status).to_contain_text("wreath staged")
-    expect(param(page, "words").locator(".param-text")).to_have_value("⭐ WISH")
+    expect(param(page, "ring_word").locator(".param-text")).to_have_value("⭐")
+    expect(param(page, "centre_word").locator(".param-text")).to_have_value("WISH")
     page.locator("#apply-btn").click()
     expect(status).to_contain_text("badge_set", timeout=DRAWN_MS)
 
@@ -69,7 +70,8 @@ def test_an_emoji_wreath_is_designed_in_the_page_and_printed_on_the_simulated_pr
     windows.from_the_windows_menu(page, "set")
     set_window = windows.panel(page, "set")
     expect(set_window.locator(".set-item")).to_have_count(9, timeout=DRAWN_MS)
-    _typed(set_window.locator(".set-fields .param[data-field='words'] .param-text"), "🌙 DREAM")
+    _typed(set_window.locator(".set-fields .param[data-field='ring_word'] .param-text"), "🌙")
+    _typed(set_window.locator(".set-fields .param[data-field='centre_word'] .param-text"), "DREAM")
     _typed(set_window.locator(".set-fields .param[data-field='ring_count'] .param-number"), "10")
     items = set_window.locator(".set-item")
     expect(items).to_have_count(11, timeout=DRAWN_MS)
@@ -148,7 +150,7 @@ def test_a_row_of_four_wreaths_a_name_each_is_made_on_the_router(page: Page, sim
     expect(items).to_have_text(["ONE1", "TWO2", "THREE3", "FOUR4"])
     _typed(set_window.locator(".set-fields .param[data-field='centres'] .param-text"), "ANNA, BEN, CLEO, DEV")
     expect(items).to_have_text(["ANNA1", "BEN2", "CLEO3", "DEV4"], timeout=DRAWN_MS)
-    _typed(set_window.locator(".set-fields .param[data-field='words'] .param-text"), "🌸❤")
+    _typed(set_window.locator(".set-fields .param[data-field='ring_word'] .param-text"), "🌸❤")
     expect(status).to_contain_text("badge_set", timeout=DRAWN_MS)
     # The garage's router has its 6 mm end mill fitted, as it ships: the row is drawn
     # for it in Parameters, and what is finer than it is said, not refused.

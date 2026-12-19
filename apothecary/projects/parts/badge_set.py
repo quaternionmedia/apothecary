@@ -203,26 +203,35 @@ class Params(BaseModel):
         default_factory=lambda: Params._marks(MARKS),
         max_length=MOST,
         description="One plate's marks: each a face, a word, an emoji or a path. With "
-        "`words`, the marks changed by hand, each by its place, null where a mark is the "
-        "words' own",
+        "`ring_word` or `centre_word`, the marks changed by hand, each by its place, null "
+        "where a mark is the words' own",
         examples=[[{"kind": "emoji", "emoji": "⭐", "size": 24.0}, {"kind": "word", "text": "HI"}]],
     )
-    words: str = Field(
+    ring_word: str = Field(
         "",
         max_length=200,
-        description="One plate's marks from two words: the first round the ring, the "
-        "second in the middle. A word, an emoji, or several emoji; empty for the marks as "
-        "listed",
-        examples=["LOVE HOME", "🌍 EARTH"],
+        description="One plate's ring: its letters or emoji round it in order, or the word "
+        "whole, as `ring_of` says. With `centre_word`, the plate's marks are the two "
+        "words'; both empty for the marks as listed",
+        examples=["LOVE", "⭐🌙"],
+        json_schema_extra={"picks": "+Noto Emoji"},
+    )
+    centre_word: str = Field(
+        "",
+        max_length=200,
+        description="One plate's middle word, spaces and all, in a batch of plates the "
+        "middle of a plate `centres` names none for; empty for a ring alone",
+        examples=["HOME", "Family'27"],
+        json_schema_extra={"picks": "+Liberation Sans:style=Bold"},
     )
     ring_of: Literal["letters", "word"] = Field(
         "letters",
-        description="What goes round the ring of the words: the first word's letters, or "
-        "the first word repeated `ring_count` times",
+        description="What goes round the ring: `ring_word`'s letters or emoji, or "
+        "`ring_word` whole, repeated `ring_count` times",
     )
     ring_count: int = Field(
         0, ge=0, le=MOST,
-        description="How many go round: the first word's letters or emoji repeated in "
+        description="How many go round: the ring word's letters or emoji repeated in "
         "order to fill it, or the word that many times; 0 for each letter once, or the "
         "word eight times",
     )  # fmt: skip
@@ -387,7 +396,7 @@ class Params(BaseModel):
     @model_validator(mode="after")
     def _words_make_the_marks(self) -> "Params":
         # With words, the marks the part ships with are no marks changed by hand.
-        if self.words.strip() and self.marks == Params._marks(MARKS):
+        if self.worded and self.marks == Params._marks(MARKS):
             self.marks = []
         return self
 
@@ -404,10 +413,15 @@ class Params(BaseModel):
             )
         return self
 
+    @property
+    def worded(self) -> bool:
+        """Whether a ring word or a middle word makes one plate's marks."""
+        return bool(self.ring_word.strip() or self.centre_word.strip())
+
     def items(self) -> List[Any]:
-        """One plate's marks: with ``words``, the words' own (``worded``), each replaced
-        by the mark ``marks`` holds at its place; else the marks as listed."""
-        if not self.words.strip():
+        """One plate's marks: with a ring or a middle word, the words' own (``worded``),
+        each replaced by the mark ``marks`` holds at its place; else the marks as listed."""
+        if not self.worded:
             return [m for m in self.marks if m is not None]
         own = worded(self)
         count = max(len(own), len(self.marks))
@@ -446,14 +460,14 @@ def _one(token: str, size: float) -> Any:
 
 
 def worded(p: "Params") -> List[Any]:
-    """The marks two words make: the second in the middle, first, and round it the first
-    word's letters or emoji, one mark each, repeated in order to fill ``ring_count`` where
-    it is more than none, or the first word whole ``ring_count`` times (eight for none).
-    One word alone goes round with nothing in the middle."""
-    tokens = p.words.split()
-    if not tokens:
-        return []
-    ring, middle = tokens[0], " ".join(tokens[1:])
+    """The marks the two words make: the middle word in the middle, first, and round it
+    the ring word's letters or emoji, one mark each, repeated in order to fill
+    ``ring_count`` where it is more than none, or the ring word whole ``ring_count`` times
+    (eight for none). A ring word alone goes round with nothing in the middle, and a
+    middle word alone stands with no ring."""
+    ring, middle = p.ring_word.strip(), p.centre_word.strip()
+    if not ring:
+        return [_one(middle, p.centre_size)] if middle else []
     if p.ring_of == "letters":
         listed = each_emoji(ring)
         count = p.ring_count or len(listed)
@@ -500,11 +514,10 @@ def composed(p: Params, i: int) -> OnePlate:
     own from ``centres``."""
     if i < len(p.plates) and p.plates[i] is not None:
         return p.plates[i]
-    words = p.words.split()
     middles = [w.strip() for w in p.centres.split(",") if w.strip()]
     return OnePlate(
-        centre=middles[i] if i < len(middles) else " ".join(words[1:]),
-        ring=words[0] if words else "",
+        centre=middles[i] if i < len(middles) else p.centre_word.strip(),
+        ring=p.ring_word.strip(),
         ring_count=p.ring_count,
         ring_size=p.ring_size,
         centre_size=p.centre_size,
@@ -515,27 +528,29 @@ def plate_of(p: Params, i: int) -> Params:
     """Plate ``i`` of a batch of plates: the set's own one plate, laid round a ring of
     its composed ring, its composed middle word in the middle (``composed``)."""
     one = composed(p, i)
-    words, middle = one.ring.split()[:1], one.centre
+    ring, middle = one.ring.strip(), one.centre.strip()
     p = p.model_copy(
         update={"ring_count": one.ring_count, "ring_size": one.ring_size, "centre_size": one.centre_size}
     )
-    if not words:
+    if not ring:
         # No ring: the plate is its middle word alone, standing in its middle.
         return Params(
             **{
-                **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "words", "plates"}),
+                **p.model_dump(
+                    exclude={"made", "lay", "centres", "badges", "marks", "ring_word", "centre_word", "plates"}
+                ),
                 "made": "plate",
                 "lay": "placed",
                 "marks": [{"kind": "word", "text": middle, "size": p.centre_size}] if middle else [],
             }
         )
-    own = " ".join(w for w in (words[0], middle) if w)
     return Params(
         **{
             **p.model_dump(exclude={"made", "lay", "centres", "badges", "marks", "plates"}),
             "made": "plate",
             "lay": "ring",
-            "words": own,
+            "ring_word": ring,
+            "centre_word": middle,
         }
     )
 
@@ -560,7 +575,7 @@ def made_of(p: Params) -> Union[Badge, BadgeSet]:
         given = p.items()
         sizes = [footprint(m) for m in given]
         if p.lay == "ring":
-            middle = p.centre and bool(p.words.split()[1:]) if p.words.strip() else p.centre
+            middle = p.centre and bool(p.centre_word.strip()) if p.worded else p.centre
             radius = p.ring_radius
             if not radius and p.plate == "round" and sizes[1 if middle else 0 :]:
                 # A round plate's ring stands in from its rim by the gap, as a coin's
@@ -628,13 +643,13 @@ def made_of(p: Params) -> Union[Badge, BadgeSet]:
 OF_EVERY: Tuple[str, ...] = ("made", "lay", "tool", "skin", "stock_margin")
 OF_MADE: Dict[str, Tuple[str, ...]] = {
     "plate": (
-        "marks", "words", "plate", "width", "height", "thickness", "depth", "hang_hole",
+        "marks", "ring_word", "centre_word", "plate", "width", "height", "thickness", "depth", "hang_hole",
         "gap", "heavy_stroke", "heavy_gap", "marks_are", "edge",
     ),
     "batch": ("badges", "rows", "columns", "emoji", "fill", "gap"),
     "joined": ("badges", "rows", "columns", "emoji", "fill", "join", "hold"),
     "plates": (
-        "plates", "words", "centres", "rows", "columns", "gap", "plate", "width", "height",
+        "plates", "ring_word", "centre_word", "centres", "rows", "columns", "gap", "plate", "width", "height",
         "thickness", "depth", "hang_hole", "marks_are", "ring_of", "ring_count",
         "ring_size", "centre_size", "ring_radius", "ring_start", "ring_face", "centre",
         "heavy_stroke", "heavy_gap", "edge",
@@ -666,16 +681,16 @@ PRESETS: Dict[str, Preset] = {
     "ring": Preset(
         params={
             "made": "plate", "plate": "round", "width": 100, "lay": "ring",
-            "words": "LOVE HOME", "centre_size": 12, "edge": "rounded",
+            "ring_word": "LOVE", "centre_word": "HOME", "centre_size": 12, "edge": "rounded",
         },  # fmt: skip
-        description="two words on one round plate: the first's letters round a ring, the "
-        "second in the middle",
+        description="a ring word's letters round a round plate, a middle word in its "
+        "middle",
         label="◯ Ring",
     ),
     "wreath": Preset(
         params={
             "made": "plate", "plate": "round", "width": 100, "lay": "ring",
-            "words": "⭐ WISH", "ring_of": "word", "ring_count": 8, "ring_size": 14,
+            "ring_word": "⭐", "centre_word": "WISH", "ring_of": "word", "ring_count": 8, "ring_size": 14,
             "centre_size": 12,
         },  # fmt: skip
         description="an emoji round a round plate eight times, a word in the middle",
@@ -684,7 +699,7 @@ PRESETS: Dict[str, Preset] = {
     "wreaths": Preset(
         params={
             "made": "plates", "plate": "round", "width": 80, "columns": 4, "rows": 1,
-            "words": "⭐🌙", "ring_count": 6, "ring_size": 9, "centre_size": 10,
+            "ring_word": "⭐🌙", "ring_count": 6, "ring_size": 9, "centre_size": 10,
             "centres": "ONE, TWO, THREE, FOUR", "gap": 6, "tool": 1,
         },  # fmt: skip
         description="a row of four wreaths, the same emoji round each, a word of its own "
@@ -710,7 +725,7 @@ PRESETS: Dict[str, Preset] = {
 # The set's own fields that lay it out, which a surface composing a set offers beside
 # its list (``BadgeSetPart.set_of``): those of them that apply at its numbers.
 LAYOUT: Tuple[str, ...] = (
-    "made", "words", "centres", "lay", "columns", "rows", "emoji", "fill", "ring_of", "ring_count",
+    "made", "ring_word", "centre_word", "centres", "lay", "columns", "rows", "emoji", "fill", "ring_of", "ring_count",
     "ring_size", "centre_size", "ring_radius", "ring_start", "ring_face", "centre", "gap",
     "marks_are", "edge", "edge_size", "join", "hold",
 )  # fmt: skip
@@ -819,7 +834,7 @@ class BadgeSetPart(BasePart):
             said.add("columns")
         if p.lay == "ring":
             said.update(("ring_radius", "ring_start", "ring_face", "centre"))
-        if p.made == "plate" and p.words.strip():
+        if p.made == "plate" and p.worded:
             said.update(("ring_of", "ring_count", "ring_size", "centre_size"))
         if p.made in ("plate", "plates") and p.edge != "square":
             said.update(("edge_size", "edge_cut", "edge_step"))
@@ -895,7 +910,7 @@ class BadgeSetPart(BasePart):
             # A batch's or a joined piece's items are its grid's cells, and one plate's
             # marks from words are the words': as many as those make, none added or
             # removed by itself, and one changed held at its place.
-            "grid": p.made != "plate" or bool(p.words.strip()),
+            "grid": p.made != "plate" or p.worded,
             # One plate's marks as the part ships them: a list staged as these holds no
             # mark changed by hand, where the words make the marks.
             "shipped": [m.model_dump(mode="json") for m in Params._marks(MARKS)]

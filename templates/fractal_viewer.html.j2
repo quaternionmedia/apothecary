@@ -741,6 +741,13 @@
             grid-column: 2; grid-row: 1; margin-top: 0; min-width: 0;
         }
         #part-params .param > .param-tick { justify-self: start; }
+        /* A text field spans the whole window, every column of it, its name above it and its
+           box taking what its ☺ leaves: a ring of emoji or a middle word is read whole. */
+        #part-params > .param[data-kind="text"] {
+            column-span: all; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px;
+        }
+        #part-params > .param[data-kind="text"] > :is(.head, .caption) { flex: 1 0 100%; }
+        #part-params > .param[data-kind="text"] > .param-text { flex: 1 1 8em; min-width: 0; }
         /* The control says the value: the head repeats it only for a tick, as yes or no. */
         #part-params .param:not([data-kind="boolean"]):not(.param-group-wrap) > .head .val { display: none; }
         #part-params .param > .caption, #part-params .param-group > .caption { display: none; }

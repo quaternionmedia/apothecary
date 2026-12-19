@@ -55,6 +55,9 @@ const STYLE = `
 .set-window .set-paging { margin: 2px 0 6px; }
 .set-window button[aria-pressed="true"] { outline: 2px solid var(--group-part, #a9c868); }
 .set-window .set-fields .param, .set-window .set-placing .param { margin: 4px 0; }
+.set-window .set-fields .param[data-kind="text"] { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.set-window .set-fields .param[data-kind="text"] > :is(.head, .caption) { flex: 1 0 100%; }
+.set-window .set-fields .param[data-kind="text"] > .param-text { flex: 1 1 8em; min-width: 0; }
 .set-window .set-problems { list-style: none; margin: 6px 0; padding: 0; }
 .set-window .set-problem { margin: 2px 0; padding: 2px 4px; border-left: 2px solid var(--warn, #e0a33e); }
 .set-window .set-problem .whose { opacity: 0.7; }
@@ -143,6 +146,14 @@ export function mountSet(root, world) {
             return;
         }
         painted = signature();
+        // A field being typed in keeps its text, its caret and the focus over the repaint:
+        // a draw that changes the list's length repaints while the keys still come.
+        const typing = setEl.querySelector(".set-fields .param:focus-within");
+        const was = typing && {
+            name: typing.dataset.field,
+            value: document.activeElement.value,
+            at: [document.activeElement.selectionStart, document.activeElement.selectionEnd],
+        };
         setEl.innerHTML = `
             <div class="set-head"><strong>${esc(subject.key)}</strong>: <span class="set-what"></span></div>
             <div class="set-fields"></div>
@@ -155,6 +166,12 @@ export function mountSet(root, world) {
         for (const name of set.layout) {
             const field = fields.find((f) => f.name === name);
             if (field) host.append(world.controlFor(field, staged[name], (n, value) => staging(n, value)));
+        }
+        const again = was && host.querySelector(`.param[data-field="${CSS.escape(was.name)}"] :is(input, textarea)`);
+        if (again && typeof was.value === "string") {
+            again.value = was.value;
+            again.focus();
+            if (was.at[0] !== null) again.setSelectionRange(...was.at);
         }
         const placing = setEl.querySelector(".set-placing");
         const chosen = items()[place()] || {};

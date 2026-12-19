@@ -323,7 +323,8 @@ def test_a_set_with_a_badge_and_a_mark_changed_by_hand_is_kept_and_read_back(tmp
     monkeypatch.setenv("APOTHECARY_STATE_DIR", str(tmp_path / "state"))
     sites.store._sites.pop("badges", None)
     held = {
-        "made": "plate", "plate": "round", "lay": "ring", "words": "🤰🩺 Family'27",
+        "made": "plate", "plate": "round", "lay": "ring", "ring_word": "🤰🩺",
+        "centre_word": "Family'27",
         "badges": [None, {"kind": "emoji", "emoji": "🤰", "diameter": 30}],
         "marks": [None, {"kind": "emoji", "emoji": "♟", "size": 6}],
     }  # fmt: skip
