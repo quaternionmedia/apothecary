@@ -9,6 +9,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 
 ### Added
 
+- A flat toolpath brings the tool down through the air at the rapid rate to half a millimetre over the stock's top (`Cuts.approach`) and feeds it in from there: every point it cuts is the same, and an 81 mm wreath of twelve emoji with a 1 mm end mill takes 42 minutes in place of 51 ([docs/cam.md](docs/cam.md)).
 - One plate's two words are two fields, `ring_word` round the ring and `centre_word` in the middle, in place of `words`: the middle word keeps its spaces and the ring's emoji may stand apart. A text field in Parameters and the Set window spans its window, its name above it, and is not written over while it is typed in ([parts/badge_set](parts/badge_set/README.md#two-words)).
 - A `badge_set` cut names what is measured of it, a round plate across and a hanging hole bored, each plate of a batch by its letter, so its cabinet's measured row keeps the tool's allowance from a wreath ([parts/badge_set](parts/badge_set/README.md#on-the-router)).
 - Cut a part has a worked example in the Tour box, a badge: the guided job of one badge, composed in the badges site with an emoji from Characters, saved as a variant, its toolpath written and drawn on the garage's router, sent, watched, and fed back in its cabinet, where **New variant** (Part › View › Feedback › New variant) copies the saved variant under the next free name and goes back to Compose. A stage of a journey can stand in a site of its own (`Step.site`) ([docs/tour.md](docs/tour.md)).

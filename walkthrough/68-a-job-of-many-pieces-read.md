@@ -274,12 +274,12 @@ pieces were laid, so the saving is read and not claimed. For two dozen trees:
     >>> dozens.pieces[0].count = 24
     >>> trees = sheet_files.files(dozens).files[0]
     >>> (trees.pieces, round(trees.rapid_mm), round(trees.laid_rapid_mm))
-    (24, 7575, 8678)
+    (24, 11679, 12782)
 
 For the two bells there is nothing to gain, and the file says so:
 
     >>> print(sheet_files.lines(cut)[-1])
-      travel between cuts 732 mm, 732 mm in the order laid
+      travel between cuts 804 mm, 804 mm in the order laid
 
 `apothecary plan files FILE --out DIR` writes each toolpath, and `--hold` takes
 another hold than the plan's.

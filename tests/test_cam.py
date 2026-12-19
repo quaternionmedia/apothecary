@@ -327,3 +327,34 @@ def test_the_ring_s_machines_start_no_scan_once_one_has_been_made(
     monkeypatch.setattr(devices, "_PORTS", None)
     assert routers_in("garage") == []  # unplugged since the scan
     assert scans() == before
+
+
+def test_the_tool_comes_down_fast_to_just_over_the_stock_and_cuts_the_same_shape():
+    """Before a plunge the tool comes down through the air at the rapid rate to
+    ``approach`` over the stock's top, and is fed in from there: every point it reaches
+    inside the stock is the same, in the same order, and no rapid move enters it."""
+    from apothecary.projects.parts.badge_set import DEFAULT as SET
+
+    wreath = {
+        "made": "plate", "plate": "round", "lay": "ring", "ring_word": "🤖⚽👪",
+        "centre_word": "ONE", "ring_count": 3, "ring_size": 11, "width": 60, "tool": 1,
+    }  # fmt: skip
+    cuts = SET.cuts(wreath)
+
+    def inside(c):
+        x = y = z = None
+        out = []
+        for line in toolpath.write(c).lines:
+            if not line.startswith(("G0", "G1")):
+                continue
+            w = {k[0]: float(k[1:]) for k in line.split()[1:] if k[0] in "XYZ"}
+            x, y, z = w.get("X", x), w.get("Y", y), w.get("Z", z)
+            if z is not None and z < 0:
+                out.append((line[:2], x, y, z))
+        return out
+
+    fast, slow = toolpath.write(cuts), toolpath.write(cuts.model_copy(update={"approach": 100.0}))
+    assert inside(cuts) == inside(cuts.model_copy(update={"approach": 100.0}))
+    assert not any(move == "G0" for move, *_ in inside(cuts))
+    assert "G0 Z0.5" in fast.lines and "G0 Z0.5" not in slow.lines
+    assert fast.time_s < 0.9 * slow.time_s

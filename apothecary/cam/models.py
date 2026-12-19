@@ -284,6 +284,9 @@ class Cuts(BaseModel):
     step_down: float = Field(2.0, gt=0)  # the most a pass takes, in Z
     stepover: float = Field(0.5, gt=0, le=1)  # of the tool's diameter, between raster lines
     safe_z: float = Field(5.0, gt=0)  # where the tool travels between cuts
+    # How far over the stock's top, z 0, the tool comes down fast before it is plunged:
+    # the plunge's slow feed is for material, not air.
+    approach: float = Field(0.5, ge=0)
 
 
 # --- tiles: a part's cuts laid several times across one piece of stock (tiles.py) ------

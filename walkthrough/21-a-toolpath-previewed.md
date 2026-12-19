@@ -91,7 +91,7 @@ tool, they are bored in circles, and the preview has the moves to show it.
     >>> from apothecary.projects.parts.router_coupon import Params
     >>> wider = of(toolpath.write(coupon.cuts(Params(hole_diameter=8).model_dump())).lines, SUBTRACTIVE)
     >>> c.moves, wider.moves
-    (97, 529)
+    (101, 533)
 
 ## In the page
 
