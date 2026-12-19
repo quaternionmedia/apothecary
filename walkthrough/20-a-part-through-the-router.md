@@ -50,11 +50,13 @@ sized by a parameter:
 `apothecary.cam.toolpath.write` turns the cuts into GRBL's dialect. A header names what
 the file is for. The tool is lifted first, whatever it stood at, and the spindle is
 brought up to speed. Each operation follows in passes of two millimetres. Each pass is
-announced on the line before it, so the cut can say where it is.
+announced on the line before it, so the cut can say where it is. The tool comes down
+through the air at the rapid rate to half a millimetre over the stock, and is fed in
+from there at the plunge's feed.
 
     >>> from apothecary.cam import toolpath
     >>> written = toolpath.write(cuts, "router_coupon")
-    >>> print("\n".join(written.lines[:14]))
+    >>> print("\n".join(written.lines[:15]))
     (apothecary toolpath: router_coupon)
     (tool: 6 mm two-flute end mill, 6 mm, 2 flutes)
     (stock: 140 x 100 x 10 mm, zero at its front-left top corner)
@@ -68,11 +70,12 @@ announced on the line before it, so the cut can say where it is.
     G4 P2
     (op 1/4 pass 1/2: pocket 40 x 30 at 30,35 to z -2)
     G0 X33 Y38
+    G0 Z0.5
     G1 Z-2 F300
     >>> [(op.words, op.passes) for op in written.operations]
     [('pocket 40 x 30 at 30,35, 4 deep', 2), ('hole 3 mm at 110,36.667, 10.5 deep', 6), ('hole 3 mm at 110,63.333, 10.5 deep', 6), ('outline 120 x 80 at 10,10, 10.5 deep', 6)]
     >>> (len(written.lines), written.length_mm, written.time_s)
-    (129, 3533.1, 278.6)
+    (133, 3515.1, 275.3)
 
 The holes are 3 mm and the tool is 6, so they cannot be cut as designed. The toolpath
 bores them to the tool, and says so. The cut hands that fact back to the design.
@@ -87,7 +90,7 @@ returns the lines it would send, and every reason it may not be sent.
 
     >>> from apothecary.firmware import grbl
     >>> grbl.check_gcode(toolpath.text(written))
-    (105, [])
+    (109, [])
 
 ## Kept, and cut from here
 
@@ -100,7 +103,7 @@ the page this is the Cut card's **Toolpath**, or Toolpath on the part's ring.
     >>> PORT = "/dev/ttySIM"
     >>> record = service.cut_into("router_coupon", CutFor(name="cnc_router", site="garage", port=PORT))
     >>> (record.name, record.lines, record.problems)
-    ('router_coupon-cnc_router.nc', 105, [])
+    ('router_coupon-cnc_router.nc', 109, [])
     >>> service.get_record(record.file_id) == record
     True
 
@@ -126,7 +129,7 @@ counted, and names the operation it is in as it goes.
     >>> job = devices.start_print(PORT, record.file_id, links=links)
     >>> job.thread.join(10)
     >>> (job.stage, job.error, job.sent, job.total)
-    ('done', None, 105, 105)
+    ('done', None, 109, 109)
     >>> job.snapshot()["operation"]
     'op 4/4 pass 6/6: outline 120 x 80 at 10,10 to z -10.5'
 
@@ -137,7 +140,7 @@ finds the controller idle, its spindle off, and the tool back over the zero at t
 height.
 
     >>> (job.record.kind, job.record.machine.kind, job.record.outcome, job.record.detail["sent"])
-    ('cut', 'router', 'done', 105)
+    ('cut', 'router', 'done', 109)
     >>> status = devices.printer_status(PORT, links=links)
     >>> (status.state, status.spindle.on, status.work_position)
     ('idle', False, {'x': 0.0, 'y': 0.0, 'z': 5.0, 'a': 0.0})

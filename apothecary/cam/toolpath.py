@@ -96,6 +96,9 @@ class _Writer:
         # Where the cuts' own zero stands in the file's coordinates: none for a flat part;
         # on the rotary, a face's front-left top corner (``rotary.py``).
         self.origin: Tuple[float, float, float] = (0.0, 0.0, 0.0)
+        # The stock's top in the cuts' own Z, where nothing stands above it; None where the
+        # writer knows no such plane, and every plunge is fed from where the tool is.
+        self.top: Optional[float] = 0.0
 
     def comment(self, text: str) -> None:
         self.lines.append(f"({text.replace('(', '[').replace(')', ']')})")
@@ -149,6 +152,11 @@ class _Writer:
         self._move("G1", x, y, z, self.cuts.feeds.cut)
 
     def plunge(self, z: float) -> None:
+        # Down through the air over the stock at the rapid rate, and fed from just above it.
+        if self.top is not None:
+            near = self.top + self.cuts.approach
+            if self.at[2] > near + EPS and z < near:
+                self.rapid(z=near)
         self._move("G1", None, None, z, self.cuts.feeds.plunge)
 
     def up(self) -> None:

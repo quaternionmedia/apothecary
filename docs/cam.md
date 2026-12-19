@@ -63,7 +63,10 @@ words, and no toolpath is written. A badge's word, which no end mill follows, is
 1. a header naming the part, the tool, the stock and the feeds
 2. `G21 G90 G17 G54`
 3. the tool lifted to the safe height, and the spindle up to speed with a dwell
-4. each operation, in passes of the depth set
+4. each operation, in passes of the depth set. The tool comes down through the air at
+   the rapid rate to `approach` (half a millimetre) over the stock's top, and is fed in
+   from there at the plunge's feed, so the slow feed is spent in material. On the
+   rotary, where the stock has no flat top, it is fed down from where it stands
 5. the spindle off, the tool up and back over the zero, and `M30`
 
 Each pass is announced on the line before it, so the cut that streams the file can say

@@ -91,6 +91,8 @@ class _RotaryWriter(toolpath.Writer):
         super().__init__(flat, allowance)
         self.rotary = cuts
         self.travel = r + cuts.clearance  # where the tool stands while A turns
+        # Round stock has no flat top: each plunge is fed from where the tool stands.
+        self.top = None
         self.a = 0.0
 
     def clear(self) -> None:
