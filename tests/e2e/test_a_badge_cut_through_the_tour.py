@@ -2,10 +2,13 @@
 badge from its marks to its cabinet (apothecary/journeys.py, BADGE_CUT).
 
 Its first two stages stand in the site badges, on its set: Compose brings forward the Badge
-and Set windows, Characters behind the Badge window, Save the set's Variants. Then the page is taken to the garage,
+and Set windows, Characters behind the Badge window, where the middle word is made larger
+in Parameters and drawn; Save is the SCAD window's name and Ctrl+S, which saves the set's
+numbers as the variant ONE, and Variants. Then the page is taken to the garage,
 the variants it drew going with it: the router's Cut window has badge_set under makes,
 See writes its toolpath and draws it on the table, Send and Watch are the Machine and Jobs,
-and Feedback is badge_set's cabinet, whose New variant asks for a saved variant to copy.
+and Feedback is badge_set's cabinet, whose New variant copies ONE as ONE-2 and goes back
+to Compose.
 ⚒ Cut pressed in the Badge window on Compose keeps the box on the example, at Toolpath.
 
 Every step is a press in the Tour box or the page, as a person would make it. Runs against
@@ -112,10 +115,23 @@ def test_a_badge_is_composed_saved_cut_and_fed_back_a_stage_at_a_time(page: Page
         _shown(page, pid)
     expect(box.locator(".tour-pop-needs")).to_be_empty()
 
+    # The middle word made larger, and drawn.
+    size = page.locator("#part-params .param[data-field='centre_size'] .param-number")
+    size.click()
+    size.press("Control+a")
+    size.press_sequentially("8", delay=30)
+    page.locator("#apply-btn").click()
+    expect(page.locator("#status")).to_contain_text("an applied variant, not saved", timeout=STAGED_MS)
+
     _next(page)
     _on(page, "save")
+    _shown(page, "part-scad")
     _shown(page, "part-variants")
     assert page.evaluate(f"() => {VIEWER}.siteName") == "badges"
+    page.locator("#scad-name").fill("ONE")
+    page.keyboard.press("Control+s")
+    expect(page.locator("#status")).to_contain_text("badge_set saved as the variant ONE, its numbers alone", timeout=20000)
+    expect(page.locator("#part-saved .saved-row[data-variant='ONE'] .saved-kind")).to_have_text("numbers")
 
     # The garage, its router's Cut window making the badge as it was drawn.
     _next(page)
@@ -124,9 +140,10 @@ def test_a_badge_is_composed_saved_cut_and_fed_back_a_stage_at_a_time(page: Page
     expect(box.locator(".tour-pop-did")).to_contain_text("garage opened, where Cut a part, a badge › Toolpath stands")
     expect(windows.panel(page, "machine-print")).to_contain_text("badge_set", timeout=20000)
     assert page.locator("#print-part").input_value() == "badge_set"
-    # Made as it was drawn: the set's kept numbers, carried from badges.
+    # Made as it was drawn: the set's kept numbers with its larger word, carried from badges.
     drawn = page.evaluate(f"() => {VIEWER}.variantRecords.badge_set?.params ?? null")
     assert drawn and drawn["words"] == KEPT["words"] and drawn["tool"] == 1, drawn
+    assert drawn["centre_size"] == 8, drawn
 
     _next(page)
     _on(page, "see")
@@ -147,10 +164,13 @@ def test_a_badge_is_composed_saved_cut_and_fed_back_a_stage_at_a_time(page: Page
     expect(feedback).to_contain_text("badge_set", timeout=20000)
     again = feedback.locator("#feedback-another")
     expect(again).to_be_visible()
-    # No saved variant is drawn in this tab: there is nothing to copy, and it says so.
+    # ONE copied as ONE-2, and the journey back at Compose in badges, on the copy.
     again.click()
-    expect(page.locator("#status")).to_contain_text("save it first", timeout=15000)
-    assert page.evaluate(f"() => {VIEWER}.journey?.step") == "feedback"
+    expect(page.locator("#status")).to_contain_text("ONE-2 saved, a copy of ONE", timeout=20000)
+    _on(page, "compose")
+    assert page.evaluate(f"() => {VIEWER}.siteName") == "badges"
+    saved = page.request.get(f"{simulated}/parts/badge_set/saved").json()
+    assert {v["name"] for v in saved} >= {"ONE", "ONE-2"}
     assert errors == [], errors
 
 

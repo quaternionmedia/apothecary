@@ -1082,10 +1082,10 @@ BADGE_CUT = Journey(
             {
                 "column": [
                     {"stack": ["badge", "characters"], "size": 26, "active": "badge"},
-                    {"stack": ["set"], "size": 14},
+                    {"stack": ["set", "part-variants"], "size": 14, "active": "set"},
                     {"stack": ["site", "selected", "jobs"], "size": 12, "active": "site"},
                     {
-                        "stack": ["part-parameters", "part-variants", "part-feedback"],
+                        "stack": ["part-parameters", "part-scad", "part-feedback"],
                         "size": 20,
                         "active": "part-parameters",
                     },
@@ -1118,11 +1118,12 @@ BADGE_CUT = Journey(
         Step(
             "save",
             "Save",
-            "Type the variant's name and press Part › Save, or Ctrl+S. It is listed in "
-            "Variants, and what is cut of it is filed under it.",
-            forward=("part-variants", "part-parameters"),
-            owns=("part-variants", "part-parameters"),
-            puts=(("edit", "set"),),
+            "Type the variant's name in the SCAD window and press Save there, or Ctrl+S. Its "
+            "numbers are saved in git and listed in Variants, and what is cut of it is filed "
+            "under it.",
+            forward=("part-scad", "part-variants"),
+            owns=("part-scad", "part-variants", "part-parameters"),
+            puts=(("edit", "set"), ("scad", "set")),
             site=BADGES,
         ),
         Step(
