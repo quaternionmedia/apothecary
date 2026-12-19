@@ -12,7 +12,7 @@ Runs against a server of its own with one simulated deck whose layout is started
 (APOTHECARY_DECK_CONTROL) and the simulated printer idle on /dev/ttyFAKE1 pinned to its
 node: nothing here opens a HID device or a serial port. What only a real deck shows -- a
 finger's tap on a name, a knob's press -- is section J of the bench checklist
-(docs/bench-checklist.md).
+(governance/qm/project/bench-checklist.md).
 """
 
 from __future__ import annotations
@@ -180,7 +180,7 @@ def test_the_deck_shows_a_print_and_a_tap_walks_its_screens(page: Page, url: str
             "key are drawn from this run's polls, so their shape differs from run to "
             "run.",
             "**A real deck.** What only it shows is section J of the bench checklist "
-            "(docs/bench-checklist.md): a finger's tap on a name, a knob's press, the "
+            "(governance/qm/project/bench-checklist.md): a finger's tap on a name, a knob's press, the "
             "strip's brightness under a hand.",
             "**A cut, Home's and Bed's keys.** A router's job is the same record, and "
             "its screens are Cut, Status and Table. HOME and PROBE, held, send the "

@@ -12,7 +12,7 @@ Runs against a server of its own with one simulated deck whose layout is started
 (APOTHECARY_DECK_CONTROL), the simulated printer idle on /dev/ttyFAKE1 and the simulated
 router on /dev/ttyFAKE3, each pinned to its node: nothing here opens a HID device or a
 serial port, and the machines' own switches, which are faster than the deck, are section
-J of the bench checklist (docs/bench-checklist.md).
+J of the bench checklist (governance/qm/project/bench-checklist.md).
 """
 
 from __future__ import annotations
@@ -151,7 +151,7 @@ def test_the_knobs_jog_the_router_through_the_latch_and_the_stop_key_stops_it(
         ),
         does_not_show=[
             "**A real deck or machine.** What only they show is section J of the bench "
-            "checklist (docs/bench-checklist.md): the knobs' feel, a gantry that stops, "
+            "checklist (governance/qm/project/bench-checklist.md): the knobs' feel, a gantry that stops, "
             "which stop is faster. The machine's own red button is faster than the "
             "deck's stop key, and the docs say so.",
             "**The printer.** The same turns jog it as `G91`, `G1 .. F3000`, `G90`. Its "

@@ -3,7 +3,7 @@
   "slicer": "orcaslicer",
   "start": {
     "modules": ["home", "first-layer-offset", "parking"],
-    "source": "the owner's decisions of 2026-10-10 (docs/plans/slicer-2026-10-10.md) and 2026-11-25: the start of a print is composed from modules as they are wanted; homing, with no levelling -- stored-mesh (M420 S1 after G28) or probe-each-print (G29) is named here by a person after the bench's levelling boxes (docs/validation/2026-11-07-machine-setup.md) -- and the first-layer offset kept for the printer in its Print window, found by printing one-layer squares, 0 until one is kept; and the owner's decision of 2026-11-29: the head parked clear of the part for the camera over printer_1, at the end of a print and every 10 layers, settable in its Print window"
+    "source": "the owner's decisions of 2026-10-10 (governance/qm/project/plans/slicer-2026-10-10.md) and 2026-11-25: the start of a print is composed from modules as they are wanted; homing, with no levelling -- stored-mesh (M420 S1 after G28) or probe-each-print (G29) is named here by a person after the bench's levelling boxes (governance/qm/project/validation/2026-11-07-machine-setup.md) -- and the first-layer offset kept for the printer in its Print window, found by printing one-layer squares, 0 until one is kept; and the owner's decision of 2026-11-29: the head parked clear of the part for the camera over printer_1, at the end of a print and every 10 layers, settable in its Print window"
   },
   "filament": {
     "modules": ["choose"],
@@ -18,7 +18,7 @@
       "machine": {
         "printable_area": {
           "value": ["0x0", "220x0", "220x220", "0x220"],
-          "source": "the build volume: 220 x 220 mm, Creality's published figure (parts/ender3/ender3.scad, the part's BUILD) and the bench's pinned printer_1 (docs/validation/2026-09-20-ender-bench.md: GET /firmware/printers/where, volume 220 x 220 x 250)"
+          "source": "the build volume: 220 x 220 mm, Creality's published figure (parts/ender3/ender3.scad, the part's BUILD) and the bench's pinned printer_1 (governance/qm/project/validation/2026-09-20-ender-bench.md: GET /firmware/printers/where, volume 220 x 220 x 250)"
         },
         "printable_height": {
           "value": "250",
@@ -26,11 +26,11 @@
         },
         "gcode_flavor": {
           "value": "marlin",
-          "source": "the firmware the bench identified: Marlin TH3D UFW 2.94a (docs/validation/2026-09-20-ender-bench.md, M115)"
+          "source": "the firmware the bench identified: Marlin TH3D UFW 2.94a (governance/qm/project/validation/2026-09-20-ender-bench.md, M115)"
         },
         "z_offset": {
           "value": "0",
-          "source": "the bed's offset the bench measured, M851 Z-3.15 with X-44 Y-10 (docs/validation/2026-09-20-ender-bench.md), is the probe's, kept in the board's EEPROM and applied by the firmware itself when the start G-code's G28 homes Z with the probe",
+          "source": "the bed's offset the bench measured, M851 Z-3.15 with X-44 Y-10 (governance/qm/project/validation/2026-09-20-ender-bench.md), is the probe's, kept in the board's EEPROM and applied by the firmware itself when the start G-code's G28 homes Z with the probe",
           "note": "the slicer adds nothing for the probe: adding -3.15 here would apply it a second time and drive the nozzle into the bed; the first-layer offset kept for the printer in its Print window (the start piece first-layer-offset) stands in place of this 0 once one is kept"
         }
       }
@@ -39,7 +39,7 @@
   "measured": {
     "firmware": {
       "value": "Marlin TH3D UFW 2.94a, MACHINE_TYPE TH3D EZABL, one extruder",
-      "source": "docs/validation/2026-09-20-ender-bench.md: the boot banner and M115",
+      "source": "governance/qm/project/validation/2026-09-20-ender-bench.md: the boot banner and M115",
       "used": "gcode_flavor marlin; the G-code is checked against the Print card's refused codes as an upload is"
     },
     "build_volume": {
@@ -51,13 +51,13 @@
     "probe_offset": {
       "value": {"x": -44.0, "y": -10.0, "z": -3.15},
       "unit": "mm",
-      "source": "docs/validation/2026-09-20-ender-bench.md: M851 X-44.00 Y-10.00 Z-3.15",
+      "source": "governance/qm/project/validation/2026-09-20-ender-bench.md: M851 X-44.00 Y-10.00 Z-3.15",
       "used": "held, and nothing is applied: the firmware applies it when G28 homes Z with the probe, so the profile holds z_offset at 0; the start piece probe-each-print needs it held here; what a first layer shows of it is the first-layer offset kept for the printer (the start piece first-layer-offset), a z_offset on top of it"
     },
     "bed_mesh": {
       "value": {"range": 2.34, "tilt_x": 1.754, "tilt_y": -0.466, "points": "5 x 5", "leveling": "off"},
       "unit": "mm",
-      "source": "docs/validation/2026-09-20-ender-bench.md: M420 V, the stored mesh as it was last probed",
+      "source": "governance/qm/project/validation/2026-09-20-ender-bench.md: M420 V, the stored mesh as it was last probed",
       "used": "held, and nothing is applied: the start is home alone; the start piece stored-mesh (M420 S1 after G28) is refused while the board's newest reading is not a probe under mesh_range_bound, and the bench says to tram the bed before trusting it"
     },
     "bed_screws": {
@@ -76,7 +76,7 @@
     "mesh_range_bound": {
       "value": 0.3,
       "unit": "mm",
-      "source": "docs/validation/2026-11-07-machine-setup.md, the Ender's Recommendations, 1: after the bed is trammed, Probe bed is expected to find a range under 0.3 mm, and what is left is the plate's bow, which a mesh corrects and tramming cannot; a bed further out is trammed, not corrected",
+      "source": "governance/qm/project/validation/2026-11-07-machine-setup.md, the Ender's Recommendations, 1: after the bed is trammed, Probe bed is expected to find a range under 0.3 mm, and what is left is the plate's bow, which a mesh corrects and tramming cannot; a bed further out is trammed, not corrected",
       "used": "the start piece stored-mesh: chosen only while the newest bed reading of the printer's board is a probe whose range is under this, else refused with the reason, and the start stays home"
     }
   }

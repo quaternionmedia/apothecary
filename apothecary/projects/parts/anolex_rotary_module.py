@@ -4,7 +4,7 @@ The figures here are the maker's manual's for the kit
 (``parts/anolex_rotary_module/manual.json`` says which page each is on): what the router's
 controller must be set to for it, how far its chuck and tailstock hold, and where the line
 it turns about stands. They were read from the manual and have not been checked at the
-machine; ``docs/bench-checklist.md`` has the checks. The firmware's settings write, the
+machine; ``governance/qm/project/bench-checklist.md`` has the checks. The firmware's settings write, the
 jog's bounds and the rotary toolpaths read them from here, so a figure checked and
 corrected is corrected once.
 """

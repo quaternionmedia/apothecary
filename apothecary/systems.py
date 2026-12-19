@@ -11,7 +11,7 @@ Each system is one entry here, and everything else reads it: the page
 registers its windows and its view from ``manifest()``, given to it as it is
 rendered (``static/systems.js``); the canvas ring has a cell for its view under
 Panels › Windows (``menu.py``); and the tests hold each widget's sections to its
-entry. docs/plans/focused-systems-2026-10-22.md is the plan these follow.
+entry. governance/qm/project/plans/focused-systems-2026-10-22.md is the plan these follow.
 """
 
 from __future__ import annotations

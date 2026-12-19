@@ -7,7 +7,7 @@ placed, ``example`` is the worked example, a job of emoji ornaments, ``nesting``
 the cut pieces on their sheets, ``drawing`` draws them there, and ``files`` writes a
 toolpath for each sheet.
 
-Nothing here starts anything: docs/plans/job-planner-2026-12-17.md has
+Nothing here starts anything: governance/qm/project/plans/job-planner-2026-12-17.md has
 the slices that do.
 """
 

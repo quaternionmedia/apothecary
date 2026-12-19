@@ -141,5 +141,5 @@ view draws the other kind's only where its preview was turned on by hand.
 
 - Following a running job along the path. A job's lines sent map to a segment
   (`Group.sent` says where each group starts), and the card does not use it yet.
-- A check that the path fits the machine's travel, which waits on the bench: `todo.md`.
+- A check that the path fits the machine's travel, which waits on the bench: `governance/qm/project/todo.md`.
 - Tool width. A cut is drawn as the tool's centre, a line, not the material it takes.

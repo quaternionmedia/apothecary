@@ -8,7 +8,7 @@ with the same reason. Walkthrough page 31 is what it writes.
 Runs against a server of its own with the simulated router on ``/dev/ttyFAKE3``, started
 in alarm and held to the homing proof as a real one is
 (``APOTHECARY_SIMULATED_ROUTER_UNPROVED``). A switch pressed by hand is the bench's
-(docs/bench-checklist.md, section I). Nothing here opens a real port.
+(governance/qm/project/bench-checklist.md, section I). Nothing here opens a real port.
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ def test_the_machine_says_what_it_needs_and_what_did_not_go(page: Page, url: str
         does_not_show=[
             "**A limit switch pressed.** The simulated router has no switch to press, so no "
             "home here is proved. Section I of "
-            "[docs/bench-checklist.md](../docs/bench-checklist.md) presses each.",
+            "[governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md) presses each.",
             "**What changes on every run.** Moments, the time an armed latch has left, the "
             "tool's position and the log are blanked in the pictures.",
         ],

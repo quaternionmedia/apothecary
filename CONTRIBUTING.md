@@ -102,7 +102,7 @@ head of the stack being pulled, merged onto its target's tip: `apothecary test a
 `apothecary preflight`. The head carries every level beneath it, so no level is tested
 alone ([the integrated-whole record](governance/qm/adr/DRAFT-review-the-integrated-whole.md),
 its second decision). A pull request on its own is its own head.
-[The integration checklist](docs/integration-checklist.md) is that run box by box, with
+[The integration checklist](governance/qm/project/integration-checklist.md) is that run box by box, with
 what it leaves to be done by hand and how the stack lands.
 
 **CI follows the same rule.**
@@ -257,7 +257,11 @@ ends a step names the next one.
 - A release: [walkthrough page 16](walkthrough/16-being-depended-on.md) says who pins
   this repository, what `apothecary release` checks, and the two acts that publish one,
   a merge to `main` and a tag.
-- A plan: `docs/plans/<topic>-<date>.md`, dated, listed under *Plans* in
-  [docs/README.md](docs/README.md). When its work is built it moves to that page's
-  *History*, and each decision of it that is still true is stated where it lives: a
-  guide in `docs/`, a governance record, or the code's own docstring.
+- A plan: `governance/qm/project/plans/<topic>-<date>.md`, on this project's branch of
+  the governance corpus, dated, listed under *Plans* in
+  [that folder's index](governance/qm/project/README.md). When its work is built it
+  moves to that page's *History*, and each decision of it that is still true is stated
+  where it lives: a guide in `docs/`, a governance record, or the code's own docstring.
+  What is open is [the list](governance/qm/project/todo.md) beside it. A plan, the
+  list, a checklist and a dated record of what a run found are changed there, by a
+  pull request to that branch, and this repository's pin follows.

@@ -166,7 +166,7 @@ A site that is up is watched while it prints. printer_1's Machine is opened agai
 4 Home: nothing more to do
     Watch a print › 4 Home (the tour): Arm control in printer_1's Machine, then press Home all. A restarted server forgets that the printer was homed.
 5 Square: nothing more to do
-    Watch a print › 5 Square (the tour): This stage heats nothing. Under Print from here, choose docs/validation/dry-run-square.gcode, then press ▶ Print. The head traces a square 10 mm over the bed. joe's window counts the job, and the Workspace says it is recording.
+    Watch a print › 5 Square (the tour): This stage heats nothing. Under Print from here, choose examples/gcode/dry-run-square.gcode, then press ▶ Print. The head traces a square 10 mm over the bed. joe's window counts the job, and the Workspace says it is recording.
 6 Print: footpedal named under makes in printer_1's Print window
     Watch a print › 6 Print (the tour): Choose a part under makes, press Slice, then ▶ Print. The Machine names each stage: homing, heating, first layer, printing, parked for the camera every 10 layers, done. The Print window's camera row sets the parking.
 7 Heard: footpedal's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does

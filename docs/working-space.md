@@ -4,7 +4,7 @@ The Workspace is a site as every kind of evidence has it: what is there, what st
 is in, how that is known, and what changed. What exists is a machine's polls, a
 printer's or a router's, and the frames its cameras keep with them. The plan it builds
 toward, its decisions and its open questions are
-[plans/working-space-view-2026-10-30.md](plans/working-space-view-2026-10-30.md).
+[plans/working-space-view-2026-10-30.md](../governance/qm/project/plans/working-space-view-2026-10-30.md).
 
 ## What is kept
 

@@ -1,7 +1,7 @@
 """One Machine per board, a step at a time, as the bench checklist goes on the Ender
-(docs/bench-checklist.md, A to E): printer_1's Machine opened from its ring and watched,
+(governance/qm/project/bench-checklist.md, A to E): printer_1's Machine opened from its ring and watched,
 a report asked in its one box, control armed, the bed heated and let cool, the head homed
-and jogged, docs/validation/dry-run-square.gcode printed from here to its end, control
+and jogged, examples/gcode/dry-run-square.gcode printed from here to its end, control
 disarmed and a jog refused; then the devkit's Machine opened in its place, and listened to.
 
 Each step first checks that the page is where the step before it leaves it, then acts as
@@ -36,7 +36,7 @@ from stepping import ROOT, chosen, where
 from viewer_ready import settled
 from windows import MACHINE
 
-DRY_RUN = ROOT / "docs" / "validation" / "dry-run-square.gcode"
+DRY_RUN = ROOT / "examples" / "gcode" / "dry-run-square.gcode"
 WITHIN_A_POLL = 10000  # the Machine polls every 2 s; a slow page gets a few
 
 

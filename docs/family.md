@@ -7,7 +7,7 @@ the coordinator, which is imported from `qm-hearth` and never copied.
 
 [Walkthrough page 22](../walkthrough/22-the-irl-hub.md) runs the hub, and [page
 23](../walkthrough/23-a-procedure.md) a procedure through it. [The
-plan](plans/irl-hub-2026-11-02.md) is what is built on it next.
+plan](../governance/qm/project/plans/irl-hub-2026-11-02.md) is what is built on it next.
 
 ## What it answers
 
@@ -348,8 +348,8 @@ hub, and sends to carlos directly.
 
 Carlos and joe answer `/family/identity` and `/family/events`. So a delivery to either
 is kept with the instance that took it, and `hearth check <its url>` judges each as it
-judges the hub. [The review](validation/2026-11-05-family-integrations.md) and [the
-family's first run](validation/2026-11-05-family-started.md) record the run before they
+judges the hub. [The review](../governance/qm/project/validation/2026-11-05-family-integrations.md) and [the
+family's first run](../governance/qm/project/validation/2026-11-05-family-started.md) record the run before they
 did.
 
 ## Not built

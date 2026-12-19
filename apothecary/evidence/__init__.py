@@ -8,7 +8,7 @@ them, one per source -- a printer's polls first (``printers``) -- and the view
 reads the log and nothing else (``view``), answering one document,
 ``apothecary.evidence``, that the page, the command line and carlos read.
 
-The plan is docs/plans/working-space-view-2026-10-30.md.
+The plan is governance/qm/project/plans/working-space-view-2026-10-30.md.
 """
 
 # An install point of the guard (apothecary/stays_local.py), before any module

@@ -1010,8 +1010,8 @@ uv run pytest tests/test_firmware_modules.py tests/test_rust_installer.py
 `tests/e2e/test_printer_ui.py`, `test_bench.py`, `test_one_machine.py` and
 `test_the_firmware_loop.py` (which writes [walkthrough
 05](../walkthrough/05-firmware.md)) hold the page. [The bench
-checklist](bench-checklist.md) is the seam against the real machines, with the dated
-[Ender bench record](validation/2026-09-20-ender-bench.md). The decision records are
+checklist](../governance/qm/project/bench-checklist.md) is the seam against the real machines, with the dated
+[Ender bench record](../governance/qm/project/validation/2026-09-20-ender-bench.md). The decision records are
 *Firmware toolchain seam*, *G-code printer seam* and *Personal data stays on the device,
 by construction*, drafts proposed for `governance/qm/adr/` in
 [qm#121](https://github.com/quaternionmedia/qm/pull/121).

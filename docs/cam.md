@@ -8,7 +8,7 @@ what made it, and measures where the simulated router's tool went against the de
 
 [Walkthrough page 20](../walkthrough/20-a-part-through-the-router.md) runs a part
 through the whole loop. [docs/cnc.md](cnc.md) is the router itself, and
-[docs/plans/subtractive-loop-2026-11-04.md](plans/subtractive-loop-2026-11-04.md) is
+[governance/qm/project/plans/subtractive-loop-2026-11-04.md](../governance/qm/project/plans/subtractive-loop-2026-11-04.md) is
 what is planned around it.
 
 ## What a part says
@@ -356,7 +356,7 @@ and `every`, a value for each parameter named.
 The ring's Cut › Tiles steps the columns and the rows.
 
 A piece larger than the table cut as several files is not this, and is not built:
-[the plan](plans/split-cuts-2026-12-13.md).
+[the plan](../governance/qm/project/plans/split-cuts-2026-12-13.md).
 
 ## Previewing it
 
@@ -370,13 +370,13 @@ with the router chosen or its Machine open.
   piece, as grooves ([planner.md](planner.md#the-hold)). A climb or conventional choice.
   A second tool. Arcs: a circle is written as its segments.
 - A piece larger than the router's table, split into files cut one after another:
-  [the plan](plans/split-cuts-2026-12-13.md). Tiles drawn in the world before Toolpath.
+  [the plan](../governance/qm/project/plans/split-cuts-2026-12-13.md). Tiles drawn in the world before Toolpath.
 - Three-axis surfacing, or any toolpath from a mesh. A toolpath here comes from a
   part's declared cuts only.
 - On the rotary: a ball-nose bit, a toolpath from a mesh, and a piece parted from its bar. A word on flat stock: the alphabet would cut one, and
   the badge's word is drawn in a font's outlines, which it is not. These are planned with
-  [chess on the rotary](plans/chess-on-the-rotary-2026-12-17.md).
+  [chess on the rotary](../governance/qm/project/plans/chess-on-the-rotary-2026-12-17.md).
 - The real machine. The toolpath has run on the simulated controller alone. Section I
-  of [docs/bench-checklist.md](bench-checklist.md) is the bench.
+  of [governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md) is the bench.
 - The scale a measured piece tells. It is said and recorded, never written to the
   controller's steps per millimetre.

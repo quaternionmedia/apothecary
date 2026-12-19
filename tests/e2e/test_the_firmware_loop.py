@@ -19,7 +19,7 @@ no arduino-cli anywhere, where the Rust module finds the devkit and listens to i
 itself, through the simulated serial engine (APOTHECARY_SIMULATED_DEVKIT).
 Nothing here opens a real port, builds for real or reaches the network;
 flashing the bench's own ESP32 is section H of the bench checklist
-(docs/bench-checklist.md).
+(governance/qm/project/bench-checklist.md).
 """
 
 from __future__ import annotations
@@ -145,7 +145,7 @@ def test_the_firmware_loop_goes_round_with_arduino_then_rust(page: Page, url: st
         ),
         does_not_show=[
             "**A real board.** The devkit is a simulation that says what esp32_blink "
-            "says. Section H of the bench checklist (docs/bench-checklist.md) flashes the "
+            "says. Section H of the bench checklist (governance/qm/project/bench-checklist.md) flashes the "
             "bench's own ESP32 and hears it.",
             "**A real build.** The scripted cargo writes a stand-in image. A real build is "
             "`apothecary firmware install --rust-esp32` and then the same Compile "

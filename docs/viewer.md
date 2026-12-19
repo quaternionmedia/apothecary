@@ -793,7 +793,7 @@ its group's windows and their verbs.
 |---|---|
 | Site | Site, Problems, Pinned, Jobs, SCAD, Workspace ([working-space.md](working-space.md)), Lighting (greyed on a site without a rig, [lighting.md](lighting.md)) and Layers |
 | Part | Selected, Motion, Badge, Characters and Set |
-| Pictures | Pictures, Models, Gather and Marks. Models is the Models window, then Ask and the reader's Colour and Material ([models-checklist.md](models-checklist.md)). Marks is the Marks window, then the reader's word on the mark chosen in it, Earlier, Later and Place ([pictures.md](pictures.md#the-marks-window)) |
+| Pictures | Pictures, Models, Gather and Marks. Models is the Models window, then Ask and the reader's Colour and Material ([models-checklist.md](../governance/qm/project/models-checklist.md)). Marks is the Marks window, then the reader's word on the mark chosen in it, Earlier, Later and Place ([pictures.md](pictures.md#the-marks-window)) |
 | Machine | Machine (the selected board's), Control pad, Loops, Bed, Rename, Tool and Switch. Tool is the Tool window, What follows, Rack with its verbs, Record, Tool view, Stage and Revert ([tool.md](tool.md#the-windows)). Switch is its window, Setups and a cell for each thing the machine in front switches, each with what it can be switched to ([switching.md](switching.md#on-the-page)). Control pad is the pad's ⧉ Pop out and ⇥ Put back. Loops is the Loops window, then its verbs ([control-loops.md](control-loops.md#the-loops-window)). Bed is Runs, Differences, Fixes and History, then Keep mount, Make these, Probe hot and Here ([bed-shims.md](bed-shims.md#in-the-page)). Loops and Bed act on the printer whose Machine is open |
 | Windows | World alone (as `~`), Reset layout, Part view, Machine view, Airgap view, Family view, Tour (the [tour](tour.md#the-ring)'s box, then its buttons) and Dock tour |
 | Tools | Bench, Settings, Deck, Docs and Instructions. Bench is Bench (to show it), Install, a cell per toolchain module, then the slicer, Compile, Upload, Raw flash, Cancel, Cores and Libraries. Deck is the Deck window, then the Stream Deck +'s knobs: On / off, Machine, Step, Here and Screen ([stream-deck.md](stream-deck.md)). Instructions is the Instructions window |
@@ -873,7 +873,7 @@ window see-through. The same again makes them solid.
 - Nothing of the world is reached through a stack maximised over the rest.
 - The slider in ⊞ Windows sets the opacity, and turns see-through on.
 - With a window above or below the world's, the world's labels, the measure's rods and
-  a drag's pan are sized by the layout's height ([todo.md](../todo.md)).
+  a drag's pan are sized by the layout's height ([governance/qm/project/todo.md](../governance/qm/project/todo.md)).
 
 **Opening a window.** Every stack but the world's wears a **+** beside its ☐. It lists
 every window by its group: Site, Part, Pictures, Machine, Tools, Family, Airgap. A
@@ -950,7 +950,7 @@ The window manager can also move a window just opened, by the ring, a stage of t
 or ⊞ Windows, that its column can give less than 200 pixels while it holds more
 (`moveOpened` in `panels.js`). This page does not turn that on: opening a Machine moved
 its Print window beside the world, which took the room the armed pad opens in
-([the plan](plans/reactive-windows-2026-12-12.md#decided)).
+([the plan](../governance/qm/project/plans/reactive-windows-2026-12-12.md#decided)).
 
 **What is remembered is what a person left.** A stack is remembered at its own size,
 without what it had borrowed or given for the moment, and a held stack at the size it is
@@ -1271,7 +1271,7 @@ window is open again after a reload, where it was ([walkthrough
 ### Journeys
 
 A journey is a path through the windows, a stage at a time (`apothecary/journeys.py`;
-the plan is [journeys-2026-11-11.md](plans/journeys-2026-11-11.md)). The
+the plan is [journeys-2026-11-11.md](../governance/qm/project/plans/journeys-2026-11-11.md)). The
 [Tour box](tour.md) is where a journey is chosen and stepped, and **Tour** in
 the header opens it. ⚒ Make pressed on a journey of another site moves the box on. Choosing a journey lays out its view, where it can be now, and
 enters the journey at its first stage.

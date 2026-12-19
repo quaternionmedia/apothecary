@@ -100,4 +100,4 @@ OpenSCAD runs are queued. `APOTHECARY_OPENSCAD_RUNS` run at once: two by default
 one on a machine with a single core. A render or a check waiting its turn says it is
 queued, and how far back. A newer request from the same page for the same part cancels
 the older one's run. The timing behind two is in
-[validation/2026-10-12-openscad-runs-at-once.md](validation/2026-10-12-openscad-runs-at-once.md).
+[validation/2026-10-12-openscad-runs-at-once.md](../governance/qm/project/validation/2026-10-12-openscad-runs-at-once.md).

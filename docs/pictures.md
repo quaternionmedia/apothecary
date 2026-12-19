@@ -229,7 +229,7 @@ each says so when what it reaches is not there:
 | Flag | Sends | To |
 |---|---|---|
 | `--send` | The whiteboard's words in reading order, a line a note, as one transcript | looksatwords on this machine, at `APOTHECARY_LOOKSATWORDS` or its own port (`LOOKSATWORDS` in `apothecary/finders/words.py`), which says what the words are about |
-| `--ask --among WORD...` | The region of each note nobody has typed | qmcp ([the models checklist](models-checklist.md)), which says which of the given words it holds; its answer is kept beside a person's words and never over them |
+| `--ask --among WORD...` | The region of each note nobody has typed | qmcp ([the models checklist](../governance/qm/project/models-checklist.md)), which says which of the given words it holds; its answer is kept beside a person's words and never over them |
 
 qmcp's vision contract answers a label among words it is given, so a note is not read
 freely: the words it may be are named.
@@ -380,4 +380,4 @@ Nothing picture-shaped is stored in the browser, its HTTP cache included.
 
 `apothecary photo --help`, and `--help` on each, says the rest. What the gathering's and
 the finder's thresholds were measured at is in
-[validation/2026-08-28-gathering-thresholds.md](validation/2026-08-28-gathering-thresholds.md).
+[validation/2026-08-28-gathering-thresholds.md](../governance/qm/project/validation/2026-08-28-gathering-thresholds.md).

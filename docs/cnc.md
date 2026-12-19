@@ -493,7 +493,7 @@ Machine against it.
 - **The rotary, at the machine.** Every figure of the kit is its manual's, and nothing of
   it has turned the real rotary: the steps per degree, the direction +A turns, the axis's
   height and where the chuck stands are checked in [the bench
-  checklist](bench-checklist.md#the-rotary-axis).
+  checklist](../governance/qm/project/bench-checklist.md#the-rotary-axis).
 - **The rotary in the world.** The rotary is drawn on the table where it is bolted, and rides
   Y with it. Its chuck does not turn with A: a machine's pieces move by translation only
   (`moveKinematic`), and a piece that turns needs an axis and a pivot in the part's
@@ -516,13 +516,13 @@ Machine against it.
   with no USB serial number. So its pin is kept under the bridge's make,
   `usb:1a86:7523`, and follows it from port to port. What `$I` and `$$` hold, whether
   opening the port resets it and which way it homes are confirmed in section I of [the
-  bench checklist](bench-checklist.md#i-the-router-the-anolex-4060-evo-ultra-2). The
+  bench checklist](../governance/qm/project/bench-checklist.md#i-the-router-the-anolex-4060-evo-ultra-2). The
   first replies are kept as the Ender's are
-  (`docs/validation/2026-09-20-ender-bench.md`).
+  (`governance/qm/project/validation/2026-09-20-ender-bench.md`).
 - **Single-axis homing on the real controller.** `$HX`, `$HY` and `$HZ` are Grbl 1.1's.
   The allowlist takes them, the pad sends them, and the simulated router homes only the
   axis named. Whether this Grbl_ESP32 build takes them is confirmed in section I of [the
-  bench checklist](bench-checklist.md#i-the-router-the-anolex-4060-evo-ultra-2).
+  bench checklist](../governance/qm/project/bench-checklist.md#i-the-router-the-anolex-4060-evo-ultra-2).
 - **A toolpath from geometry.** The toolpath is written from the cuts a part declares
   ([docs/cam.md](cam.md)), not from a mesh. A file a CAM post wrote (Easel, Carbide
   Create, Fusion) is kept and streamed as it is.

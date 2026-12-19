@@ -1251,7 +1251,7 @@ _BEFORE_WINDOWS = ("site", "part", "pictures", "machine")
 _RINGS = {
     "site": ("site", "problems", "pinned", "jobs", "scad", "working", "lighting", "layers"),
     # Models before Gather, so Models keeps its address when Gather goes
-    # (docs/plans/ui-coordination-2026-10-31.md).
+    # (governance/qm/project/plans/ui-coordination-2026-10-31.md).
     # Marks last, so Models and Gather keep their addresses.
     "pictures": ("pictures", "models", "gather", "marks"),
 }

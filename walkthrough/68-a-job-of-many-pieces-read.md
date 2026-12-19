@@ -8,7 +8,7 @@ A job makes one part. A **plan** is one job of many pieces of several parts, wor
 before anything is made ([docs/planner.md](../docs/planner.md)). This page reads a plan:
 what its pieces are as their parts answer for them, what they need, and what is wrong
 before anything is placed. It then lays the cut pieces on their sheets and writes a
-toolpath for each sheet. Nothing is started here. [The plan](../docs/plans/job-planner-2026-12-17.md) has the
+toolpath for each sheet. Nothing is started here. [The plan](../governance/qm/project/plans/job-planner-2026-12-17.md) has the
 slices that do.
 
 ## The ornament job
@@ -295,7 +295,7 @@ another hold than the plan's.
 ## What this does not show
 
 The files grouped by end mill and setup, and printed pieces on their plates: each is a
-slice of [the plan](../docs/plans/job-planner-2026-12-17.md) not built. A piece made
+slice of [the plan](../governance/qm/project/plans/job-planner-2026-12-17.md) not built. A piece made
 either way is not yet given to one machine, and is not placed on a sheet. A machine is
 named on the plan by its size, and a site's own machines are not read. A file is not
 fitted to a router's own end mill or its measured allowance, and none has been cut.

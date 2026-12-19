@@ -1,5 +1,5 @@
 # The Rust workspace: two stubs that build and do nothing yet. See
-# docs/plans/rust-2026-10-08.md ("Planned and stubbed only"). CI checks that both
+# governance/qm/project/plans/rust-2026-10-08.md ("Planned and stubbed only"). CI checks that both
 # compile (.github/workflows/rust.yml); the Python suites do not run them, and the
 # wheel carries neither.
 #

@@ -15,8 +15,9 @@ from apothecary.cli.main import cli
 from apothecary.cli.server import DEFAULT_PORT, PORT_ENV, free_port
 from apothecary.projects.parts.skeleton import ROOT
 
-# The pages a person reads to reach the server. Dated records (docs/validation/) and
-# plans (docs/plans/) say what was so on their day, at the address it had then.
+# The pages a person reads to reach the server. Dated records and plans, in the
+# governance corpus (governance/qm/project/), say what was so on their day, at the
+# address it had then.
 PAGES = (
     [ROOT / name for name in ("README.md", "AGENTS.md", "CONTRIBUTING.md")]
     + sorted((ROOT / "walkthrough").glob("*.md"))

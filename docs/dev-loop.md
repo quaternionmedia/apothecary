@@ -91,7 +91,7 @@ lines (`not run: unchanged since green at` a time). `--even-unchanged` runs them
 
 **The gate is `test all`** on the head of the stack being pulled, which carries every
 level beneath it ([CONTRIBUTING.md](../CONTRIBUTING.md#the-loop),
-[the integration checklist](integration-checklist.md)).
+[the integration checklist](../governance/qm/project/integration-checklist.md)).
 
 `test run`, `test changed` and `test group` run the unit part on one core fewer than
 the machine has. `--workers 1` runs it in one process. Every test has a time bound,
@@ -155,4 +155,4 @@ Then start `serve` again. A new package or a moved pin is read only as it starts
 ### A change, into main
 
 A change reaches `main` as a pull request, or as a stack of them pulled from its head.
-[The integration checklist](integration-checklist.md) is the path, box by box.
+[The integration checklist](../governance/qm/project/integration-checklist.md) is the path, box by box.

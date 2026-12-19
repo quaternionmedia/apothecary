@@ -108,6 +108,6 @@ runs the file to its end there too.
 ## What is not here
 
 - The cut. Nothing has turned the real rotary: [the bench
-  checklist](../docs/bench-checklist.md#the-rotary-axis).
+  checklist](../governance/qm/project/bench-checklist.md#the-rotary-axis).
 - The other pieces, more than one pawn on a bar, and a plan that counts bars:
-  [the plan](../docs/plans/chess-on-the-rotary-2026-12-17.md).
+  [the plan](../governance/qm/project/plans/chess-on-the-rotary-2026-12-17.md).

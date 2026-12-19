@@ -3,6 +3,7 @@
 import html
 import json
 import re
+from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
 
 import pytest
@@ -162,19 +163,52 @@ def test_the_root_docs_name_only_files_that_exist():
     assert not missing, "\n".join(missing)
 
 
-def test_the_docs_index_links_every_guide_plan_and_record():
-    """docs/README.md is where a reader finds the walkthrough's pages, the guides, the
-    plans and the validation records; one written and not indexed is a page nobody
-    reaches from it."""
-    index = (ROOT / "docs" / "README.md").read_text(encoding="utf-8")
+def _not_indexed(folder: Path, under: tuple, also: tuple = ()) -> list:
+    """The pages of ``folder``, and of each folder of ``under`` in it, that its README
+    does not link."""
+    index = (folder / "README.md").read_text(encoding="utf-8")
     linked = {href.split("#", 1)[0] for _, href in docs_site.LINK.findall(index)}
     pages = sorted(
-        str(page.relative_to(ROOT / "docs"))
-        for folder in ("", "plans", "validation")
-        for page in (ROOT / "docs" / folder).glob("*.md")
+        str(page.relative_to(folder))
+        for part in ("", *under)
+        for page in (folder / part).glob("*.md")
         if page.name != "README.md"
-    ) + [f"../walkthrough/{name}" for name, _ in docs_site.walkthrough_pages()]
-    assert pages and not [page for page in pages if page not in linked]
+    ) + list(also)
+    assert pages
+    return [page for page in pages if page not in linked]
+
+
+def test_the_docs_index_links_every_guide_and_walkthrough_page():
+    """docs/README.md is where a reader finds the walkthrough's pages and the guides; one
+    written and not indexed is a page nobody reaches from it."""
+    walkthrough = tuple(f"../walkthrough/{name}" for name, _ in docs_site.walkthrough_pages())
+    assert _not_indexed(ROOT / "docs", (), walkthrough) == []
+    assert not (ROOT / "docs" / "plans").exists() and not (ROOT / "docs" / "validation").exists()
+
+
+def test_the_project_s_index_links_every_plan_record_and_checklist():
+    """What is planned and what was found are the project's, on its branch of the
+    governance corpus: governance/qm/project/README.md is where a reader finds the
+    roadmap, the list, the checklists, the plans and the dated records, and one written
+    and not indexed is a page nobody reaches from it."""
+    project = ROOT / "governance" / "qm" / "project"
+    if not (ROOT / "governance" / "qm" / "README.md").exists():
+        pytest.skip("the governance submodule is not checked out: git submodule update --init")
+    assert _not_indexed(project, ("plans", "validation")) == []
+
+
+def test_a_link_into_the_governance_corpus_goes_to_its_repository_at_the_pin():
+    """governance/qm is a repository of its own, pinned here: a page of it is not a file
+    of this repository's on the forge, so a link to a plan or a checklist goes to the
+    corpus's repository, at the commit this checkout pins."""
+    there = docs_site.in_the_repository("governance/qm/project/todo.md")
+    assert there.startswith(f"{docs_site.CORPUS}/blob/") and there.endswith("/project/todo.md")
+    assert there.split("/")[-3] == docs_site.corpus_commit()
+    assert docs_site.in_the_repository("CONTRIBUTING.md") == (
+        f"{docs_site.REPOSITORY}/blob/main/CONTRIBUTING.md"
+    )
+    page = TestClient(app).get("/docs/README.md").text
+    assert f'href="{docs_site.CORPUS}/blob/{docs_site.corpus_commit()}/project/README.md"' in page
 
 
 def _walkthrough_table() -> list:
@@ -266,8 +300,8 @@ def test_docs_routes_serve_pages_and_files_and_refuse_the_rest(tmp_path, monkeyp
     assert r.status_code == 200 and "Apothecary" in r.text and 'href="/openapi.json"' in r.text
     r = c.get("/docs/firmware.md")
     assert 'id="control-behind-a-latch"' in r.text
-    r = c.get("/docs/validation/dry-run-square.gcode")
-    assert r.status_code == 200 and r.headers["content-type"].startswith("text/plain")
+    r = c.get("/walkthrough/screenshots/31-01-in-alarm-needs-you-says-what-clears-it.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
     assert c.get("/docs/../pyproject.toml").status_code in (404, 422)
     assert c.get("/docs/no-such-page.md").status_code == 404
     assert c.get("/walkthrough/07-a-part.md").status_code == 200
@@ -394,7 +428,6 @@ CAUTIONED = (
     "docs/cnc.md",
     "docs/control-loops.md",
     "docs/bed-shims.md",
-    "docs/bench-checklist.md",
     "walkthrough/00-getting-started.md",
 )
 

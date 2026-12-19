@@ -2,7 +2,7 @@
  *
  * The registry is apothecary/systems.py, given to the page as it is rendered; this
  * module is the one place the page turns an entry into windows
- * (docs/plans/focused-systems-2026-10-22.md). For each system it defines the view,
+ * (governance/qm/project/plans/focused-systems-2026-10-22.md). For each system it defines the view,
  * and makes each section a window of its own -- `<system>-<section>`, grouped under
  * the system, beside the main window, closed until asked for. The widget that fills
  * a system's windows is mounted the first time any of them is shown, given the main

@@ -8,7 +8,7 @@ finder reads what each closed stroke encloses, where the `plain` finder gathers 
 pixels into blobs ([docs/pictures.md](../docs/pictures.md#finders)). Its pieces are the
 ones [page 01](01-photographs-into-pieces.md) makes from a photograph. The page makes,
 adjusts, slices and prints them as on [page 03](03-a-picture-to-a-print.md). [The
-plan](../docs/plans/whiteboard-loop-2026-11-09.md) says which steps of the path are not
+plan](../governance/qm/project/plans/whiteboard-loop-2026-11-09.md) says which steps of the path are not
 built.
 
 ## The drawing

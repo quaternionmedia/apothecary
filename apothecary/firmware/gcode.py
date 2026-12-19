@@ -1837,7 +1837,7 @@ JOB_ALLOWS = re.compile(r"^(M104|M140|M106|M107|M108)\b")
 # --- heater loops: the gains a board holds, its autotune, and saving -----------------------
 #
 # What is established in this tree: M503 is report-only and answers with the board's
-# settings as G-code lines, M301 and M304 among them (docs/bench-checklist.md keeps them
+# settings as G-code lines, M301 and M304 among them (governance/qm/project/bench-checklist.md keeps them
 # from it), as it prints a mesh as `G29 W` lines; M500 saves settings to the board's
 # memory (PRINT_REFUSED). What is ASSUMED, from Marlin's documentation as recalled and not
 # from its source or a board, and to be confirmed at the bench by keeping the lines a real

@@ -4,7 +4,7 @@ A journey's windows are laid out together as a view, as each focused system's wi
 are (systems.py). static/systems.js defines the views on the page from this registry.
 The tour lays a journey's view out when it goes to one of the journey's stages. ⚙ View
 and the ring's Panels › Windows list only the systems' views, so a journey is chosen in
-one place. docs/plans/journeys-2026-11-11.md plans the journeys.
+one place. governance/qm/project/plans/journeys-2026-11-11.md plans the journeys.
 
 A view is written as a system's is, in systems.py's ``Layout``: window ids, a ``stack``
 of tabs, and a ``row`` or ``column`` of stacks. The world's window is
@@ -922,7 +922,7 @@ WATCH = Journey(
         Step(
             "square",
             "Square",
-            "This stage heats nothing. Under Print from here, choose docs/validation/dry-run-"
+            "This stage heats nothing. Under Print from here, choose examples/gcode/dry-run-"
             "square.gcode, then press ▶ Print. The head traces a square 10 mm over the bed. joe's"
             " window counts the job, and the Workspace says it is recording.",
             forward=("machine-print", "jobs"),

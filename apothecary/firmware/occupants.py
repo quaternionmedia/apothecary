@@ -4,7 +4,7 @@ A port's name is the socket's turn in a queue, not the board (``devices``: a rec
 counts only for the board the port list finds on its port). What is kept of a board
 is kept under the board's own key and read for the board on the port now, so it
 follows the board from port to port and never reaches another board. A bed reading
-is the first record kept this way (docs/plans/machine-identity-2026-11-07.md).
+is the first record kept this way (governance/qm/project/plans/machine-identity-2026-11-07.md).
 
 ``on_port(port)`` is the board a port holds: its key, the kind of machine it drives
 and its firmware, from the record ``FirmwareState.cached_device`` has read against

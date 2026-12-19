@@ -43,7 +43,7 @@ Key 5 is down and not yet let go. Its picture is outlined for as long as it is h
 
 ## What this page does not show
 
-- **A real deck.** What only a deck shows is section J of the bench checklist (docs/bench-checklist.md): its screen, its knobs' feel, the udev rule.
+- **A real deck.** What only a deck shows is section J of the bench checklist (governance/qm/project/bench-checklist.md): its screen, its knobs' feel, the udev rule.
 - **The knobs jogging a machine.** That is the controller (docs/stream-deck.md).
 
 Run it yourself:

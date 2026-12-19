@@ -128,7 +128,7 @@ def test_the_working_space_from_each_of_its_doors(page, url, walkthrough):
         does_not_show=[
             "**A real camera or a real printer.** The bench's three cameras, at the bed, "
             "the head and the room, and where each stands are the working-space plan's "
-            "slice 1 (docs/plans/working-space-view-2026-10-30.md). The frames here are "
+            "slice 1 (governance/qm/project/plans/working-space-view-2026-10-30.md). The frames here are "
             "the fake cameras' test picture, blanked because it moves.",
             "**A print going by.** The progress is held still, so the frames kept at "
             "every 5 % of a job and at each change of its state are not shown. This page "
@@ -752,9 +752,9 @@ def test_a_quiet_board_and_a_router_s_pins_as_the_site_reads_them(page, url, wal
         ),
         does_not_show=[
             "**A board going quiet at the bench.** The simulated printer answers every poll. "
-            "A board unplugged is the bench's ([docs/bench-checklist.md](../docs/bench-checklist.md)).",
+            "A board unplugged is the bench's ([governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md)).",
             "**A switch held.** The pins a real router reports are its switches and its "
-            "probe. Section I of [docs/bench-checklist.md](../docs/bench-checklist.md) "
+            "probe. Section I of [governance/qm/project/bench-checklist.md](../governance/qm/project/bench-checklist.md) "
             "presses each.",
             "**What changes on every run.** The moments and a temperature to its tenth are "
             "blanked in the pictures and left out of the words.",

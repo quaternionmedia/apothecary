@@ -246,7 +246,7 @@ def test_layout_endpoint_with_no_overrides_matches_default():
 
 def test_layout_endpoint_detects_overlap():
     # Moved along the bench until it reaches the footpedal at its right end, and no
-    # further: the one violation docs/validation/2026-09-21-local-integration.md's
+    # further: the one violation governance/qm/project/validation/2026-09-21-local-integration.md's
     # rail-and-Site checklist asks a person to see.
     response = client.post(
         "/sites/garage/layout",
