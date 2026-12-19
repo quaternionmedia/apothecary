@@ -10,7 +10,7 @@ how:
 | `joined` | the same badges held as one piece, by what `join` says |
 
 The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
-two), `ring` (two words round a round plate), `wreath` (an emoji round a word, eight
+two), `ring` (two words round a round plate, its edge rounded), `wreath` (an emoji round a word, eight
 times), `wreaths` (a row of four wreaths, a word each), and the four joins.
 
 ## A grid of cells
@@ -85,6 +85,19 @@ side. A rounded or domed plate is drawn in steps from the bottom up, fine enough
 smooth (`Plate.steps`). On a domed top the marks are cut from above it down to their
 depth under the flat top, so they are deeper in the middle by as much as the dome
 rises.
+
+## The edge on the router
+
+A rounded or domed edge is cut on round plates, from the stock's top, step by step,
+shallow first: each step's band outside it cut down to its height, round after round of
+the tool. `edge_cut` `stairs` uses the flat end mill fitted and leaves stairs of
+`edge_step`; `ball` writes the file for a ball-nose bit of `tool`'s width, in steps half
+as high, its round end smoothing what is between them. The router's record of what is
+fitted knows a tool's width and not its end, so a ball-nose file is not checked against
+a flat end mill fitted. A domed plate is cut from stock as thick as its top, and its
+marks end under the flat top. A rounded rectangle's edge is refused in words: print it,
+or cut it square. A dome cleared with a small bit is long: a row of four domed wreaths
+with a 1 mm bit is hours of cutting, which the toolpath says.
 
 ## Engraved or raised
 

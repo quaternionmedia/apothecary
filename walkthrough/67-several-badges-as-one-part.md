@@ -21,7 +21,7 @@ preset:
     plate | {'made': 'plate'} | 160 by 50 by 4
     batch | {'made': 'batch'} | 98 by 30 by 3
     grid | {'made': 'batch', 'columns': 4, 'rows': 2, 'emoji': '⭐🌙'} | 132 by 64 by 3
-    ring | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': 'LOVE HOME', 'centre_size': 12} | 100 by 100 by 4
+    ring | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': 'LOVE HOME', 'centre_size': 12, 'edge': 'rounded'} | 100 by 100 by 4
     wreath | {'made': 'plate', 'plate': 'round', 'width': 100, 'lay': 'ring', 'words': '⭐ WISH', 'ring_of': 'word', 'ring_count': 8, 'ring_size': 14, 'centre_size': 12} | 100 by 100 by 4
     wreaths | {'made': 'plates', 'plate': 'round', 'width': 80, 'columns': 4, 'rows': 1, 'words': '⭐🌙', 'ring_count': 6, 'ring_size': 9, 'centre_size': 10, 'centres': 'ONE, TWO, THREE, FOUR', 'gap': 6, 'tool': 1} | 338 by 80 by 4
     tabs | {'made': 'joined', 'join': 'tabs'} | 98 by 30 by 3
@@ -147,7 +147,7 @@ says so. On one plate, `words` makes the marks from two words: the second word i
 middle, and round it the first word's letters, one mark each. `ring_of` `word` puts the
 first word round whole, `ring_count` times. A word, an emoji or several emoji is a
 word here. The preset `ring` is the example, LOVE round HOME on a round plate 100 mm
-across, HOME 12 mm high:
+across, HOME 12 mm high, its edge rounded over:
 
     >>> ring = DEFAULT.preset("ring")
     >>> ring["words"], ring["lay"]
@@ -204,6 +204,17 @@ stands, then each plate round:
     >>> cuts = DEFAULT.cuts(DEFAULT.preset("wreaths"))
     >>> cuts.stock.x, cuts.stock.y
     (354.0, 96.0)
+
+## Its edge
+
+`edge` rounds one plate's top edge over, or domes its top, `edge_size` mm. The router
+cuts it from the stock's top in stairs with the flat end mill (`edge_cut` `stairs`,
+each `edge_step` high), or in passes half as high with a ball-nose bit (`ball`). A
+dome's stock is as thick as its top:
+
+    >>> domed = DEFAULT.cuts({**DEFAULT.preset("ring"), "edge": "domed", "edge_size": 2, "tool": 1})
+    >>> domed.stock.thickness, domed.tool.label
+    (6.0, '1 mm two-flute end mill')
 
 ## As a site
 

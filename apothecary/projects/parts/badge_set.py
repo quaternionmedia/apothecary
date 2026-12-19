@@ -211,6 +211,17 @@ class Params(BaseModel):
         description="A rounded edge's radius, or a dome's height in the middle",
         json_schema_extra=MM,
     )  # fmt: skip
+    edge_cut: Literal["stairs", "ball"] = Field(
+        "stairs",
+        description="How the router cuts a rounded or domed edge: in stairs with the flat "
+        "end mill fitted, or in fine passes with a ball-nose bit of `tool`'s width",
+    )
+    edge_step: float = Field(
+        0.25, ge=0.05, le=2,
+        description="How high each stair of a rounded or domed edge is on the router: a "
+        "ball-nose's passes are half as high",
+        json_schema_extra=MM,
+    )  # fmt: skip
     marks_are: Literal["engraved", "raised"] = Field(
         "engraved",
         description="One plate's marks cut into it, or standing up from it in relief, "
@@ -595,7 +606,7 @@ PRESETS: Dict[str, Preset] = {
     "ring": Preset(
         params={
             "made": "plate", "plate": "round", "width": 100, "lay": "ring",
-            "words": "LOVE HOME", "centre_size": 12,
+            "words": "LOVE HOME", "centre_size": 12, "edge": "rounded",
         },  # fmt: skip
         description="two words on one round plate: the first's letters round a ring, the "
         "second in the middle",
@@ -726,7 +737,7 @@ class BadgeSetPart(BasePart):
         if p.made == "plate" and p.words.strip():
             said.update(("ring_of", "ring_count", "ring_size", "centre_size"))
         if p.made in ("plate", "plates") and p.edge != "square":
-            said.add("edge_size")
+            said.update(("edge_size", "edge_cut", "edge_step"))
         if p.made == "joined":
             said.update(OF_JOIN[p.join])
         return said
@@ -870,7 +881,16 @@ class BadgeSetPart(BasePart):
         from apothecary.cam.models import Cuts, Disc, Feeds, Groove, Hole, Stock, Tool
 
         p = Params(**(params or {}))
-        tool = Tool(diameter=p.tool, label=f"{p.tool:g} mm two-flute end mill")
+        ball = p.edge != "square" and p.edge_cut == "ball" and p.made in ("plate", "plates")
+        tool = Tool(
+            diameter=p.tool,
+            label=f"{p.tool:g} mm ball-nose end mill" if ball else f"{p.tool:g} mm two-flute end mill",
+        )
+        if p.made in ("plate", "plates") and p.edge != "square" and p.plate != "round":
+            raise Refused(
+                f"a {p.edge} edge is cut on round plates: plate round, or a square edge on "
+                "the router and this one printed"
+            )
         if p.made == "plate" and p.marks_are == "raised":
             raise Refused(
                 "raised marks are printed, not cut: the router would clear the plate round "
@@ -897,7 +917,8 @@ class BadgeSetPart(BasePart):
 
         if isinstance(made, Badge):
             plate = made.plate
-            thickness = plate.thickness
+            # A domed plate is cut from stock as thick as its top.
+            thickness = plate.top
             cx, cy = m + plate.width / 2, m + plate.height / 2
             through = thickness - p.skin if p.skin else thickness + 0.5
             for i, mark in enumerate(made.marks):
@@ -928,6 +949,11 @@ class BadgeSetPart(BasePart):
                     }  # fmt: skip
                     r = mark.size / 2
                     operations += _stood(own(f"mark {i + 1}", fields), (r, r), mark.turn, to)
+            # Engraved under a dome, each mark ends under the flat top, as it is printed.
+            rise = plate.top - plate.thickness
+            if rise:
+                operations = [op.model_copy(update={"depth": round(op.depth + rise, 3)}) for op in operations]
+            operations += _edge_passes(plate, (cx, cy), p, ball)
             if plate.hang_hole:
                 if plate.hang_hole < p.tool - 1e-6:
                     raise Refused(
@@ -945,7 +971,10 @@ class BadgeSetPart(BasePart):
                 operations += _round_a_free_edge(plate.outline(), p.tool, through, (cx, cy))
             wide, deep = plate.width, plate.height
         else:
-            thick = sorted({s.badge.plate.thickness for s in made.badges})
+            # A batch of plates is cut from stock as thick as their tops, a dome's too.
+            thick = sorted(
+                {s.badge.plate.top if p.made == "plates" else s.badge.plate.thickness for s in made.badges}
+            )
             if len(thick) != 1:
                 raise Refused(
                     f"badges {' and '.join(f'{t:g}' for t in thick)} mm thick are not cut "
@@ -1049,6 +1078,33 @@ class BadgeSetPart(BasePart):
             operations=operations,
             step_down=min(2.0, p.tool / 2),
         )
+
+
+def _edge_passes(plate, centre: Tuple[float, float], p: "Params", ball: bool) -> list:
+    """A round plate's rounded or domed edge, cut from its stock's top: for each step of
+    the plate's edge (Plate.steps), the band of stock outside that step's height is cut
+    down to it, round after round of the tool outward to the step below. The flat end
+    mill leaves stairs of `edge_step`; a ball-nose takes steps half as high, its round
+    end smoothing what is between them. None for a square edge."""
+    from apothecary.cam.models import Disc
+
+    if plate.edge == "square":
+        return []
+    high = p.edge_step / (2 if ball else 1)
+    count = max(2, math.ceil(plate.edge_size / high))
+    steps = [s for s in plate.steps(count) if s[2] or s[0] == 0]
+    radius = plate.width / 2
+    reach = 0.8 * p.tool
+    found = []
+    for (_low, top, inset), (_, _, inner) in zip(steps, steps[1:], strict=False):
+        depth = round(plate.top - top, 3)
+        if depth <= 0:
+            continue
+        ring = radius - inner
+        while ring < radius - inset + reach / 2:
+            found.append(Disc(x=centre[0], y=centre[1], diameter=round(2 * ring, 3), depth=depth))
+            ring += reach
+    return sorted(found, key=lambda d: d.depth)
 
 
 class Refused(ValueError):

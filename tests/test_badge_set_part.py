@@ -196,7 +196,7 @@ def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     # Every field of the set is shown for some way of making it.
     seen = set().union(*shown.values()) | {"columns"}
     assert "ring_count" in applying(DEFAULT, {**DEFAULT.preset("ring"), "ring_of": "word"})
-    assert seen | {"edge_size"} == set(Params.model_fields)
+    assert seen | {"edge_size", "edge_cut", "edge_step"} == set(Params.model_fields)
     assert "edge_size" in applying(DEFAULT, {"made": "plate", "edge": "domed"})
     ring = set(applying(DEFAULT, DEFAULT.preset("ring")))
     assert {"words", "ring_of", "ring_size", "centre_size", "ring_radius", "ring_start"} <= ring
@@ -682,3 +682,31 @@ def test_a_plate_s_edge_is_square_rounded_or_domed_and_its_marks_follow_its_top(
         assert DEFAULT.get_bounds({**wreaths, "edge": edge}).max_point.z == high
     scad = geometry_scad(DEFAULT, DEFAULT.validate_overrides({**DEFAULT.preset("ring"), "edge": "rounded"}))
     assert "its edge rounded 1.5, in steps" in scad and "offset(delta = -" in scad
+
+
+
+def test_the_router_cuts_a_rounded_or_domed_edge_in_stairs_or_with_a_ball_nose():
+    """A round plate's edge is cut from the stock's top, step by step, shallow first: in
+    stairs of `edge_step` with the flat end mill, or twice as many with a ball-nose. A
+    dome's stock is as thick as its top, and its marks end under the flat top. A
+    rounded rectangle's edge is refused in words."""
+    ring = {**DEFAULT.preset("ring"), "tool": 1, "edge_size": 2}
+    flat = DEFAULT.cuts({**ring, "edge": "rounded"})
+    passes = [op for op in flat.operations if isinstance(op, Disc) and op.diameter < 100]
+    depths = [d.depth for d in passes]
+    assert depths == sorted(depths) and depths[0] == 0.25 and max(depths) <= 2
+    assert all(98 - 4 <= d.diameter <= 100 for d in passes)
+    assert flat.tool.label == "1 mm two-flute end mill"
+    domed = DEFAULT.cuts({**ring, "edge": "domed"})
+    assert domed.stock.thickness == 6
+    square = DEFAULT.cuts({**ring, "edge": "square"})
+    under = [op.depth for op in domed.operations if isinstance(op, Groove)]
+    assert under and set(under) == {op.depth + 2 for op in square.operations if isinstance(op, Groove)}
+    ball = DEFAULT.cuts({**ring, "edge": "domed", "edge_cut": "ball"})
+    assert ball.tool.label == "1 mm ball-nose end mill"
+    count = lambda cuts: len([op for op in cuts.operations if isinstance(op, Disc)])  # noqa: E731
+    assert count(ball) > count(domed)
+    with pytest.raises(Refused, match="a rounded edge is cut on round plates"):
+        DEFAULT.cuts({**ring, "plate": "rounded", "edge": "rounded"})
+    wreaths = DEFAULT.cuts({**DEFAULT.preset("wreaths"), "edge": "domed"})
+    assert wreaths.stock.thickness == 4 + 1.5
