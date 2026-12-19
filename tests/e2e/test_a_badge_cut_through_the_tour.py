@@ -187,3 +187,61 @@ def test_cut_pressed_in_the_badge_window_goes_on_to_the_example_s_toolpath(page:
     assert page.evaluate(f"() => {VIEWER}.journey?.id") == "badge-cut"
     assert page.evaluate(f"() => {VIEWER}.siteName") == "garage"
     expect(page.locator(f"{BOX} .tour-pop-title")).to_have_text("a badge · 3. Toolpath")
+
+
+@pytest.mark.e2e
+def test_the_badge_s_cut_is_written_started_and_measured_by_the_stages_own_controls(
+    page: Page, simulated
+):
+    """The job run, not only walked: at Toolpath the file is written and names the plate to
+    measure; at Send the router is armed and the cut started, seen running, and cancelled,
+    being half an hour long; at Feedback the plate measured across is typed under measured
+    and kept, and the router keeps the tool's allowance from it."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    _at_compose(page, simulated)
+    for stage in ("save", "toolpath"):
+        _next(page)
+        _on(page, stage)
+    machine = windows.panel(page, "machine-print")
+    expect(machine).to_contain_text("badge_set", timeout=20000)
+    machine.locator("#print-slice").click()
+    expect(page.locator("#status")).to_contain_text("kept and chosen", timeout=STAGED_MS)
+    cut = machine.locator("#print-pick").input_value()
+    record = httpx.get(f"{simulated}/cam/cuts/{cut}", timeout=15.0).json()
+    assert [f["name"] for f in record["features"]] == ["plate"], record["features"]
+
+    _next(page)
+    _on(page, "see")
+    _next(page)
+    _on(page, "send")
+    _shown(page, "machine")
+    page.locator("#ctl").check()
+    expect(page.locator("#control")).to_be_visible(timeout=5000)
+    page.once("dialog", lambda d: d.accept())
+    machine.locator("#print-start").click()
+    progress = machine.locator("#print-progress")
+    expect(progress).to_contain_text("running", timeout=20000)
+    machine.locator("#print-cancel").click()  # pressed twice: the first press asks
+    expect(page.locator("#status")).to_contain_text("press again to abort the cut", timeout=5000)
+    machine.locator("#print-cancel").click()
+    expect(progress).to_contain_text("cancelled", timeout=20000)
+    _next(page)
+    _on(page, "watch")
+    _shown(page, "jobs")
+
+    _next(page)
+    _on(page, "feedback")
+    feedback = windows.panel(page, "part-feedback")
+    piece = feedback.locator("#feedback-piece")
+    expect(piece.locator("option:checked")).to_contain_text("cut on cnc_router", timeout=20000)
+    said = feedback.locator("#feedback-measure-said")
+    expect(said).to_have_text("of plate 54 mm designed", timeout=20000)
+    feedback.locator("#feedback-measure").fill("54.12")
+    feedback.locator("#feedback-keep").click()
+    expect(page.locator("#status")).to_contain_text("kept for cnc_router", timeout=20000)
+    kept = httpx.get(
+        f"{simulated}/cam/corrections", params={"site": "garage", "router": "cnc_router"}, timeout=15.0
+    ).json()
+    assert kept, kept
+    assert errors == [], errors

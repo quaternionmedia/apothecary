@@ -295,6 +295,15 @@ def simulated(base_url):
     env["APOTHECARY_ORCASLICER"] = str(write_fake_orcaslicer(folder / "their-orcaslicer"))
     env["FAKE_ORCA_LAYERS"], env["FAKE_ORCA_DWELL"] = "6", "20"
     url, proc = start_simulated(folder, env)
+    # The badges site's set kept drawn for the end mill the router starts with, as Keep
+    # here leaves it: Cut a part's badge is refused a toolpath drawn for another tool.
+    kept = httpx.put(
+        f"{url}/sites/badges/nodes/set/built",
+        json={"params": {"made": "plate", "plate": "round", "width": 54, "lay": "ring",
+                         "words": "⭐🌙 ONE", "ring_count": 6, "tool": 6}},
+        timeout=60.0,
+    )  # fmt: skip
+    assert kept.status_code == 200, kept.text
     yield {"url": url, "touched": Path(env["APOTHECARY_TEST_SERIAL_GUARD"])}
     stop(proc)
 
@@ -621,7 +630,7 @@ DID = {
         "badge_set's toolpath written for cnc_router, as Toolpath does",
     ],
     "compose": [
-        "apothecary opened, where Design a part, a badge stands (garage was open)",
+        "apothecary opened, where Design a part, a badge › Pick stands (garage was open)",
         "badge's editor opened, as Part › Edit does",
     ],
     "join": [

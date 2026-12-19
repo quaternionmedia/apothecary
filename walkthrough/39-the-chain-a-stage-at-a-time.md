@@ -9,7 +9,7 @@ opening, the notes under it and the list of what the page does not show
 are the test's fixed words. Editing the page by hand is editing the output
 of a program: the next run puts it back.
 
-The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A machine is set up as it is built, its numbers kept for it, and upgraded when it changes. Its end mill or its nozzle is changed. Design a part has two worked examples, shown inside it in the Tour box: a badge composed in a window, as a face, a word or an emoji, and a hose, two ends joined by an adapter the server derives between them. Each journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
+The [tour](34-the-tour.md) takes the page to every stage of every journey, in the order of the chain the page manages. A part is designed, then made on the printer or cut on the router. The router is calibrated by a piece it cut, measured by hand. The board a machine runs on is flashed. A deck's knobs move the machines. The site is brought up and watched. A print is watched by the family's members through a camera and a microphone at the printer. A photographed drawing is read into shapes, which stand up as parts to design. A printer's bed is levelled by shims computed from its readings. A machine is set up as it is built, its numbers kept for it, and upgraded when it changes. Its end mill or its nozzle is changed. Cut a part has a worked example, a badge composed in the badges site, saved, cut on the router and fed back. Design a part has two, shown inside it in the Tour box: a badge composed in a window, as a face, a word or an emoji, and a hose, two ends joined by an adapter the server derives between them. Each journey hands the next what it made, and the box names where a stage goes on. Under each journey is what the Tour box said the page did to stand on each stage, then what the page said of it. [docs/tour.md](../docs/tour.md) is the reference.
 
 **Runtime-bound.** It drives a real browser against `apothecary serve --simulated`, started as the reader starts it. The server has a simulated printer, router, devkit and Stream Deck, the scripted firmware tools, and a script that answers as OrcaSlicer's command line does. Every Python process of that server refuses a real serial port.
 
@@ -335,14 +335,37 @@ A controller that stopped answering is diagnosed. cnc_router is chosen, and Part
     Diagnose a board › 5 Fix (the tour): One failure left says its fix. Where none is left, what is wrong is nothing written for this board. apothecary circuit export writes the board, its readings and what they say as a graph for codecarto.
 ```
 
-## 17. Compose a badge: a face, a word or an emoji, in the Badge window
+## 17. Cut a part, a badge: one badge composed, saved, and its toolpath drawn on the table
+
+A badge is taken from its marks to its cabinet. The badges site opens on its set, and the set's editor opens at the numbers the set was kept with. Compose is the Badge window, with the Set window to choose a mark and Characters to choose an emoji. Save is the set's Variants, where its numbers are saved under a name. Then the garage opens, with the variants the tab drew. Toolpath is the router's Cut window, with badge_set under makes as it was drawn. See writes its toolpath and draws it on the table. Send is the Machine and Jobs, and Watch is Jobs and Status. Feedback is badge_set's cabinet, where New variant copies the saved variant and goes back to Compose. The picture is See. The tour arms nothing and starts nothing.
+
+![Cut a part, a badge: one badge composed, saved, and its toolpath drawn on the table](screenshots/39-17-cut-a-part-a-badge-one-badge-composed-saved-and-it.png)
+
+```
+1 Compose: badges opened, where Cut a part, a badge › Compose stands (garage was open); set's editor opened, as Part › Edit does; Cut a part, a badge entered, its windows laid out
+    Cut a part, a badge › 1 Compose (the tour): Choose a mark in the Set window and change it in the Badge window. Press ☺ to choose an emoji in Characters, or type the word. The plate is drawn once the controls rest.
+2 Save: set's SCAD opened in its window, as Part › SCAD does
+    Cut a part, a badge › 2 Save (the tour): Type the variant's name in the SCAD window and press Save there, or Ctrl+S. Its numbers are saved in git and listed in Variants, and what is cut of it is filed under it.
+3 Toolpath: garage opened, where Cut a part, a badge › Toolpath stands (badges was open); cnc_router's Machine opened; badge_set named under makes in cnc_router's Cut window; Cut a part, a badge entered, its windows laid out
+    Cut a part, a badge › 3 Toolpath (the tour): The router's Cut window has the badge under makes, as it was drawn. Set the stock, the depth and the tool, then press Toolpath.
+4 See: badge_set's toolpath written for cnc_router, as Toolpath does: badge_set-cnc_router.nc
+    Cut a part, a badge › 4 See (the tour): badge_set-cnc_router.nc's path is drawn on cnc_router and framed, all of it. The preview slider in cnc_router's Cut window steps through each pass. router_coupon, standing there, is not drawn while the path is.
+5 Send: nothing more to do
+    Cut a part, a badge › 5 Send (the tour): Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in Jobs.
+6 Watch: nothing more to do
+    Cut a part, a badge › 6 Watch (the tour): Jobs follows the job as it runs, and Status shows the router's state.
+7 Feedback: badge_set's cabinet in Part › Feedback, its newest kept file chosen, none printed or cut from here: a piece made from it elsewhere is filed under it, as Part › View › Feedback does
+    Cut a part, a badge › 7 Feedback (the tour): Type what you measured of the badge in Feedback and press Keep. New variant saves a copy of the variant under a new name and goes back to Compose.
+```
+
+## 18. Compose a badge: a face, a word or an emoji, in the Badge window
 
 A part is composed in a window of its own. The universe opens, where every part stands, and the badge's editor is opened as Part › Edit opens it. Pick is the Badge window, which holds the badge's three kinds, a face, an emoji and a word, and for a face six faces, each drawn after its emoji. Each is staged in the badge's editor and drawn. Shape is the badge's word and font, its face's size, or its emoji chosen in Characters, with its other numbers in Parameters. What is wrong with the badge as drawn is listed there and marked on the piece. Make is ⚒ Print or ⚒ Cut, which takes the badge drawn to the garage, where Print a part or Cut a part goes on. The picture is Pick. Choosing a kind is left to the reader.
 
-![Compose a badge: a face, a word or an emoji, in the Badge window](screenshots/39-17-compose-a-badge-a-face-a-word-or-an-emoji-in-the-b.png)
+![Compose a badge: a face, a word or an emoji, in the Badge window](screenshots/39-18-compose-a-badge-a-face-a-word-or-an-emoji-in-the-b.png)
 
 ```
-1 Pick: apothecary opened, where Design a part, a badge stands (garage was open); badge's editor opened, as Part › Edit does; Design a part, a badge entered, its windows laid out
+1 Pick: apothecary opened, where Design a part, a badge › Pick stands (garage was open); badge's editor opened, as Part › Edit does; Design a part, a badge entered, its windows laid out
     Design a part, a badge › 1 Pick (the tour): In the Badge window, choose a face, the word or an emoji. A face and the word are cells of the badge's ring, Part › View › Badge.
 2 Shape: nothing more to do
     Design a part, a badge › 2 Shape (the tour): Type the word and choose its font, set the face's size, or press ☺ to choose an emoji in Characters. Set depth and plate in Parameters. The badge is drawn once the controls rest. What is wrong with it is listed, and marked on the piece.
@@ -350,14 +373,14 @@ A part is composed in a window of its own. The universe opens, where every part 
     Design a part, a badge › 3 Make (the tour): At the foot of the Badge window, ⚒ Print takes the badge to the first printer that makes it, and ⚒ Cut takes a face or an emoji to the router. From there, Print a part or Cut a part goes on.
 ```
 
-## 18. Join a hose: two ends, each one part at its numbers, and the adapter between them
+## 19. Join a hose: two ends, each one part at its numbers, and the adapter between them
 
 A part can be made between two others. In the universe, where every part stands, the dust port is chosen and its editor opened. Its presets stand above its numbers in Parameters: a hose's end, a port, a tool's stub. Each is typed over with what calipers read. ⇄ Adapter in Selected keeps one end. At the other end's numbers it asks the server for the adapter between them. Adapter is the adapter's editor, which says each end's fit. Ready is whether the adapter can be printed, and ⚒ Make takes it on. The picture is Ends. Keeping an end and measuring the numbers are left to the reader.
 
-![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-18-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
+![Join a hose: two ends, each one part at its numbers, and the adapter between them](screenshots/39-19-join-a-hose-two-ends-each-one-part-at-its-numbers-.png)
 
 ```
-1 Ends: apothecary opened, where Design a part, a hose stands (garage was open); dust_port's editor opened, as Part › Edit does; Design a part, a hose entered, its windows laid out
+1 Ends: apothecary opened, where Design a part, a hose › Ends stands (garage was open); dust_port's editor opened, as Part › Edit does; Design a part, a hose entered, its windows laid out
     Design a part, a hose › 1 Ends (the tour): Each end is one part at its own numbers. Choose a preset in Parameters, or type what calipers read. ⇄ Adapter in Selected keeps the first end.
 2 Adapter: nothing more to do
     Design a part, a hose › 2 Adapter (the tour): Set the other end's numbers and press ⇄ Adapter again. The adapter between the two is derived and drawn, and Selected says how each end fits.

@@ -1078,10 +1078,10 @@ BADGE_CUT = Journey(
     opened_by="the badges site's set, and Cut a part in the Tour box",
     view={
         "row": [
-            {"world": True, "size": 58},
+            {"world": True, "size": 62},
             {
                 "column": [
-                    {"stack": ["badge", "characters"], "size": 26, "active": "badge"},
+                    {"stack": ["badge", "characters", "machine"], "size": 26, "active": "badge"},
                     {"stack": ["set", "part-variants"], "size": 14, "active": "set"},
                     {"stack": ["site", "selected", "jobs"], "size": 12, "active": "site"},
                     {
@@ -1089,13 +1089,15 @@ BADGE_CUT = Journey(
                         "size": 20,
                         "active": "part-parameters",
                     },
+                    # The Machine stands apart from its Cut window, so that at Send its arm
+                    # and ▶ Cut are both in sight.
                     {
-                        "stack": ["machine", "machine-print", "machine-status"],
+                        "stack": ["machine-print", "machine-status"],
                         "size": 28,
                         "active": "machine-print",
                     },
                 ],
-                "size": 42,
+                "size": 38,
             },
         ]
     },
@@ -1151,7 +1153,7 @@ BADGE_CUT = Journey(
             "Send",
             "Arm control in the Machine, zero the work, then press ▶ Cut. The job appears in "
             "Jobs.",
-            forward=("machine", "jobs"),
+            forward=("machine", "machine-print", "jobs"),
             owns=("machine",),
             puts=(("machine", "cnc_router"), ("makes", "badge_set")),
             shown_by=("24-a-cut-from-the-card.md#5", "24-a-cut-from-the-card.md#6"),
