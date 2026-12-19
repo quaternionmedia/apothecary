@@ -9,7 +9,26 @@ how:
 | `batch` | separate badges laid out for one job, `gap` between them: `badges`, each the single badge's own fields. One file of several solids, which a printer is given whole |
 | `joined` | the same badges held as one piece, by what `join` says |
 
-The presets are each way of making it: `plate`, `batch`, and the four joins.
+The presets are each way of making it: `plate`, `batch`, `grid` (a batch of four by
+two), and the four joins.
+
+## A grid of cells
+
+A batch and a joined piece are a grid of `columns` by `rows` cells, 24 at most. `emoji`
+is the emoji the cells take in order, written together or apart by spaces. Past the
+last one, `fill` says what a cell takes: `cycle` starts again from the first, and `last`
+takes the last one again. As it starts, the grid is one row of three, `😀🤖🚀`.
+
+`badges` holds the cells changed by hand, each at its place, with `null` where a cell is
+the grid's own. A cell held there keeps its own numbers when the emoji change. A list
+longer than the grid adds its cells after it.
+
+## As a site
+
+The site `badges` (`apothecary/badges_site.py`, `/viewer/sites/badges`) holds one
+piece, `set`: this part, drawn as one piece. Selected's ⇩ Keep here keeps its grid in
+that site, as it keeps any piece's numbers. Its cells are its badges, and none is a
+piece of its own.
 
 ## Laid out, and moved by hand
 
@@ -77,7 +96,8 @@ leaves a tab of its own making: the cut over a tab is the same groove stopped sh
 ## The lists
 
 `marks` and `badges` are lists, and the page's Parameters has no editor for a list. The
-Set window edits the list: an item added, removed, chosen, moved and turned. The Badge
+Set window edits the list: a mark added and removed, and an item chosen, moved and
+turned. The Badge
 window composes the item chosen ([docs/viewer.md](../../docs/viewer.md#the-windows)). At the command line `-p` takes either as JSON:
 
 ```bash

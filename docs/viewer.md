@@ -12,7 +12,7 @@ printers are in [firmware.md](firmware.md), and the slicer is in
 | Address | Opens |
 |---|---|
 | `/viewer` (or `/`) | the garage |
-| `/viewer/sites/<name>` | a site: `garage`, `datum_core`, `theatre`, or `apothecary`, the universe ([below](#the-world)) |
+| `/viewer/sites/<name>` | a site: `garage`, `datum_core`, `theatre`, `badges`, or `apothecary`, the universe ([below](#the-world)) |
 | `/viewer/parts/<name>` | the universe, stepped into that part |
 | `?focus=<path>` | stepped into that piece |
 | `?panel=bench` | with the Bench in front (`/firmware` redirects here) |
@@ -69,6 +69,14 @@ on a journey of another site, the box [goes on to the journey of that machine](t
 The part is made as the variant drawn where one is applied, and the
 Machine's **Slice** or **Toolpath** there makes the same variant again, not the part as
 saved.
+
+One rule says what a machine makes of a part, for ⚒ Make, the Badge window's ⚒ Print
+and ⚒ Cut, and a Machine's own **Slice** and **Toolpath**. A machine makes the variant
+drawn in this site. Where none is drawn here, it makes the variant this tab drew of the
+part last, in any site. So a site opened from the banner, a reload or Back makes the
+same as ⚒ Make. The Print or Cut window's **as** line, under **makes**, says which:
+"the variant drawn in apothecary (f401fe67)", or "the part as saved" where no variant of
+the part was drawn.
 
 Nothing is armed, started or sent. The reader presses ▶.
 
@@ -1087,11 +1095,13 @@ is the one part that says it is one (`GET /parts/{name}/set`), and the window kn
 badge: another part that says so is composed the same way.
 
 - **Its fields** are the part's own that lay the set out: for `badge_set`, how it is
-  made, its layout, its gap, and for a joined piece its join and hold. The join's
-  numbers are in Parameters.
-- **Its items** are a button each, with + and − to add one and remove the chosen one.
-  Choose an item by its button, or click it on the piece in the world. The chosen item
-  is outlined on the piece.
+  made, its layout, its grid's columns, rows, emoji and fill, its gap, and for a
+  joined piece its join and hold. The join's numbers are in Parameters.
+- **Its items** are a button each. Choose an item by its button, or click it on the
+  piece in the world. The chosen item is outlined on the piece. One plate's marks have
+  + and − to add one and remove the chosen one. A batch's or a joined piece's badges are
+  its grid's cells, as many as its columns by its rows. A cell changed here is held at
+  its place, and the others go on taking the grid's emoji.
 - **at** and **turn** move and turn the chosen item: `at` in mm from where the layout
   puts it, `turn` in degrees about its own middle. Type them, or step them with the
   arrow keys.

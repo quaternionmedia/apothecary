@@ -47,6 +47,8 @@
  *        | "make:printer" | "make:router" -> Promise<{ said } | { refused }>
  */
 
+import { itemsOf, withItem } from "/static/widgets/set_items.js";
+
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // What a badge is made on, as the window's choice names each.
@@ -93,8 +95,8 @@ export function mountBadge(root, world) {
     const taught = (action) => { const at = world.addressOf ? world.addressOf(action) : null; return at ? ` · ⌗${at}` : ""; };
     // The item of a set the window composes, by its place in the list; null for a badge
     // that is the part itself.
-    const place = () => (set ? Math.min(Math.max(world.chosen(subject.key) ?? 0, 0), Math.max((staged[set.field] || []).length - 1, 0)) : null);
-    const values = () => (set ? (staged[set.field] || [])[place()] || {} : staged);
+    const place = () => (set ? Math.min(Math.max(world.chosen(subject.key) ?? 0, 0), Math.max(itemsOf(set, staged).length - 1, 0)) : null);
+    const values = () => (set ? itemsOf(set, staged)[place()] || {} : staged);
     const can = () => (set ? set.composing : composing) || { kinds: [], faces: [], sizes: [] };
     const kindOf = (name) => can().kinds.find((k) => k.name === name) || null;
     // No kind while a set's list is still being read: its items are not the part's own numbers.
@@ -125,7 +127,7 @@ export function mountBadge(root, world) {
         const what = k.name === "word" ? `the word ${esc(v.text ?? "")} in ${esc(v.font ?? "")}`
             : k.name === "emoji" ? `the emoji ${esc(v.emoji ?? "")}`
             : `the face ${esc(faceOf(v.face)?.emoji ?? "")} ${esc(v.face ?? "")}`;
-        const of = set ? `${esc(set.item)} ${place() + 1} of ${(staged[set.field] || []).length}, ` : "";
+        const of = set ? `${esc(set.item)} ${place() + 1} of ${itemsOf(set, staged).length}, ` : "";
         return `${of}${what}. It can be printed${k.cut ? ", or cut on the router" : ""}.`;
     }
 
@@ -254,13 +256,13 @@ export function mountBadge(root, world) {
         const key = subject.key;
         let done;
         if (set) {
-            const list = (staged[set.field] || []).map((item) => ({ ...item }));
             const at = place();
+            const was = itemsOf(set, staged)[at] || {};
             // Another kind keeps the item's place, its turn and its size, and takes the
             // rest of its numbers from the kind's own.
-            list[at] = name === "kind" && set.item === "mark"
-                ? { kind: value, at: list[at].at, turn: list[at].turn, ...(list[at].size ? { size: list[at].size } : {}) }
-                : { ...list[at], [name]: value };
+            const list = withItem(set, staged, at, name === "kind" && set.item === "mark"
+                ? { kind: value, at: was.at, turn: was.turn, ...(was.size ? { size: was.size } : {}) }
+                : { ...was, [name]: value });
             staged[set.field] = list;
             done = world.stage(key, set.field, list);
         } else {

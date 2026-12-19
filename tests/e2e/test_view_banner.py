@@ -136,7 +136,9 @@ def test_the_site_crumb_goes_to_the_sites_own_level_and_chooses_another_site(
     expect(level).to_have_attribute("title", "garage: up to its own level")
     # Its ▾ chooses from any level, and leaves the level where it is until a site is chosen.
     menu.locator("summary").click()
-    expect(menu.locator(".site-item")).to_have_text(["○ datum_core", "● garage", "○ theatre"])
+    expect(menu.locator(".site-item")).to_have_text(
+        ["○ badges", "○ datum_core", "● garage", "○ theatre"]
+    )
     assert _focus(page) == "cnc_router.frame_system"
     page.keyboard.press("Escape")
     expect(menu.locator(".site-menu-body")).to_be_hidden()

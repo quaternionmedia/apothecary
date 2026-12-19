@@ -232,6 +232,44 @@ def test_cut_takes_a_face_drawn_to_the_garage_s_router_and_writes_its_toolpath(
 
 
 @pytest.mark.e2e
+def test_the_garage_s_own_toolpath_makes_the_face_drawn_elsewhere_and_says_so(
+    page: Page, url: str
+):
+    """The garage opened from the banner, not by ⚒ Cut: its router's Toolpath makes the
+    badge as the variant drawn in the universe, by the rule ⚒ Make follows, and the Cut
+    window's as line says so. A part with no variant drawn is said as saved."""
+    errors: list = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    window = _badge_window(page, url)
+    window.locator(".badge-face[data-face='frown']").click()
+    expect(page.locator("#status")).to_contain_text("badge: 🙁 frown drawn", timeout=DRAWN_MS)
+    page.wait_for_function(VARIANT, timeout=DRAWN_MS)
+    variant = page.evaluate(VARIANT)
+    to_site(page, "garage")
+    _in_the_garage(page)
+    assert page.evaluate(VARIANT) is None  # this site draws no variant of the badge
+    page.wait_for_function(
+        "() => window.fractalViewer.openMachine('cnc_router')"
+        " && window.fractalViewer.machine?.handle?.kind() === 'router'",
+        timeout=20000,
+    )
+    machine = windows.machine(page)
+    assert page.evaluate("() => window.fractalViewer.machine.handle.print.choose('badge')")
+    as_row = machine.locator("#print-as-row")
+    expect(as_row).to_be_visible()
+    expect(machine.locator("#print-as-said")).to_have_text(
+        f"the variant drawn in apothecary ({variant[:8]})"
+    )
+    done = page.evaluate("() => window.fractalViewer.machine.handle.print.slice('badge')")
+    assert "refused" not in done, done
+    said = machine.locator("#print-slice-said")
+    expect(said).to_contain_text(f"badge (the variant {variant[:8]}) toolpath for cnc_router")
+    assert page.evaluate("() => window.fractalViewer.machine.handle.print.choose('router_coupon')")
+    expect(machine.locator("#print-as-said")).to_have_text("the part as saved")
+    assert errors == [], errors
+
+
+@pytest.mark.e2e
 def test_the_tour_s_cut_a_part_opens_the_garage_with_the_face_drawn_and_toolpath_cuts_it(
     page: Page, url: str
 ):

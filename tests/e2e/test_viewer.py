@@ -45,9 +45,9 @@ def test_the_site_crumb_lists_the_other_sites(garage):
     page.locator("#site-menu > summary").click()
     # The menu is filled as it opens (its toggle event, a task after the click).
     items = page.locator("#site-menu .site-item")
-    expect(items).to_have_count(3)
+    expect(items).to_have_count(4)
     listed = items.evaluate_all("(items) => items.map((i) => i.dataset.site)")
-    assert listed == ["datum_core", "garage", "theatre"]
+    assert listed == ["badges", "datum_core", "garage", "theatre"]
     expect(page.locator("#site-menu .site-item.open")).to_have_text("● garage")
     page.locator("#site-menu > summary").click()
     expect(page.locator("#site-menu")).not_to_have_attribute("open", "")

@@ -20,13 +20,53 @@ preset:
     ...     print(name, "|", preset.params, "|", f"{box.x:g} by {box.y:g} by {box.z:g}")
     plate | {'made': 'plate'} | 160 by 50 by 4
     batch | {'made': 'batch'} | 98 by 30 by 3
+    grid | {'made': 'batch', 'columns': 4, 'rows': 2} | 132 by 64 by 3
     tabs | {'made': 'joined', 'join': 'tabs'} | 98 by 30 by 3
     bars | {'made': 'joined', 'join': 'bars'} | 98 by 30 by 3
     overlap | {'made': 'joined', 'join': 'overlap'} | 78 by 30 by 3
     runner | {'made': 'joined', 'join': 'runner'} | 98 by 38 by 3
 
 As it starts, the set is three emoji badges 30 mm across. A batch stands them 4 mm
-apart. Plates that overlap stand 6 mm into one another, and a runner lies below the row.
+apart. The grid is a batch of four by two. Plates that overlap stand 6 mm into one another, and a runner lies below the row.
+
+## A grid of cells
+
+A batch and a joined piece are a grid. `columns` by `rows` says how many cells it has,
+and `emoji` says what the cells take, in order. Past the last emoji, `fill` `cycle`
+starts again from the first, and `last` takes the last one again. Three emoji are
+nothing the part holds. They are the grid as it starts, one row of three:
+
+    >>> [cell.emoji for cell in Params().cells()]
+    ['😀', '🤖', '🚀']
+    >>> twelve = Params(columns=4, rows=3, emoji="⭐ 🌙")
+    >>> "".join(cell.emoji for cell in twelve.cells())
+    '⭐🌙⭐🌙⭐🌙⭐🌙⭐🌙⭐🌙'
+    >>> box = DEFAULT.get_bounds(twelve.model_dump()).max_point
+    >>> f"{box.x:g} by {box.y:g}"
+    '132 by 98'
+
+`badges` holds the cells changed by hand, each at its place, and null where a cell is
+the grid's own. A wink in the third cell stays a wink when the emoji change:
+
+    >>> wink = {"kind": "face", "face": "wink", "diameter": 30, "stroke": 2, "thickness": 3}
+    >>> moons = Params(columns=2, rows=2, emoji="🌙", badges=[None, None, wink])
+    >>> [cell.emoji if cell.kind == "emoji" else cell.face for cell in moons.cells()]
+    ['🌙', '🌙', 'wink', '🌙']
+
+A set holds 24 badges at most, so a grid of more cells is refused in words:
+
+    >>> Params(columns=5, rows=5)
+    Traceback (most recent call last):
+    ...
+    pydantic_core._pydantic_core.ValidationError: 1 validation error for Params
+      Value error, 25 cells: a set holds 24 at most, as columns by rows [type=value_error, input_value={'columns': 5, 'rows': 5}, input_type=dict]
+        For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+At the command line the grid is three numbers:
+
+```bash
+uv run apothecary parts problems badge_set -p columns=4 -p rows=3 -p 'emoji=⭐ 🌙'
+```
 
 ## A batch, arranged here
 
@@ -70,24 +110,22 @@ mark chosen in it. The Set window knows no badge. The part says that it is a set
 where each item stands in the part's own frame, which `GET /parts/badge_set/set`
 serves:
 
-    >>> from apothecary.projects.parts.badge_set import BADGES
     >>> DEFAULT.is_a_set
     True
     >>> said = DEFAULT.set_of({})
     >>> said["field"], said["item"], said["layout"], said["box"]
-    ('badges', 'badge', ['made', 'lay', 'gap'], [98.0, 30.0])
+    ('badges', 'badge', ['made', 'lay', 'columns', 'rows', 'emoji', 'fill', 'gap'], [98.0, 30.0])
     >>> for item in said["items"]:
     ...     print(item["index"] + 1, item["label"], item["min"], item["max"])
     1 😀 [0.0, 0.0] [30.0, 30.0]
     2 🤖 [34.0, 0.0] [64.0, 30.0]
     3 🚀 [68.0, 0.0] [98.0, 30.0]
 
-A move in the window is the item's `at` and a turn its `turn`, staged as the whole
-list again. The robot moved up by 6 mm stands 6 mm higher, and the set's box grows to
+A move in the window is the item's `at` and a turn its `turn`, staged at the item's
+place in the list alone. The robot moved up by 6 mm stands 6 mm higher, and the set's box grows to
 hold it:
 
-    >>> moved = [dict(badge) for badge in BADGES]
-    >>> moved[1]["at"] = [0, 6]
+    >>> moved = [None, {**said["items"][1]["given"], "at": [0, 6]}]
     >>> after = DEFAULT.set_of({"badges": moved})
     >>> after["items"][1]["min"], after["items"][1]["max"], after["box"]
     ([34.0, 6.0], [64.0, 36.0], [98.0, 36.0])
@@ -97,6 +135,16 @@ One plate's items are its marks:
     >>> plate = DEFAULT.set_of({"made": "plate"})
     >>> plate["item"], [item["label"] for item in plate["items"]]
     ('mark', ['🚀', 'GO', '😀'])
+
+## As a site
+
+The site `badges` holds the set as its one piece, drawn whole. Its grid is the piece's
+numbers, kept there by ⇩ Keep here, and its cells are no pieces of their own:
+
+    >>> from apothecary import sites
+    >>> badges = sites.store.programmed("badges")
+    >>> badges.name, [(piece.name, piece.part_ref, piece.children) for piece in badges.children]
+    ('Badges', [('set', 'badge_set', [])])
 
 ## Joined
 
@@ -135,8 +183,7 @@ A batch with no gap has plates that touch:
 A set larger than the bed it is made on is said where the bed's size is handed in, here
 eight badges in a row for a bed 220 mm square:
 
-    >>> eight = [{"kind": "emoji", "diameter": 30, "thickness": 3, "depth": 1}] * 8
-    >>> [p.says for p in DEFAULT.problems({"badges": eight}, bed=(220, 220)) if p.kind == "off_bed"]
+    >>> [p.says for p in DEFAULT.problems({"columns": 8}, bed=(220, 220)) if p.kind == "off_bed"]
     ['the set is 268 by 30 mm, larger than the 220 by 220 mm it is made on']
 
 `apothecary parts problems badge_set --bed 220,220` says the same, and `GET

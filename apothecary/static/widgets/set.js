@@ -6,7 +6,9 @@
  * the most it holds, and which of the part's own fields lay the set out. The window
  * draws from that answer: the layout's fields as the controls Parameters builds, a
  * button for each item, + and − to add and remove one, and the chosen item's move and
- * turn. parts/badge_set is the one part that says so yet.
+ * turn. A set that is a grid (`set.grid`) has as many items as its cells, which its
+ * layout's fields say, and no + or − (widgets/set_items.js). parts/badge_set is the one
+ * part that says so yet.
  *
  * An item is chosen by its button, or by clicking it on the piece in the world. The
  * chosen item is outlined on the piece, and is the one the Badge window composes. A
@@ -32,6 +34,7 @@
  */
 
 import { shownFor } from "/static/widgets/badge.js";
+import { itemsOf, withItem } from "/static/widgets/set_items.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -68,7 +71,7 @@ export function mountSet(root, world) {
     let reading = null;
     let painted = null;  // what the controls were drawn for
 
-    const items = () => (set ? staged[set.field] || [] : []);
+    const items = () => itemsOf(set, staged);
     const place = () => Math.min(Math.max(world.chosen(subject.key) ?? 0, 0), Math.max(items().length - 1, 0));
     // What an item is called on its button: its emoji, its word, or the emoji its face
     // is drawn after, by the server's answer of what an item can be.
@@ -91,8 +94,8 @@ export function mountSet(root, world) {
         if (!row) return;
         const at = place();
         row.innerHTML = items().map((item, i) => `<button type="button" class="set-item" data-item="${i}" aria-pressed="${i === at}" title="${esc(`${set.item} ${i + 1}: chosen, outlined on the piece, and composed in the Badge window`)}">${esc(labelOf(item))}<sub>${i + 1}</sub></button>`).join("")
-            + `<button type="button" class="set-add" title="${esc(`Adds a ${set.item} at the end of the ${items().length} there are; at most ${set.most}`)}">+</button>`
-            + `<button type="button" class="set-remove" title="${esc(`Removes the ${set.item} chosen`)}">−</button>`;
+            + (set.grid ? "" : `<button type="button" class="set-add" title="${esc(`Adds a ${set.item} at the end of the ${items().length} there are; at most ${set.most}`)}">+</button>`
+            + `<button type="button" class="set-remove" title="${esc(`Removes the ${set.item} chosen`)}">−</button>`);
         const what = setEl.querySelector(".set-what");
         if (what) what.innerHTML = head();
         const list = setEl.querySelector(".set-problems");
@@ -197,9 +200,7 @@ export function mountSet(root, world) {
     // The chosen item's move or turn staged.
     function placed(name, value) {
         if (!subject || !set) return;
-        const list = items().map((item) => ({ ...item }));
-        list[place()] = { ...list[place()], [name]: value };
-        return listed(list);
+        return listed(withItem(set, staged, place(), { ...items()[place()], [name]: value }));
     }
 
     // What the editor has staged and the set's answer, read again without opening
@@ -227,6 +228,7 @@ export function mountSet(root, world) {
             paint();
             return { said: `${key}: ${one} ${n} chosen, ${labelOf(items()[n - 1])}` };
         }
+        if ((what === "add" || what === "remove") && set.grid) return { refused: `${key}'s ${one}s are its grid's cells: change its columns or its rows` };
         if (what === "add") {
             if (items().length >= set.most) return { refused: `${key} holds ${set.most} ${one}s at most` };
             const list = [...items().map((item) => ({ ...item })), { ...set.new }];

@@ -57,13 +57,15 @@ def test_it_is_a_part_beside_the_badge_built_in_python():
 
 
 def test_its_presets_are_each_way_of_making_it():
-    assert list(PRESETS) == ["plate", "batch", "tabs", "bars", "overlap", "runner"]
+    assert list(PRESETS) == ["plate", "batch", "grid", "tabs", "bars", "overlap", "runner"]
+    assert DEFAULT.preset("grid") == {"made": "batch", "columns": 4, "rows": 2}
     assert DEFAULT.preset("plate") == {"made": "plate"}
     assert DEFAULT.preset("runner") == {"made": "joined", "join": "runner"}
     assert all(len(preset.label) <= 12 for preset in PRESETS.values())
     sizes = {name: DEFAULT.get_bounds(DEFAULT.preset(name)).max_point for name in PRESETS}
     assert {n: (p.x, p.y, p.z) for n, p in sizes.items()} == {
         "plate": (160, 50, 4),
+        "grid": (4 * 30 + 3 * 4, 2 * 30 + 4, 3),
         "batch": (98, 30, 3),
         "tabs": (98, 30, 3),
         "bars": (98, 30, 3),
@@ -161,7 +163,11 @@ def test_a_list_is_given_as_json_text_too_and_pairs_as_they_are_written():
     run = CliRunner().invoke
     from apothecary.cli import cli
 
-    out = run(cli, ["parts", "problems", "badge_set@batch", "-p", f"badges={given}", "--json-out"])
+    out = run(
+        cli,
+        ["parts", "problems", "badge_set@batch", "-p", f"badges={given}", "-p", "columns=1",
+         "--json-out"],
+    )  # fmt: skip
     assert out.exit_code == 0, out.output
     assert [p["badge"] for p in json.loads(out.output)] == [0]
 
@@ -169,12 +175,13 @@ def test_a_list_is_given_as_json_text_too_and_pairs_as_they_are_written():
 def test_the_fields_shown_are_those_of_the_way_it_is_made_and_the_join_chosen():
     shown = {name: set(applying(DEFAULT, DEFAULT.preset(name))) for name in PRESETS}
     every = {"made", "lay", "tool", "skin", "stock_margin"}
-    assert shown["batch"] == every | {"badges", "gap"}
+    grid = {"badges", "rows", "columns", "emoji", "fill"}
+    assert shown["batch"] == every | grid | {"gap"}
     assert shown["plate"] == every | {
         "marks", "plate", "width", "height", "thickness", "depth", "hang_hole", "gap",
-        "heavy_stroke", "heavy_gap",
+        "heavy_stroke", "heavy_gap", "columns",
     }  # fmt: skip
-    joined_ = every | {"badges", "join", "hold"}
+    joined_ = every | grid | {"join", "hold"}
     assert shown["tabs"] == joined_ | {"gap", "tab_width", "tab_thickness", "pairs"}
     assert shown["bars"] == joined_ | {"gap", "bar_width", "pairs"}
     assert shown["overlap"] == joined_ | {"overlap"}
@@ -223,7 +230,7 @@ def test_a_heavy_stroke_is_said_by_each_badge_s_own_numbers_and_one_plate_s_by_t
 
 def test_a_set_larger_than_the_bed_it_is_handed_is_said():
     eight = [{"kind": "emoji", **SMALL}] * 8
-    row = {"badges": eight}
+    row = {"badges": eight, "lay": "row"}
     (off,) = said(row, bed=(220, 220))
     assert off.kind == "off_bed" and off.fields == ["lay", "columns", "gap"]
     assert off.says == "the set is 268 by 30 mm, larger than the 220 by 220 mm it is made on"
@@ -247,7 +254,7 @@ def test_the_bed_reaches_the_problems_by_the_route_and_the_command(monkeypatch):
     from apothecary.cli import cli
 
     client = TestClient(api.app)
-    eight = json.dumps({"badges": [{"kind": "emoji", **SMALL}] * 8})
+    eight = json.dumps({"badges": [{"kind": "emoji", **SMALL}] * 8, "lay": "row"})
     small = client.get("/parts/badge_set/problems", params={"params": eight, "bed": "220,220"})
     assert small.status_code == 200 and small.json()["bed"] == [220, 220]
     assert small.json()["bed_of"] == "as given"
@@ -319,7 +326,7 @@ def test_a_printer_and_a_router_make_it_and_a_batch_is_each_badge_engraved_and_c
     ]
     assert cuts.operations[-3:] == discs  # cut round last
     grooves = [op for op in cuts.operations if isinstance(op, Groove)]
-    own = [len(badge.emoji_lines(b)) for b in Params().badges]
+    own = [len(badge.emoji_lines(b)) for b in Params().cells()]
     assert len(grooves) == sum(own) and all(closed(g) and g.depth == 1 for g in grooves)
     # Each badge's lines are inside its own plate.
     at = 0
@@ -464,3 +471,64 @@ def test_what_the_router_does_not_cut_is_refused_of_the_mark_or_badge_it_is():
     with pytest.raises(Refused, match="badge 1: its tabs leave no room to cut round it"):
         DEFAULT.cuts({**crowded, "badges": three})
     assert issubclass(Refused, ValueError)
+
+
+# --- the grid ------------------------------------------------------------------------
+
+
+def test_a_batch_is_a_grid_of_columns_by_rows_whose_cells_take_the_emoji_in_order():
+    """Three emoji are not written into the part: the cells are the grid's, each taking
+    the next emoji, again from the first once they run out, or the last one again."""
+    assert [c.emoji for c in Params().cells()] == ["😀", "🤖", "🚀"]
+    grid = Params(columns=4, rows=3, emoji="⭐ 🌙")
+    assert len(grid.cells()) == 12 and [c.emoji for c in grid.cells()[:5]] == list("⭐🌙⭐🌙⭐")
+    last = Params(columns=4, rows=1, emoji="⭐🌙", fill="last")
+    assert [c.emoji for c in last.cells()] == list("⭐🌙🌙🌙")
+    made = made_of(grid)
+    assert isinstance(made, BadgeSet) and len(made.badges) == 12
+    box = DEFAULT.get_bounds(grid.model_dump())
+    assert (box.max_point.x, box.max_point.y) == (4 * 30 + 3 * 4, 3 * 30 + 2 * 4)
+    items = DEFAULT.set_of({"columns": 4, "rows": 3})["items"]
+    assert len(items) == 12 and items[11]["label"] == "🚀"
+
+
+def test_a_cell_changed_by_hand_is_held_at_its_place_and_the_rest_stay_the_grid_s():
+    star = {"kind": "face", "face": "wink", "diameter": 30, "stroke": 2, "thickness": 3}
+    p = Params(columns=2, rows=2, emoji="⭐", badges=[None, None, star])
+    assert [c.kind for c in p.cells()] == ["emoji", "emoji", "face", "emoji"]
+    # Changing the emoji leaves the cell changed by hand as it is.
+    q = Params(**{**p.model_dump(), "emoji": "🌙"})
+    assert [c.emoji for c in q.cells()][:2] == ["🌙", "🌙"] and q.cells()[2].face == "wink"
+    # A list longer than the grid adds its cells after it.
+    assert len(Params(columns=1, badges=[star] * 3).cells()) == 3
+    as_json = json.dumps([None, star])
+    assert Params(badges=as_json).cells()[1].kind == "face"
+
+
+def test_a_grid_of_more_cells_than_a_set_holds_is_refused_in_words():
+    with pytest.raises(ValueError, match="25 cells: a set holds 24 at most"):
+        Params(columns=5, rows=5)
+    with pytest.raises(ValueError, match="at least one emoji"):
+        Params(emoji=" , ")
+    assert len(Params(columns=12, rows=2).cells()) == 24
+    # One plate's marks are its own list: no grid of cells.
+    assert Params(made="plate", columns=12, rows=12).made == "plate"
+
+
+def test_each_emoji_keeps_what_joins_its_characters_with_it():
+    assert badge_set.each_emoji("😀🤖🚀") == ["😀", "🤖", "🚀"]
+    assert badge_set.each_emoji("⭐ 🌙, ☕") == ["⭐", "🌙", "☕"]
+    family = "👩‍👩‍👧"
+    assert badge_set.each_emoji(f"{family}👍🏽❤️") == [family, "👍🏽", "❤️"]
+
+
+def test_the_grid_is_given_at_the_command_line():
+    from apothecary.cli import cli
+
+    out = CliRunner().invoke(
+        cli,
+        ["parts", "problems", "badge_set", "-p", "columns=2", "-p", "rows=2", "-p", "emoji=⭐",
+         "--json-out"],
+    )  # fmt: skip
+    assert out.exit_code == 0, out.output
+    assert {p["badge"] for p in json.loads(out.output)} == {0, 1, 2, 3}

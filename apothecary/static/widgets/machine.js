@@ -79,8 +79,10 @@
  * kind)` is the host's status bar: a refusal is said there as an error as well
  * as in the log; a print started is said there, naming where it is followed, and
  * a print that ends, how it ended (failed, and why, as an error). `variantFor(path)`
- * names the applied variant the page draws a part from, or null, so Slice slices
- * the part as drawn. `afterPrint(job)` names what comes next once a print ends, done,
+ * names the variant the page makes a part as, or null, so Slice and Toolpath make
+ * the part as drawn: by the page's one rule, which ⚒ Make follows too (madeAs).
+ * `madeAsOf(path)` says that variant, { key, site }, or null for the part as saved, for
+ * the **as** line under makes. `afterPrint(job)` names what comes next once a print ends, done,
  * cancelled or failed, said after how it ended, or null; `afterHello(sketch)` the same once a devkit is
  * heard saying the hello of the sketch it runs. destroy() stops watching and frees what the module put on the
  * window.
@@ -198,6 +200,7 @@ const CARDS = `
             <button type="button" id="print-slice">Slice</button>
             <span class="s" id="print-where"></span>
         </div>
+        <div class="row s" id="print-as-row" title="What Slice and Toolpath make of the part, as ⚒ Make does: the variant this tab drew of it last, here or in another site, else the part as saved"><span class="k-as">as</span> <span id="print-as-said"></span></div>
         <div class="row" id="print-rotary-row" hidden><label for="print-rotary">rotary</label>
             <select id="print-rotary" title="How Toolpath cuts what makes names, where this router has its rotary fitted: flat on the table; its own cuts on each of 3, 4, 6 or 8 faces of the round stock the rotary holds, the flats cut first; or its cuts engraved wrapped round that stock. A part cut on the rotary by its own cuts is cut so whatever is chosen. Its ring's Rotary steps it">
                 <option value="">flat, on the table</option><option value="3">on 3 faces</option><option value="4">on 4 faces</option><option value="6">on 6 faces</option><option value="8">on 8 faces</option><option value="wrap">wrapped round</option></select>
@@ -468,7 +471,7 @@ const OLD_MS = 5000;
 // the markup, which carries none of its own.
 
 
-export function mountMachine(root, { base = "", port = "", host = "world", boards = null, kind = null, inPrinter = false, pin = null, name = null, machineAt = null, say = null, padWindow = null, variantFor = null, sections = {}, onVerb = null, onKind = null, afterPrint = null, afterHello = null, onFound = null, openDrawer = null, stockOf = null, fittedOf = null } = {}) {
+export function mountMachine(root, { base = "", port = "", host = "world", boards = null, kind = null, inPrinter = false, pin = null, name = null, machineAt = null, say = null, padWindow = null, variantFor = null, madeAsOf = null, sections = {}, onVerb = null, onKind = null, afterPrint = null, afterHello = null, onFound = null, openDrawer = null, stockOf = null, fittedOf = null } = {}) {
     const BASE = base;
     const model = boards || mountBoards({ base });
     root.classList.add("machine", `host-${host}`);
@@ -1943,7 +1946,19 @@ export function mountMachine(root, { base = "", port = "", host = "world", board
     // its ✕, the preview, Keep as plan and ▶; a job running from here has Pause and
     // Cancel, and Resume while it is paused; a job that ran has its progress. A control
     // that is there and cannot go yet is disabled, and its tooltip says why.
+    // The as line: what Slice and Toolpath make of the part named, the variant drawn
+    // and where, or the part as saved; hidden with no part named.
+    function renderAs() {
+        const part = $("print-part").value;
+        const offered = part && madeAsOf ? madeAsOf(part) : null;
+        $("print-as-row").hidden = !part;
+        $("print-as-said").textContent = offered
+            ? `the variant drawn${offered.site ? ` in ${offered.site}` : ""} (${offered.key.slice(0, 8)})`
+            : "the part as saved";
+    }
+
     function renderPrint() {
+        renderAs();
         const job = prt.job, running = !!(job && job.running);
         const paused = running && job.stage === "paused";
         const picked = $("print-pick").value, part = $("print-part").value;

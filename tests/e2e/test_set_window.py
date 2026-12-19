@@ -94,11 +94,12 @@ def _typed(box, value: str) -> None:
 
 
 @pytest.mark.e2e
-def test_a_set_s_badges_are_listed_chosen_moved_turned_added_and_removed(page: Page, url: str):
+def test_a_set_s_badges_are_its_grid_s_cells_listed_chosen_moved_and_turned(page: Page, url: str):
     """The window lists the badges the server answers, and the part's own fields that lay
     them out. Badge 2 chosen is outlined where the part says it stands. Its move typed is
-    its `at` in the list staged, drawn, and the outline moves with it. A turn is its
-    `turn`. + adds the item the server says a new one is, and − removes the chosen."""
+    its `at`, staged at its place alone, drawn, and the outline moves with it. A turn is
+    its `turn`. A batch's badges are its grid's cells: no + or −, and its rows typed
+    make the cells."""
     errors: list = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     window = _set_window(page, url)
@@ -119,7 +120,8 @@ def test_a_set_s_badges_are_listed_chosen_moved_turned_added_and_removed(page: P
         assert outline[edge] == pytest.approx(served["items"][1][edge], abs=0.05)
     before = page.evaluate(VARIANT)
     _typed(window.locator(".set-placing .param[data-field='at'] .param-coord").nth(1), "6")
-    page.wait_for_function(f"() => ({STAGED})().badges[1].at[1] === 6", timeout=20000)
+    page.wait_for_function(f"() => ({STAGED})().badges[1]?.at[1] === 6", timeout=20000)
+    assert page.evaluate(STAGED)["badges"][0] is None
     page.wait_for_function(
         f"(before) => ({VARIANT})() && ({VARIANT})() !== before", arg=before, timeout=DRAWN_MS
     )
@@ -132,15 +134,13 @@ def test_a_set_s_badges_are_listed_chosen_moved_turned_added_and_removed(page: P
         timeout=DRAWN_MS,
     )
     _typed(window.locator(".set-placing .param[data-field='turn'] .param-number"), "30")
-    page.wait_for_function(f"() => ({STAGED})().badges[1].turn === 30", timeout=20000)
-    assert [badge["turn"] for badge in page.evaluate(STAGED)["badges"]] == [0, 30, 0]
-    window.locator(".set-add").click()
-    expect(window.locator(".set-item")).to_have_count(4, timeout=20000)
-    staged = page.evaluate(STAGED)["badges"]
-    assert staged[3]["emoji"] == served["new"]["emoji"] and page.evaluate(SET)["place"] == 3
-    window.locator(".set-remove").click()
-    expect(window.locator(".set-item")).to_have_count(3, timeout=20000)
-    assert [badge["emoji"] for badge in page.evaluate(STAGED)["badges"]] == ["😀", "🤖", "🚀"]
+    page.wait_for_function(f"() => ({STAGED})().badges[1]?.turn === 30", timeout=20000)
+    assert [b and b["turn"] for b in page.evaluate(STAGED)["badges"]] == [None, 30]
+    expect(window.locator(".set-add, .set-remove")).to_have_count(0)
+    _typed(window.locator(".set-fields .param[data-field='rows'] .param-number"), "2")
+    expect(window.locator(".set-item")).to_have_count(6, timeout=DRAWN_MS)
+    assert page.evaluate(SET)["labels"] == ["😀", "🤖", "🚀", "😀", "🤖", "🚀"]
+    assert page.evaluate(STAGED)["badges"][1]["turn"] == 30
     assert errors == [], errors
 
 
@@ -150,7 +150,8 @@ def test_a_badge_clicked_in_the_world_is_chosen_and_the_badge_window_composes_it
 ):
     """A click on the third badge of the set selected chooses it: its button pressed, its
     outline drawn, and the Badge window on badge 3 of 3. A face pressed there changes
-    that badge alone in the list staged."""
+    that badge alone: the list staged holds it at its place, and the other cells stay
+    the grid's."""
     # Made on either machine, so the router's marks are drawn: each stands behind its
     # badge, clear of it, and the click meant for a badge reaches it.
     window = _set_window(page, url)
@@ -177,8 +178,8 @@ def test_a_badge_clicked_in_the_world_is_chosen_and_the_badge_window_composes_it
     badge.locator(".badge-kind[data-kind='face']").click()
     expect(page.locator("#status")).to_contain_text("badge_set:", timeout=DRAWN_MS)
     page.wait_for_function(f"() => ({STAGED})().badges[2].kind === 'face'", timeout=DRAWN_MS)
-    kinds = [each["kind"] for each in page.evaluate(STAGED)["badges"]]
-    assert kinds == ["emoji", "emoji", "face"]
+    kinds = [each and each["kind"] for each in page.evaluate(STAGED)["badges"]]
+    assert kinds == [None, None, "face"]
     assert page.evaluate(BADGE)["place"] == 2
 
 

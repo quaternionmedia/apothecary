@@ -66,7 +66,7 @@ def test_a_batch_says_where_each_badge_stands_as_the_set_itself_computes():
     assert [tuple(item["middle"]) for item in said["items"]] == made.stands()
     top = badge_set.DEFAULT.get_bounds(values).max_point
     assert said["box"] == [top.x, top.y]
-    assert said["layout"] == ["made", "lay", "gap"]
+    assert said["layout"] == ["made", "lay", "columns", "rows", "emoji", "fill", "gap"]
     assert said["new"]["kind"] == "emoji" and said["most"] == 24
 
 
@@ -74,8 +74,7 @@ def test_a_badge_moved_and_turned_stands_where_it_was_moved_to():
     """A move is the item's `at`: its box moves by it, and its own `at` and `turn` are
     answered as they were given."""
     still = asked("/parts/badge_set/set", made="batch")["set"]["items"]
-    badges = [dict(b) for b in badge_set.BADGES]
-    badges[1] = {**badges[1], "at": [0, 7], "turn": 30}
+    badges = [None, {**still[1]["given"], "at": [0, 7], "turn": 30}]
     moved = asked("/parts/badge_set/set", made="batch", badges=badges)["set"]["items"]
     assert (moved[1]["at"], moved[1]["turn"]) == ([0, 7], 30)
     assert moved[1]["middle"][1] == pytest.approx(still[1]["middle"][1] + 7)
@@ -86,7 +85,9 @@ def test_a_badge_moved_and_turned_stands_where_it_was_moved_to():
 def test_a_joined_piece_says_the_pairs_its_tabs_join():
     said = asked("/parts/badge_set/set", made="joined")["set"]
     assert said["pairs"] == [[0, 1], [1, 2]]
-    assert said["layout"] == ["made", "lay", "gap", "join", "hold"]
+    assert said["layout"] == [
+        "made", "lay", "columns", "rows", "emoji", "fill", "gap", "join", "hold",
+    ]  # fmt: skip
     named = asked("/parts/badge_set/set", made="joined", pairs="1-3")["set"]
     assert named["pairs"] == [[0, 2]]
     grid = asked("/parts/badge_set/set", made="joined", lay="grid")["set"]
