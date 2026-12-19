@@ -83,7 +83,7 @@ class TestStagingReachesTheViewer:
         stage = page[page.index("async refreshStage()") : page.index("bindStageActions")]
         assert "target.validateUrl" in stage
         assert "stl/generate" not in stage
-        targets = page[page.index("partTarget(ref) {") : page.index("appendPartPanel(node")]
+        targets = page[page.index("partTarget(ref, kept = null) {") : page.index("appendPartPanel(node")]
         assert targets.count("/validate`") == 3
         assert targets.count("stl/generate") == 1
         piece = targets[targets.index("pieceTarget(name") : targets.index("cameraTarget(name")]
@@ -112,7 +112,7 @@ class TestStagingReachesTheViewer:
         force=true would render every Apply again. The page's id lets a newer Apply
         stop an older one's render."""
         page = client.get("/viewer/sites/apothecary").text
-        target = page[page.index("partTarget(ref) {") : page.index("pieceTarget(name")]
+        target = page[page.index("partTarget(ref, kept = null) {") : page.index("pieceTarget(name")]
         assert "stl/generate?page=${encodeURIComponent(PAGE_ID)}" in target
         assert "force" not in target
 
