@@ -43,9 +43,15 @@ kept between requests but what the variant cache and git keep.
   cached render -- their SCAD's diff, the parameters that differ, and each
   one's measured bounds (rendered, through the queue, where not cached).
 
-A part whose geometry is Python (the snowplow) is read-only: its SCAD is the
-one its geometry generates (``GET /parts/{name}/scad``), and a draft or a save
-of it is a 403.
+A part whose geometry is Python (the snowplow, ``badge_set``) is read-only: its
+SCAD is the one its geometry generates (``GET /parts/{name}/scad``), and a draft
+of it is a 403. It is saved as a *numbers variant*: ``POST /parts/{name}/saved``
+``{name, params}`` with no ``scad`` (one sent is a 403) commits its numbers
+alone, every value of its model checked as a render's are (422), to
+``<stem>.variant.json`` on the variant's ref (``kind`` "numbers"). Read, its
+``params`` are what differ from the part's defaults and its ``scad`` the SCAD
+they generate; it is listed, renamed, duplicated, restored, trashed and
+compared (by its numbers, measured at them) as any saved variant is.
 """
 
 from __future__ import annotations
@@ -73,6 +79,7 @@ from ..projects.parts.drafts import (
     check_draft,
     compile_draft,
     draft_digest,
+    editable,
     refuse_read_only,
 )
 from ..projects.parts.openscad_messages import OpenSCADMessage
@@ -85,6 +92,7 @@ from ..projects.parts.params import (
 )
 from ..projects.parts.saved import (
     KEEP_DEFAULT,
+    KIND_NUMBERS,
     GitError,
     Moved,
     NoSuchVariant,
@@ -110,6 +118,7 @@ from ..projects.parts.stl_renderer import (
     PRINT,
     SUPERSEDED,
     Pose,
+    geometry_scad,
     get_renderer,
     part_renderer,
     runs_for,
@@ -718,6 +727,9 @@ def save_part_variant(name: str, body: SaveRequest):
     submodule is never touched. An edit of the upstream SCAD itself is a 403
     saying so."""
     api = _api()
+    part = api.load_part_wrapper(name)
+    if not editable(part):
+        return _save_numbers(api, part, body)
     part = _editable(name)
     try:
         check_name(body.name)
@@ -739,6 +751,30 @@ def save_part_variant(name: str, body: SaveRequest):
         return save_variant(part, body.name, text, kept_in=body.params_in)
     except UpstreamEdit as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from None
+    except (Moved, NotInGit) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except GitError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+def _save_numbers(api, part: BasePart, body: SaveRequest) -> SavedVariant:
+    """A part whose geometry is Python saved as its numbers alone: ``scad`` a 403,
+    ``params`` checked as a render's are (422)."""
+    if body.scad is not None:
+        raise HTTPException(
+            status_code=403,
+            detail=f"{part.name}'s geometry is Python: its SCAD is generated from its numbers, "
+            "so a variant of it is its numbers alone; send params, no scad",
+        )
+    try:
+        check_name(body.name)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    overrides = api.checked_overrides(part, body.params, None)
+    try:
+        return save_variant(part, body.name, params=overrides, kept_in=body.params_in)
     except (Moved, NotInGit) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     except GitError as exc:
@@ -789,7 +825,7 @@ def rename_saved_variant(name: str, variant: str, body: NameRequest):
     """The variant called ``to``: its ref moved in one transaction, its commits
     as they are. 409 when a variant is called that already (nothing is
     overwritten), 404 when there is no ``variant``, 422 for a bad name."""
-    part = _editable(name)
+    part = _api().load_part_wrapper(name)
     return _managed(lambda: rename_variant(part, check_name(variant), check_name(body.to)))
 
 
@@ -799,7 +835,7 @@ def rename_saved_variant(name: str, variant: str, body: NameRequest):
 def duplicate_saved_variant(name: str, variant: str, body: NameRequest):
     """A copy of the variant called ``to``: a ref of its own on the same commit,
     sharing its history until it is saved again. 409 when ``to`` is taken."""
-    part = _editable(name)
+    part = _api().load_part_wrapper(name)
     return _managed(lambda: duplicate_variant(part, check_name(variant), check_name(body.to)))
 
 
@@ -816,7 +852,7 @@ def restore_saved_variant(name: str, variant: str, body: RestoreRequest):
     """The variant as it was at ``commit``, one of its own (404 otherwise): a new
     commit on its ref with that commit's SCAD and parameters, so its history
     keeps what came between. Restoring what it holds makes no commit."""
-    part = _editable(name)
+    part = _api().load_part_wrapper(name)
     return _managed(lambda: restore_variant(part, check_name(variant), body.commit))
 
 
@@ -827,7 +863,7 @@ def delete_saved_variant(name: str, variant: str):
     trash is emptied. 409 while a deleted variant of that name is in the trash
     already: restore it or empty the trash first, as nothing in it is
     overwritten."""
-    part = _editable(name)
+    part = _api().load_part_wrapper(name)
     return _managed(lambda: delete_variant(part, check_name(variant)))
 
 
@@ -847,7 +883,7 @@ def list_deleted_variants(name: str):
 def restore_deleted_variant(name: str, variant: str, body: Optional[TrashRestoreRequest] = None):
     """A deleted variant back among the part's variants, under its own name or
     ``to``. 409 when a variant is called that: restore it under another."""
-    part = _editable(name)
+    part = _api().load_part_wrapper(name)
     to = body.to if body is not None and body.to else None
     return _managed(
         lambda: restore_from_trash(part, check_name(variant), check_name(to) if to else None)
@@ -871,7 +907,7 @@ def _confirmed(confirm: bool) -> None:
 def empty_the_trash(name: str, confirm: bool = CONFIRM):
     """Every deleted variant of the part deleted for good, its refs gone:
     ``{"emptied": [names]}``. Only with ``confirm=true`` (422 without)."""
-    part = _editable(name)
+    part = _api().load_part_wrapper(name)
     _confirmed(confirm)
     return {"emptied": _managed(lambda: empty_trash(part))}
 
@@ -880,7 +916,7 @@ def empty_the_trash(name: str, confirm: bool = CONFIRM):
 def empty_one_from_the_trash(name: str, variant: str, confirm: bool = CONFIRM):
     """One deleted variant deleted for good: ``{"emptied": [name]}``. Only with
     ``confirm=true``; 404 when it is not in the trash."""
-    part = _editable(name)
+    part = _api().load_part_wrapper(name)
     _confirmed(confirm)
     return {"emptied": _managed(lambda: empty_trash(part, check_name(variant)))}
 
@@ -930,6 +966,19 @@ def _side(part: BasePart, name: str, page: Optional[str], measure: bool):
         record = read_variant(part, key) if KEY_PATTERN.match(key) else None
         if record is None:
             raise HTTPException(status_code=404, detail=f"No variant '{key}' is cached")
+        if not editable(part):
+            # Its SCAD is generated: the render's numbers are what it is.
+            values = dict(record.get("params") or {})
+            side = Side(
+                name=name,
+                kind="cached",
+                variant=key,
+                params=values,
+                stl_url=f"/parts/{part.name}/variants/{key}/stl",
+                measured=jsonable_encoder(measured_box(record.get("measured"))),
+                measured_from=record.get("measured_from"),
+            )
+            return side, geometry_scad(part, part.validate_overrides(values)) or ""
         text = read_variant_draft(part, key) or own
         # A render recorded with values on the side (``params``): written into its text.
         text = with_params(part, text, dict(record.get("params") or {}))
@@ -947,18 +996,25 @@ def _side(part: BasePart, name: str, page: Optional[str], measure: bool):
         saved = _managed(lambda: read_saved(part, check_name(name)))
         side = Side(name=name, kind="saved", commit=saved.commit, scad_path=saved.scad_path)
         text = saved.scad or ""
+        if saved.kind == KIND_NUMBERS:
+            side.params = dict(saved.params)
+            if measure:
+                _measure(part, side, None, page, side.params)
+            return side, text
     side.params = differences(text, own)
     if measure:
         _measure(part, side, None if text == own else text, page)
     return side, text
 
 
-def _measure(part: BasePart, side: Side, draft: Optional[str], page) -> None:
+def _measure(
+    part: BasePart, side: Side, draft: Optional[str], page, params: Optional[dict] = None
+) -> None:
     api = _api()
     try:
         with runs_for(part.name, page):
             # Only to measure: nothing is written beside the part.
-            made = make_variant(part, {}, draft=draft, place=False)
+            made = make_variant(part, params or {}, draft=draft, place=False)
     except ValueError as exc:
         side.error = str(exc)
         return
