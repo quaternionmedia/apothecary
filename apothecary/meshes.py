@@ -176,37 +176,41 @@ def section_radii(
 ) -> Optional[Tuple[float, float]]:
     """Where the plane through ``point`` square to ``axis`` (a unit vector) cuts the
     mesh, the nearest and the furthest the cut comes to the line through ``point``
-    along ``axis``: a tube's bore and outside radii, cut across. None where the plane
-    cuts nothing. A corner that lies on the plane counts as cut."""
+    along ``axis``: a tube's bore and outside radii, cut across. The nearest is along
+    the whole of each triangle's cut, the middle of a flat and not only its corners.
+    None where the plane cuts nothing. A corner that lies on the plane counts as cut."""
     px, py, pz = point
     ax, ay, az = axis
     near, far = math.inf, -math.inf
 
-    def radius(q) -> float:
+    def off(q) -> Tuple[float, float, float]:
         dx, dy, dz = q[0] - px, q[1] - py, q[2] - pz
         along = dx * ax + dy * ay + dz * az
-        rx, ry, rz = dx - along * ax, dy - along * ay, dz - along * az
-        return math.sqrt(rx * rx + ry * ry + rz * rz)
+        return dx - along * ax, dy - along * ay, dz - along * az
+
+    def nearest(a, b) -> float:
+        run = [v - u for u, v in zip(a, b, strict=True)]
+        length = sum(v * v for v in run)
+        t = -sum(u * v for u, v in zip(a, run, strict=True)) / length if length else 0.0
+        t = min(1.0, max(0.0, t))
+        return math.hypot(*(u + v * t for u, v in zip(a, run, strict=True)))
 
     for triangle in triangles:
         side = [(c[0] - px) * ax + (c[1] - py) * ay + (c[2] - pz) * az for c in triangle]
         if min(side) > 0 or max(side) < 0:
             continue
+        cut = []
         for i in range(3):
             a, b = triangle[i], triangle[(i + 1) % 3]
             da, db = side[i], side[(i + 1) % 3]
             if da == 0:
-                cut = [a]
+                cut.append(off(a))
             elif da * db < 0:
                 t = da / (da - db)
-                cut = [
-                    (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
-                ]
-            else:
-                cut = []
-            for q in cut:
-                r = radius(q)
-                near, far = min(near, r), max(far, r)
+                cut.append(off([u + (v - u) * t for u, v in zip(a, b, strict=True)]))
+        for i, q in enumerate(cut):
+            near = min(near, nearest(q, cut[(i + 1) % len(cut)]))
+            far = max(far, math.hypot(*q))
     if far < 0:
         return None
     return near, far

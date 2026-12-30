@@ -72,7 +72,8 @@ many 28 mm motors have; a motor on a square of bolts is its diagonal, both ways
 
 `arm=tube` clamps bought square tube, `arm_size` by `arm_wall`, and `piece=arm`
 draws it cut and drilled. `arm=ibeam` prints the arms, a solid block at each
-bolt. Values that do not go together are refused, each in words
+bolt. `apothecary parts verify multirotor_frame` reads each of the flight controller's and
+the motors' bolt holes on the render. Values that do not go together are refused, each in words
 (`problems_of`): a plate too small to hold two bolts, legs that would meet the
 mounts, motors that would meet one another.
 
