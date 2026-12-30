@@ -10,6 +10,7 @@ from .docs import docs
 from .evidence import evidence
 from .family import family
 from .firmware import firmware
+from .flight import flight
 from .kernels import kernel_reference
 from .lighting import lighting
 from .loop import loop
@@ -105,6 +106,7 @@ cli.add_command(openscad)
 cli.add_command(slicer)
 cli.add_command(lighting)
 cli.add_command(airgap)
+cli.add_command(flight)
 cli.add_command(loop)
 cli.add_command(tuning)
 cli.add_command(bed)

@@ -16,6 +16,9 @@ parts/
 ├── dust/                   a category: a round end of a dust system, and the adapter between two
 │   ├── dust_port/          dust_port.scad, written from its Python: one part, its sizes its presets
 │   └── hose_adapter/       hose_adapter.scad, written from its Python, its parameters its two ends
+├── flight/                 a category: parts that fly
+│   ├── airfoil_wing/       half a wing on a NACA four-digit section
+│   └── multirotor_frame/   multirotor_frame.scad, written from its Python: arms round a hub, a mount and a leg on each
 ├── stream_deck_plus/
 │   └── stream_deck_plus.scad   the Stream Deck + at the bench, from the maker's published size
 ├── anolex_4060_evo_ultra_2/
