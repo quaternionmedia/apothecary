@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import doctest
 import json
 import math
 
@@ -9,7 +10,8 @@ import pytest
 from click.testing import CliRunner
 
 from apothecary.cli import cli
-from apothecary.flight_metrics import SCHEMA, FlightMetrics, metrics_of, render_markdown
+from apothecary.projects.flight_metrics import SCHEMA, FlightMetrics, metrics_of, render_markdown
+from apothecary.projects.parts.skeleton import ROOT
 
 
 def run(*args):
@@ -122,3 +124,13 @@ def test_a_sections_ordinates_are_a_file_airfoil_programs_read():
     assert float(closed[1].split()[0]) == pytest.approx(100)
     refused = run("section", "20")
     assert refused.exit_code == 1 and "four digits" in refused.output
+
+
+def test_the_pages_worked_numbers_are_what_the_code_says():
+    ran = doctest.testfile(
+        str(ROOT / "docs" / "flight.md"),
+        module_relative=False,
+        optionflags=doctest.ELLIPSIS,
+        encoding="utf-8",
+    )
+    assert ran.failed == 0 and ran.attempted > 20

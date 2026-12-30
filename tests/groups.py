@@ -212,8 +212,6 @@ GROUPS = {
             "apothecary/cli/parts.py",
             "apothecary/cli/airgap.py",
             "apothecary/cli/flight.py",
-            "apothecary/airfoils.py",
-            "apothecary/flight_metrics.py",
             "apothecary/cli/openscad.py",
             "apothecary/cli/spaces.py",
             "parts/*",
@@ -223,7 +221,6 @@ GROUPS = {
             "walkthrough/43-*",
             "walkthrough/44-*",
             "walkthrough/49-*",
-            "walkthrough/71-*",
         ),
         "tests": (
             "test_adapters.py",

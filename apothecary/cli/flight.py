@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import click
 
-from .. import airfoils
 from ..airgap_metrics import format_value
-from ..flight_metrics import PARTS, metrics_of, render_markdown
+from ..projects import airfoils
+from ..projects.flight_metrics import PARTS, metrics_of, render_markdown
 from ..projects.parts.base import address
 from .utils import parse_param_overrides, part_or_die
 

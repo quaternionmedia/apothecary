@@ -1,7 +1,7 @@
 """Airfoil wing -- half a wing, lofted from its root to its tip on a NACA four-digit section.
 
 The part is its SCAD, ``parts/flight/airfoil_wing/airfoil_wing.scad``; this module mirrors
-its stations and its bore, on ``apothecary.airfoils``' section, for what Python has to know
+its stations and its bore, on ``apothecary.projects.airfoils``' section, for what Python has to know
 without OpenSCAD -- the envelope, the bore a rod goes in, what is refused, the figures
 ``apothecary flight metrics`` says -- and ``tests/test_airfoil_wing_part.py`` holds the two
 together through the SCAD's ``-D echo_shapes=true``.
@@ -20,11 +20,11 @@ from typing import Any, Dict, List, Literal, Mapping, Optional, Tuple
 
 from pydantic import BaseModel, Field, model_validator
 
-from apothecary import airfoils
 from apothecary.gap_geometry import inside, to_boundary
 from apothecary.models import BoundingBox3D, Color, PrintSettings, Vector3D
 from apothecary.models.bought import INSERT_FIT, Bought
 from apothecary.models.interfaces import InterfaceBase, Socket
+from apothecary.projects import airfoils
 from apothecary.projects.parts.base import BasePart, Preset
 from apothecary.projects.parts.skeleton import ROOT
 

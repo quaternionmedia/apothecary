@@ -11,7 +11,7 @@ import math
 
 import pytest
 
-from apothecary import airfoils
+from apothecary.projects import airfoils
 
 # x and the half thickness, as fractions of the chord.
 N0012 = [

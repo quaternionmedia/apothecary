@@ -15,11 +15,11 @@ from typing import Any, Dict, List, Literal, Mapping, Optional
 
 from pydantic import BaseModel, Field
 
+from ..airgap_metrics import Metric, MetricValue, format_value
+from ..gap_geometry import area
+from ..models.bought import INSERT_FIT
 from . import airfoils
-from .airgap_metrics import Metric, MetricValue, format_value
-from .gap_geometry import area
-from .models.bought import INSERT_FIT
-from .projects.parts import airfoil_wing, multirotor_frame
+from .parts import airfoil_wing, multirotor_frame
 
 SCHEMA = "flight/metrics/1"
 
