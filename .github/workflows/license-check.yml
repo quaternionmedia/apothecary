@@ -59,7 +59,13 @@ jobs:
         # not on PyPI, so a plain `pip-audit --strict` fails on it. Nor is
         # qm-hearth until its first tag, so it is left out by name, and what it
         # depends on is still audited.
+        #
+        # One advisory is ignored by its id. CVE-2026-137940 is a crash in
+        # pillow's ImageMath, reached by dividing a crafted TIFF's pixels by -1.
+        # It affects every release of pillow and has no fix, and nothing here
+        # calls ImageMath. Remove `--ignore-vuln` when a fixed pillow is locked,
+        # or before anything here calls ImageMath.
         run: |
           requirements=$(mktemp)
           uv export --no-hashes --no-emit-project --no-emit-package qm-hearth --format requirements-txt > "$requirements"
-          uv run --with pip-audit pip-audit --strict --disable-pip --no-deps -r "$requirements"
+          uv run --with pip-audit pip-audit --strict --disable-pip --no-deps --ignore-vuln CVE-2026-137940 -r "$requirements"
