@@ -21,6 +21,7 @@ from typing import Callable, Dict, List, Optional
 
 from ..stays_local import subprocess_env
 from .models import FirmwareTask, TaskStatus
+from .toolchains import runnable
 
 MAX_TASKS = 50
 CANCEL_GRACE_SECONDS = 5.0
@@ -34,7 +35,7 @@ def _popen(argv, env, cwd, group: bool) -> subprocess.Popen:
     """``argv`` with stdout and stderr on one line-buffered text pipe; ``group``
     starts it in a session of its own, so a cancel can signal the whole group."""
     return subprocess.Popen(
-        argv,
+        runnable(argv),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,

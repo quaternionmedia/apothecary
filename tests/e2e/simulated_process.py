@@ -60,7 +60,16 @@ GUARD = textwrap.dedent(
         os.open = _guarded_os_open
         builtins.open = io.open = _guarded_open
         try:
+            import serial
             import serial.tools.list_ports as _ports
+
+            # Windows opens a COM port by a system call, past os.open: pyserial's own
+            # opening is refused too, on every system.
+            def _serial_open(self):
+                _note(f"serial.Serial {self.port}")
+                raise PermissionError(f"a serial port was opened: {self.port}")
+
+            serial.Serial.open = _serial_open
 
             def _comports(*args, **kwargs):
                 _note("comports")

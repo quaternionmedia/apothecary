@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tarfile
 import time
 import zipfile
@@ -14,7 +15,7 @@ from pathlib import Path
 import pytest
 from firmware_helpers import fake_cli_calls
 
-from apothecary.firmware import installer, service, tasks
+from apothecary.firmware import devices, installer, modules, service, tasks, toolchains
 from apothecary.firmware.models import (
     CompileRequest,
     EsptoolFlashRequest,
@@ -31,6 +32,7 @@ from apothecary.firmware.toolchains import (
     Esptool,
     ToolchainError,
     get_arduino_cli,
+    runnable,
     tools_dir,
 )
 
@@ -637,3 +639,42 @@ def test_resolve_image_path_confined_to_repo(tmp_path):
         service.resolve_image_path("../etc/passwd", tmp_path)
     with pytest.raises(ToolchainError, match="not found"):
         service.resolve_image_path("missing.bin", tmp_path)
+
+
+def test_windows_is_given_a_scripts_interpreter_and_other_systems_the_script(
+    fake_arduino_cli, tmp_path, monkeypatch
+):
+    """Windows starts no program by its ``#!`` line: the scripted bench's stand-ins are
+    given to the interpreter theirs names. A program, a missing one, a bare name and a
+    script whose interpreter is not there are left as they are."""
+    argv = [str(fake_arduino_cli), "version", "--json"]
+    program = tmp_path / "program.exe"
+    program.write_bytes(b"MZ\x90\0")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.write_text("#!/no/such/interpreter\n", encoding="utf-8")
+    monkeypatch.setattr(toolchains.sys, "platform", "win32")
+    assert runnable(argv) == [sys.executable, *argv]
+    for left in ([str(program)], [str(elsewhere)], [str(tmp_path / "none")], ["arduino-cli"]):
+        assert runnable(left) == left
+    monkeypatch.setattr(toolchains.sys, "platform", "linux")
+    assert runnable(argv) == argv
+
+
+def test_every_way_a_tool_is_started_goes_through_runnable(fake_arduino_cli, monkeypatch):
+    """A tool asked, streamed to a task's log, asked quietly and listened through: each
+    starts what ``runnable`` says, so none is left that Windows cannot start."""
+    asked = []
+
+    def said(argv):
+        asked.append(argv[1:])
+        return [sys.executable, "-c", "print('{}')"]
+
+    for module in (toolchains, tasks, modules, devices):
+        monkeypatch.setattr(module, "runnable", said)
+    tool = str(fake_arduino_cli)
+    toolchains._run([tool, "asked"])
+    assert stream([tool, "streamed"], lambda _line: None) == 0
+    assert modules.run_quietly([tool, "quietly"]) == (0, "{}")
+    streams = devices.SerialStreams()
+    streams.open("/dev/ttyFAKE2", 115200, ArduinoCli(fake_arduino_cli)).communicate(timeout=20)
+    assert asked[:3] == [["asked"], ["streamed"], ["quietly"]] and "monitor" in asked[3]
