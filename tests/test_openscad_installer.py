@@ -632,6 +632,34 @@ def test_windows_on_arm_is_refused_even_from_an_emulated_python(tools, windows, 
     assert host.urls == []
 
 
+def test_the_hardware_is_asked_with_a_handle_as_long_as_windows_gives(monkeypatch):
+    """The process's pseudo-handle is all ones, 64 bits of them. ctypes passes an argument
+    not declared as a C int, which that does not fit, so it is declared; asked without,
+    every status of the firmware tools failed on 64-bit Windows."""
+    import ctypes
+    from types import SimpleNamespace
+
+    class IsWow64Process2:
+        argtypes = None
+
+        def __call__(self, handle, process, native):
+            if self.argtypes is None:  # as ctypes refuses it
+                raise ctypes.ArgumentError("argument 1: OverflowError: int too long to convert")
+            native._obj.value = 0xAA64
+            return 1
+
+    class GetCurrentProcess:
+        def __call__(self):
+            return 2**64 - 1
+
+    kernel32 = SimpleNamespace(
+        GetCurrentProcess=GetCurrentProcess(), IsWow64Process2=IsWow64Process2()
+    )
+    monkeypatch.setattr(oi.sys, "platform", "win32")
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(kernel32=kernel32), raising=False)
+    assert oi._windows_native_machine() == "arm64"
+
+
 # Linux x86_64 without FUSE: the AppImage cannot mount itself; it is extracted.
 
 

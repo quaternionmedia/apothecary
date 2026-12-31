@@ -17,9 +17,10 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Iterable, List, Optional, Tuple
+from typing import Callable, Iterable, List, Optional, Sequence, Tuple
 
 from ..stays_local import ARDUINO_CLI_CONFIG, PACKAGE_INDEXES, subprocess_env
 from .models import BoardInfo, CoreInfo, KnownBoard
@@ -142,13 +143,31 @@ def managed_config_file() -> Path:
     return path
 
 
+def runnable(argv: Sequence[str]) -> List[str]:
+    """``argv`` as this system can start it. Windows starts no program by its ``#!``
+    line, so there a script -- the scripted bench's stand-ins
+    (``firmware/scripted.py``), or one a person names in a tool's variable -- is given
+    to the interpreter that line names. Anything else, and every other system, is
+    ``argv`` as it is."""
+    argv = list(argv)
+    if sys.platform != "win32":
+        return argv
+    try:
+        with open(argv[0], "rb") as f:
+            first = f.readline(1024)
+    except OSError:  # a bare name, found on PATH, or nothing: starting it says which
+        return argv
+    interpreter = first[2:].decode("utf-8", "replace").strip() if first[:2] == b"#!" else ""
+    return [interpreter, *argv] if Path(interpreter).is_file() else argv
+
+
 def _run(
     argv: List[str], timeout: int = 60, env: Optional[dict] = None
 ) -> subprocess.CompletedProcess:
     env = subprocess_env(env)
     try:
         return subprocess.run(
-            argv, capture_output=True, text=True, timeout=timeout, env=env, check=False
+            runnable(argv), capture_output=True, text=True, timeout=timeout, env=env, check=False
         )
     except FileNotFoundError as exc:
         raise ToolchainError(f"{argv[0]} not found") from exc

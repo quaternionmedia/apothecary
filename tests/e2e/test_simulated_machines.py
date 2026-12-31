@@ -76,6 +76,16 @@ def simulated(base_url, tmp_path_factory):
     assert tried.returncode != 0 and "a serial port was opened" in tried.stderr, tried.stderr
     assert touched.read_text() == "os.open /dev/ttyUSB9\n"
     touched.unlink()
+    # Pyserial's own opening too: a COM port has no other way.
+    tried = subprocess.run(
+        [sys.executable, "-c", "import serial; serial.Serial('COM9')"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert tried.returncode != 0 and "a serial port was opened" in tried.stderr, tried.stderr
+    assert touched.read_text() == "serial.Serial COM9\n"
+    touched.unlink()
     url, proc = _start_simulated(folder, env)
     yield {
         "url": url,

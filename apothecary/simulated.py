@@ -95,7 +95,7 @@ def running() -> Optional[Path]:
 def shown(root: Path) -> str:
     """The folder as a person reads it: from the checkout when it is inside it."""
     try:
-        return str(root.resolve().relative_to(ROOT.resolve()))
+        return root.resolve().relative_to(ROOT.resolve()).as_posix()
     except ValueError:
         return str(root)
 

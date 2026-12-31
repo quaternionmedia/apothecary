@@ -376,6 +376,7 @@ change since 0.1.0: what is there now that was not, and what 0.1.0 had that is g
 - The Lighting panel says when the server is not answering, where its poll threw an error five times a second. ([code](apothecary/static/lighting.js))
 - A kept print file's id that starts with a dot or holds a separator names no file, to read, delete or print. ([code](apothecary/firmware/devices.py))
 - A printer's control latch runs on the monotonic clock: a step of the wall clock neither ends an armed window nor lengthens one. ([code](apothecary/firmware/gcode.py))
+- On Windows `apothecary serve --simulated` has its machines: the scripted tools it runs were started as Windows cannot start a script, so no printer, router or board was found and the firmware's routes answered an error; and the firmware tools' status no longer fails on 64-bit Windows. ([code](apothecary/firmware/toolchains.py))
 - The emergency stop is written at once, ahead of an exchange in flight (a homing, a bed probe), and the board's halt line is its answer rather than an error. ([doc](docs/firmware.md))
 - `apothecary parts render` refuses to write over the part's own source file. ([code](apothecary/cli/parts.py))
 - A string parameter with a newline in it reaches OpenSCAD as the `\n` escape, where a raw newline inside a `-D` literal was dropped by its lexer and the text after it lost. ([code](apothecary/projects/parts/assignments.py))

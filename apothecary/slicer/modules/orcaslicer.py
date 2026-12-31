@@ -68,7 +68,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from ... import print_faults as pf
-from ...firmware.toolchains import Tool
+from ...firmware.toolchains import Tool, runnable
 from ...stays_local import subprocess_env
 from .. import compose
 from .. import orcaslicer_installer as installer
@@ -209,7 +209,7 @@ def identified(program: Path) -> Tuple[Optional[str], str]:
         try:
             with tempfile.TemporaryDirectory(prefix="apothecary-orcaslicer-") as aside:
                 done = subprocess.run(
-                    [str(program), "--help"],
+                    runnable([str(program), "--help"]),
                     capture_output=True,
                     text=True,
                     encoding="utf-8",

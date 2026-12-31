@@ -212,6 +212,12 @@ def _windows_native_machine() -> Optional[str]:
 
         kernel32 = ctypes.windll.kernel32
         kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+        # The pseudo-handle is all ones: too long for the C int ctypes passes undeclared.
+        kernel32.IsWow64Process2.argtypes = [
+            wintypes.HANDLE,
+            ctypes.POINTER(ctypes.c_ushort),
+            ctypes.POINTER(ctypes.c_ushort),
+        ]
         process, native = ctypes.c_ushort(), ctypes.c_ushort()
         ok = kernel32.IsWow64Process2(
             kernel32.GetCurrentProcess(), ctypes.byref(process), ctypes.byref(native)

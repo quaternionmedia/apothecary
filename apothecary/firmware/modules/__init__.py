@@ -53,7 +53,7 @@ from typing import Callable, ClassVar, Dict, Iterable, List, Optional, Tuple, Ty
 
 from ...stays_local import subprocess_env
 from ..models import ARDUINO, BoardInfo, ModuleStatus, SketchInfo, ToolStatus
-from ..toolchains import Tool, ToolchainError
+from ..toolchains import Tool, ToolchainError, runnable
 
 Log = Callable[[str], None]
 Status = TypeVar("Status", bound=ModuleStatus)
@@ -80,7 +80,7 @@ def run_quietly(
     """``argv``'s exit code and what it printed (stdout, then stderr), or (-1, why)."""
     try:
         done = subprocess.run(
-            argv,
+            runnable(argv),
             capture_output=True,
             text=True,
             timeout=timeout,

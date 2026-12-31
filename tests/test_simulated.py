@@ -212,6 +212,56 @@ def test_the_seed_pins_printer_1s_mainboard_and_touches_no_real_port(person, mon
     assert not person["state"].exists()
 
 
+def test_a_real_board_plugged_in_is_neither_listed_nor_opened(person, monkeypatch, tmp_path):
+    """With a board on COM3 and a Stream Deck on USB, the simulated server's environment lists
+    neither, and a request naming COM3 is answered by the simulated printer: what opens a
+    port, what listens to one and what looks for a deck all take the simulated engine."""
+    from types import SimpleNamespace
+
+    import serial
+    import serial.tools.list_ports
+
+    from apothecary.firmware import deck, devices, gcode, serial_monitor, toolchains
+
+    touched: list = []
+
+    def listed():
+        touched.append("listed")
+        return [
+            SimpleNamespace(
+                device="COM3", vid=0x10C4, pid=0xEA60, serial_number="REAL", location=None
+            )
+        ]
+
+    def looked():
+        touched.append("looked for a deck")
+        raise AssertionError("the simulated server looked for a real deck")
+
+    def opened(self):
+        touched.append(self.port)
+
+    monkeypatch.setattr(serial.Serial, "open", opened)
+    monkeypatch.setattr(serial.tools.list_ports, "comports", listed)
+    monkeypatch.setattr(deck, "_manager", looked)
+    monkeypatch.setenv("APOTHECARY_SERIAL_ENGINE", "pyserial")
+    assert [b.port for b in serial_monitor.list_ports()] == ["COM3"]  # it is there to be found
+    assert touched.pop() == "listed"
+
+    made = simulated.prepare()
+    for key, value in made.env.items():
+        monkeypatch.setenv(key, value)
+    _isolate_firmware_state(monkeypatch, tmp_path)
+    toolchains.reset_toolchains()
+    try:
+        assert "COM3" not in [d.port for d in devices.detected_devices(fresh=True)]
+        assert serial_monitor.list_ports() == []
+        assert isinstance(gcode.open_transport("COM3", 115200), gcode.SimulatedPrinter)
+        assert [d.id for d in deck.Decks().list()] == [simulated.DECK]
+    finally:
+        toolchains.reset_toolchains()
+    assert touched == []
+
+
 def test_the_simulated_console_sweeps_every_rig_as_a_put_would(monkeypatch):
     """The simulated server's simulated console sets the theatre's levels in the server's own
     state: its fixtures show a colour, and a sweep a moment later a different one."""

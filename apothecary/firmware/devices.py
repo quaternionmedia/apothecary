@@ -89,6 +89,7 @@ from .toolchains import (
     PortHeld,
     ToolchainError,
     get_esptool,
+    runnable,
 )
 
 BANNER_RE = re.compile(r"apothecary\s+([A-Za-z0-9_.\-]+):\s*hello")
@@ -2623,7 +2624,7 @@ class SerialStreams:
         with self._lock:
             self._kill(port)
             proc = subprocess.Popen(
-                argv,
+                runnable(argv),
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
