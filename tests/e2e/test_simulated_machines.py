@@ -64,20 +64,28 @@ def simulated(base_url, tmp_path_factory):
     env = _guarded_env(folder)
     env["APOTHECARY_ORCASLICER"] = str(write_fake_orcaslicer(folder / "their-orcaslicer"))
     env["FAKE_ORCA_LAYERS"], env["FAKE_ORCA_DWELL"] = "6", "20"
-    # The guard works: a process with this environment that opens a serial device, by the
-    # system or by pyserial (a COM port has no other way), is refused, and the opening is
-    # written down.
+    # The guard works: a process with this environment that opens a serial device is
+    # refused, and the opening is written down.
+    tried = subprocess.run(
+        [sys.executable, "-c", "import os; os.open('/dev/ttyUSB9', os.O_RDWR)"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
     touched = Path(env["APOTHECARY_TEST_SERIAL_GUARD"])
-    for opening, noted in (
-        ("import os; os.open('/dev/ttyUSB9', os.O_RDWR)", "os.open /dev/ttyUSB9\n"),
-        ("import serial; serial.Serial('COM9')", "serial.Serial COM9\n"),
-    ):
-        tried = subprocess.run(
-            [sys.executable, "-c", opening], env=env, capture_output=True, text=True
-        )
-        assert tried.returncode != 0 and "a serial port was opened" in tried.stderr, tried.stderr
-        assert touched.read_text() == noted
-        touched.unlink()
+    assert tried.returncode != 0 and "a serial port was opened" in tried.stderr, tried.stderr
+    assert touched.read_text() == "os.open /dev/ttyUSB9\n"
+    touched.unlink()
+    # Pyserial's own opening too: a COM port has no other way.
+    tried = subprocess.run(
+        [sys.executable, "-c", "import serial; serial.Serial('COM9')"],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert tried.returncode != 0 and "a serial port was opened" in tried.stderr, tried.stderr
+    assert touched.read_text() == "serial.Serial COM9\n"
+    touched.unlink()
     url, proc = _start_simulated(folder, env)
     yield {
         "url": url,

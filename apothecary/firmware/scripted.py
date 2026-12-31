@@ -5,7 +5,9 @@ the real tools, so a sketch is built and flashed, and a devkit heard saying its
 hello, with nothing real: no toolchain, no network and no serial port. Each is a
 small Python script written into a folder (``write_fake_*``) and named by the
 variable that names the real tool (``ARDUINO_CLI``, ``CARGO``, ``ESPFLASH``); the
-scripts in one folder are one bench, sharing one simulated devkit.
+scripts in one folder are one bench, sharing one simulated devkit. Windows starts no
+program by its ``#!`` line: there the seam gives each to the interpreter it names
+(``toolchains.runnable``).
 
 ``tests/firmware_helpers.py`` imports them from here: a command a person runs
 does not import from the tests.

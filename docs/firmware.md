@@ -1114,10 +1114,7 @@ serial ports on the host, which is why the server listens on this machine only.
 The seam's tests run against a scripted fake `arduino-cli`, and the Rust
 module's against a scripted `cargo` and `espflash`
 (`apothecary/firmware/scripted.py`, which `serve --simulated` runs too), so CI
-needs no toolchain, network or serial port. Each fake is a Python script named by its
-tool's variable; Windows starts no program by its `#!` line, so there the seam gives a
-script to the interpreter that line names (`runnable`, `apothecary/firmware/toolchains.py`).
-The fakes in one folder are
+needs no toolchain, network or serial port. The fakes in one folder are
 one simulated bench: with `FAKE_DEVKIT` set, an ESP32 devkit on
 `/dev/ttyFAKE2` runs whatever was last uploaded or flashed to it and says that
 sketch's hello. The scripted cargo refuses a build that is not `--offline`. With
