@@ -102,6 +102,7 @@ suites hold everything else.
 | [Connections](connections.md) | How one part meets another: the interfaces a part declares, the fit two make, a round part built with its interfaces, the render held to them, and parts placed side by side where their interfaces meet |
 | [Borders and handoffs](boundaries.md) | Where apothecary ends and another repository begins, the package's layers and the imports that reach up one, and what crosses at each handoff of the loops, held by a test |
 | [Geometry models](models.md) | Vectors, bounds, colors, shapes and units |
+| [Wings and frames](flight.md) | The `airfoil_wing` and `multirotor_frame` parts: the published NACA four-digit section and what holds it to its tables, what sets each of a frame's lengths and what is refused, and the figures `apothecary flight` says |
 | [Geometry made elsewhere](geometry-from-elsewhere.md) | An STL or OBJ as a part (`apothecary parts import`), and a part described by a sidecar |
 | [The tour](tour.md) | The page's journeys a stage at a time, in a box over the page: the page taken to a stage for a person to explore, what a stage needs said where it is not there, and one word kept on each stage |
 | [The Workspace](working-space.md) | A site as its evidence has it: a printer's polls kept as observations, the frames its cameras keep with them under a budget, the window that shows both, and the doors that read them |

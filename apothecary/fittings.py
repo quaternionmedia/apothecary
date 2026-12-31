@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field, model_validator
 from .booleans import Difference, Union
 from .core import OpenSCADObject
 from .meshes import Triangle, section_radii
-from .models.interfaces import EPSILON, InterfaceBase, Socket, Spigot
+from .models.interfaces import EPSILON, BoltHole, InterfaceBase, Socket, Spigot
 from .models.vectors import Vector3D
 from .primitives import Cylinder
 from .transforms import Translate
@@ -255,7 +255,8 @@ class Reading(BaseModel):
 
 def readings(interface: InterfaceBase, triangles: Sequence[Triangle]) -> List[Reading]:
     """A round interface's diameters read across the mesh, near each end: a spigot's
-    outside at its base and its tip, a socket's bore at its mouth and its depth. Cut
+    outside at its base and its tip, a socket's bore at its mouth and its depth, a bolt
+    hole at its mouth, its depth not being declared. Cut
     square to the normal about the line through the position along it, so a part
     drawn off its declared axis reads wrong too. Empty for a type that is not round."""
     n, at = interface.normal, interface.position
@@ -288,6 +289,17 @@ def readings(interface: InterfaceBase, triangles: Sequence[Triangle]) -> List[Re
                 )
             )
         return out
+    if isinstance(interface, BoltHole):
+        cut = section_radii(triangles, (at - n * READ_IN).to_list(), n.to_list())
+        measured = None if cut is None else round(2 * cut[0], 4)
+        return [
+            Reading(
+                interface=interface.name,
+                where="mouth",
+                declared=interface.diameter,
+                measured=measured,
+            )
+        ]
     return []
 
 

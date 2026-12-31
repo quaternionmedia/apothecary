@@ -11,7 +11,7 @@ import pytest
 
 from apothecary.fittings import INTERFACE_TOLERANCE, readings
 from apothecary.meshes import section_radii
-from apothecary.models.interfaces import Socket, Spigot
+from apothecary.models.interfaces import BoltHole, Socket, Spigot
 from apothecary.projects.parts.base import BasePart
 from apothecary.projects.parts.described import part_from_sidecar
 from apothecary.projects.parts.stl_renderer import get_renderer, render_part
@@ -100,6 +100,15 @@ def test_a_cut_across_a_tube_reads_its_bore_and_its_outside():
     assert section_radii(mesh, (0, 0, 50), (0, 0, 1)) is None
 
 
+def test_a_bore_of_few_flats_reads_the_same_at_any_height():
+    """Across its flats, wherever the cut crosses the triangles a flat is made of."""
+    d = 5.4
+    mesh = tube_mesh((12, 12), (d / math.cos(math.pi / 16),) * 2, 3, n=16)
+    for z in (0.1, 0.5, 1.5, 2.9):
+        near, _ = section_radii(mesh, (0, 0, z), (0, 0, 1))
+        assert 2 * near == pytest.approx(d, abs=1e-9)
+
+
 def test_a_spigot_reads_true_on_the_mesh_that_has_it():
     mesh = tube_mesh((39, 41), (35, 35), 40)
     spigot = Spigot(
@@ -124,6 +133,21 @@ def test_a_bore_drawn_smaller_than_declared_drifts_past_the_tolerance():
     assert mouth.drift == pytest.approx(0.1, abs=0.01)
     assert mouth.drift > INTERFACE_TOLERANCE
     assert not mouth.holds() and not depth.holds()
+
+
+def test_a_bolt_hole_is_read_at_its_mouth():
+    """Its depth is not declared, so the one reading is just under the face it opens on:
+    a hole drawn another size, or beside where it is declared, does not hold."""
+    hole = BoltHole(name="m3", position={"z": 3}, normal={"z": 1}, diameter=3.4)
+    (read,) = readings(hole, tube_mesh((12, 12), (3.4, 3.4), 3))
+    assert (read.interface, read.where, read.declared) == ("m3", "mouth", 3.4)
+    assert read.holds()
+    for mesh in (
+        tube_mesh((12, 12), (3.2, 3.2), 3),
+        tube_mesh((12, 12), (3.4, 3.4), 3, x=0.5),
+        tube_mesh((12, 12), (3.4, 3.4), 3, x=40),
+    ):
+        assert not readings(hole, mesh)[0].holds()
 
 
 def test_an_interface_where_the_mesh_is_not_reads_nothing():
