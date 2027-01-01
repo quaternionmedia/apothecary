@@ -58,3 +58,8 @@
 .family-ui .family-delivery { border-top: 1px solid var(--line); padding: 0.3rem 0.1rem; font-size: 0.74rem; color: var(--ink-2); overflow-wrap: anywhere; }
 .family-ui .family-delivery .cue { color: var(--ink-3); }
 .family-ui .family-delivery .who { color: var(--ink); }
+.family-ui .family-tokens { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+.family-ui .family-token-row .who { font-weight: 600; }
+.family-ui .family-token-shown { margin-top: 0.4rem; }
+.family-ui .family-token-shown[hidden] { display: none; }
+.family-ui .family-token-shown input { width: min(32ch, 100%); font-family: var(--mono, monospace); }

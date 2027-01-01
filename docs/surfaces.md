@@ -26,6 +26,7 @@ family's members found stand on every surface alike (`apothecary/routes/surfaces
 | `projector` | `bed_mm` | `apothecary/routes/projector.py` | `site` and `path`, both needed | a poll of the machine's board, a job of it begun or ended, a calibration kept or forgotten: its picture's `key` and what moves |
 | `lighting` | `none` | `apothecary/routes/lighting.py` | `site`, needed | levels or slots are put, and as a console's own feeds (sACN, OSC) set levels or status: at most every 0.1 s, the last change of a burst told at the receiver's next idle look |
 | `pictures` | `none` | `apothecary/routes/pictures.py` | | a picture is kept or forgotten here, and a pile is gathered |
+| `recordings` | `none` | `apothecary/routes/recordings.py` | `site`, `job` | a segment of a job's recording is kept or forgotten ([A job's recording](working-space.md#a-jobs-recording)) |
 | `whiteboard_marks` | `picture_fractions` | `apothecary/routes/marks.py` | `site` and `view`, both needed | a person's word on a mark or a note |
 | `carlos_holds` | `none` | `apothecary/routes/wiring.py` | `site` | a hold is sent to carlos through the hub, with what carlos answered or why it did not; kept in the state folder's `carlos-holds.json`, read back at start |
 | `family` | `none` | `apothecary/family/hub.py` | | a cue is fired, a delivery ends, a pull member reads its action: the hub's members and each recent delivery's outcome, as `GET /family/` answers, keyed `apothecary` |
@@ -88,9 +89,21 @@ and nobody polling, writes not a byte to the port, makes no poll and opens no po
 
 A job on the stream is a change of `jobs` keyed by the job's id, whose `body` is the job as
 `GET /jobs/{id}` has it, less its `log`. One is told when the job begins (`outcome`
-`running`, `detail.stage` `starting`), when its stage changes -- a print's `printing`,
-`paused`, `printing` again, `finishing` and `cancelling`; a router's cut says `running`; a
-tune's `running` -- when its `progress` passes another whole percent, and when it ends (`outcome` `done`, `cancelled`
+`running`, `detail.stage` `starting`), when its stage changes -- a print's stage is the
+line in flight's: `homing` for a G28, `heating` for an M109 or M190, `probing` for a G29,
+`first layer` for the lines of the first layer the slicer marks (`;LAYER_CHANGE`) and
+`printing` for any other after it (`PRINT_PHASES` in `apothecary/firmware/devices.py`).
+Before a marked file's first layer, a line that is none of these keeps the stage it is
+in -- `starting` until the start's first heating, homing or probing -- so a slice's start
+reads `homing`, `heating`, `probing`, `heating`, then `first layer`, with no `printing`
+between for setting a temperature, levelling on or the purge, and a pause holds it in
+`starting` as in any stage it runs in. A line marks a layer when it begins
+`;LAYER_CHANGE`, the slicer's way, and a file marks its layers when one of its lines
+does; a file that marks none is `printing` from its first line. Then
+`paused`, the stage it paused in again, `finishing` and `cancelling`; a router's cut says
+`running` throughout; a tune's `running`; and each is kept in `detail.stages`, every stage
+the job has been in with when it began (`{stage, from}`, the first the job's start), so a
+reader that joins late, or a record read after, has the times without following -- when its `progress` passes another whole percent, and when it ends (`outcome` `done`, `cancelled`
 or `failed`, `detail.stage` the same). Between those it is silent: not on every line, and
 no timer of its own, the job's own thread says it as it sends. Each stage holds for as
 long as it holds, so a reader that follows from the start hears them in order:
@@ -166,9 +179,15 @@ nothing. An observation is posted to `POST /surfaces/contributed`, with the memb
 
 It answers 201 with the observation as kept, `format` `apothecary.contributed/1` and the
 server's `recorded_at` added; it is relayed on the stream as a change of `contributed`
-keyed by the surface it is about. The newest 200 of each surface are kept in the state
-folder's `surfaces/contributed.json`, written whole under one lock, and read back by
-`GET /surfaces/contributed?surface=&by=`, newest first. A file that does not read whole is
+keyed by the surface it is about. The newest 200 each member said of each surface are
+kept in the state folder's `surfaces/contributed.json`, so one member that says much
+cannot push out what another said once. Past them, the two newest jobs keep all theirs --
+the print running and the one just ended -- and an older job gives up its oldest down to
+its newest two, joe's summary of it and its last stage, the oldest job first; only then
+does an older job's last go, the oldest first (`KEPT`, `WHOLE_KEYS` and `KEY_FLOOR` in
+`apothecary/surfaces.py`). A member that tells twenty of each print keeps the last two
+prints whole and the summaries of some eighty before them. They are written whole under one lock, and read back by
+`GET /surfaces/contributed?surface=&by=&key=`, newest first (`key` a job's id, of `jobs`: what the members said of that job). A file that does not read whole is
 never read as fewer: a read of it answers 503 and leaves it, and a post moves it aside as
 `surfaces/contributed.unreadable-<time>.json`, answers 503 naming that file, and keeps
 nothing; the next post starts a file of its own.
@@ -178,7 +197,8 @@ answers this machine alone, and no page of another origin may post to it.
 
 ### A member's token
 
-`by` is a claim; the token proves it. The hub makes each member a secret when the member
+`by` is a claim; the token proves it against a name written into `by`, not against this
+machine ([who can make a member a token](#a-members-token), below). The hub makes each member a secret when the member
 is added (`apothecary family add NAME URL`, or `apothecary family token NAME` for a
 member already in the table), shows it once to the person who made it, and keeps only
 its SHA-256 in `family-tokens.json` in the state folder, readable by this account alone.
@@ -194,8 +214,19 @@ Authorization: Bearer <the member's token>
 | 401, `WWW-Authenticate: Bearer` | no `Authorization` header, a scheme other than `Bearer`, a token that is not `by`'s (another member's included), or a `by` the hub holds no token for |
 | 403 | `by` is no member the table names |
 
-A 401 never carries a token, and none is logged or returned by any route: the list of
-members (`apothecary family members`) says only whether a member holds one.
+A 401 never carries a token, and none is logged or returned by any route but the one
+that makes it: the list of members (`apothecary family members`) says only whether a
+member holds one.
+
+**Who can make a member a token.** `apothecary family token NAME`, run as this account,
+which writes the state folder; and the Family view's **Members** › **New token**, which is
+`POST /family/roster/{name}/token`. The hub answers that route as it answers a print or a
+move: to anything on this machine's loopback that no other origin's page sent -- the
+browser on this machine, `curl`, or a process of another account on it. So a token proves
+a member against its name alone, not against this machine: whatever reaches the hub here
+can make a member a new token, and with it post as that member. Making one revokes the
+one the member held, so the member is locked out -- each post refused with 401, which it
+says (joe's Workshop window does) -- until a person gives it the new token.
 
 **A member in the table with no token is refused.** Before tokens the table's names were
 enough, so a table written earlier names members that hold none. They are refused until

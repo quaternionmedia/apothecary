@@ -101,3 +101,31 @@ def test_the_list_says_a_member_without_a_token_has_none(state):
     (state / hub.TABLE).write_text(json.dumps({"pull": ["joe"]}), encoding="utf-8")
     row = next(r for r in roster.listing() if r["name"] == "joe")
     assert row["token"] is False and row["via"] == "pull"
+
+
+def test_the_page_makes_a_member_a_token_answered_once_and_lists_only_whether_it_holds_one(
+    state,
+):
+    from fastapi.testclient import TestClient
+
+    from apothecary.api import app
+
+    client = TestClient(app)
+    _run("add", "joe", "http://127.0.0.1:1059")
+
+    listed = client.get("/family/roster").json()["members"]
+    assert {"name": "joe", "token": True}.items() <= next(
+        m for m in listed if m["name"] == "joe"
+    ).items()
+
+    made = client.post("/family/roster/joe/token")
+    assert made.status_code == 201 and made.headers["cache-control"] == "no-store"
+    body = made.json()
+    assert body["name"] == "joe" and body["replaced"] is True
+    assert tokens.check("joe", body["token"])
+    assert body["token"] not in (state / tokens.FILE).read_text()
+    assert body["token"] not in client.get("/family/roster").text
+
+    nobody = client.post("/family/roster/mallory/token")
+    assert nobody.status_code == 404 and "no member the table names" in nobody.json()["detail"]
+    assert client.post("/family/roster/not%20a%20name/token").status_code == 422

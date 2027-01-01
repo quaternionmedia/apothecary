@@ -106,7 +106,9 @@ class JobFacts(BaseModel):
     outcome: Outcome = "running"
     reason: Optional[str] = None
     progress: float = 0.0  # 0 to 1
-    # What the kind adds: a print's lines sent and their total, its stage, the firmware.
+    # What the kind adds: a print's lines sent and their total, its stage, each stage it
+    # has been in and when it began (``stages``: ``{stage, from}``, oldest first), the
+    # firmware.
     detail: Dict[str, Any] = Field(default_factory=dict)
 
     @property
@@ -239,6 +241,10 @@ def part_at(place: Optional[Place], path: Optional[str]) -> Optional[JobPart]:
 
 # The machines' threads, by job id: a running job's freshest state.
 _LIVE: Dict[str, Callable[[], Job]] = {}
+# The folder each running job began in, by job id. Its end is written there whatever the
+# state folder is by then: a machine's thread that outlives a test (whose state folder it
+# was) ends its job in the test's folder, never in the person's ~/.apothecary.
+_BEGAN_IN: Dict[str, Path] = {}
 LISTENERS: List[Callable[[Job], None]] = []
 _LOCK = threading.Lock()
 
@@ -247,9 +253,9 @@ def jobs_dir() -> Path:
     return state_dir() / "jobs"
 
 
-def _write(job: Job) -> None:
+def _write(job: Job, folder: Optional[Path] = None) -> None:
     # Whole or not at all: a reader never meets half a job.
-    write_whole(jobs_dir() / f"{job.id}.json", job.model_dump_json(indent=2))
+    write_whole((folder or jobs_dir()) / f"{job.id}.json", job.model_dump_json(indent=2))
 
 
 def _tell(job: Job) -> None:
@@ -325,13 +331,15 @@ def begin(job: Job, live: Callable[[], Job]) -> Job:
     if not job.running:
         raise ValueError("a job begins running")
     with _LOCK:
-        kept = claim(private_folder(jobs_dir()), job.id, ".json")
+        folder = private_folder(jobs_dir())
+        kept = claim(folder, job.id, ".json")
         job.id = kept.name.removesuffix(".json")
         try:
-            _write(job)
+            _write(job, folder)
         except BaseException:
             kept.unlink(missing_ok=True)
             raise
+        _BEGAN_IN[job.id] = folder
         _LIVE[job.id] = live
         _TOLD[job.id] = _where(job)
     _tell(job)
@@ -339,11 +347,12 @@ def begin(job: Job, live: Callable[[], Job]) -> Job:
 
 
 def end(job: Job) -> Job:
-    """A machine ended ``job``: written as it ended, and no longer read from its thread."""
+    """A machine ended ``job``: written as it ended, in the folder it began in, and no longer
+    read from its thread. One this process did not begin ends in the state folder as it is."""
     if job.running:
         raise ValueError("a job ends done, cancelled or failed")
     with _LOCK:
-        _write(job)
+        _write(job, _BEGAN_IN.pop(job.id, None))
         _LIVE.pop(job.id, None)
         _TOLD.pop(job.id, None)
     _tell(job)

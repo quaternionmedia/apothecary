@@ -18,3 +18,4 @@
 /* The row of a dimension picked in the world. */
 #feedback-card .measure-row.picked { outline: 1px solid var(--ink-2); outline-offset: 2px; border-radius: 3px; }
 .feedback-checks { margin: 0.15rem 0 0.2rem 0.6rem; }
+.feedback-heard { margin: 0; padding-left: 1.2rem; max-height: 12rem; overflow-y: auto; }

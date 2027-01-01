@@ -9,6 +9,11 @@
   hub, and the procedure as it then stands; a 409 for a step not standing by.
 - ``POST /sites/{s}/procedures/{p}/again``: the procedure started over.
 - ``GET /family/beside``: what each member the hub started itself is doing now.
+- ``GET /family/roster``: every member the table names, how it is reached, and whether
+  it holds a token (never the token).
+- ``POST /family/roster/{name}/token``: a new token for a member the table names,
+  replacing the one it held, answered this once: the hub keeps only its hash. The person
+  hands it to the member (joe's Workshop window keeps it).
 
 Plain ``def``: a GO waits for each member's answer, and reading a procedure reads the
 evidence log.
@@ -18,11 +23,11 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Dict
 
-from fastapi import APIRouter, HTTPException, Path, Request
+from fastapi import APIRouter, HTTPException, Path, Request, Response
 from fastapi.routing import APIRoute
 
 from .. import sites
-from ..family import beside, procedures
+from ..family import beside, procedures, roster
 from ..site_store import UnknownSiteError
 from .jobs import SITE_NAME
 
@@ -105,3 +110,35 @@ def again(site: Site, name: Name) -> Dict[str, Any]:
 def family_beside() -> Dict[str, Any]:
     """What each member the hub started itself is doing now."""
     return beside.status()
+
+
+@router.get("/family/roster")
+def family_roster() -> Dict[str, Any]:
+    """Every member the table names: how it is reached, what it said it does, and whether
+    it holds a token (never the token)."""
+    try:
+        return {"members": roster.listing()}
+    except roster.Refused as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+
+
+Member = Annotated[str, Path(pattern=roster.NAME.pattern)]
+
+
+@router.post("/family/roster/{name}/token", status_code=201)
+def family_token(name: Member, response: Response) -> Dict[str, Any]:
+    """A new token for ``name``, replacing the one it held, answered this once."""
+    replaced = roster_holds(name)
+    try:
+        made = roster.rekey(name)
+    except roster.Refused as exc:
+        raise HTTPException(404, detail=str(exc)) from exc
+    response.headers["Cache-Control"] = "no-store"
+    return {"name": name, "token": made, "replaced": replaced}
+
+
+def roster_holds(name: str) -> bool:
+    try:
+        return any(row["name"] == name and row["token"] for row in roster.listing())
+    except roster.Refused:
+        return False

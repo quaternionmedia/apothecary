@@ -50,6 +50,10 @@ import { overShapes } from "/static/picture_marks.js";
 export const FLOOR = "";
 const FLOOR_MARK = "@floor";
 const FRAME_SETTLE_MS = 500;     // after the first frame, before a still is kept
+// What a camera is recorded as, the first of these the browser's recorder writes, and how
+// many bits a second: a minute's segment is a few MB.
+const RECORDING_TYPES = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
+const RECORDING_BITS = 1000000;
 const PICTURES_FRESH_MS = 1500; // a pictures list this young is not asked for again
 const FILE_MOST = 16 * 1024 * 1024;
 
@@ -282,6 +286,77 @@ export function mountPictures({ base = "", marks, world, log }) {
     async function frameOf(name) {
         return frame(deviceOf(name), "image/jpeg");
     }
+
+    // --- recording: a camera's device a segment at a time -----------------------------------
+    // What this browser's recorder can write, the first it offers; null where it has none.
+    function recordingType() {
+        if (typeof MediaRecorder === "undefined") return null;
+        return RECORDING_TYPES.find((t) => MediaRecorder.isTypeSupported(t)) || null;
+    }
+    // A camera recorded `seconds` at a time, video alone: the recorder is stopped and
+    // started again for each segment, so each has a header of its own and plays alone.
+    // onSegment(blob, seconds) is handed each as it ends, and what it does with it is its
+    // own; onEnded(why) is told once if the camera stops giving pictures. Answers
+    // { type, stop() }: stop() ends the segment under way, hands it over, and closes the
+    // camera again.
+    async function recordOf(name, { seconds = 60, onSegment, onEnded = () => {} }) {
+        const device = deviceOf(name);
+        const type = recordingType();
+        if (!type) throw new Error("this browser cannot record a camera");
+        const stream = await open(device.id);
+        // Each segment's hand-over, until it is done: stop() waits for every one, so a
+        // segment that ended just before the last is handed over too.
+        const handing = new Set();
+        let recorder = null, timer = null, over = false, closed = null;
+        // A recorder that would not be made or would not start hands nothing over, and
+        // throws: the first, to the caller; a later one ends the recording.
+        function segment() {
+            const chunks = [], began = performance.now();
+            let settle;
+            const handed = new Promise((resolve) => { settle = resolve; });
+            handing.add(handed);
+            handed.then(() => handing.delete(handed));
+            let mine;
+            try {
+                mine = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: RECORDING_BITS });
+                mine.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+                mine.onstop = () => {
+                    const blob = new Blob(chunks, { type: type.split(";")[0] });
+                    const length = (performance.now() - began) / 1000;
+                    settle(blob.size ? Promise.resolve(onSegment(blob, length)).catch(() => {}) : null);
+                };
+                mine.start();
+            } catch (e) {
+                settle(null);
+                throw e;
+            }
+            recorder = mine;
+            timer = setTimeout(() => {
+                if (over) return;
+                mine.stop();
+                try { segment(); } catch (e) { onEnded(`${name} could not be recorded again: ${e.message}`); stop(); }
+            }, seconds * 1000);
+        }
+        function stop() {
+            if (closed) return closed;
+            over = true;
+            clearTimeout(timer);
+            if (recorder && recorder.state !== "inactive") recorder.stop();
+            closed = Promise.all([...handing]).then(() => close(stream, null));
+            return closed;
+        }
+        for (const track of stream.getVideoTracks()) {
+            track.addEventListener("ended", () => { if (!over) { onEnded(`${name}'s camera stopped giving pictures`); stop(); } }, { once: true });
+        }
+        try {
+            segment();
+        } catch (e) {
+            over = true;
+            close(stream, null);  // the camera is let go: nothing records it
+            throw e;
+        }
+        return { type: type.split(";")[0], stop };
+    }
     // Find shapes: a finder reads the view drawn here. On a view another finder
     // searched already, its shapes are a new view, drawn in its place.
     async function findShapes(host, finder) {
@@ -496,7 +571,7 @@ export function mountPictures({ base = "", marks, world, log }) {
     function cameraGone(name) { if (state.live && state.live.camera === name) still(); }
 
     return {
-        ready, state, listCameras, permit, allow, chooseDevice, goLive, still, takePicture, frameOf,
+        ready, state, listCameras, permit, allow, chooseDevice, goLive, still, takePicture, frameOf, recordOf,
         findShapes, addFiles, pickFiles, paste, pinPicture, drawView, unpinView, forget, purge, setWidth,
         context, carry, cameraGone, picturesNow, choose,
         chosen: () => state.chosen,

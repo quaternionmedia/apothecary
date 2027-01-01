@@ -10,8 +10,9 @@
 - ``GET /sites/{s}/evidence/printers/{path}``: what the Workspace watches
   for a printer: the port its board answers on (null when none does), the
   cameras that look at it, each with the browser device it was told, so the
-  page keeps a frame set from those of its own with each poll, and how much
-  its kept frames take of their budget.
+  page keeps a frame set from those of its own with each poll, how much its
+  kept frames take of their budget, and how long a segment of a job's
+  recording runs (``recording.segment_s``).
 - ``PUT /sites/{s}/evidence/printers/{path}/budget`` ``{gb}``: that budget set;
   past it, the oldest frames are forgotten as the next are kept.
 - ``GET /evidence/polls/{id}``: one poll an observation rests on, every line
@@ -28,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .. import sites
 from ..evidence import frames, log
+from ..evidence import recordings as kept_recordings
 from ..example_hierarchy import MACHINE_STATUSES
 from ..hierarchy import find_node_by_path
 
@@ -85,6 +87,8 @@ def _watched(name: str, site, path: str, found) -> Dict[str, Any]:
             "bytes": size["bytes"],
             "budget": frames.budget(name, subject),
         },
+        # How long the page records a segment of a job before it starts the next.
+        "recording": {"segment_s": kept_recordings.segment_seconds()},
     }
 
 

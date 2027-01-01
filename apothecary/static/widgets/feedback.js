@@ -16,7 +16,10 @@
  * its printer's Print window would with that chosen (`retry`, the page's), and say it in
  * that window's words (first_layer.js), as the made row says how the piece was made. A try
  * its part declares against, or that the piece was made with already, is greyed with why.
- * A fault seen on it is filed on that layer.
+ * A fault seen on it is filed on that layer. What the family's members said of the piece's
+ * job is under how it was made (GET /surfaces/contributed?surface=jobs&key=<the job>),
+ * oldest first: joe what it heard -- the job's first window, each change, each stage as it
+ * ended, the job -- and alfred what it saw, each in the member's own words.
  *
  * Under the piece chosen: a print's features to read, a row each as the piece's dimensions
  * name them (GET /cabinet/{part}/dimensions, its slice's plan or its box), each with its
@@ -78,7 +81,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
     // first ({ key, part, label, drawer?, record?, made });
     // chosen: the key of the piece chosen; whole: the drawer chosen, whole, as the server said it.
     // dims: the piece chosen's dimensions (cabinet.dimensions), as the server said them.
-    const st = { part: null, pieces: [], chosen: null, whole: null, dims: null, faults: null, asking: 0, want: null };
+    const st = { part: null, pieces: [], chosen: null, whole: null, dims: null, heard: null, faults: null, asking: 0, choosing: 0, want: null };
 
     root.innerHTML = `<div class="cards feedback"><div class="card wide" id="feedback-card">
         <div class="k"><span id="feedback-title">Feedback</span></div>
@@ -89,6 +92,9 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         </div>
         <div class="row" id="feedback-made-row" hidden><label>made</label>
             <span class="s" id="feedback-made-said"></span>
+        </div>
+        <div class="row" id="feedback-heard-row" hidden><label>heard</label>
+            <ol class="s feedback-heard" id="feedback-heard" title="What the family's members said of this piece's job, oldest first: joe what it heard at the machine, each stage as it ended and the job; alfred what it saw"></ol>
         </div>
         <div class="row" id="feedback-stopped-row" hidden><label>stopped</label>
             <span class="s" id="feedback-stopped-said"></span>
@@ -173,19 +179,33 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
     }
     const piece = () => st.pieces.find((p) => p.key === st.chosen) || null;
     async function choose(key) {
+        // Each choice counted: an answer that comes back after another piece was chosen is
+        // that piece's no longer, and is dropped, so A's drawer and A's heard never show
+        // under B when B was chosen while A's were being read.
+        const asked = ++st.choosing;
         st.chosen = key;
         const p = piece();
         // A piece of another part chosen: that part's cabinet is the one shown.
         if (p) st.part = p.part;
         st.whole = null;
         st.dims = null;
+        st.heard = null;
         if (p && p.drawer) {
-            try { st.whole = await api(`${at()}/drawers/${encodeURIComponent(p.drawer.id)}`); }
-            catch (e) { render(`drawer ${p.drawer.id}: ${e.message}`); return; }
-            st.dims = st.whole.dimensions || null;
+            let whole;
+            try { whole = await api(`${at()}/drawers/${encodeURIComponent(p.drawer.id)}`); }
+            catch (e) { if (asked === st.choosing) render(`drawer ${p.drawer.id}: ${e.message}`); return; }
+            if (asked !== st.choosing) return;
+            st.whole = whole;
+            st.dims = whole.dimensions || null;
+            const heard = await heardOf(whole);
+            if (asked !== st.choosing) return;
+            st.heard = heard;
         } else if (p && p.record) {
-            try { st.dims = await api(`${at()}/dimensions?file=${encodeURIComponent(p.record.file_id)}`); }
-            catch (e) { render(`${p.record.name}: ${e.message}`); return; }
+            let dims;
+            try { dims = await api(`${at()}/dimensions?file=${encodeURIComponent(p.record.file_id)}`); }
+            catch (e) { if (asked === st.choosing) render(`${p.record.name}: ${e.message}`); return; }
+            if (asked !== st.choosing) return;
+            st.dims = dims;
         }
         render();
         shown();
@@ -238,6 +258,7 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
         $("feedback-note-row").hidden = !shown;
         $("feedback-keep-row").hidden = !shown;
         renderMade(st.whole);
+        renderHeard(st.whole);
         renderStopped(shown && printed() ? st.whole : null);
         renderMeasure(shown ? r : null);
         renderSeen(shown && printed() ? r : null);
@@ -274,6 +295,27 @@ export function mountFeedback(root, { base = "", say = null, retry = null } = {}
             bits.push(`the board said: ${heard.join(", ")}`);
         } else if (d.job && how.levelling) bits.push("the board said nothing of its levelling");
         return bits.join(" · ");
+    }
+    // What the members said of the drawer's job: none asked for a drawer with no job, and
+    // a hub that cannot be read leaves the row out rather than standing in its way.
+    async function heardOf(d) {
+        if (!d || !d.job || !d.job.id) return null;
+        try {
+            const said = await api(`/surfaces/contributed?surface=jobs&key=${encodeURIComponent(d.job.id)}`);
+            return ((said.snapshot && said.snapshot.observations) || []).slice().reverse();
+        } catch (e) { return null; }
+    }
+    function heardSaid(o) {
+        const b = o.body || {};
+        const when = String(o.at || "").slice(11, 19);
+        const what = b.said || (b.kind ? `${b.kind} of the job` : b.format || "an observation");
+        const stage = b.kind === "stage" && b.stage ? `${b.stage}, ` : "";
+        return `${when} ${o.by}: ${stage}${what}`;
+    }
+    function renderHeard(d) {
+        const rows = d && st.heard ? st.heard : [];
+        $("feedback-heard-row").hidden = !rows.length;
+        $("feedback-heard").innerHTML = rows.map((o) => `<li>${esc(heardSaid(o))}</li>`).join("");
     }
     function renderMade(d) {
         $("feedback-made-row").hidden = !d;

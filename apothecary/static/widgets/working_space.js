@@ -23,10 +23,20 @@
  * id (POST /photos/pictures?site=&camera=&poll=). Keep a set now keeps one with
  * the last poll.
  *
+ * While a job streamed from here runs on the printer, each of the same cameras is
+ * recorded too, video alone, a segment a minute (pictures.js's recordOf; the
+ * server's watch document says the length, recording.segment_s), each segment
+ * posted with the job's id (POST /photos/recordings?site=&camera=&job=&seconds=).
+ * The job's end, a camera no longer this browser's, or the window closed or opened
+ * on another printer ends the segment under way and keeps it. The job's end is
+ * heard from the board's polls, and also asked of GET /jobs/{id} while it records,
+ * because a hidden page polls no board; a segment the server refuses as begun after
+ * the end (409 with job_ended) ends the recording too.
+ *
  * mountWorkingSpace(root, { base, boards, pictures, siteName, applySite, log }):
  *   boards: the page's board model (boards.js);
- *   pictures: the page's camera verbs (pictures.js): frameOf, isMine, permit,
- *     chooseDevice and the cameras this browser has (state.cameras);
+ *   pictures: the page's camera verbs (pictures.js): frameOf, recordOf, isMine,
+ *     permit, chooseDevice and the cameras this browser has (state.cameras);
  *   siteName(): the site shown; applySite(site): the world drawn again, a camera
  *     added; log(text, kind): the status bar, "bad" a refusal.
  * Answers { open(path), close(), shown(), refresh(), subject(), next() }. Closed,
@@ -49,6 +59,10 @@ const SERIES = [
 const progressOf = (st) => st.sd_progress ?? (st.job ? st.job.progress : null);
 const stepOf = (st) => { const at = progressOf(st); return at == null ? null : Math.floor(at / KEEP_EVERY); };
 const KEEP_APART_MS = 10000;    // and never two closer together than this
+const SEGMENT_S = 60;           // a job's recording, a segment of this many seconds at a time, unless the server says another
+const JOB_CHECK_MS = 15000;     // while recording, the job asked after this often (or each segment, if shorter)
+const JOB_MISSING = 3;          // and taken as gone after this many answers in a row that it is not kept
+const REOPEN_MS = 30000;        // a camera that would not record is asked again after this long
 const POLL_MS = 2000;           // the printer's poll while the window is open on it
 const REFRESH_MS = 5000;        // the document asked for again
 const WHO = "working-space";
@@ -84,13 +98,16 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         // not read yet.
         path: null, watch: null, refused: null, printers: null, doc: null, last: null, next: "",
         kept: { at: 0, state: null, step: null, cameras: "" }, timer: null, unwatch: null, keeping: false,
+        // The job being recorded: its id, the site and printer it runs in, each camera's
+        // recorder, and how many segments were kept; null while none is.
+        recording: null, following: Promise.resolve(),
         turn: 0, closed: false,
     };
 
     async function api(path, opts = {}) {
         const r = await fetch(base + path, { headers: { "Content-Type": "application/json" }, ...opts });
         const body = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : r.statusText);
+        if (!r.ok) throw Object.assign(new Error(typeof body.detail === "string" ? body.detail : r.statusText), { status: r.status, body });
         return body;
     }
     const site = () => siteName();
@@ -145,8 +162,96 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         state.last = d.status;
         if (first) render();
         keepSet(d.status).catch((e) => say(`frames not kept: ${e.message}`, "bad"));
+        const st = d.status, turn = state.turn;
+        state.following = state.following.then(() => follow(st, turn)).catch((e) => say(`not recorded: ${e.message}`, "bad"));
     }
     window.addEventListener("apothecary:board", onBoard);
+
+    // --- recording a job --------------------------------------------------------------------
+    // The job a poll says is streaming from here and running, by its id; null for none.
+    const runningJob = (st) => (st && st.job && st.job.running && st.job.job_id ? st.job.job_id : null);
+    const recordingNames = () => (state.recording ? [...state.recording.cams.keys()] : []);
+    const segmentSeconds = () => (state.watch && state.watch.recording && state.watch.recording.segment_s) || SEGMENT_S;
+    // `turn` is the window's when the poll was heard: a poll of a printer the window has
+    // since left records nothing, and never another printer's cameras under its job.
+    async function follow(st, turn) {
+        if (!state.watch || state.closed || turn !== state.turn) return;
+        const job = runningJob(st);
+        if (state.recording && state.recording.job !== job) await endRecording();
+        if (!job) return;
+        if (!state.recording) {
+            const segment = segmentSeconds();
+            state.recording = { job, site: site(), path: state.path, segment, cams: new Map(), refused: new Map(), kept: 0, check: null };
+            state.recording.check = setInterval(() => checkJob(state.recording), Math.min(JOB_CHECK_MS, segment * 1000));
+            say(`${state.path}'s job ${job} is running: its cameras are recorded while this window is open`);
+        }
+        const rec = state.recording;
+        const here = ready().map((c) => c.name);
+        for (const [name, handle] of [...rec.cams]) {
+            if (!here.includes(name) && handle) { rec.cams.delete(name); await handle.stop(); }
+        }
+        for (const name of here) {
+            if (turn !== state.turn || state.recording !== rec) break;
+            if (rec.cams.has(name) || Date.now() - (rec.refused.get(name) || 0) < REOPEN_MS) continue;
+            rec.cams.set(name, null);  // claimed while its camera opens
+            try {
+                const handle = await pictures.recordOf(name, {
+                    seconds: rec.segment,
+                    onSegment: (blob, seconds) => keepSegment(rec, name, blob, seconds),
+                    onEnded: (why) => { rec.cams.delete(name); rec.refused.set(name, Date.now()); say(why, "bad"); drawLead(); },
+                });
+                if (state.recording !== rec) { await handle.stop(); continue; }  // ended while it opened
+                rec.cams.set(name, handle);
+            } catch (e) {
+                rec.cams.delete(name);
+                rec.refused.set(name, Date.now());
+                say(`${name} is not recorded: ${e.message}`, "bad");
+            }
+        }
+        drawLead();
+    }
+    async function keepSegment(rec, camera, blob, seconds) {
+        const params = new URLSearchParams({ site: rec.site, camera, job: rec.job, seconds: Math.max(0.001, seconds).toFixed(3) });
+        try {
+            const kept = await api(`/photos/recordings?${params}`, { method: "POST", body: blob, headers: { "Content-Type": blob.type } });
+            rec.kept += 1;
+            if (kept.forgotten && kept.forgotten.length) say(`${kept.forgotten.length} of ${rec.path}'s oldest recordings forgotten, past their budget`);
+        } catch (e) {
+            say(`${camera}'s segment of job ${rec.job} not kept: ${e.message}`, "bad");
+            if (e.status === 409 && e.body && e.body.job_ended) ended(rec);  // begun after the job's end: the job is over
+        }
+        if (state.recording === rec) drawLead();
+    }
+    // The job asked after, while it records: a hidden page polls no board, so its end
+    // would not be heard from one. A job that says it is no longer running ends it, as do
+    // JOB_MISSING answers in a row that it is not kept (one can be a file read at a bad
+    // moment); anything else -- an answer that is no job, the hub busy, the network --
+    // is asked again next time.
+    async function checkJob(rec) {
+        if (!rec || state.recording !== rec) return;
+        try {
+            const job = await api(`/jobs/${encodeURIComponent(rec.job)}`);
+            rec.missing = 0;
+            if (typeof job.outcome === "string" && job.outcome !== "running") ended(rec);
+        } catch (e) {
+            if (e.status !== 404) return;
+            rec.missing = (rec.missing || 0) + 1;
+            if (rec.missing >= JOB_MISSING) ended(rec);
+        }
+    }
+    function ended(rec) {
+        state.following = state.following.then(() => (state.recording === rec ? endRecording() : null)).catch(() => {});
+    }
+    // The segment under way ended and kept, each camera closed again.
+    async function endRecording() {
+        const rec = state.recording;
+        if (!rec) return;
+        state.recording = null;
+        clearInterval(rec.check);
+        await Promise.all([...rec.cams.values()].filter(Boolean).map((h) => h.stop()));
+        say(`${rec.path}'s job ${rec.job}: ${rec.kept} segment${rec.kept === 1 ? "" : "s"} of its recording kept`);
+        if (!state.closed) drawLead();
+    }
 
     // --- words ---------------------------------------------------------------------------
     const time = (iso) => new Date(iso).getTime();
@@ -202,8 +307,13 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
             return { text: `${need.map((c) => c.name).join(", ")} ${one ? "has" : "have"} no device in this browser: choose one in ${one ? "its row" : "their rows"} below, and ${one ? "its" : "their"} frames are kept from here.`, buttons: [["add-camera", "Add another camera"]] };
         }
         if (!state.last) return { text: `Waiting for ${path}'s first poll: a frame set is kept with it.` };
+        const recording = recordingNames();
+        const rec = state.recording;
+        const now = recording.length && rec.path === path
+            ? `Recording ${recording.join(", ")} while job ${rec.job} runs, a segment ${rec.segment === 60 ? "a minute" : `every ${rec.segment} s`}, ${rec.kept} kept so far. `
+            : "";
         return {
-            text: `Frames from ${ready().map((c) => c.name).join(", ")} are kept when ${path}'s state changes and at every 5 % of a job, while this window is open. Click a frame or a dot to see what it rests on.`,
+            text: `${now}Frames from ${ready().map((c) => c.name).join(", ")} are kept when ${path}'s state changes and at every 5 % of a job, while this window is open. Click a frame or a dot to see what it rests on.`,
             buttons: [["keep", "Keep a set now"], ["add-camera", "Add another camera"]],
         };
     }
@@ -411,9 +521,11 @@ export function mountWorkingSpace(root, { base = "", boards, pictures, siteName,
         state.watch = watch;
         await refresh();
     }
-    // Stopped, it holds no printer: a poll another window asks for keeps nothing here.
+    // Stopped, it holds no printer: a poll another window asks for keeps nothing here, and
+    // a job's recording ends with the segment under way kept.
     function stop() {
         state.turn += 1;
+        state.following = state.following.then(endRecording).catch(() => {});
         clearInterval(state.timer); state.timer = null;
         if (state.unwatch) { state.unwatch(); state.unwatch = null; }
         state.watch = null;

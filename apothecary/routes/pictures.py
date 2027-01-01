@@ -31,7 +31,9 @@ command line. These routes give the world's page the same, and no more:
   with the reason, not a refusal of the rest.
 
 A camera is a part standing in a site (``apothecary/vision/cameras.py``, its
-routes ``apothecary/routes/cameras.py``).
+routes ``apothecary/routes/cameras.py``). What a camera records during a job is
+kept under ``captures/`` too, and listed by its own routes, never by these
+(``apothecary/routes/recordings.py``).
 """
 
 from __future__ import annotations
@@ -140,7 +142,7 @@ def _suffix_by_bytes(data: bytes) -> Optional[str]:
     return None
 
 
-def _private(folder: Path) -> Path:
+def kept_folder(folder: Path) -> Path:
     """The folder, made, and the person's alone: what the browser sends is theirs.
 
     A folder that is a link elsewhere is not written into: what the browser
@@ -264,10 +266,10 @@ def keep_picture(
         stem = f"{site}--{camera}"
     # A name of its own, never another picture's: ``-2``, ``-3``… after it when taken.
     if kept == "upload":
-        path = claim(_private(root / UPLOADS), stem or "picture", suffix)
+        path = claim(kept_folder(root / UPLOADS), stem or "picture", suffix)
     else:
         at = datetime.now(timezone.utc)
-        path = claim(_private(root / CAPTURES), f"{stamp(at)}-{stem or 'capture'}", suffix)
+        path = claim(kept_folder(root / CAPTURES), f"{stamp(at)}-{stem or 'capture'}", suffix)
     path.write_bytes(data)
     entry = _entry(path, root)
     from ..vision.views import store
@@ -343,7 +345,8 @@ def picture_file(
     With ``px``, no larger than the smallest of ``PICTURE_SIZES`` that holds it
     along its longer edge (the largest when none does), turned upright as the
     finder sees it: the pixels a mat or a card draws. A JPEG is decoded at a
-    reduced size first, so a large photograph costs little. Never cached."""
+    reduced size first, so a large photograph costs little. Never cached. A ``HEAD``
+    answers its type and length alone, as a renderer asks before it fetches."""
     import mimetypes
 
     from fastapi.responses import FileResponse, Response
@@ -363,6 +366,16 @@ def picture_file(
     edge = next((size for size in PICTURE_SIZES if size >= px), PICTURE_SIZES[-1])
     body, kind = _smaller(settled, edge)
     return Response(content=body, media_type=kind, headers=NO_STORE)
+
+
+# HEAD is the GET's own answer, headers alone; a route of its own, and out of the schema,
+# so the GET's operation is listed once.
+@router.head("/photos/pictures/file", include_in_schema=False)
+def picture_file_head(
+    path: str = Query(..., min_length=1, max_length=400),
+    px: Optional[int] = Query(None, ge=1, le=100_000),
+):
+    return picture_file(path, px)
 
 
 def _smaller(path: Path, edge: int):
@@ -613,3 +626,10 @@ surfaces.register(
         owner=__name__,
     )
 )
+
+
+# A camera's recordings during a job are kept beside its frames, under the same rules for
+# the folder; their routes are their own module's (apothecary/routes/recordings.py).
+from .recordings import router as _recordings_router  # noqa: E402
+
+router.include_router(_recordings_router)

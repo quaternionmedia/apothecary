@@ -103,6 +103,14 @@ here: run `apothecary problems`.
 - `tests/test_firmware_gcode.py::test_release_reconnect_reset_and_upload_are_refused_mid_print`
   read a cancel already `cancelled` where it asks for `cancelling`, once, in a whole unit
   run at a load near 9 on four cores; it passed alone three times at that load.
+- `tests/test_firmware_gcode.py::test_the_app_ends_its_jobs_as_it_shuts_down` asks for
+  `M104 S0`, `M140 S0`, `M107`, `M84` as the last lines sent; once, in the serving loop's
+  unit run of a tree whose only change from a green one was a pin in
+  `tests/conformance/rad/source.json`, the cancel's `M108` came after them. No result has
+  been read from a run of it alone.
+- `tests/e2e/test_ring.py::test_the_view_menu_lists_the_views_and_a_view_pressed_there_lays_its_windows_out`
+  found an element not visible, once, in one shard of a whole browser run at a load near
+  8 on four cores; it passed alone three times and again with its whole file in order.
 - A checkout's first browser run builds every part's STL inside its first test's setup
   (`every_stl_built`, `tests/e2e/conftest.py`), under the same phase cap as the test, so
   where none is built yet -- a fresh worktree -- the build outlasts the cap and the run

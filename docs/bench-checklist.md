@@ -585,6 +585,50 @@ not find it.
 - [ ] Send notes 1 to 8 to the pedal from Hairless's MIDI in: each lights one
       LED of the strip, and its Note Off puts it out.
 
+## L. joe listens to printer_1
+
+joe, the family's audio member, hears printer_1 through a microphone of its own while a
+job runs there, and tells the hub what it heard of each stage (joe's own
+`docs/paths/workshop.md` is its lane page).
+It drives nothing. Every setting is made on the pages: joe's **Workshop** window and the
+Family view's **Members** window. The sound is measured and never kept.
+
+The hub's table starts joe from the clone that has the listener, with its capabilities in
+the entry's `environment`: `JOE_ALLOW_FAMILY`, `JOE_ALLOW_WORKSHOP` and
+`JOE_ALLOW_MICROPHONE`, each `"1"` ([docs/family.md](family.md#members-it-starts)). joe's
+page is `joe serve`'s, on a port of its own.
+
+- [ ] The microphone plugged in at printer_1, apart from the camera, which has a
+      microphone of its own. joe's **Workshop** › **Microphone** lists it by name; with
+      it chosen, **Test** reads a level, and tapping the printer's frame during a second
+      **Test** reads a louder peak. The camera's input is not chosen.
+- [ ] **Workshop** › **Machine**: printer_1's node, `printer_1.frame_system.mainboard`,
+      not *Every machine on the hub*. **Listen whenever joe starts** ticked.
+- [ ] The Family view's **Members**: joe *holds no token*. **New token**, pressed twice,
+      shows joe's token once; **Copy and hide**, then pasted into **Workshop** › **The
+      hub's token for joe** and **Keep token**: *A token is kept.* **Members** says joe
+      *holds a token*.
+- [ ] **Start listening** with nothing running: *No job is running on
+      printer_1.frame_system.mainboard.*
+- [ ] E's dry-run square (nothing heats): **Workshop** names the job and its stage,
+      `homing` then `printing` (the square marks no layers, so its first line, G90,
+      is `printing` for an instant before the homing), and each window's measures;
+      the last observation is *accepted by the hub (201)*.
+- [ ] F's real slice, to the end. The stages joe hears are the hub's, in order:
+      `homing`, `heating` (the bed), `probing`, `heating` (the nozzle), `first layer`,
+      `printing`, `done`, after the job's own `starting`; no `printing` before the first
+      layer. Note in Results each stage's level range, dominant frequency and
+      onsets, from the stage summaries.
+- [ ] After it ends: Part › Feedback › the piece's drawer › **heard** lists joe's first
+      window, each change it told, each stage's summary and the job's.
+- [ ] A voice conversation started on joe's page during a print: **Workshop** says it is
+      *yielding the microphone*, and listens again when the conversation ends.
+- [ ] The microphone unplugged during a print: **Workshop** says *the microphone chosen
+      ... is not among this machine's inputs now*, no other input is opened (the camera's
+      included), and plugged back in, it listens again within a window.
+- [ ] Nothing of the sound is kept: joe's `Data/` holds `workshop.json` and
+      `workshop-token`, and no recording of the workshop.
+
 ## Results
 
 | Section | Date | Passed | Notes |
@@ -604,3 +648,4 @@ not find it.
 | I. The router | | | |
 | J. The Stream Deck + | | | |
 | K. The footpedal | | | |
+| L. joe listens to printer_1 | | | |

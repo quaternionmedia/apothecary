@@ -1828,11 +1828,11 @@ class StatusRequest(BaseModel):
 
 
 SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
-# Words that are routes of their own under /photos/ (apothecary/routes/pictures.py):
-# an arrangement so named could be built and then never fetched or forgotten,
-# because its address is theirs -- and forgetting it would forget the kept
-# pictures instead.
-RESERVED_NAMES = frozenset({"pictures", "gather"})
+# Words that are routes of their own under /photos/ (apothecary/routes/pictures.py,
+# apothecary/routes/recordings.py): an arrangement so named could be built and then
+# never fetched or forgotten, because its address is theirs -- and forgetting it would
+# forget the kept pictures, or every recording, instead.
+RESERVED_NAMES = frozenset({"pictures", "gather", "recordings"})
 
 
 def _check_name(name: str) -> str:

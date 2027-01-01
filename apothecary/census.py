@@ -814,6 +814,17 @@ CONTROLS: Dict[str, Tuple[str, str, str]] = {
         "a member's name, a button that opens the window of the node its next step names, "
         "or its own page beside the hub",
     ),
+    "family-token-new": (
+        WIDGET,
+        WHAT_IS_THERE,
+        "a member's New token, pressed twice: a new token made for it, shown once, and the "
+        "one it held revoked",
+    ),
+    "family-token-copy": (
+        WIDGET,
+        WHAT_YOU_SEE,
+        "the token just shown copied and hidden, never to be shown again",
+    ),
     # ---- Settings, apothecary/static/widgets/settings.js -------------------
     # Every shortcut and navigation setting: one row each, its default shown and a
     # reset beside it, and Reset all. They change how the page takes a press, not
@@ -1665,6 +1676,12 @@ LISTENING: Dict[str, Tuple[str, str, str]] = {
         AUTOMATIC,
         NOTHING,
         "a camera's first frame arrived, so a picture can be taken from it",
+    ),
+    "track:ended:onEnded": (
+        AUTOMATIC,
+        NOTHING,
+        "a camera being recorded stopped giving pictures: its recording ends, the segment "
+        "under way kept",
     ),
     "input:change:addFiles": (
         WIDGET,

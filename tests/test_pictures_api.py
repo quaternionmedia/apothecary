@@ -170,6 +170,11 @@ def test_an_arrangement_is_never_named_after_a_route_under_photos(pictures):
     refused = c.post("/photos", json={"picture": "pictures.png", "width_mm": 400})
     assert refused.status_code == 400 and "route under /photos/" in refused.json()["detail"]
     assert c.post("/photos", json={"picture": "bench.png", "name": "gather"}).status_code == 400
+    # GET and DELETE /photos/recordings are the recordings': forgetting an arrangement
+    # so named would forget every recording.
+    (pictures / "recordings.png").write_bytes(_drawn("ret"))
+    refused = c.post("/photos", json={"picture": "recordings.png", "width_mm": 400})
+    assert refused.status_code == 400 and "route under /photos/" in refused.json()["detail"]
     # Named something else, the same picture builds and is forgotten by its own name.
     built = c.post("/photos", json={"picture": "pictures.png", "name": "the_shelf"})
     assert built.status_code == 200

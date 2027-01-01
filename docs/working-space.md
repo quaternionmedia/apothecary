@@ -40,6 +40,8 @@ site, private to the account, and is never sent anywhere:
 | `polls/<day>.jsonl` | the polls observations rest on, every line each sent |
 | `frames/<day>.jsonl` | the frames kept with polls, and those forgotten since |
 | `budgets.json` | a printer's frame budget, where one was set |
+| `recordings/<day>.jsonl` | a job's recordings, each segment's job, camera, start and length, and those forgotten since ([A job's recording](#a-jobs-recording)) |
+| `recording-budgets.json` | a printer's recording budget, where one was set |
 
 ## The window
 
@@ -75,9 +77,74 @@ pinned. The status line says the same.
     Closed, it keeps none, even while the printer's Machine polls it.
   - Under the rows, how much its kept frames take of their budget, and a box
     to set it.
+  - While a job streamed from here runs on the printer, it records those same
+    cameras too, and its first line says so ([A job's recording](#a-jobs-recording)).
 
 Each dot, frame and row opens its evidence under the timeline -- a frame, and
 the poll it was kept with, every line the printer sent -- and × closes it.
+
+## A job's recording
+
+While the Workspace is open on a printer and a job streamed from here runs on
+it, each camera that looks at the printer and whose device is this browser's
+is recorded: video alone, with no sound, a segment a minute
+(`static/pictures.js`'s `recordOf`; `APOTHECARY_RECORDING_SEGMENT_S` sets another
+length, 2 to 300 seconds, which the printer's watch document tells the page as
+`recording.segment_s`). A segment may measure up to two minutes past its setting
+when it arrives (its stop, and a hidden tab's late timers), 420 seconds at most. The recorder is stopped and started again
+for each segment, so each segment is a file with a header of its own that plays
+without the others. Each is posted with the job's id as it ends. The job's end,
+a camera that is no longer this browser's or stops giving pictures, and the
+window closed or opened on another printer each end the segment under way, and
+that segment is kept too. The first line names the cameras being recorded and
+counts the segments kept. The status line says when a job's recording starts,
+how many segments it kept when it ends, and any segment refused. A camera that
+would not open, would not record, or stopped giving pictures, is let go and asked
+again half a minute later. A job is recorded only while a browser that holds its
+camera has the window open on its printer, as frames are kept. Two such windows
+each record it, and each keeps its own segments. A browser that throttles a
+hidden tab's timers can make a segment run longer than a minute; its length is
+measured, never assumed. A hidden page polls no board, so the job's end is not
+heard from a poll there: while it records, the Workspace also asks the job
+itself (`GET /jobs/{id}`) every 15 seconds, or each segment if that is shorter:
+a job that says it is no longer running ends its recording, as do three answers
+in a row that it is not kept; an answer that is no job, or the hub busy, is asked
+again next time. The server keeps no segment that began more than ten seconds
+after its job ended (409 with `job_ended`), and a page told so ends its recording
+too; a 409 without it, such as `captures/` refused as a link, does not.
+
+A segment is kept under the picture root's `captures/`, beside the camera's
+frames, named for the moment it started and for its camera
+(`20261127T190000.000-garage--camera_1.webm`). It is recorded with the job in
+the space's `recordings/` files. Each printer's recordings live under a budget
+of their own, 10 GB unless set otherwise in `recording-budgets.json`, apart
+from the frames' budget, so a long recording never forgets the frames that
+polls rest on. Past it, the oldest segments are forgotten first. A recording
+never enters the pictures' list, so nothing that reads a picture opens one.
+
+| Route | Does |
+|---|---|
+| `POST /photos/recordings?site=&camera=&job=&seconds=` | keeps one segment, WebM or MP4 by its first bytes, of the site's camera recording a job this server keeps, `seconds` long, started that long before it arrived; 415 for anything else, 404 for a camera or job not here, 422 for a job of another site, 409 with `job_ended` for a segment begun more than ten seconds after its job ended; the answer names what its budget forgot |
+| `GET /photos/recordings` | what is kept, newest first; `site` and `job` narrow it |
+| `GET /photos/recordings/file?path=` | one segment's bytes by the path the list gave, with byte ranges for a player's seeking; never another file. `HEAD` answers its type and length alone, as a renderer asks before it fetches (a route of its own, out of `/openapi.json`) |
+| `DELETE /photos/recordings/{path}` | forgets one segment |
+| `DELETE /photos/recordings` | forgets every segment |
+
+Each entry is the same shape for any recording a job carries:
+
+```json
+{"path": "captures/20261127T190000.000-garage--camera_1.webm", "media": "video",
+ "source": {"site": "garage", "kind": "camera", "name": "camera_1"},
+ "job": "20261127T185955123Z-dev_ttyUSB0", "started_at": "2026-11-27T19:00:00+00:00",
+ "seconds": 60.0, "size": 7340032, "type": "video/webm", "kept_by": "apothecary"}
+```
+
+`started_at` is this server's clock. The `recordings` surface lists the same
+entries and says when one is kept or forgotten
+([surfaces.md](surfaces.md#the-surfaces)), so a member of the family follows a
+job's recording on the stream beside the job's stages.
+`tests/e2e/test_job_recording.py` records a simulated print through Chromium's
+fake camera and plays the segment it kept.
 
 ## Doors
 

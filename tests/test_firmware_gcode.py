@@ -11,6 +11,7 @@ import os
 import threading
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
@@ -1809,6 +1810,223 @@ def test_the_same_file_kept_again_is_the_file_already_kept_now_the_newest(fake_a
     assert len(devices.print_files()) == 4
 
 
+PRINTER_START = """; the start printer_1's slices send, then two layers
+M140 S60
+M104 S220
+G28 ; home all axis
+M190 S60 ; wait for bed temp to stabilize
+G29 V3 ; probe the bed, saying each point
+M420 S1 V ; levelling on
+M109 S220 ; wait for nozzle temp to stabilize
+G1 X5 Y20 E1 F1200 ; purge
+;LAYER_CHANGE
+G1 X20 Y10 E1.5
+;LAYER_CHANGE
+G1 X20 Y20 E2
+M84
+"""
+
+
+@pytest.fixture
+def let_go():
+    """The gates a test holds a print at, and its prints. At the test's end, whatever
+    failed, every gate is opened and every print's thread waited for, while the test's
+    state folder is still the one its jobs began in; a thread that does not end fails the
+    test, as it would end its job after the test had handed that folder back."""
+    held = {"gates": [], "jobs": []}
+    yield held
+    for gate in held["gates"]:
+        gate.set()
+    alive = []
+    for job in held["jobs"]:
+        job.thread.join(30)
+        if job.thread.is_alive():
+            alive.append(job.job.id)
+    assert not alive, f"prints still running at the test's end: {alive}"
+
+
+def test_a_print_s_stage_is_the_line_in_flight_s_and_a_pause_holds_any_of_them(
+    fake_arduino_cli, scripted_links, monkeypatch, let_go
+):
+    port = "/dev/ttyFAKE1"
+    kept = devices.save_print_file("start.gcode", PRINTER_START.encode(), machine="printer")
+    told = []
+    announce = devices.PrintJob._announce
+
+    def told_too(self):
+        if not told or told[-1] != self.stage:
+            told.append(self.stage)
+        announce(self)
+
+    monkeypatch.setattr(devices.PrintJob, "_announce", told_too)
+    # The test holds the print at a line of each stage of its start, and on its first layer.
+    gates = {line: threading.Event() for line in ("M140", "G28", "M190", "G29", "G1 X20 Y10")}
+    let_go["gates"] += list(gates.values())
+
+    class Held(ScriptedTransport):
+        def write(self, data):
+            line = data.decode().strip()
+            for start, gate in gates.items():
+                if line.startswith(start):
+                    gate.wait(5)
+            super().write(data)
+
+    def held_in(stage, line):
+        # The print is held with `line` in flight, in `stage`.
+        gate = gates[line]
+        for _ in range(300):
+            if job.stage == stage and (job.current or "").startswith(line):
+                break
+            time.sleep(0.01)
+        assert job.stage == stage and job.snapshot()["stage"] == stage
+        assert job.current.startswith(line)
+        job.pause()
+        assert job.stage == "paused"
+        gate.set()
+        time.sleep(0.2)
+        assert job.stage == "paused"
+        job.resume()
+        assert job.stage == stage
+
+    scripted_links.factory = Held
+    scripted_links.control.arm(port)
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    let_go["jobs"].append(job)
+    for stage, line in (("starting", "M140"), ("homing", "G28"), ("heating", "M190"),
+                        ("probing", "G29"), ("first layer", "G1 X20 Y10")):
+        held_in(stage, line)
+    job.thread.join(30)
+    assert not job.thread.is_alive()
+
+    assert job.stage == "done" and job.error is None
+    # The start's lines that are no heating, homing or probing (the temperatures set,
+    # levelling on, the purge) keep the stage they are in: `starting`, then the one before.
+    # A pause holds the print in each, and a resume gives it back.
+    assert told == ["starting", "paused", "starting", "homing", "paused", "homing", "heating",
+                    "paused", "heating", "probing", "paused", "probing", "heating",
+                    "first layer", "paused", "first layer", "printing"]
+    assert devices.print_phase("g28 X") == "homing" and devices.print_phase("G280") is None
+    # The job's record keeps each stage and when it began, in order, the end's among them.
+    stages = job.record.detail["stages"]
+    assert [s["stage"] for s in stages] == [*told, "done"]
+    began = [datetime.fromisoformat(s["from"]) for s in stages]
+    assert began == sorted(began) and began[0] >= job.record.started_at
+    assert jobs.get(job.record.id).detail["stages"] == stages
+
+
+def test_a_file_that_marks_no_layers_is_printing_from_its_first_line(
+    fake_arduino_cli, scripted_links, let_go
+):
+    port = "/dev/ttyFAKE1"
+    square = (Path(__file__).resolve().parents[1] / "docs" / "validation" / "dry-run-square.gcode").read_bytes()
+    kept = devices.save_print_file("dry-run-square.gcode", square, machine="printer")
+    scripted_links.control.arm(port)
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    let_go["jobs"].append(job)
+    job.thread.join(30)
+
+    assert not job.thread.is_alive()
+    assert [s["stage"] for s in job.record.detail["stages"]] == [
+        "starting", "printing", "homing", "printing", "done"]
+
+
+@pytest.mark.parametrize("mark", ["  ;LAYER_CHANGE", "G1 X20 Y20 E2 ;LAYER_CHANGE"])
+def test_a_layer_mark_is_one_at_the_start_of_a_line_and_only_there(
+    fake_arduino_cli, scripted_links, let_go, mark
+):
+    # A marker indented, or in a comment after a move, marks no layer: the file marks none,
+    # and it is printing from its first line rather than in its start to the end.
+    port = "/dev/ttyFAKE1"
+    text = PRINTER_START.replace(";LAYER_CHANGE\n", f"{mark}\n")
+    assert devices.layer_mark(";LAYER_CHANGE") and not devices.layer_mark(mark)
+    kept = devices.save_print_file("start.gcode", text.encode(), machine="printer")
+    scripted_links.control.arm(port)
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    let_go["jobs"].append(job)
+    job.thread.join(30)
+
+    assert not job.thread.is_alive()
+    stages = [s["stage"] for s in job.record.detail["stages"]]
+    assert "first layer" not in stages and stages[-2:] == ["printing", "done"]
+    assert stages[1] == "printing"
+
+
+def _held_at_the_bed(scripted_links, gate, let_go):
+    """A print of PRINTER_START held in its wait for the bed, as the test holds it, and let
+    go at the test's end whatever failed."""
+    let_go["gates"].append(gate)
+
+    class Held(ScriptedTransport):
+        def write(self, data):
+            if data.decode().strip().startswith("M190"):
+                gate.wait(5)
+            super().write(data)
+
+    port = "/dev/ttyFAKE1"
+    kept = devices.save_print_file("start.gcode", PRINTER_START.encode(), machine="printer")
+    scripted_links.factory = Held
+    scripted_links.control.arm(port)
+    job = devices.start_print(port, kept.id, links=scripted_links)
+    let_go["jobs"].append(job)
+    for _ in range(300):
+        if job.stage == "heating":
+            break
+        time.sleep(0.01)
+    assert job.stage == "heating"
+    return job
+
+
+def test_a_pause_said_while_a_resume_is_landing_lands_after_it(
+    fake_arduino_cli, scripted_links, let_go
+):
+    gate = threading.Event()
+    job = _held_at_the_bed(scripted_links, gate, let_go)
+    job.pause()
+    realtime = job._realtime
+    second = []
+
+    def double_tap(name):
+        # The second tap lands in the resume's own instant, between its stage and the feed's
+        # gate: it waits for the resume, then pauses.
+        if name == "RESUME" and not second:
+            second.append(threading.Thread(target=job.pause))
+            second[0].start()
+            second[0].join(0.3)
+        realtime(name)
+
+    job._realtime = double_tap
+    job.resume()
+    second[0].join(5)
+
+    assert job.stage == "paused" and not job._go.is_set()
+    job.cancel()
+    gate.set()
+    job.thread.join(30)
+    assert not job.thread.is_alive() and job.stage == "cancelled"
+
+
+def test_a_cancel_said_while_a_line_s_stage_is_read_is_not_written_over(
+    fake_arduino_cli, scripted_links, monkeypatch, let_go
+):
+    gate = threading.Event()
+    job = _held_at_the_bed(scripted_links, gate, let_go)
+    phase = devices.print_phase
+
+    def cancelled_as_read(cmd):
+        # The cancel lands after the loop sent its turn and while it reads G29's stage.
+        if cmd.upper().startswith("G29"):
+            job.cancel()
+        return phase(cmd)
+
+    monkeypatch.setattr(devices, "print_phase", cancelled_as_read)
+    gate.set()
+    job.thread.join(30)
+    assert not job.thread.is_alive()
+
+    stages = [s["stage"] for s in job.record.detail["stages"]]
+    assert "probing" not in stages and stages[-2:] == ["cancelling", "cancelled"]
+
+
 def test_print_job_streams_pauses_resumes_and_polls_between_lines(fake_arduino_cli, scripted_links):
     port = "/dev/ttyFAKE1"
     kept = devices.save_print_file("small.gcode", SMALL_PRINT.encode(), machine="printer")
@@ -2984,3 +3202,37 @@ def test_the_link_knows_the_axes_homed_since_the_board_started(scripted_links):
     link._read_line(1.0)
     assert link.restarts >= 1 and link.homed == set()
     assert gcode.homes("G280") == set() and gcode.homes("g28 z") == {"Z"}
+
+
+def test_a_stop_said_while_a_resume_is_landing_is_not_held_behind_it(
+    fake_arduino_cli, scripted_links, let_go
+):
+    gate = threading.Event()
+    job = _held_at_the_bed(scripted_links, gate, let_go)
+    job.pause()
+    realtime = job._realtime
+    at = {}
+
+    def stop():
+        job.cancel(quiet=True)
+        at["cancelled"] = time.monotonic()
+
+    def slow_resume(name):
+        # The resume's realtime character takes half a second to go, and a stop is said
+        # meanwhile, as the emergency stop's cancel is: it lands at once, not after.
+        if name == "RESUME" and "said" not in at:
+            at["said"] = time.monotonic()
+            threading.Thread(target=stop).start()
+            time.sleep(0.5)
+        realtime(name)
+
+    job._realtime = slow_resume
+    job.resume()
+    for _ in range(300):
+        if "cancelled" in at:
+            break
+        time.sleep(0.01)
+    assert at["cancelled"] - at["said"] < 0.2, "the stop waited for the resume"
+    gate.set()
+    job.thread.join(30)
+    assert not job.thread.is_alive() and job.stage == "cancelled"

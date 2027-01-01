@@ -148,7 +148,11 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     expect(page.locator("#control")).to_be_visible(timeout=5000)
     page.once("dialog", lambda d: d.accept())
     machine.locator("#print-start").click()
-    expect(machine.locator("#print-progress")).to_contain_text("printing", timeout=10000)
+    # Running, in whichever stage its line in flight puts it: the simulated printer heats
+    # at once, so the first layer is the stage it is seen in.
+    expect(machine.locator("#print-progress")).to_contain_text(
+        re.compile(r"homing|heating|probing|first layer|printing"), timeout=10000
+    )
 
     # Cancelled on its first layer: the drawer opens by itself, saying where.
     ended = _cancelled_on_its_first_layer(http, state)
@@ -260,10 +264,26 @@ def test_a_print_that_stopped_is_told_where_and_tried_again(page: Page, simulate
     expect(machine.locator("#print-next")).to_have_text(
         "▶ Print waits for control: ⚙ Control in the Machine's head arms it."
     )
-    # The Print window's own row of the stopped print opens its drawer, as Site's does.
+    # joe, a member of the simulated hub's family, says what it heard of the print's
+    # heating, with the token that hub publishes for it.
+    heard = {
+        "by": "joe", "at": "2026-11-27T20:00:00+00:00", "surface": "jobs", "frame": "none",
+        "key": ended["job_id"],
+        "body": {"format": "joe.heard/1", "kind": "stage", "stage": "heating",
+                 "said": "heard heating in 6 windows: level -52.0 to -48.5 dBFS, 2 onsets"},
+    }
+    told = http.post("/surfaces/contributed", json=heard,
+                     headers={"Authorization": "Bearer simulated-joe-token"})
+    assert told.status_code == 201, told.text
+    # The Print window's own row of the stopped print opens its drawer, as Site's does,
+    # with what joe said of its job under how it was made.
     machine.locator(f"#print-history .job-row[data-job='{ended['job_id']}']").click()
     expect(windows.panel(page, "part-feedback")).to_be_visible(timeout=10000)
     expect(feedback.locator("#feedback-piece")).to_have_value(f"drawer:{drawer['id']}")
+    expect(feedback.locator("#feedback-heard")).to_have_text(
+        "20:00:00 joe: heating, heard heating in 6 windows: level -52.0 to -48.5 dBFS, 2 onsets",
+        timeout=10000,
+    )
     expect(page.locator("#status")).to_contain_text("bed_shims's cabinet in Part › Feedback")
     windows.close(page, "part-feedback")
     expect(windows.panel(page, "part-feedback")).to_be_hidden()
